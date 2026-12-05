@@ -83,6 +83,7 @@ func _drive_replicas() -> void:
 			var ship := e as Ship
 			ship.shield_hp = float(st[4]) * ship.shield_max
 			ship.replica_velocity = st[6]
+			ship.throttle = st[7]
 			if ship == mine:
 				ship.power_current = float(st[5]) * ship.power_capacity
 
@@ -108,7 +109,8 @@ func _apply(b: PackedByteArray, local_ms: int) -> void:
 		h.append([t, Vector3(b.decode_float(o + 4), 0.0, b.decode_float(o + 8)),
 			b.decode_u16(o + 12) / 65536.0 * TAU,
 			b.decode_u8(o + 20) / 255.0, b.decode_u8(o + 21) / 255.0, b.decode_u8(o + 22) / 255.0,
-			Vector3(b.decode_half(o + 14), 0.0, b.decode_half(o + 16))])
+			Vector3(b.decode_half(o + 14), 0.0, b.decode_half(o + 16)),
+			b.decode_u8(o + 23) / 255.0])
 		if h.size() > KEEP:
 			h.pop_front()
 

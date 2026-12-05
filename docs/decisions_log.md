@@ -3977,3 +3977,12 @@ Spec updated: no (tests only).
 - Game name "All Space" is now "Deep March" (project, .NET assembly and namespace, solution, server export, monitor namespace `DeepMarch/`). The `user://` folder name changes with it. Archive specs, plans and this log keep the old name. Spec updated: yes.
 - Deleted: `SpaceBody.apply_impulse_at`, unused `GalaxyMapCameraConfig` fields, missing module ids in ship loadouts, an empty metric pair. Spec updated: yes.
 - EngineStreamer null marker: the headless path queued the node free, but `_process` could still run. It now stops processing. Spec updated: no (bug fix).
+
+## 2026-12-04 — Engine streamers and nozzle glow visible
+- Bug: `EngineStreamer` set `top_level` but kept its marker transform, so the world-space ribbon drew far from the ship. The transform is now identity. Spec updated: yes.
+- New: each nozzle has a steady additive glow billboard (`engine_halo_size`, `engine_halo_alpha`). Aft nozzle faces are almost invisible from the top camera. Spec updated: yes (system-effects.md §6).
+- `PhysicsOnlyCheck`: 2 reviewed visual-node writes in `EngineStreamer.gd`.
+
+## 2026-12-04 — Engine effects follow throttle
+- New `Ship.throttle` (0..1, forward thrust only). Nozzle glow, engine face emission and streamer width and alpha scale with it. Off at 0. Spec updated: yes (system-effects.md §6).
+- Snapshot entry is 24 bytes: one added throttle byte. Spec updated: yes (system-netcode.md §5.1).

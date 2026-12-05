@@ -397,6 +397,20 @@ skipped while not visible in the tree (non-shown instances). Tunables: `Gameplay
 "Ship Visuals" group (`streamer_lifetime`, `streamer_sample_distance`, `streamer_max_points`,
 `streamer_width`, `streamer_alpha`).
 
+**Engine glow** (2026-12-04) — aft-facing nozzle faces are almost invisible to the top-down
+camera, so each `EngineStreamer` also owns one soft additive billboard quad at its nozzle,
+moved `engine_halo_size / 4` along the exhaust to clear the hull. Colour = faction
+`engine_color`; one shared material per colour. The streamer node is `top_level` with an identity transform, because ribbon
+vertices are world positions. Tunables: `engine_halo_size`, `engine_halo_alpha`.
+
+**Engine throttle** (2026-12-04) — `Ship.throttle` (0..1) is the applied forward input,
+after the diagonal clamp. Reverse and strafe give 0, because the nozzles point aft. It is
+analog. Replicas get it from the snapshot. `EngineStreamer` reads it from its ship:
+nozzle glow visibility, the emission of the B-coded faces (instance shader parameter
+`engine_throttle`), and the width and alpha of the ribbon all scale with it. Each ribbon
+point keeps the throttle of the moment it was added, so an old trail fades out after thrust
+stops. At 0 there is no glow and no new trail.
+
 **Impact** — a one-shot spark burst oriented to the surface normal: `impact_hull` or
 `impact_shield` by `surface_type`.
 

@@ -184,13 +184,14 @@ N-20 cancel) use the router's server-side emit, which skips the ownership check.
 | angular velocity (Y) | `f16` |
 | hull, shield fraction | `u8` each (0–255) |
 | power fraction | `u8`, controlled ships of the receiving peer only |
+| engine throttle (`Ship.throttle`, 2026-12-04) | `u8` (0–255) |
 
 Bodies that are asleep in Jolt are sent once when they fall asleep and again when they wake.
 Far entities (beyond `snapshot_far_distance` from the receiving player) may be sent at a lower
 rate (`snapshot_far_divisor`). Hull, shield and power come from the snapshot (N-10); the
 per-frame `ship_*_changed` signals were deleted (R1a, A-2).
 
-Encoding (P5): one header (`u32` server time ms, `u16` entry count) and fixed 23-byte entries
+Encoding (P5): one header (`u32` server time ms, `u16` entry count) and fixed 24-byte entries
 in the order above. **P7:** each snapshot goes out in parts of at most `SnapshotServer.PART_ENTRIES`
 (52) entries, each with its own copy of the header (same time, part count), so every part fits
 one ENet MTU with the rpc overhead and a lost fragment loses one part, not the whole snapshot.

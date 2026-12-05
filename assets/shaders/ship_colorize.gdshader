@@ -9,6 +9,7 @@ uniform vec4 glow_color : source_color = vec4(1.0);
 uniform float glow_strength = 2.0;
 uniform vec4 engine_color : source_color = vec4(0.5, 0.75, 1.0, 1.0);
 uniform float engine_strength = 4.0;
+instance uniform float engine_throttle = 0.0;   // set by EngineStreamer
 
 // Surface per slot: x roughness, y metallic, z clearcoat, w clearcoat roughness.
 uniform vec4 surface_primary = vec4(0.5, 0.2, 0.0, 0.3);
@@ -36,5 +37,5 @@ void fragment() {
     RIM = rim.x;
     RIM_TINT = rim.y;
 
-    EMISSION = glow_color.rgb * glow * glow_strength + engine_color.rgb * engine * engine_strength;
+    EMISSION = glow_color.rgb * glow * glow_strength + engine_color.rgb * engine * engine_strength * engine_throttle;
 }

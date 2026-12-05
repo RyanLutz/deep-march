@@ -123,7 +123,7 @@ colours) so each face has one code.
 | R | primary | faction colour + `primary_surface` |
 | G | secondary | faction colour + `secondary_surface` |
 | R+G | glow | faction `glow_color` + `glow_strength` |
-| B | engine | faction `engine_color`; strength fixed in `GameplayBalance.engine_glow_strength` (factions cannot change it) |
+| B | engine | faction `engine_color`; strength fixed in `GameplayBalance.engine_glow_strength` (factions cannot change it), scaled by `Ship.throttle` (system-effects.md §6) |
 | other (R+B, G+B, R+G+B, black) | primary (reserved for later slots) | — |
 
 Alpha is unused (reserved). A `ShipSurface` (`core/resources/ShipSurface.gd`) holds the

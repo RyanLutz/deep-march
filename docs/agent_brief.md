@@ -68,7 +68,7 @@ Update this table at the end of every session.
 | 14 | Fleet Command — selection, orders, stance, escort queue | Implemented |
 | 15 | ~~ChunkStreamer~~ (deleted P3) + Asteroid + Debris | Asteroid + Debris implemented; ChunkStreamer replaced by location spawn tables |
 | 16 | GameEventBus signal audit | Implemented |
-| 17 | Effects System (atoms + compositor; supersedes Combat VFX — EffectsService, atom/composite Resources, generated content, VFXManager retired) | Implemented — needs in-editor visual verification |
+| 17 | Effects System (atoms + compositor; supersedes Combat VFX — EffectsService, atom/composite Resources, generated content, VFXManager retired) | Implemented — needs in-editor visual verification; engine streamers fixed and nozzle glow added, checked in game (2026-12-04); engine effects follow `Ship.throttle`, visual check pending |
 | 18 | UI Foundation (UITokens, StatBar, SegBar, HeatBar, WeaponSlot, RosterRow, ModeSwitch) | Implemented; general tokens and shared styles mirror the Figma design system (2026-12-04, https://www.figma.com/design/CdR82mRLW4ISNrFBiZQ3FS) |
 | 19 | Pilot HUD (PilotHUD, Radar — five panels, hit flash, event subscriptions) | Implemented |
 | 20–24 | Star System phases 1–5 (StarRegistry) | Superseded — code deleted (`core/stars/`); spec in `docs/spec/.archive/` |

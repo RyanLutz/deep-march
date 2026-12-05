@@ -46,6 +46,9 @@ var input_strafe: float = 0.0       # -1.0 to 1.0
 var input_aim_target: Vector3 = Vector3.ZERO  # world-space aim point (Y = 0)
 var input_fire: Array[bool] = [false, false, false]
 
+## Applied forward thrust 0..1, drives the engine effects. Replicas: from the snapshot.
+var throttle: float = 0.0
+
 # ─── VFX references (set by ShipFactory) ─────────────────────────────────────
 var shield_mesh: MeshInstance3D = null
 
@@ -187,6 +190,8 @@ func _apply_thrust_forces() -> void:
 		var inv_len := 1.0 / sqrt(input_len_sq)
 		fwd *= inv_len
 		strafe *= inv_len
+
+	throttle = clampf(fwd, 0.0, 1.0)
 
 	var translation_force := (forward_dir * fwd + right_dir * strafe) * remaining
 

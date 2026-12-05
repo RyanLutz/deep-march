@@ -114,6 +114,9 @@ class_name GameplayBalance
 @export_group("Ship Visuals")
 ## Emission strength of B-coded engine faces; fixed for every faction (system-ship.md).
 @export var engine_glow_strength: float = 4.0
+## Diameter (m) of the glow billboard at each engine nozzle.
+@export var engine_halo_size: float = 3.0
+@export_range(0.0, 1.0) var engine_halo_alpha: float = 0.8
 ## Engine streamer (system-effects.md §6): seconds a trail point lives.
 @export var streamer_lifetime: float = 0.6
 ## Distance the engine moves before a new trail point is added.
