@@ -88,7 +88,7 @@ returns to Pilot.
 ### 4.1 Map view switch (user decision 2026-11-24)
 
 Tab stays the Pilot ↔ Tactical toggle. Y opens the system map (`system-locations.md §8`);
-M opens the galaxy map. The map screen also has an on-screen view switch: two buttons,
+M opens the galaxy map. L opens the local map (`system-local_map.md`, third button **LOCAL**). The map screen also has an on-screen view switch: two buttons,
 **SYSTEM** and **GALAXY**, centred at the top of the screen. It is visible while the system
 map is open or the game mode is `galaxy_map`; the button of the shown view is highlighted.
 

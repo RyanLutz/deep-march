@@ -70,6 +70,12 @@ const MAP_HIT_RADIUS      := 10.0   # Mouse pick radius around a location dot, p
 const MAP_LINE_WIDTH      := 1.0    # Orbit, ring and overlay line width, px
 const MAP_LIST_RATIO      := 0.5    # Location list width as a stretch ratio of the drawn map (1.0)
 const MAP_CANVAS_LAYER    := 7      # CanvasLayer of the map window: above the HUD (1), TacticalUI (5) and the warp view (6)
+# Local map (system-local_map.md). Sizes in px unless the name says metres.
+const LOCAL_MAP_START_HALF_M := 5000.0   # Half-height of the view on open, metres
+const LOCAL_MAP_MIN_HALF_M   := 1000.0   # Closest zoom: half-height, metres
+const LOCAL_MAP_ZOOM_STEP    := 1.25     # Zoom factor per wheel notch
+const LOCAL_MAP_DRAG_PX      := 6.0      # Mouse travel that turns a click into a box select
+const LOCAL_MAP_SCALE_BAR_PX := 120.0    # Longest scale bar
 const WARP_CANVAS_LAYER   := 6      # Warp view: covers the HUD (1) and TacticalUI (5); below the map window (7)
 
 # ─── Pips, selection and arrival banner (system-ui_design.md, Q6) ───────────

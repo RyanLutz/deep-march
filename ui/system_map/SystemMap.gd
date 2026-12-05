@@ -6,17 +6,21 @@ class_name SystemMap
 ## dot or a row selects, the row's WARP button emits request_warp(id). Reads definitions from
 ## LocationDirectory, never instance state. Also turns a galaxy-map jump confirm
 ## (warp_destination_selected) into request_warp to that system's arrival location.
-## Owns the SYSTEM / GALAXY view switch of the map screen (system-galaxy_map.md §4.1).
+## Owns the LOCAL / SYSTEM / GALAXY view switch of the map screen (system-galaxy_map.md §4.1).
+## The LOCAL view (system-local_map.md) is a LocalMapView in the same window.
 
 var _current: StringName = &""
 var _panel: PanelContainer
 var _title: Label
 var _map: SystemMapView
+var _local_map: LocalMapView
+var _local: bool = false   # the window shows the LOCAL view
 var _list: VBoxContainer
 var _rows: Dictionary = {}   # location id → { row, select: Button, warp: Button (null = current) }
 var _selected: StringName = &""
 var _cancel: Button
 var _switch: HBoxContainer
+var _btn_local: Button
 var _btn_system: Button
 var _btn_galaxy: Button
 var _galaxy_open: bool = false
@@ -59,10 +63,17 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_system_map"):
-		if _galaxy_open:
+		if _galaxy_open or (_panel.visible and _local):
 			_show_system_view()
 		else:
+			_local = false
 			_set_open(not _panel.visible)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("toggle_local_map"):
+		if _panel.visible and _local:
+			_set_open(false)
+		else:
+			_show_local_view()
 		get_viewport().set_input_as_handled()
 	elif _panel.visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		_set_open(false)
@@ -72,6 +83,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	var ship = PlayerState.get_active_ship()
 	_cancel.visible = is_instance_valid(ship) and ship.warp_state == "CHARGING"
+	_btn_local.disabled = _own_transit() != null
+	if _panel.visible and _local and _own_transit() != null:
+		_show_system_view()
 	if _panel.visible:
 		_draw_transits()
 		_update_rows()
@@ -128,10 +142,25 @@ func _set_open(open: bool) -> void:
 
 # ─── View switch (system-galaxy_map.md §4.1) ─────────────────────────────────
 
+func _show_local_view() -> void:
+	if _own_transit() == null:
+		_show_window(true)
+
+
 func _show_system_view() -> void:
+	_show_window(false)
+
+
+func _show_window(local: bool) -> void:
 	if _galaxy_open:
 		PlayerState.request_mode("pilot")
-	_set_open(true)
+	var changed := local != _local
+	_local = local
+	if not _panel.visible:
+		_set_open(true)
+	elif changed:
+		_refresh()
+		_update_switch()
 
 
 func _show_galaxy_view() -> void:
@@ -141,7 +170,8 @@ func _show_galaxy_view() -> void:
 
 func _update_switch() -> void:
 	_switch.visible = _panel.visible or _galaxy_open
-	_style_switch_button(_btn_system, _panel.visible and not _galaxy_open)
+	_style_switch_button(_btn_local, _panel.visible and _local and not _galaxy_open)
+	_style_switch_button(_btn_system, _panel.visible and not _local and not _galaxy_open)
 	_style_switch_button(_btn_galaxy, _galaxy_open)
 
 
@@ -153,6 +183,7 @@ func _build_switch() -> void:
 	_switch.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_switch.add_theme_constant_override("separation", 4)
 	_layer.add_child(_switch)
+	_btn_local = _make_switch_button("LOCAL", _show_local_view)
 	_btn_system = _make_switch_button("SYSTEM", _show_system_view)
 	_btn_galaxy = _make_switch_button("GALAXY", _show_galaxy_view)
 	_update_switch()
@@ -173,6 +204,15 @@ func _style_switch_button(b: Button, active: bool) -> void:
 
 
 func _refresh() -> void:
+	_map.visible = not _local
+	_local_map.visible = _local
+	_rows.clear()
+	_selected = &""
+	for c in _list.get_children():
+		c.queue_free()
+	if _local:
+		_refresh_local()
+		return
 	var system_id := LocationDirectory.system_of(_current)
 	_title.text = "SYSTEM MAP — %s" % String(system_id).to_upper()
 	# In transit every location (the one left too) is a valid new destination.
@@ -180,12 +220,24 @@ func _refresh() -> void:
 	_hint.text = "WARP changes the destination.  Y / Esc to close." if here == &"" \
 		else "WARP on a list row to travel.  Y / Esc to close.  M or GALAXY for the galaxy map."
 	_map.set_system(system_id, here)
-	_rows.clear()
-	_selected = &""
-	for c in _list.get_children():
-		c.queue_free()
 	for d in LocationDirectory.get_system(system_id):
 		_add_row(d, d.id == here)
+
+
+func _refresh_local() -> void:
+	var def := LocationDirectory.get_definition(_current)
+	_title.text = "LOCAL MAP — %s" % (def.display_name.to_upper() if def else "")
+	_hint.text = "Left: select.  Right: order.  Wheel: zoom.  Middle drag: pan.  L / Esc to close."
+	_local_map.open(LocationDirectory.radius_of(def))
+	for node: Node3D in _local_map.listed():
+		var b := _list_button(_local_map.name_of(node))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.clip_text = true
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			if is_instance_valid(node):
+				_local_map.focus(node))
+		_list.add_child(b)
 
 
 func _add_row(d: LocationDefinition, is_here: bool) -> void:
@@ -280,6 +332,11 @@ func _build() -> void:
 	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_map.location_clicked.connect(_select)
 	hb.add_child(_map)
+	_local_map = LocalMapView.new()
+	_local_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_local_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_local_map.visible = false
+	hb.add_child(_local_map)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL

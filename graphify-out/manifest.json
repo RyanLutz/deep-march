@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796439758.527087,
-    "seen": 1796441657.718461,
-    "ast_hash": "2d688b741e9b8f8b65ccccc298703aa0",
+    "mtime": 1796447068.96665,
+    "seen": 1796447075.368414,
+    "ast_hash": "cf5690f9372aec3772041e08e3b1bb0f",
     "semantic_hash": ""
   },
   "addons/godot_ai/README.md": {
@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1796441654.4044113,
-    "seen": 1796441657.718467,
-    "ast_hash": "aeb8f7a43b8870c699dd3dcdc24e1add",
+    "mtime": 1796447064.7550106,
+    "seen": 1796447075.368425,
+    "ast_hash": "f4aee514b0992396a54ebf5c36142b5b",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1796441855.45968,
-    "seen": 1796442038.558082,
-    "ast_hash": "de82b6bee2056d486b935a5fc2c2cc81",
+    "mtime": 1796446811.2384665,
+    "seen": 1796447075.368426,
+    "ast_hash": "2c998080b7b1c21e24cc290fb229c8dc",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "docs/spec/core_spec.md": {
-    "mtime": 1796439758.534306,
-    "seen": 1796441657.718484,
-    "ast_hash": "d890859bbeb48379beaf9263e0d3d7a2",
+    "mtime": 1796447068.9665418,
+    "seen": 1796447075.3684459,
+    "ast_hash": "06b237061a735d88c20f991a4180a267",
     "semantic_hash": ""
   },
   "docs/spec/feature_spec-pilot_galaxy_transition.md": {
@@ -324,9 +324,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-galaxy_map/system-galaxy_map.md": {
-    "mtime": 1796439758.5353463,
-    "seen": 1796441657.718486,
-    "ast_hash": "b446ea49c4d6e80ff359693ac2a4ac0c",
+    "mtime": 1796447068.9663734,
+    "seen": 1796447075.368449,
+    "ast_hash": "0975b02d1c6097364b147f7888af8f77",
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/SIGNAL_CATALOG.md": {
@@ -663,6 +663,12 @@
     "mtime": 1796439758.52755,
     "seen": 1796441657.718453,
     "ast_hash": "4790f554eba2d0986d96503e1d063614",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-local_map/system-local_map.md": {
+    "mtime": 1796447064.7540364,
+    "seen": 1796447075.368451,
+    "ast_hash": "29d866763e23fff4bf417dcff42ad1a7",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

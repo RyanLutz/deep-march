@@ -75,6 +75,7 @@ Deferred (later):
 [ ] Core upgrades by swapping the core module
 [ ] Builder: in-game entry with ownership, load a built station into a running location, undo; shared server clock for spin; derive a shared net_id for stations before station events are sent; try the builder with a real mouse (zoom, pan, right-click remove, keys)
 [ ] Tactical and map display: station icon, selectable, dock order for escorts
+[ ] Replace the station and ship markers on the maps (local map, radar, pips) with custom icons that the user makes (user, 2026-12-04)
 
 ## Settings
 [ ] Game settings menu with key remapping (later; today the key map is fixed in project.godot)

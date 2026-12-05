@@ -1,0 +1,327 @@
+extends Control
+class_name LocalMapView
+
+## Drawn local map of the shown location (client, system-local_map.md). North up: world X right,
+## world -Z up. Reads the shown instance's EntityRegistry (as Radar does) and sends the tactical
+## order requests; the server does the ownership checks. Keeps its own ship selection.
+
+var _radius_m: float = 100000.0          # location boundary
+var _center := Vector2.ZERO              # world XZ at the middle of the view
+var _half_m := UITokens.LOCAL_MAP_START_HALF_M   # world metres at half the view height
+var _selected: Array[int] = []           # own ship net_ids that receive orders
+var _picked: Node3D = null               # last clicked other object (data only)
+var _paths := {}                         # leader ship -> Array of waypoints
+var _mouse := Vector2.ZERO
+var _press := Vector2.ZERO
+var _pressed := false
+var _boxing := false
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	clip_contents = true
+	GameEventBus.group_path_changed.connect(func(ship: Node, path: Array) -> void:
+		if path.is_empty():
+			_paths.erase(ship)
+		else:
+			_paths[ship] = path)
+
+
+## Centre on the controlled ship and select all own ships.
+func open(radius_m: float) -> void:
+	_radius_m = radius_m
+	_half_m = UITokens.LOCAL_MAP_START_HALF_M
+	var me := _controlled()
+	_center = _flat(me.global_position) if me else Vector2.ZERO
+	_picked = null
+	_pressed = false
+	_boxing = false
+	_selected.clear()
+	for s in _ships():
+		if _is_own(s):
+			_selected.append(EntityRegistry.id_of(s))
+
+
+func selected() -> Array[int]:
+	return _selected.duplicate()
+
+
+## Side list order: stations first, then own ships.
+func listed() -> Array:
+	return _query(&"station") + _ships().filter(_is_own)
+
+
+func focus(node: Node3D) -> void:
+	_center = _flat(_pos(node))
+	if _is_own(node):
+		_selected = [EntityRegistry.id_of(node)]
+		_picked = null
+	else:
+		_picked = node
+
+
+func name_of(node: Node3D) -> String:
+	if node is Station:
+		var st := node as Station
+		var n := st.definition.display_name if st.definition else ""
+		return "%s   [station]" % (n if n != "" else String(st.role).replace("_", " "))
+	if node is Ship:
+		return "%s   [%s]" % [(node as Ship).display_name, "own" if _is_own(node)
+				else ("hostile" if node.is_in_group("enemies") else "ship")]
+	return "Asteroid   [%s]" % String(node.get(&"size_tier"))
+
+
+# ─── View transform ──────────────────────────────────────────────────────────
+
+func world_to_view(p: Vector3) -> Vector2:
+	return size * 0.5 + (_flat(p) - _center) * _scale()
+
+
+func view_to_world(v: Vector2) -> Vector3:
+	var w := _center + (v - size * 0.5) / _scale()
+	return Vector3(w.x, 0.0, w.y)
+
+
+## Zoom by `factor` (< 1 = closer); the world point under `at` stays under it.
+func zoom_at(at: Vector2, factor: float) -> void:
+	var before := view_to_world(at)
+	_half_m = clampf(_half_m * factor, UITokens.LOCAL_MAP_MIN_HALF_M, _radius_m)
+	_center += _flat(before - view_to_world(at))
+
+
+func pan(delta_px: Vector2) -> void:
+	_center -= delta_px / _scale()
+
+
+func _scale() -> float:
+	return maxf(size.y, 1.0) * 0.5 / _half_m
+
+
+static func _flat(v: Vector3) -> Vector2:
+	return Vector2(v.x, v.z)
+
+
+# ─── Entities ────────────────────────────────────────────────────────────────
+
+func _query(kind: StringName) -> Array:
+	return EntityRegistry.of(self).query(kind).filter(func(n: Node) -> bool:
+		return n.is_inside_tree() and not n.is_queued_for_deletion())
+
+
+func _ships() -> Array:
+	return _query(&"ship")
+
+
+func _controlled() -> Node3D:
+	var s = PlayerState.get_active_ship()
+	return s if is_instance_valid(s) and s.is_inside_tree() else null
+
+
+static func _is_own(node: Node) -> bool:
+	if not node is Ship or not node.is_in_group("player_fleet"):
+		return false
+	var peer: int = (node as Ship).owner_peer
+	return peer == Session.local_peer or (peer == 0 and not Session.is_client())
+
+
+static func _pos(node: Node3D) -> Vector3:
+	return (node as Station).nav_center() if node is Station else node.global_position
+
+
+## Marker radius in px: a station draws at its true size when that is larger.
+func _marker(node: Node3D) -> float:
+	if node is Station:
+		return maxf(UITokens.MAP_STAR_RADIUS, (node as Station).nav_radius * _scale())
+	return UITokens.MAP_DOT_RADIUS if node is Ship else UITokens.MAP_LINE_WIDTH * 2.0
+
+
+## Object under a view position: ships before stations before asteroids.
+func pick(at: Vector2) -> Node3D:
+	for kind: StringName in [&"ship", &"station", &"asteroid"]:
+		var best: Node3D = null
+		var best_d := INF
+		for n: Node3D in _query(kind):
+			var d := at.distance_to(world_to_view(_pos(n)))
+			if d <= maxf(UITokens.MAP_HIT_RADIUS, _marker(n)) and d < best_d:
+				best = n
+				best_d = d
+		if best:
+			return best
+	return null
+
+
+# ─── Selection and orders ────────────────────────────────────────────────────
+
+func left_click(at: Vector2, add: bool) -> void:
+	var hit := pick(at)
+	if hit != null and _is_own(hit):
+		var id := EntityRegistry.id_of(hit)
+		if not add:
+			_selected = [id]
+		elif id in _selected:
+			_selected.erase(id)
+		else:
+			_selected.append(id)
+		_picked = null
+	elif hit != null:
+		_picked = hit
+	else:
+		_picked = null
+		if not add:
+			_selected.clear()
+
+
+func box_select(rect: Rect2, add: bool) -> void:
+	if not add:
+		_selected.clear()
+	for s: Node3D in _ships():
+		var id := EntityRegistry.id_of(s)
+		if _is_own(s) and rect.has_point(world_to_view(s.global_position)) and not id in _selected:
+			_selected.append(id)
+
+
+func right_click(at: Vector2) -> void:
+	var ids := _live_selection()
+	var hit := pick(at)
+	if ids.is_empty() or (hit != null and _is_own(hit)):
+		return
+	_take_orders(ids)
+	if hit is Station:
+		GameEventBus.request_tactical_dock.emit(ids, (hit as Station).station_key)
+	elif hit != null and hit.is_in_group("enemies"):
+		GameEventBus.request_tactical_attack.emit(ids, EntityRegistry.id_of(hit), "replace")
+	elif hit != null and hit.is_in_group("asteroids"):
+		GameEventBus.request_tactical_mine.emit(ids, EntityRegistry.id_of(hit), "replace")
+	else:
+		GameEventBus.request_tactical_move.emit(ids, view_to_world(at).limit_length(_radius_m), "replace")
+
+
+## N-20: pilot control cancels the controlled ship's order, so an order for it goes to Tactical.
+func _take_orders(ids: Array[int]) -> void:
+	var me := _controlled()
+	if me != null and EntityRegistry.id_of(me) in ids:
+		PlayerState.request_mode("tactical")
+
+
+## The selection without ships that left or died.
+func _live_selection() -> Array[int]:
+	var reg := EntityRegistry.of(self)
+	_selected = _selected.filter(func(id: int) -> bool: return reg.get_entity(id) != null)
+	return _selected.duplicate()
+
+
+# ─── Input ───────────────────────────────────────────────────────────────────
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_mouse = event.position
+		if event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+			pan(event.relative)
+		if _pressed and _press.distance_to(_mouse) >= UITokens.LOCAL_MAP_DRAG_PX:
+			_boxing = true
+	elif event is InputEventMouseButton:
+		var e := event as InputEventMouseButton
+		match e.button_index:
+			MOUSE_BUTTON_WHEEL_UP when e.pressed:
+				zoom_at(e.position, 1.0 / UITokens.LOCAL_MAP_ZOOM_STEP)
+			MOUSE_BUTTON_WHEEL_DOWN when e.pressed:
+				zoom_at(e.position, UITokens.LOCAL_MAP_ZOOM_STEP)
+			MOUSE_BUTTON_RIGHT when e.pressed:
+				right_click(e.position)
+			MOUSE_BUTTON_LEFT:
+				if e.pressed:
+					_pressed = true
+					_press = e.position
+				elif _pressed:
+					if _boxing:
+						box_select(Rect2(_press, e.position - _press).abs(), e.shift_pressed)
+					else:
+						left_click(e.position, e.shift_pressed)
+					_pressed = false
+					_boxing = false
+	accept_event()
+
+
+## Runs before TacticalInputHandler's _unhandled_input, which has its own selection.
+func _unhandled_key_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and event.is_action_pressed("tactical_stop"):
+		var ids := _live_selection()
+		if not ids.is_empty():
+			GameEventBus.request_tactical_stop.emit(ids)
+		get_viewport().set_input_as_handled()
+
+
+# ─── Drawing ─────────────────────────────────────────────────────────────────
+
+func _process(_delta: float) -> void:
+	if is_visible_in_tree():
+		queue_redraw()
+
+
+func _draw() -> void:
+	PerformanceMonitor.begin("LocalMap.draw")
+	var k := _scale()
+	var w := UITokens.MAP_LINE_WIDTH
+	var font := UITokens.get_font_data()
+	var fs := UITokens.SIZE_DATA_SMALL
+	draw_arc(world_to_view(Vector3.ZERO), _radius_m * k, 0.0, TAU, 256, UITokens.STATUS_WARNING, w, true)
+
+	for ship in _paths.keys():
+		if not is_instance_valid(ship) or not ship.is_inside_tree():
+			_paths.erase(ship)
+			continue
+		var pts := PackedVector2Array([world_to_view(ship.global_position)])
+		for p: Vector3 in _paths[ship]:
+			pts.append(world_to_view(p))
+		draw_polyline(pts, UITokens.TAC_ACCENT_DIM, UITokens.GROUP_PATH_WIDTH, true)
+		draw_arc(pts[-1], UITokens.GROUP_PATH_DEST_RADIUS, 0.0, TAU, 24, UITokens.TAC_ACCENT, w, true)
+
+	for a: Node3D in _query(&"asteroid"):
+		draw_circle(world_to_view(a.global_position), _marker(a), UITokens.TEXT_MUTED)
+	for st: Node3D in _query(&"station"):
+		draw_arc(world_to_view(_pos(st)), _marker(st), 0.0, TAU, 48, UITokens.TEXT_PRIMARY, w, true)
+	var me := _controlled()
+	for s: Node3D in _ships():
+		var col := UITokens.TEXT_SECONDARY
+		if s == me:
+			col = UITokens.ACCENT
+		elif _is_own(s):
+			col = UITokens.TAC_ACCENT
+		elif s.is_in_group("enemies"):
+			col = UITokens.STATUS_DANGER
+		var p := world_to_view(s.global_position)
+		draw_circle(p, _marker(s), col)
+		if EntityRegistry.id_of(s) in _selected:
+			draw_arc(p, UITokens.MAP_RING_RADIUS, 0.0, TAU, 32, col, w, true)
+
+	# Name and distance: hovered, picked, and a single selected ship (a group would overprint).
+	var named: Array = [pick(_mouse), _picked if is_instance_valid(_picked) else null]
+	var sel := _live_selection()
+	if sel.size() == 1:
+		named.append(EntityRegistry.of(self).get_entity(sel[0]))
+	var done: Array = []
+	for n in named:
+		if n == null or n in done or not n.is_inside_tree():
+			continue
+		done.append(n)
+		var text := name_of(n)
+		if me != null and n != me:
+			text += "   %.1f km" % (me.global_position.distance_to(_pos(n)) / 1000.0)
+		draw_string(font, world_to_view(_pos(n)) + Vector2(_marker(n) + UITokens.SPACE_SM, fs * 0.5), text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITokens.TEXT_PRIMARY)
+
+	if _boxing:
+		draw_rect(Rect2(_press, _mouse - _press).abs(), UITokens.TAC_ACCENT, false, w)
+
+	# Scale bar: the largest 1 / 2 / 5 × 10^n metres that fits.
+	var max_m := UITokens.LOCAL_MAP_SCALE_BAR_PX / k
+	var step := pow(10.0, floorf(log(max_m) / log(10.0)))
+	for f: float in [5.0, 2.0]:
+		if step * f <= max_m:
+			step *= f
+			break
+	var from := Vector2(UITokens.SPACE_LG, size.y - UITokens.SPACE_LG)
+	draw_line(from, from + Vector2(step * k, 0.0), UITokens.TEXT_SECONDARY, w)
+	draw_string(font, from + Vector2(0.0, -UITokens.SPACE_SM), "%s km" % str(step / 1000.0),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITokens.TEXT_SECONDARY)
+	PerformanceMonitor.end("LocalMap.draw")

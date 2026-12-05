@@ -3986,3 +3986,7 @@ Spec updated: no (tests only).
 ## 2026-12-04 — Engine effects follow throttle
 - New `Ship.throttle` (0..1, forward thrust only). Nozzle glow, engine face emission and streamer width and alpha scale with it. Off at 0. Spec updated: yes (system-effects.md §6).
 - Snapshot entry is 24 bytes: one added throttle byte. Spec updated: yes (system-netcode.md §5.1).
+
+## 2026-12-04 — Local map
+- New third map view LOCAL in the SystemMap window (key L). Full screen window, all objects known, orders with the existing tactical requests. No netcode change. Spec updated: yes (system-local_map.md).
+- An order from the map that includes the controlled ship changes the mode to Tactical, because Pilot control cancels the order (N-20). Rejected: autopilot in Pilot mode (netcode change). Spec updated: yes.
