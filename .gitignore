@@ -16,3 +16,9 @@ graphify-out/
 
 # Export builds (P7)
 /build/
+
+# Debug screenshots (local only)
+/debug/
+
+# Claude Code worktrees
+/.claude/worktrees/
