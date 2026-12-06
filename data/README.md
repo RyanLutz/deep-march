@@ -130,7 +130,7 @@ Define the density distribution of the galaxy.
 
 | Key | Type | Description |
 |-----|------|-------------|
-| `warp_range_min` | float | Minimum warp jump distance. |
+| `warp_range_min` | float | Minimum jump range of a system (range of the system you jump from). |
 | `warp_range_max` | float | Maximum warp jump distance. |
 
 ### Star Types

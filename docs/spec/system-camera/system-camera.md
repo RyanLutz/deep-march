@@ -158,7 +158,7 @@ Visual layers control which camera sees an object, not render order.
 | 3D visual layer | Seen by | Contents |
 |---|---|---|
 | 1 | Gameplay camera | Ships, projectiles, asteroids, stations, effects, the backdrop composite quad, the procedural galaxy field, the galaxy billboard field |
-| 2 | Scene camera (celestial pass) | Location background layers (`LocationBackdrop`: asteroid field; Q2). Planets, moons, star and nebula moved to the system sky pass (system-locations.md §4.7, 2026-11-30), galaxy-map overlays (`GalaxyStar` hover / selection rings and labels, route line, `CurrentSystemMarker`) |
+| 2 | Scene camera (celestial pass) | Location background layers (`LocationBackdrop`: asteroid field; Q2). Planets, moons, star and nebula moved to the system sky pass (system-locations.md §4.7, 2026-11-30), galaxy-map route line (star markers are drawn by `GalaxyMapUI` in screen space) |
 
 Backdrop and map-overlay objects set their layer explicitly at instantiation. Lights are not
 layer-restricted. The warp streak view (`WarpStreakView`) renders its own `World3D`, so it needs

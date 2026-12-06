@@ -30,24 +30,31 @@ var _state: int = State.PILOT_LOCK
 # ─── State ────────────────────────────────────────────────────────────────────
 var _spawn_check_timer: float = 0.0
 var _current_system_pos: Vector3 = Vector3.ZERO
+## Map mode: depth of the screen-centre focus point below the camera (set by GameCamera on zoom).
+var map_focus_dist: float = 0.0
 var _active_selection: SFStarRecord = null
 var _last_cam_pos: Vector3 = Vector3.INF
-var _cam_move_threshold: float = 5.0
+var _last_pick_radius: float = 0.0
+var _nearby: Array[SFStarRecord] = []   # nearest_stars cache
+var _nearby_key: String = ""
 var _alphas_reset_for_pilot: bool = true
 
-# Per-system visual tilt (§5) + current-system marker (§8).
+# Per-system tilt (§5).
 var _system_tilt_basis: Basis = Basis.IDENTITY
-var _current_marker: MeshInstance3D = null
-const _CurrentSystemMarkerScene := preload("res://ui/galactic_map/CurrentSystemMarker.tscn")
+## Map mode: star under the cursor (set by GameCamera), for GalaxyMapUI.
+var hovered_star: SFStarRecord = null
+var _ui: GalaxyMapUI = null
 
 # ─── Spatial grid ─────────────────────────────────────────────────────────────
-var _spatial_grid: Dictionary = {}   # Vector3i -> Array[SFStarRecord]
-var _grid_cell_size: float = 400.0
+var _spatial_grid: Dictionary = {}   # Vector2i (XZ column) -> Array[SFStarRecord]
+var _grid_cell_size: float = 25.0   # local units; about the pick radius, so a query near the core scans few stars (§8)
 
 # ─── Config (loaded from world_config.tres) ─────────────────────────────────
 var galaxy_scale: float = 100.0
 var lod_distance: float = 80.0
 var lod_fade_range: float = 40.0
+var pick_radius_per_depth: float = 1.2
+var pick_radius_max: float = 25.0
 var billboard_pixel_size: float = 0.01
 var billboard_dist_ref: float = 500.0
 var billboard_scale_min: float = 0.5
@@ -60,6 +67,7 @@ var spawn_check_interval: float = 0.25
 
 # Pilot offset + tilt (from world_config.galaxy_camera — §4)
 var pilot_offset_distance: float = 50.0
+var map_open_dist: float = 12.5   # focus depth on open = container_zoom_min (feature_spec-pilot_galaxy_transition.md §11)
 var system_tilt_max_degrees: float = 20.0
 var route_width: float = 0.004
 var _route: MeshInstance3D = null   # line current star → selected reachable star (Q5)
@@ -86,8 +94,9 @@ func _ready() -> void:
 		_billboard_field.visible = true
 		_billboard_field.populate(_catalog, Vector3.ZERO)
 
-	_build_marker()
 	_build_route()
+	_ui = GalaxyMapUI.new()
+	add_child(_ui)
 	set_state_pilot_lock()
 
 
@@ -104,7 +113,10 @@ func _process(delta: float) -> void:
 			set_current_star_crossfade(0.0)
 			_alphas_reset_for_pilot = true
 	# MAP_FREE: GameCamera navigation input drives the transform.
+	else:
+		GalaxyStar.set_focus_depth(map_focus_dist)   # hover sphere keeps its screen size (§6)
 	_update_route()
+	_update_reach()
 
 	_spawn_check_timer += delta
 	if _spawn_check_timer >= spawn_check_interval:
@@ -123,6 +135,8 @@ func _load_config() -> void:
 	galaxy_scale = cfg.galaxy_scale
 	lod_distance = cfg.lod_distance
 	lod_fade_range = cfg.lod_fade_range
+	pick_radius_per_depth = cfg.pick_radius_per_depth
+	pick_radius_max = cfg.pick_radius_max
 	billboard_pixel_size = cfg.billboard_pixel_size
 	billboard_dist_ref = cfg.billboard_dist_ref
 	billboard_scale_min = cfg.billboard_scale_min
@@ -136,6 +150,7 @@ func _load_config() -> void:
 	var cam_cfg: GalaxyMapCameraConfig = world_cfg.galaxy_camera
 	if cam_cfg != null:
 		pilot_offset_distance = cam_cfg.pilot_offset_distance
+		map_open_dist = cam_cfg.container_zoom_min
 		system_tilt_max_degrees = cam_cfg.system_tilt_max_degrees
 		route_width = cam_cfg.route_width
 
@@ -152,15 +167,13 @@ func _gather_catalog() -> void:
 	_build_spatial_grid()
 
 
+## XZ columns: a query returns every star above or below the area, so picking covers the full
+## disc thickness (§8). Callers filter by their own distance.
 func _build_spatial_grid() -> void:
 	_spatial_grid.clear()
 	for star: SFStarRecord in _catalog:
 		var pos := _scaled_pos(star)
-		var cell := Vector3i(
-			floori(pos.x / _grid_cell_size),
-			floori(pos.y / _grid_cell_size),
-			floori(pos.z / _grid_cell_size)
-		)
+		var cell := Vector2i(floori(pos.x / _grid_cell_size), floori(pos.z / _grid_cell_size))
 		if not _spatial_grid.has(cell):
 			_spatial_grid[cell] = []
 		_spatial_grid[cell].append(star)
@@ -168,24 +181,12 @@ func _build_spatial_grid() -> void:
 
 func _get_nearby_stars(center: Vector3, radius: float) -> Array:
 	var result: Array = []
-	var r := radius
 	var cs := _grid_cell_size
-	var min_cell := Vector3i(
-		floori((center.x - r) / cs),
-		floori((center.y - r) / cs),
-		floori((center.z - r) / cs)
-	)
-	var max_cell := Vector3i(
-		floori((center.x + r) / cs),
-		floori((center.y + r) / cs),
-		floori((center.z + r) / cs)
-	)
-	for x in range(min_cell.x, max_cell.x + 1):
-		for y in range(min_cell.y, max_cell.y + 1):
-			for z in range(min_cell.z, max_cell.z + 1):
-				var cell := Vector3i(x, y, z)
-				if _spatial_grid.has(cell):
-					result.append_array(_spatial_grid[cell])
+	for x in range(floori((center.x - radius) / cs), floori((center.x + radius) / cs) + 1):
+		for z in range(floori((center.z - radius) / cs), floori((center.z + radius) / cs) + 1):
+			var cell := Vector2i(x, z)
+			if _spatial_grid.has(cell):
+				result.append_array(_spatial_grid[cell])
 	return result
 
 
@@ -253,7 +254,7 @@ func _connect_services() -> void:
 	if _event_bus:
 			_event_bus.game_mode_changed.connect(_on_game_mode_changed)
 			# Fires on the first location and after every warp / jump; the current
-			# system may have changed, so recompute the tilt + marker.
+			# system may have changed, so recompute the tilt.
 			_event_bus.shown_location_changed.connect(_on_shown_location_changed)
 
 
@@ -285,22 +286,19 @@ func _update_star_populations() -> void:
 
 	_sync_current_system()
 
-	# In pilot/tactical mode GalaxyContainer follows the camera, so local origin
-	# is the camera position. In galaxy map mode we stay at origin, so we must
-	# query from the actual camera world position.
-	# Star positions are stored in container-local scaled space, so the camera
-	# must be expressed in that same space. The container is parked off-origin
-	# (it stays put when the map opens), hence to_local() rather than the raw
-	# global position.
+	# Overlays surround the focus point (screen centre), in container-local scaled space.
 	var cam_pos := Vector3.ZERO
 	if _camera:
-		cam_pos = to_local(_camera.global_position)
+		cam_pos = to_local(_camera.global_position + Vector3.DOWN * map_focus_dist)
 	# Project to XZ plane so the camera's Y offset (50 local units above the star
 	# plane) does not inflate 3D distances and exclude nearby stars from the LOD zone.
 	var cam_xz := Vector3(cam_pos.x, 0.0, cam_pos.z)
 
 	# Skip if camera hasn't moved enough since last update (XZ-only threshold)
-	if _last_cam_pos.distance_to(cam_xz) < _cam_move_threshold:
+	# Pick radius follows the zoom so every star on screen is pickable (§8).
+	# ponytail: one Area3D per star in the radius; near the dense core this can reach thousands — lower pick_radius_max or pick in screen space if it costs.
+	var radius := clampf(pick_radius_per_depth * map_focus_dist, lod_distance + lod_fade_range, pick_radius_max)
+	if _last_cam_pos.distance_to(cam_xz) < 0.1 * radius and absf(radius - _last_pick_radius) < 0.1 * radius:
 		if _perf:
 			_perf.end("GalaxyMap.population_update")
 			_perf.set_count("GalaxyMap.mesh_star_nodes", _mesh_star_nodes.size())
@@ -310,24 +308,21 @@ func _update_star_populations() -> void:
 				_perf.set_count("GalaxyMap.billboard_instances", 0)
 		return
 	_last_cam_pos = cam_xz
+	_last_pick_radius = radius
 
 	var mesh_stars: Array = []
-	# Crossfade data: star_id -> mesh_alpha (only for stars near boundaries)
-	var crossfade_data: Dictionary = {}
 
 	# Use spatial grid to only check stars near camera (XZ-only centre + radius)
-	var query_radius := lod_distance + lod_fade_range
-	var nearby_stars := _get_nearby_stars(cam_xz, query_radius)
+	var nearby_stars := _get_nearby_stars(cam_xz, radius)
 
 	for star: SFStarRecord in nearby_stars:
 		var pos := _scaled_pos(star)
 		# XZ-only distance — stars live on Y=0 in local space; camera floats above.
 		var dist_xz := cam_xz.distance_to(Vector3(pos.x, 0.0, pos.z))
-		var in_mesh_zone := dist_xz < lod_distance + lod_fade_range
+		var in_mesh_zone := dist_xz < radius
 
 		if in_mesh_zone and lod_distance > 0.0:
 			mesh_stars.append(star)
-			crossfade_data[star.id] = _compute_blend(dist_xz)
 
 	_sync_mesh_nodes(mesh_stars)
 
@@ -339,13 +334,6 @@ func _update_star_populations() -> void:
 		else:
 			_perf.set_count("GalaxyMap.billboard_instances", 0)
 
-	if _perf:
-		_perf.begin("GalaxyMap.crossfade_update")
-	if _billboard_field != null:
-		_apply_crossfades(crossfade_data)
-	if _perf:
-		_perf.end("GalaxyMap.crossfade_update")
-
 
 # ─── Mesh star node sync ───────────────────────────────────────────────────────
 
@@ -353,21 +341,12 @@ func _sync_mesh_nodes(mesh_stars: Array) -> void:
 	var needed: Dictionary = {}
 	for star: SFStarRecord in mesh_stars:
 		needed[star.id] = star
-		if _mesh_star_nodes.has(star.id):
-			var node: GalaxyStar = _mesh_star_nodes[star.id]
-			node.position = _scaled_pos(star)
-			node.set_reachable(_is_reachable(star))
-		else:
+		if not _mesh_star_nodes.has(star.id):
 			var node: GalaxyStar = preload("res://ui/galactic_map/GalaxyStar.tscn").instantiate()
 			node.setup(star)
-			node.set_reachable(_is_reachable(star))
 			_star_container.add_child(node)
 			# Position is LOCAL to StarContainer which is LOCAL to GalaxyContainer
 			node.position = _scaled_pos(star)
-			# Apply selection highlight if this star was selected before its mesh
-			# node existed (e.g. the focused current system on map open).
-			if _active_selection != null and _active_selection.id == star.id:
-				node.set_selected(true)
 			_mesh_star_nodes[star.id] = node
 
 	# Remove stars no longer needed
@@ -385,42 +364,67 @@ func _clear_mesh_nodes() -> void:
 	_mesh_star_nodes.clear()
 
 
-# ─── Crossfade ─────────────────────────────────────────────────────────────────
-
-func _apply_crossfades(crossfade_data: Dictionary) -> void:
-	for star_id in crossfade_data.keys():
-		var mesh_alpha: float = crossfade_data[star_id]
-		if _mesh_star_nodes.has(star_id):
-			_mesh_star_nodes[star_id].set_blend_alpha(mesh_alpha)
-		# Billboard alpha NOT suppressed here — billboards handle all star rendering.
-		# GalaxyStar nodes provide only collision + selection/hover rings; there is no
-		# SphereMesh to crossfade against. Suppressing the billboard would make nearby
-		# stars invisible.
-
-
-func _compute_blend(dist: float) -> float:
-	var boundary := lod_distance
-	var t := (dist - (boundary - lod_fade_range)) / (lod_fade_range * 2.0)
-	return 1.0 - clamp(t, 0.0, 1.0)
-
-
 # ─── Selection & reachability ─────────────────────────────────────────────────
 
 func _is_reachable(star: SFStarRecord) -> bool:
-	var starfield := StarField
-	if starfield == null or starfield.current_system == null:
-		return false
-	var current: SFStarRecord = starfield.current_system
-	var dist := current.galaxy_position.distance_to(star.galaxy_position)
-	return dist <= star.warp_range
+	var current: SFStarRecord = StarField.current_system
+	return current != null and current.can_reach(star)
 
 
 func select_star(star: SFStarRecord) -> void:
-	if _active_selection != null and _mesh_star_nodes.has(_active_selection.id):
-		_mesh_star_nodes[_active_selection.id].set_selected(false)
 	_active_selection = star
-	if star != null and _mesh_star_nodes.has(star.id):
-		_mesh_star_nodes[star.id].set_selected(true)
+
+
+## The `count` stars nearest the current system (not itself), nearest first. Searches out to
+## the current system's jump range, so the list may be shorter. Cached per system and count:
+## the NEARBY list is built on arrival (_on_shown_location_changed), not when the map opens (§11.1).
+func nearest_stars(count: int) -> Array[SFStarRecord]:
+	var cur: SFStarRecord = StarField.current_system
+	if cur == null:
+		return []
+	var key := "%d/%d" % [cur.id, count]
+	if key != _nearby_key:
+		_nearby_key = key
+		_nearby = _find_nearest(cur, count)
+	return _nearby
+
+
+## Searches outward: radius one grid cell, doubled up to the jump range, until `count` stars are
+## found. Every star within the radius is in the query, so stars found are the true nearest.
+## Keeps the best while it scans (insertion into a short sorted list), no full sort.
+func _find_nearest(cur: SFStarRecord, count: int) -> Array[SFStarRecord]:
+	var out: Array[SFStarRecord] = []
+	var r := minf(_grid_cell_size * galaxy_scale, cur.warp_range)   # galaxy units
+	while true:
+		out.clear()
+		var dist: Array[float] = []
+		var r2 := r * r
+		for star: SFStarRecord in _get_nearby_stars(_scaled_pos(cur), r / galaxy_scale):
+			var d2 := cur.galaxy_position.distance_squared_to(star.galaxy_position)
+			if star.id == cur.id or d2 > r2 or (out.size() == count and d2 >= dist[-1]):
+				continue
+			var i := dist.bsearch(d2)
+			dist.insert(i, d2)
+			out.insert(i, star)
+			if out.size() > count:
+				out.pop_back()
+				dist.pop_back()
+		if out.size() == count or r >= cur.warp_range:
+			return out
+		r = minf(r * 2.0, cur.warp_range)
+	return out
+
+
+## Billboard dimming of stars out of jump range: on in the map, off in pilot (§11.1).
+func _update_reach() -> void:
+	if _billboard_field == null:
+		return
+	var cur: SFStarRecord = StarField.current_system
+	if _state != State.MAP_FREE or cur == null:
+		_billboard_field.set_reach(Vector3.ZERO, -1.0, 1.0)
+		return
+	_billboard_field.set_reach(get_star_world_position(cur), cur.warp_range / galaxy_scale,
+		UITokens.GALAXY_OUT_OF_RANGE_ALPHA)
 
 
 func get_active_selection() -> SFStarRecord:
@@ -442,6 +446,8 @@ func _on_game_mode_changed(old_mode: String, _new_mode: String) -> void:
 		spawn_check_interval *= 2.0
 		lod_distance = 0.0
 		clear_selection()
+		hovered_star = null
+		_ui.visible = false
 		if _billboard_field:
 			_billboard_field.reset_alphas()
 		_alphas_reset_for_pilot = true
@@ -449,35 +455,39 @@ func _on_game_mode_changed(old_mode: String, _new_mode: String) -> void:
 
 func _on_shown_location_changed(_location_id: StringName) -> void:
 	_sync_current_system()
+	nearest_stars(UITokens.GALAXY_NEARBY_ROWS)   # build NEARBY on arrival, not when the map opens
 	_recompute_system_tilt()
-	_position_marker()
 	if _state == State.PILOT_LOCK:
 		set_current_star_crossfade(0.0)
 
 
 ## Called by GameCamera when the galaxy map opens (instant, Q3), after the camera is
-## placed. Restores the map tunables, places the field at the pilot pose for the new
-## camera pose (current system at screen centre), switches to MAP_FREE and shows the
-## close-detail tier, the current star and its marker.
-func activate_map_rendering() -> void:
+## placed. Restores the map tunables, places the field flat under the camera (current system at screen centre, returns the focus depth), switches to MAP_FREE and shows the
+## close-detail tier, the current star and the map interface.
+func activate_map_rendering() -> float:
 	_load_config()
-	global_transform = _pilot_lock_transform()
+	map_focus_dist = map_open_dist
+	var cam := _camera.global_position if _camera else Vector3.ZERO
+	# Flat: the camera looks straight down on the galaxy plane (GameCamera pitch range needs it).
+	global_transform = Transform3D(Basis.IDENTITY,
+		cam + Vector3.DOWN * map_focus_dist - _current_star_local())
 	_state = State.MAP_FREE
 	_alphas_reset_for_pilot = false
 	_star_container.visible = true
 	set_current_star_crossfade(1.0)
 	_last_cam_pos = Vector3.INF   # close-detail nodes were cleared on close: always repopulate
 	_update_star_populations()
+	_ui.open()
+	return map_focus_dist
 
 
 # ─── State machine (feature_spec-pilot_galaxy_transition.md §6, §7) ────────────
 
 ## Enter PILOT_LOCK: world-pin the field so the current star sits over the sun and
-## hide the coincident galaxy star + marker (the sun stands in for them).
+## hide the coincident galaxy star (the sun stands in for it).
 func set_state_pilot_lock() -> void:
 	_state = State.PILOT_LOCK
 	_recompute_system_tilt()
-	_position_marker()
 	if _billboard_field:
 		_billboard_field.reset_alphas()
 	set_current_star_crossfade(0.0)
@@ -569,34 +579,13 @@ func _update_route() -> void:
 	_route.transform = Transform3D(Basis(b.x * w, b.y * w, b.z * z.length()), mid)
 
 
-# ─── Current-system marker (§8) + crossfade (§10) ──────────────────────────────
-
-func _build_marker() -> void:
-	if _CurrentSystemMarkerScene == null:
-		return
-	_current_marker = _CurrentSystemMarkerScene.instantiate()
-	add_child(_current_marker)
-	_position_marker()
-
-
-func _position_marker() -> void:
-	if _current_marker:
-		_current_marker.position = _current_star_local()
-
-
-func _set_marker_alpha(a: float) -> void:
-	if _current_marker and _current_marker.material_override is StandardMaterial3D:
-		var m: StandardMaterial3D = _current_marker.material_override
-		m.albedo_color.a = a
-
+# ─── Current-star crossfade (§10) ─────────────────────────────────────────────
 
 ## Sun ↔ galaxy-star crossfade. The current system's galaxy star sits over the sun
-## (§6), so its billboard and the marker fade together: a = 0 hides them in pilot
-## (the sun stands in), a = 1 shows them in map. The sun is faded separately by
+## (§6): a = 0 hides its billboard in pilot (the sun stands in), a = 1 shows it in map. The sun is faded separately by
 ## GameCamera via LocationBackdrop.set_fade_alpha.
 func set_current_star_crossfade(a: float) -> void:
 	var sf := StarField
 	if sf and sf.current_system and _billboard_field:
 		_billboard_field.set_instance_alpha(sf.current_system.id, a)
-	_set_marker_alpha(a)
 

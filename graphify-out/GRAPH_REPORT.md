@@ -1,10 +1,10 @@
-# Graph Report - deep-march  (2026-12-04)
+# Graph Report - deep-march  (2026-12-05)
 
 ## Corpus Check
-- 97 files · ~275,131 words
+- 97 files · ~277,621 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 1432 file(s) not represented in the graph (top: .uid 586, .gd 561, .tres 105)
-- WARNING: 1432 of 1544 files seen (93%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 1436 file(s) not represented in the graph (top: .uid 589, .gd 564, .tres 105)
+- WARNING: 1436 of 1545 files seen (93%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
 - 2215 nodes · 2220 edges · 240 communities (129 shown, 111 thin omitted)
@@ -12,7 +12,7 @@
 - Token cost: 168,663 input · 20,233 output
 
 ## Graph Freshness
-- Built from commit: `83fe5663`
+- Built from commit: `2a5a0735`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -713,7 +713,7 @@ Nodes (28): 10. Asteroids and Debris, 11. Signals, 12. Performance Instrumentati
 
 ### Community 144 - "System Spec — Galaxy Map"
 Cohesion: 0.08
-Nodes (25): 10. (Removed) Focused Orbit, 11. Star Selection, 12. Signals, 13. Dependencies, 14. Performance Instrumentation, 15. Files, 16. Constraints and Invariants, 17. Success Criteria (+17 more)
+Nodes (25): 10. (Removed) Focused Orbit, 11.1 Map interface (user, 2026-12-05; Figma "Galaxy Map" page, `GalaxyMapScreen v2`), 11. Star Selection, 12. Signals, 13. Dependencies, 14. Performance Instrumentation, 15. Files, 16. Constraints and Invariants (+17 more)
 
 ### Community 145 - "GameEventBus — Signal Contract"
 Cohesion: 0.08
@@ -809,14 +809,14 @@ Nodes (5): 2026-06-06 (addendum 2) — World-pin abandoned; pilot = follow-camer
 
 ## Knowledge Gaps
 - **119 isolated node(s):** `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources`, `code:block1 (godot-mono --headless --check-only --quit res://path/to/File)`, `code:block2 (graphify update .)` (+114 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1752 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1751 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **111 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `ProjectileManager` connect `ProjectileManager` to `Weapons & Projectiles System Specification`, `Effects System`, `Weapons & Projectiles System`, `Spec Deviations`, `Physics & Movement System`, `Combat VFX System Specification`, `Physics & Movement System Specification`, `All Space — Master System Review Summary`, `Weapons & VFX Systems — Code Review Report`, `All Space — Revision Plan: Instanced Locations + Integrated Server`, `Combat VFX System`, `Locations System`, `Netcode — Integrated Server and Hosted Sessions`, `Instance Isolation`, `Phase 2 — ServiceLocator → Godot Autoloads`, `ProjectileManager.cs`, `ProjectileManager.GetOrCacheWeapon`, `5. Key Behaviors`, `Weapons & Projectiles Spec`?**
-  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+  _High betweenness centrality (0.087) - this node is a cross-community bridge._
 - **Are the 29 inferred relationships involving `ProjectileManager` (e.g. with `Background` and `What to do`) actually correct?**
   _`ProjectileManager` has 29 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources` to the rest of the system?**
@@ -824,7 +824,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Weapons & Projectiles System Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
 - **Why does `Weapons & Projectiles System` connect `Weapons & Projectiles System` to `SYSTEMS.md`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
 - **Should `UI Design Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
 - **Should `AI Flight Refactor — Feature Specification` be split into smaller, more focused modules?**

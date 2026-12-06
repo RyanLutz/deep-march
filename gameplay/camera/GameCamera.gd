@@ -74,6 +74,10 @@ var _pending_drag: Vector3 = Vector3.ZERO      # accumulated mouse drag this fra
 var _pending_yaw: float = 0.0                  # accumulated rotate drag this frame
 var _map_drag_vel: Vector3 = Vector3.ZERO      # world-XZ translation momentum
 var _map_yaw_vel: float = 0.0                  # yaw momentum
+var _pending_pitch: float = 0.0
+var _map_pitch_vel: float = 0.0
+## Depth of the focus point (screen centre) below the fixed camera: pan, turn and zoom use it.
+var _map_dist: float = 50.0
 
 # Hover + click-select tracking
 var _hovered_star: GalaxyStar = null
@@ -88,8 +92,8 @@ var _proc_field_sphere_radius: float = 8000.0
 # Galaxy map interaction config (feature_spec-pilot_galaxy_transition.md §4)
 var _container_drag_speed: float = 1.0
 var _container_rotation_speed: float = 0.005
-var _container_zoom_speed: float = 0.1
-var _container_zoom_min: float = 50.0
+var _container_zoom_speed: float = 0.07
+var _container_zoom_min: float = 12.5
 var _container_zoom_max: float = 10000.0
 var _container_drag_damping: float = 4.0
 
@@ -135,6 +139,7 @@ func _ready() -> void:
 			_event_bus.player_ship_changed.connect(_on_player_ship_changed)
 			_event_bus.game_mode_changed.connect(_on_game_mode_changed)
 			_event_bus.shown_location_changed.connect(_on_shown_location_changed)
+			_event_bus.galaxy_select_requested.connect(_on_galaxy_select_requested)
 
 	_galaxy_container = get_node_or_null("../GalaxyContainer")
 	_create_procedural_field()
@@ -411,7 +416,7 @@ func _enter_galaxy_map() -> void:
 
 	_set_backdrop_shown(false)
 	if _galaxy_container != null:
-		_galaxy_container.activate_map_rendering()
+		_map_dist = _galaxy_container.activate_map_rendering()
 	_update_procedural_field()
 	_update_celestial_pass()
 	if _event_bus:
@@ -424,11 +429,11 @@ func _exit_galaxy_map() -> void:
 	_lmb_held = false
 	_map_drag_vel = Vector3.ZERO
 	_map_yaw_vel = 0.0
+	_map_pitch_vel = 0.0
 	_pending_drag = Vector3.ZERO
 	_pending_yaw = 0.0
+	_pending_pitch = 0.0
 	_active_selection = null
-	if _hovered_star != null and is_instance_valid(_hovered_star):
-		_hovered_star.set_hovered(false)
 	_hovered_star = null
 	_last_hover_pos = Vector2(-1.0, -1.0)
 	if _event_bus:
@@ -487,6 +492,7 @@ func _galaxy_map_input(event: InputEvent) -> void:
 			_lmb_drag_accum += m.relative.length()
 		if _rmb_held:
 			_pending_yaw += m.relative.x
+			_pending_pitch += m.relative.y
 		# Hover: only raycast in MAP_FREE (stars exist)
 		if _galaxy_map_active and _galaxy_container != null and _galaxy_container.is_map_free():
 			_update_galaxy_hover(m.position)
@@ -505,7 +511,7 @@ func _galaxy_map_process(delta: float) -> void:
 	# container must stay still for the release-position raycast to work.
 	if _lmb_held:
 		if _lmb_drag_accum >= 20.0:
-			var move := Vector3(_pending_drag.x, 0.0, _pending_drag.z) * _container_drag_speed
+			var move := _drag_to_world(_pending_drag)
 			_galaxy_container.global_transform.origin += move
 			_map_drag_vel = move / maxf(delta, 0.0001)
 		_pending_drag = Vector3.ZERO  # always clear so motion doesn't buffer up
@@ -513,41 +519,71 @@ func _galaxy_map_process(delta: float) -> void:
 		_galaxy_container.global_transform.origin += _map_drag_vel * delta
 		_map_drag_vel *= exp(-_container_drag_damping * delta)
 
-	# Rotation: yaw while RMB held, else coast on momentum.
+	# Rotation: turn while RMB held, else coast on momentum.
 	if _rmb_held:
 		var dyaw := -_pending_yaw * _container_rotation_speed
-		_rotate_container_yaw(dyaw)
+		var dpitch := _pending_pitch * _container_rotation_speed
+		_rotate_container(dyaw, dpitch)
 		_map_yaw_vel = dyaw / maxf(delta, 0.0001)
+		_map_pitch_vel = dpitch / maxf(delta, 0.0001)
 		_pending_yaw = 0.0
+		_pending_pitch = 0.0
 	else:
-		_rotate_container_yaw(_map_yaw_vel * delta)
-		_map_yaw_vel *= exp(-_container_drag_damping * delta)
+		_rotate_container(_map_yaw_vel * delta, _map_pitch_vel * delta)
+		var decay := exp(-_container_drag_damping * delta)
+		_map_yaw_vel *= decay
+		_map_pitch_vel *= decay
 
 
-## Yaw the container about the vertical axis through the camera's XZ position so the
-## field rotates around screen-centre rather than its own (off-screen) origin.
-func _rotate_container_yaw(angle: float) -> void:
-	if absf(angle) < 1e-7 or _galaxy_container == null:
+## Mouse travel (viewport px) to container translation. At drag speed 1 the point of the galaxy
+## plane at screen centre follows the cursor. The move stays in that plane.
+func _drag_to_world(drag: Vector3) -> Vector3:
+	var per_px := 2.0 * tan(deg_to_rad(fov * 0.5)) / get_viewport().get_visible_rect().size.y
+	var s := drag * per_px * _container_drag_speed
+	var ray := Vector3(s.x, -1.0, s.z)   # from the camera through the dragged-to screen point
+	var n := _galaxy_container.global_transform.basis.y.normalized()
+	var along := n.dot(ray)
+	if along > -0.05:
+		return Vector3.ZERO   # the cursor is past the plane's horizon
+	return ray * (n.dot(Vector3.DOWN) * _map_dist / along) - Vector3.DOWN * _map_dist
+
+
+func _map_focus() -> Vector3:
+	return global_position + Vector3.DOWN * _map_dist
+
+
+## Turn the container (system-galaxy_map.md §9): yaw about the galaxy's own up axis (no limit),
+## pitch about screen right from zenith (looking straight down) to nadir (straight up).
+## Pivot: the selected star, else the focus point. The map opens flat, so the galaxy normal
+## stays in the screen's vertical plane (world YZ) and its angle is atan2(n.z, n.y) in [-PI, 0].
+func _rotate_container(yaw: float, pitch: float) -> void:
+	if (absf(yaw) < 1e-7 and absf(pitch) < 1e-7) or _galaxy_container == null:
 		return
 	var t := _galaxy_container.global_transform
-	var pivot := Vector3(global_position.x, t.origin.y, global_position.z)
-	var rot := Basis(Vector3.UP, angle)
+	var n := t.basis.y.normalized()
+	var ang := atan2(n.z, n.y)
+	var new_ang := clampf(ang + pitch, -PI, 0.0)
+	if new_ang != ang + pitch:
+		_map_pitch_vel = 0.0
+	var rot := Basis(Vector3.RIGHT, new_ang - ang) * Basis(n, yaw)
+	var pivot := _map_focus()
+	if _active_selection != null:
+		pivot = _galaxy_container.get_star_world_position(_active_selection)
 	t.origin = pivot + rot * (t.origin - pivot)
-	t.basis = rot * t.basis
+	t.basis = (rot * t.basis).orthonormalized()
 	_galaxy_container.global_transform = t
 
 
-## Scroll zoom: move the container along world Y, clamped to a distance band below
-## the fixed camera. direction +1 = nearer (zoom in), -1 = farther (zoom out).
+## Scroll zoom: change the focus depth, clamped to a band below the fixed camera.
+## direction +1 = nearer (zoom in), -1 = farther (zoom out).
 func _zoom_container(direction: float) -> void:
 	if _galaxy_container == null:
 		return
-	var t := _galaxy_container.global_transform
-	var dist := global_position.y - t.origin.y
-	dist = clampf(dist * (1.0 - direction * _container_zoom_speed),
+	var dist := clampf(_map_dist * (1.0 - direction * _container_zoom_speed),
 		_container_zoom_min, _container_zoom_max)
-	t.origin.y = global_position.y - dist
-	_galaxy_container.global_transform = t
+	_galaxy_container.global_transform.origin.y += _map_dist - dist
+	_map_dist = dist
+	_galaxy_container.map_focus_dist = dist
 
 
 ## Location backdrop (sky layers + star lights) on / off; off while the galaxy map is open.
@@ -568,8 +604,7 @@ func _set_sun_alpha(a: float) -> void:
 
 
 # ─── Selection ─────────────────────────────────────────────────────────────────
-# Click selects a star; a second click on the selected, reachable star confirms
-# the jump (warp_destination_selected → request_warp to its arrival location).
+# Click selects a star; the jump is the GalaxyMapUI JUMP button (system-galaxy_map.md §11.1).
 
 func _try_select_or_focus(screen_pos: Vector2) -> void:
 	var space := get_world_3d().direct_space_state
@@ -580,10 +615,6 @@ func _try_select_or_focus(screen_pos: Vector2) -> void:
 	var hit := space.intersect_ray(query)
 	if hit and hit.collider is GalaxyStar:
 		var star := (hit.collider as GalaxyStar).star_record
-		# Second click on the selected star confirms the jump (system-galaxy_map.md).
-		if _active_selection != null and _active_selection.id == star.id:
-			_try_warp_select(screen_pos)
-			return
 		_active_selection = star
 		if _galaxy_container:
 			_galaxy_container.select_star(star)
@@ -607,29 +638,21 @@ func _update_galaxy_hover(screen_pos: Vector2) -> void:
 
 	if new_hover == _hovered_star:
 		return
-	if _hovered_star != null and is_instance_valid(_hovered_star):
-		_hovered_star.set_hovered(false)
 	_hovered_star = new_hover
-	if _hovered_star != null:
-		_hovered_star.set_hovered(true)
+	if _galaxy_container:
+		_galaxy_container.hovered_star = new_hover.star_record if new_hover else null
 
 
-func _try_warp_select(_screen_pos: Vector2) -> void:
-	if _active_selection == null:
+## Panel row click (system-galaxy_map.md §11.1): select the star and move the map so it is
+## at screen centre.
+func _on_galaxy_select_requested(system_id: StringName) -> void:
+	var star := StarField.record_for(system_id)
+	if star == null or _galaxy_container == null or not _galaxy_map_active:
 		return
-	if _is_reachable(_active_selection):
-		if _event_bus:
-			_event_bus.warp_destination_selected.emit(_active_selection.system_id)
-		_close_galaxy_map()
-
-
-func _is_reachable(star: SFStarRecord) -> bool:
-	var starfield := StarField
-	if starfield == null or starfield.current_system == null:
-		return false
-	var current_system: SFStarRecord = starfield.current_system
-	var dist := current_system.galaxy_position.distance_to(star.galaxy_position)
-	return dist <= star.warp_range
+	_active_selection = star
+	_galaxy_container.select_star(star)
+	_map_drag_vel = Vector3.ZERO
+	_galaxy_container.global_transform.origin += _map_focus() - _galaxy_container.get_star_world_position(star)
 
 
 func _close_galaxy_map() -> void:

@@ -14,6 +14,8 @@ var _host_btn: Button
 var _join_btn: Button
 var _leave_btn: Button
 var _t := 0.0
+var _wanted := true      # F2 state
+var _map_open := false   # the full-screen map window covers the HUD (system-galaxy_map.md §4.1)
 
 
 func _ready() -> void:
@@ -22,6 +24,9 @@ func _ready() -> void:
 	offset_right = -MARGIN
 	offset_top = MARGIN
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	GameEventBus.system_map_toggled.connect(func(open: bool) -> void:
+		_map_open = open
+		visible = _wanted and not _map_open)
 	var bg := UITokens.panel_style()
 	bg.set_content_margin_all(UITokens.SPACE_MD)
 	add_theme_stylebox_override("panel", bg)
@@ -78,7 +83,8 @@ func _button(parent: Node, text: String, action: Callable) -> Button:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
-		visible = not visible
+		_wanted = not _wanted
+		visible = _wanted and not _map_open
 
 
 func _process(delta: float) -> void:

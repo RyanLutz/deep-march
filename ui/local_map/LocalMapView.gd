@@ -242,13 +242,14 @@ func _gui_input(event: InputEvent) -> void:
 	accept_event()
 
 
-## Runs before TacticalInputHandler's _unhandled_input, which has its own selection.
-func _unhandled_key_input(event: InputEvent) -> void:
-	if is_visible_in_tree() and event.is_action_pressed("tactical_stop"):
-		var ids := _live_selection()
-		if not ids.is_empty():
-			GameEventBus.request_tactical_stop.emit(ids)
-		get_viewport().set_input_as_handled()
+## `tactical_stop` on this tab. The map window holds the keys and calls this (system-galaxy_map.md §4.1).
+## Returns false when nothing is selected (Esc then closes the window).
+func stop_selected() -> bool:
+	var ids := _live_selection()
+	if ids.is_empty():
+		return false
+	GameEventBus.request_tactical_stop.emit(ids)
+	return true
 
 
 # ─── Drawing ─────────────────────────────────────────────────────────────────

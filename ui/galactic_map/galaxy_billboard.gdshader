@@ -14,7 +14,14 @@ uniform float u_core_size      : hint_range(0.01, 0.5)  = 0.08;
 uniform float u_core_intensity : hint_range(0.1,  2.0)  = 1.0;
 uniform float u_halo_strength  : hint_range(0.0,  1.0)  = 0.3;
 
+// Jump reach (system-galaxy_map.md §11.1): stars farther than u_reach_radius from u_reach_center
+// (world space) are dimmed to u_reach_alpha. u_reach_radius < 0 turns it off (pilot mode).
+uniform vec3 u_reach_center = vec3(0.0);
+uniform float u_reach_radius = -1.0;
+uniform float u_reach_alpha = 1.0;
+
 varying vec4 v_instance_custom;
+varying float v_reach;
 
 void vertex() {
 	// Billboard: align quad to camera view plane
@@ -32,6 +39,7 @@ void vertex() {
 	float screen_scale = clamp(dist / u_dist_ref * u_scale_factor, u_scale_min, u_scale_max);
 	VERTEX.xy *= point_size * screen_scale;
 	v_instance_custom = INSTANCE_CUSTOM;
+	v_reach = (u_reach_radius < 0.0 || distance(world_pos, u_reach_center) <= u_reach_radius) ? 1.0 : u_reach_alpha;
 
 	// Push depth to far plane so stars render behind the solar system.
 	// Screen X/Y are unchanged — size and position stay identical.
@@ -57,7 +65,7 @@ void fragment() {
 	// Core + halo glow: sharp small core, soft outer glow to billboard edge
 	float core = smoothstep(u_core_size, 0.0, d) * u_core_intensity;
 	float halo = smoothstep(0.5, 0.0, d) * u_halo_strength;
-	float alpha = (core + halo) * lod_alpha;
+	float alpha = (core + halo) * lod_alpha * v_reach;
 
 	// All stars get destination-level brightness
 	float brightness = col.a * 1.5;

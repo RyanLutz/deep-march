@@ -148,7 +148,7 @@ The fold (§2.4, Q5) is the second transition type in `WarpEffect`.
 (weapons locked); `PlayerState` refuses Tactical (and leaves it if active; pre-merge fix: it
 returns to Tactical on `cinematic_active_changed(false)` when the cinematic left it and the mode
 is still Pilot). The system map (Y)
-and the galaxy map (M) open as normal.
+and the map window (M; GALAXY is tab 3) open as normal.
 
 ### 2.3 System map during transit
 
@@ -337,7 +337,7 @@ jump charge = lerp(jump_charge_min_sec, jump_charge_max_sec, clamp(galaxy_distan
 departure → arrival = jump_flash_sec + jump_dark_sec   (fixed)
 ```
 
-`warp_range` is the destination's. Defaults: `jump_charge_min_sec` 4, `jump_charge_max_sec` 10,
+`warp_range` is the origin system's (user, 2026-12-04). Defaults: `jump_charge_min_sec` 4, `jump_charge_max_sec` 10,
 `jump_flash_sec` 0.4, `jump_dark_sec` 2.5. The ship's `charge_energy_rate` is drained for the
 whole charge. Removed: `jump_min_sec`, `jump_max_sec` (travel time no longer depends on distance).
 

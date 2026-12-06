@@ -20,7 +20,7 @@ It is the third map view: **LOCAL**, SYSTEM, GALAXY.
 - The local map is a view in the `SystemMap` window. It uses the same panel and view switch.
 - `ui/local_map/LocalMapView.gd` (new) draws the map and handles the mouse.
 - `SystemMap.gd` gets the LOCAL button and swaps the view and the side list.
-- Key: new InputMap action `toggle_local_map` (L). L or Esc closes the view.
+- Key: M opens the map window on this tab; 1 shows it from another tab. M or Esc closes the window (`system-galaxy_map.md §4.1`). The window fills the screen.
 - The window emits the existing `system_map_toggled`. Thus ship input is neutral while the map is open.
 - The map is client UI. It reads the shown instance's `EntityRegistry`, as `Radar` does.
   The server already replicates all ships and asteroids of the location. There is no netcode change.

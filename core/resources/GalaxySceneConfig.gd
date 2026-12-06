@@ -23,6 +23,10 @@ class_name GalaxySceneConfig
 @export var lod_distance: float = 10.0
 @export var lod_fade_range: float = 40.0
 @export var spawn_check_interval: float = 0.25
+## Pick (GalaxyStar) radius per unit of focus depth: covers the screen (system-galaxy_map.md §8).
+@export var pick_radius_per_depth: float = 1.2
+## Upper limit of the pick radius (node count; at most a few hundred GalaxyStars).
+@export var pick_radius_max: float = 25.0
 
 # ─── Procedural backdrop field (pilot/tactical mode) ──────────────────────────
 @export var proc_field_cell_size: float = 800.0

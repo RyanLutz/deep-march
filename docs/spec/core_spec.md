@@ -241,7 +241,6 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | Active sustained effects (count) | `EffectsService.active_sustained` |
 | Engine streamer ribbon rebuild (per streamer) | `EngineStreamer.update` |
 | Galaxy map star population update | `GalaxyMap.population_update` |
-| Galaxy map mesh-star crossfade pass (only when the star set updates) | `GalaxyMap.crossfade_update` |
 | Galaxy map mesh stars (count) | `GalaxyMap.mesh_star_nodes` |
 | Galaxy map billboard stars (count) | `GalaxyMap.billboard_instances` |
 | Pilot HUD update (per frame) | `UI.pilot_hud_update` |

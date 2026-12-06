@@ -34,11 +34,11 @@ These are in [`GalaxyMapCameraConfig`](../../core/resources/GalaxyMapCameraConfi
 |---|---|---|---|
 | `pilot_offset_distance` | float | `50.0` | Distance below the camera (along the tilted up-axis) where the current system's galaxy star is anchored (§6), so it reads at screen centre. |
 | `system_tilt_max_degrees` | float | `20.0` | Maximum random tilt magnitude for the per-system visual tilt (§5). `0.0` disables tilt. |
-| `container_drag_speed` | float | `1.0` | Translation speed when the player drags the container on its XZ plane. |
-| `container_rotation_speed` | float | `0.005` | Yaw speed when the player rotates the container. |
-| `container_zoom_speed` | float | `0.1` | Container Y-translation step per scroll notch (zoom feel). |
-| `container_zoom_min` | float | `50.0` | Closest the container may sit below the fixed camera (Y clamp). |
-| `container_zoom_max` | float | `10000.0` | Farthest the container may sit below the fixed camera (Y clamp). |
+| `container_drag_speed` | float | `0.35` | Drag factor. At 1.0 the stars at the focus point follow the cursor at every zoom; at 0.35 they move about a third of the cursor distance, so the galaxy reads large (user, 2026-12-05). |
+| `container_rotation_speed` | float | `0.005` | Turn speed (radians per px) for yaw and pitch. |
+| `container_zoom_speed` | float | `0.07` | Container Y-translation step per scroll notch (zoom feel). |
+| `container_zoom_min` | float | `12.5` | Smallest depth of the focus point below the fixed camera. The map also opens at this depth (user, 2026-12-05). |
+| `container_zoom_max` | float | `10000.0` | Largest depth of the focus point below the fixed camera. |
 | `container_drag_damping` | float | `4.0` | Momentum decay rate (units = 1/seconds; higher = faster stop). Applied to translation and rotation independently after input ends. |
 | `route_width` | float | `0.004` | Width of the route line to a selected reachable star (Q5, `system-galaxy_map.md §11`). |
 
@@ -139,13 +139,13 @@ The container's `_process` follow logic runs **only** in `PILOT_LOCK`; in `MAP_F
 
 ## 8. Current System Indicator
 
-`ui/galactic_map/CurrentSystemMarker.tscn` — a ring `MeshInstance3D` on **visual layer 2** (§15a),
-a child of the container at `_scaled_pos(StarField.current_system)`. It is hidden in pilot mode
-(alpha 0) and shown in galaxy map mode; it moves on `shown_location_changed`.
+The current system is marked in screen space by `GalaxyMapUI` (two accent rings, name, `HERE`;
+`system-galaxy_map.md` §11.1). It exists only in map mode. (User, 2026-12-05: replaces the 3D
+`CurrentSystemMarker.tscn` ring.)
 
 **What to test:**
-- [ ] Enter galaxy map mode → a visible ring appears on exactly one star, the current system.
-- [ ] Return to pilot mode → the marker is invisible.
+- [ ] Enter galaxy map mode → the current-system marker shows on exactly one star.
+- [ ] Return to pilot mode → no marker.
 
 ---
 
@@ -167,13 +167,13 @@ In `PILOT_LOCK`, `GalaxyContainer._process()` sets the §6 transform every frame
 1. `release()` the ship; from Tactical, Tactical is left (the map always returns to Pilot).
 2. Camera to `galaxy_entry_height` above its current XZ, straight down.
 3. Hide the location backdrop (`backdrop` registry entries) and fade its lights out (`LocationBackdrop.set_fade_alpha(0)`).
-4. `GalaxyContainer.activate_map_rendering()`: places the field at the §6 pose for the new camera
-   pose, enters `MAP_FREE`, shows the close-detail tier, shows the current star + marker
+4. `GalaxyContainer.activate_map_rendering()`: places the field flat (no system tilt; the camera
+   looks straight down on the galaxy plane) with the current system at screen centre, enters `MAP_FREE`, shows the close-detail tier, shows the current star + marker
    (`set_current_star_crossfade(1)`).
 5. Container zoom limits (`container_zoom_min` / `max`); emit `galactic_map_toggled(true)`.
 
 **What to test:**
-- [ ] M opens the galaxy map in the same frame, on the current system, with the marker shown.
+- [ ] 3 (GALAXY tab) opens the galaxy map in the same frame, on the current system, with the marker shown.
 - [ ] Ship input stops; star hover and selection work at once.
 
 ---
@@ -186,9 +186,13 @@ called on open — billboards were populated at `_ready()`.
 
 | Input | Action |
 |---|---|
-| Left mouse drag (past 20 px) | Translate the container on its XZ plane (`container_drag_speed`) |
-| Right mouse drag | Yaw the container around the vertical axis through screen centre (`container_rotation_speed`) |
-| Scroll wheel | Translate the container along world Y, clamped to `[container_zoom_min, container_zoom_max]` below the camera (`container_zoom_speed`) |
+| Left mouse drag (past 20 px) | Translate the container in the galaxy plane. The stars follow the cursor (`container_drag_speed`) |
+| Right mouse drag | Horizontal: turn the galaxy about its own up axis (the galaxy plane normal), with no limit. Vertical: pitch about the screen right axis, from straight down onto the galaxy (zenith) to straight up from below it (nadir). Pivot: the selected star; with no selection, the focus point (`container_rotation_speed`) |
+| Scroll wheel | Change the focus depth below the camera, clamped to `[container_zoom_min, container_zoom_max]` (`container_zoom_speed`) |
+
+The **focus point** is the point at screen centre. On open it is the current system, at depth
+`container_zoom_min` (fully zoomed in; user, 2026-12-05). Overlay stars are found around it (user, 2026-12-04). Turn pivot and
+pitch range: user, 2026-12-05.
 
 Movement has momentum: when input ends, translation and rotation velocities decay independently
 as `v *= exp(-container_drag_damping * delta)`. A left click (under 20 px of drag) selects a star
@@ -211,7 +215,7 @@ as `v *= exp(-container_drag_damping * delta)`. A left click (under 20 px of dra
    (`GalaxyContainer` also tears down the close-detail tier on the mode change).
 
 **What to test:**
-- [ ] M / Esc closes the map in the same frame; the camera is over the ship at pilot zoom.
+- [ ] M / Esc closes the map in the same frame; the camera is over the ship at the zoom of the mode at open.
 - [ ] Ship is controllable at once; the backdrop and star lights are back.
 - [ ] Opening and closing the map ten times produces no drift or console error.
 

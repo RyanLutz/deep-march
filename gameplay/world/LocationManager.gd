@@ -442,8 +442,7 @@ func _validate(ship: Ship, warp: WarpDrive, target_id: StringName) -> String:
 		return "same_location"
 	if target.system_id != here.system_id:
 		var dest := _star_record(target.system_id)
-		if target.kind != &"arrival" \
-				or _star_record(here.system_id).galaxy_position.distance_to(dest.galaxy_position) > dest.warp_range:
+		if target.kind != &"arrival" or not _star_record(here.system_id).can_reach(dest):
 			return "out_of_range"
 	var inst: LocationInstance = _instances.get(target_id)
 	if inst != null and inst.registry.query(&"ship").size() >= _cfg.max_active_ships:
@@ -612,10 +611,8 @@ func _arrive(records: Array, target_id: StringName, dir: Vector3) -> void:
 ## Interstellar jump charge (Q5, system-warp_transition.md §6): the only part the galaxy
 ## distance changes. In-system travel time: WarpTransit.travel_time.
 func _jump_charge_time(from_def: LocationDefinition, to_def: LocationDefinition) -> float:
-	var a := _star_record(from_def.system_id)
-	var b := _star_record(to_def.system_id)
-	var t := clampf(a.galaxy_position.distance_to(b.galaxy_position) / maxf(b.warp_range, 1.0), 0.0, 1.0)
-	return lerpf(_warp_cfg.jump_charge_min_sec, _warp_cfg.jump_charge_max_sec, t)
+	return _star_record(from_def.system_id).jump_charge_time(_star_record(to_def.system_id),
+		_warp_cfg.jump_charge_min_sec, _warp_cfg.jump_charge_max_sec)
 
 
 ## Direction of travel on the map (in-system) or in the galaxy (jump), XZ.

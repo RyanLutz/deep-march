@@ -91,6 +91,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `game_mode_changed` | G | One emitter: the client mode owner `PlayerState` (N-13) |
 | `galactic_map_toggled` | G | Reserved: no listener |
 | `warp_destination_selected` | G | Galaxy-map selection; `SystemMap` turns it into `request_warp` to the target system's arrival location |
+| `galaxy_select_requested` | G | Galaxy-map panel row click; `GameCamera` selects the star and centres the map on it |
 | `request_tactical_move` | G→I | |
 | `request_tactical_attack` | G→I | StanceController and EscortQueue (server) emit it through `RequestRouter.emit_server` |
 | `request_tactical_mine` | G→I | No instance listener (mining not built); `RequestRouter.note_order` marks nothing away (B-5) |
@@ -138,7 +139,7 @@ Defined here before implementation (spec-before-code). Owners are the listed spe
 
 | Signal | Args | Scope | Phase | Emitted By | Listened By |
 |---|---|---|---|---|---|
-| `system_map_toggled` | `open: bool` | G | P3 | SystemMap UI | InputManager (neutral command while open, B-11) |
+| `system_map_toggled` | `open: bool` | G | P3 | SystemMap UI (map window open, any tab; system-galaxy_map.md §4.1) | InputManager (neutral command while open, B-11), PlayerState (no Pilot ↔ Tactical toggle while open), NetPanel / EscortPanel / ArrivalBanner (hidden while open) |
 | `request_warp` | `location_id: StringName` | G→I | P3 | SystemMap UI (also for a galaxy-map jump) | RequestRouter → `warp_requested` → LocationManager. An empty id cancels the requester's charge (`warp_interrupted` reason `"input"`) |
 | `warp_request_rejected` | `reason: String` | G | P3 | LocationManager, RequestRouter (to the requesting client) | PilotHUD (`WARP REJECTED: <reason>`) |
 | `warp_transition_started` | `to_location_id: StringName, travel_time: float` | G | P3 | LocationManager (to the warping ship's owner; interstellar jumps only; `travel_time` = fold flash + dark, Q5) | WarpEffect (fold) |

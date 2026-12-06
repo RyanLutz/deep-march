@@ -3990,3 +3990,65 @@ Spec updated: no (tests only).
 ## 2026-12-04 — Local map
 - New third map view LOCAL in the SystemMap window (key L). Full screen window, all objects known, orders with the existing tactical requests. No netcode change. Spec updated: yes (system-local_map.md).
 - An order from the map that includes the controlled ship changes the mode to Tactical, because Pilot control cancels the order (N-20). Rejected: autopilot in Pilot mode (netcode change). Spec updated: yes.
+
+## 2026-12-04 — UI font sizes from Figma
+- Text sizes follow the Figma text styles (user): Display 24, Title 18, Label 12, Data 14, Data Small 12. Spec updated: yes (system-ui_design.md, Typography).
+
+## 2026-12-04 — Galaxy map: jump range, camera
+- Jump range is the `warp_range` of the current system (user), not of the target. One circle can show the reachable area. The jump charge uses the same range. Spec updated: yes (system-galaxy_map.md §11, system-warp_transition.md).
+- Map navigation uses a focus point at screen centre: drag follows the cursor at every zoom, right drag yaws and pitches (limit 70°), scroll changes the focus depth. Spec updated: yes (feature_spec-pilot_galaxy_transition.md §4, §11; system-galaxy_map.md §9).
+- Interface redesign (user): Figma mock-up first; one right panel with NEARBY, RECENT, selected system and JUMP. Spec updated: pending.
+
+## 2026-12-05 — Galaxy map: turn pivot, full pitch, flat rings
+- Right drag horizontal turns the galaxy about its own up axis (plane normal), no limit.
+- Right drag vertical pitches from zenith (straight down) to nadir (straight up); `map_tilt_max_degrees` removed.
+- Pivot is the selected star; with no selection, the focus point at screen centre.
+- The map opens flat (no per-system tilt) so the camera starts straight down.
+- Hover and selection rings lie flat to the camera (billboard ring in XY) and shrink from 2.5 to 1.2 × star radius.
+- Source: user, 2026-12-05. Spec updated: yes (system-galaxy_map.md §9 + GalaxyStar, feature_spec-pilot_galaxy_transition.md §4, §10, §11).
+
+## 2026-12-05 — Galaxy map interface (mock-up approved)
+- New `GalaxyMapUI` (CanvasLayer, child of GalaxyContainer): screen-space markers for current (two rings, HERE), selected (corner brackets, distance), hovered (ring) stars; dashed jump range circle with label.
+- Right panel: NEARBY (6 nearest), RECENT (session only, not saved), SELECTED (star type, distance, charge, JUMP / OUT OF RANGE / YOU ARE HERE).
+- JUMP replaces the second click on the selected star. A row click emits new `galaxy_select_requested`; GameCamera selects and centres the star.
+- Billboard shader dims stars out of jump range in the map (reach is 3D; the circle is only a guide).
+- Removed: GalaxyStar 3D rings, label and debug tilt visuals; `CurrentSystemMarker.tscn`; the crossfade pass and its `GalaxyMap.crossfade_update` metric.
+- Jump charge formula moved to `SFStarRecord.jump_charge_time` (LocationManager and the panel share it).
+- Source: user approval of the Figma mock-up, 2026-12-05. Spec updated: yes (system-galaxy_map.md §6, §8, §9, §11, §11.1, §12, §14, §15, §17; feature_spec-pilot_galaxy_transition.md §8; system-camera.md; core_spec.md §7; SYSTEMS.md; event bus spec + SIGNAL_CATALOG).
+
+
+## 2026-12-05 — Galaxy feels larger: smaller jump range, closer map view
+- `warp_range_min` 8 000 → 2 000, `warp_range_max` 20 000 → 4 000, `fallback_warp_range` 12 000 → 3 000 galaxy units. Reachable stars per system: median 32 (was ~2 000); start system 41. About 1 in 400 systems reaches no star (open issue).
+- `pilot_offset_distance` 50 → 20 (map opening depth and pilot-sky anchor), `container_zoom_min` 50 → 10. One screen height at open is about 3 star gaps (was 7), so drag moves slowly through the galaxy. `galaxy_scale` unchanged: a uniform scale changes nothing visible.
+- Source: user, 2026-12-05. Spec updated: yes (feature_spec-pilot_galaxy_transition.md §4 table, system-galaxy_map.md §11.1).
+
+## 2026-12-05 — Reverted: smaller jump range and closer map view; slower drag instead
+- The entry above is undone: warp range back to 8 000–20 000 (fallback 12 000), `pilot_offset_distance` back to 50, `container_zoom_min` back to 50.
+- `container_drag_speed` 1.0 → 0.35: stars move about a third of the cursor distance, so the galaxy feels larger.
+- Source: user, 2026-12-05. Spec updated: yes (feature_spec-pilot_galaxy_transition.md §4 table, system-galaxy_map.md §9 controls).
+
+## 2026-12-05 — One full-screen map window with three tabs; captured focus
+- M opens the map window on LOCAL (SYSTEM during an own in-system transit); M or Esc closes it and returns to the mode at open (Pilot or Tactical). 1 / 2 / 3 or a tab click = LOCAL / SYSTEM / GALAXY. Tabs show their key (`1  LOCAL`).
+- Every tab fills the screen: `MAP_WINDOW_FRACTION` 0.8 → 1.0, new token `SURFACE_OPAQUE` for the panel. GALAXY stays the `galaxy_map` mode under the tab bar; `NetPanel`, `EscortPanel`, `ArrivalBanner` hide while the window is open.
+- Captured focus: a full-screen focus Control in `SystemMap` accepts every key while the window is open; only map keys act (LOCAL keeps `tactical_stop`). `PlayerState` ignores Tab while open and no longer handles M.
+- InputMap: `toggle_map` (M), `map_tab_1..3`; removed `toggle_local_map` (L), `toggle_system_map` (Y), `toggle_galaxy_map`.
+- Bug fix: `ShipPips` drew the player / escort pips at screen centre over the galaxy map (the map camera is far above the play plane), so a "blue dot" left the current-system ring on drag. No pips in `galaxy_map` mode.
+- Source: user, 2026-12-05. Spec updated: yes (system-galaxy_map.md §4, §4.1, §17; system-local_map.md §3; system-locations.md §8 + signal table; system-warp_transition.md; feature_spec-pilot_galaxy_transition.md §17; system-ui_design.md tokens + ShipPips; event bus spec; CLAUDE.md world model).
+
+## 2026-12-05 — Authored systems claim a galaxy catalog star
+- After catalog generation, each `content/systems/<id>/system.tres` takes the unclaimed catalog star nearest its `galaxy_position`: authored id, authored position, star type from `stars[0]`, appearance recomputed (colour noise seeded from the id). Catalog size unchanged; the claimed procedural system is gone.
+- Fixes: sol_start had only a temporary record outside the catalog, so the galaxy map showed its ring with no star.
+- Start-system selection for multiplayer (security levels, several start systems, start with friends) is on the todo list, spec first.
+- Source: user, 2026-12-05. Spec updated: yes (system-solar_system.md §1).
+
+## 2026-12-05 — Galaxy map: closer zoom, open fully zoomed in, every star on screen pickable
+- `container_zoom_min` 50 → 12.5 and the map opens at that depth (was `pilot_offset_distance`, which stays 50 for the pilot sky). `container_zoom_speed` 0.1 → 0.07.
+- Hover / click spheres: one shared `SphereShape3D`, radius `0.06 × focus depth` (at most 3), so neighbours do not overlap when zoomed in.
+- Pick nodes now cover the screen: radius `clamp(1.2 × depth, 12, 25)` (`GalaxySceneConfig.pick_radius_per_depth`, `pick_radius_max`). Before, only stars within 12 units of the screen centre could be hovered or clicked (also at the old zoom). Radius 100 gave ~2 500 nodes; 25 gives ~170.
+- Spatial grid: 400-unit 3D cells → 25-unit XZ columns. Near the core one update scanned ~28 000 stars (13–15 ms); now 0.3–1.5 ms.
+- Source: user, 2026-12-05 ("Much better!" for the zoom). Spec updated: yes (feature_spec-pilot_galaxy_transition.md §4 table, §11; system-galaxy_map.md §6 GalaxyStar, §8).
+
+## 2026-12-05 — NEARBY list built on arrival, cached
+- `GalaxyContainer.nearest_stars` caches per system; `_on_shown_location_changed` builds it (warp arrival, game start), so opening the map does no search.
+- Build searches outward (radius doubles from one grid cell up to the jump range) and keeps the best rows while scanning: ~1 ms (was ~20 ms: sort of ~2 000 reachable stars). Same result as brute force on 200 random systems.
+- Source: user, 2026-12-05. Spec updated: yes (system-galaxy_map.md §11.1).

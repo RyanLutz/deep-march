@@ -108,6 +108,7 @@ Values live only in `ui/UITokens.gd` and the Figma variables. This table gives t
 | `fill/subtle` | `FILL_SUBTLE` | Bar tracks, inactive cells, text fields |
 | `surface/default` | `SURFACE` | Panel and button background |
 | `surface/raised` | `SURFACE_RAISED` | Menus, tips, hover, active slots |
+| `surface/opaque` | `SURFACE_OPAQUE` | Full-screen windows (map window, system-galaxy_map.md §4.1): nothing of the game or HUD shows through |
 | `accent/default`, `dim`, `faint` (mode Pilot) | `ACCENT`, `ACCENT_DIM`, `ACCENT_FAINT` | Own / selected / active: text and marks, borders, fills |
 | the same (mode Tactical) | `TAC_ACCENT`, `TAC_ACCENT_DIM`, `TAC_ACCENT_FAINT` | The same, for Tactical mode and fleet orders |
 | `status/success` | `STATUS_SUCCESS` | Healthy state (hull) |
@@ -124,12 +125,12 @@ Two typefaces: Orbitron (labels, headers, buttons) and Share Tech Mono (data).
 
 | Text style | Font, weight | Size constant |
 |---|---|---|
-| Display | Orbitron `WEIGHT_BOLD` | `SIZE_DISPLAY` 20 |
-| Title | Orbitron `WEIGHT_BOLD` | `SIZE_TITLE` 16 |
-| Label | Orbitron regular | `SIZE_LABEL` 9 |
-| Label Strong | Orbitron `WEIGHT_STRONG` | `SIZE_LABEL` 9 |
-| Data | Share Tech Mono | `SIZE_DATA` 11 |
-| Data Small | Share Tech Mono | `SIZE_DATA_SMALL` 9 |
+| Display | Orbitron `WEIGHT_BOLD` | `SIZE_DISPLAY` 24 |
+| Title | Orbitron `WEIGHT_BOLD` | `SIZE_TITLE` 18 |
+| Label | Orbitron regular | `SIZE_LABEL` 12 |
+| Label Strong | Orbitron `WEIGHT_STRONG` | `SIZE_LABEL` 12 |
+| Data | Share Tech Mono | `SIZE_DATA` 14 |
+| Data Small | Share Tech Mono | `SIZE_DATA_SMALL` 12 |
 
 Set fonts with `UITokens.apply_font_label()` (Label), `apply_font_label_weight()` (Display, Title,
 Label Strong) and `apply_font_data()` (Data, Data Small).
@@ -262,7 +263,8 @@ hull hits and hits the shield absorbs (D-19; `ship_damaged` fires for shield-onl
 
 `ShipPips` (`ui/pilot/ShipPips.gd`, a full-rect Control under `UILayer`) draws a dot on every
 ship in the shown location when the camera is high (alpha from `fade_start_height` 350 m to
-`fade_full_height` 900 m). Colour by relation: own ship (`TEXT_PRIMARY`, larger), own fleet
+`fade_full_height` 900 m). No pips while the galaxy map is open: its camera is far above the play
+plane and the pips would sit fixed at screen centre over the moving stars. Colour by relation: own ship (`TEXT_PRIMARY`, larger), own fleet
 (`TAC_ACCENT`), hostile (`STATUS_DANGER`), other (`TEXT_SECONDARY`).
 
 - **Selected (Q6):** a ring (`TAC_ACCENT`, radius `ring_radius`) around the pip of each

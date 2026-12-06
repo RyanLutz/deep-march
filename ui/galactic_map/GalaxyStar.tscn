@@ -11,7 +11,5 @@ collision_mask = 0
 input_ray_pickable = true
 script = ExtResource("1_galaxy_star")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("SphereShape3D_1")

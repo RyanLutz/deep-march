@@ -12,14 +12,14 @@ class_name GalaxyMapCameraConfig
 @export var pilot_offset_distance: float = 50.0
 ## Maximum random tilt magnitude (degrees) for the per-system visual tilt. 0 disables tilt.
 @export var system_tilt_max_degrees: float = 20.0
-## Translation speed when the player drags the container on its XZ plane.
-@export var container_drag_speed: float = 1.0
-## Yaw speed when the player rotates the container.
+## Drag factor. 1.0 = the stars at the focus point follow the cursor at every zoom.
+@export var container_drag_speed: float = 0.35
+## Turn speed (radians per px) for yaw and pitch.
 @export var container_rotation_speed: float = 0.005
 ## Container Y-translation step (fraction of current distance) per scroll notch.
-@export var container_zoom_speed: float = 0.1
+@export var container_zoom_speed: float = 0.07
 ## Closest the container may sit below the fixed camera (Y clamp).
-@export var container_zoom_min: float = 50.0
+@export var container_zoom_min: float = 12.5
 ## Farthest the container may sit below the fixed camera (Y clamp).
 @export var container_zoom_max: float = 10000.0
 ## Momentum decay rate (1/seconds; higher = faster stop). Applied to translation

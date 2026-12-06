@@ -50,6 +50,7 @@ signal location_boundary_warning(ship: Node, distance_outside: float)           
 signal game_mode_changed(old_mode: String, new_mode: String)                      # [G]
 signal galactic_map_toggled(open: bool)                                           # [G]
 signal warp_destination_selected(system_id: StringName)                           # [G]
+signal galaxy_select_requested(system_id: StringName)                            # [G]
 signal system_map_toggled(open: bool)                                             # [G]
 
 # ─── Warp transition (local player) ───────────────────────────────────────────

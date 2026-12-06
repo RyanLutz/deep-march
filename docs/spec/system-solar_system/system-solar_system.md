@@ -16,7 +16,13 @@
 This system defines **what a star system contains**: its star or stars, planets (with moons and
 station slots) and asteroid belts. `SolarSystemGenerator` builds a deterministic manifest from
 the galaxy seed and the system id; a hand-authored `SystemData` resource replaces generation for
-story systems. `LocationDirectory` caches the manifest and turns it into the system's
+story systems. A hand-authored system claims one galaxy catalog star (user, 2026-12-05):
+after `StarField` generates the catalog, each `content/systems/<id>/system.tres` takes the
+unclaimed catalog star nearest its `galaxy_position`. That record gets the authored id (folder
+name), the authored position and the star type of the first entry in `stars`; its appearance is
+recomputed from that type (colour noise seeded from the id). Thus the system is drawn on the
+galaxy map and is in its lists and jump range like any star; the claimed procedural system is gone.
+The catalog size and every other star stay the same. `LocationDirectory` caches the manifest and turns it into the system's
 `LocationDefinition`s (`system-locations.md §5.1`). Planets are rendered as backdrop bodies
 (`Planet.gd`) by `LocationBackdrop`. Nothing in this system runs per frame.
 

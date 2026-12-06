@@ -82,23 +82,41 @@ There is no camera fly. On open, in one frame, the camera goes straight down at
 `galaxy_entry_height`, the location backdrop is hidden, and `GalaxyContainer` enters `MAP_FREE` at
 the pilot pose, so the current system is at screen centre with its marker. On close (M or Esc), in
 one frame, the camera is back over the ship at pilot zoom and the container is back in
-`PILOT_LOCK`. Detail: `feature_spec-pilot_galaxy_transition.md` §10, §12. The galaxy map always
-returns to Pilot.
+`PILOT_LOCK`. Detail: `feature_spec-pilot_galaxy_transition.md` §10, §12. Closing the map window
+returns to the mode it had when it opened (§4.1).
 
-### 4.1 Map view switch (user decision 2026-11-24)
+### 4.1 Map window (user decision 2026-12-05, replaces the 2026-11-24 view switch)
 
-Tab stays the Pilot ↔ Tactical toggle. Y opens the system map (`system-locations.md §8`);
-M opens the galaxy map. L opens the local map (`system-local_map.md`, third button **LOCAL**). The map screen also has an on-screen view switch: two buttons,
-**SYSTEM** and **GALAXY**, centred at the top of the screen. It is visible while the system
-map is open or the game mode is `galaxy_map`; the button of the shown view is highlighted.
+One map window with three tabs: **LOCAL** (`system-local_map.md`), **SYSTEM**
+(`system-locations.md §8`) and **GALAXY** (this spec). Tab stays the Pilot ↔ Tactical toggle
+while no map is open.
 
-| Action | Result |
+| Input | Result |
 |---|---|
-| GALAXY button, or M, while the system map is open | System map closes; `request_mode("galaxy_map")` |
-| SYSTEM button, or Y, while the galaxy map is open | `request_mode("pilot")` (instant galaxy exit); the system map opens |
+| M (`toggle_map`), window closed | The window opens on LOCAL (SYSTEM while the own fleet is in an in-system transit; LOCAL is disabled then) |
+| M or Esc, window open | The window closes from any tab. The game mode goes back to the mode it had when the window opened (Pilot or Tactical) |
+| 1 / 2 / 3 (`map_tab_1..3`), or a click on a tab | LOCAL / SYSTEM / GALAXY |
 
-The switch is part of `SystemMap` (client UI). It uses `UITokens` colours and fonts and asks
-the mode owner (`PlayerState.request_mode`); it emits no new signals.
+- **Tabs:** centred at the top of the screen. Each tab shows its key: `1  LOCAL`, `2  SYSTEM`,
+  `3  GALAXY`. The shown tab is highlighted (`UITokens.style_button(active)`).
+- **Full screen:** every tab fills the screen. LOCAL and SYSTEM draw on an opaque full-screen
+  panel (`UITokens.MAP_WINDOW_FRACTION` = 1.0). GALAXY is the `galaxy_map` game mode (the 3D
+  view, §4) under the tab bar; the window asks `PlayerState.request_mode("galaxy_map")` and,
+  when it leaves GALAXY for another tab or closes, `request_mode(<mode at open>)`.
+- **Captured focus:** while the window is open it takes every key. A full-screen Control of
+  `SystemMap` (mouse filter IGNORE, so the mouse still reaches the map views and the galaxy
+  camera) holds the keyboard focus and accepts every key event. Only the map keys act: M, Esc,
+  1, 2, 3, and on LOCAL `tactical_stop` (`system-local_map.md`). Esc on LOCAL stops the
+  selected ships when there is a selection, else closes. Tab, dock, tactical and other game keys
+  do nothing. `PlayerState` ignores `toggle_mode` while the window is open.
+- `system_map_toggled(open)` now means "map window open, any tab". Ship input is neutral for
+  the whole time the window is open (`InputManager`). HUD parts that would show beside the galaxy view hide while it
+  is open: `NetPanel`, `EscortPanel`, `ArrivalBanner`; `ShipPips` draws nothing in `galaxy_map` mode.
+- InputMap: `toggle_map` (M), `map_tab_1` (1), `map_tab_2` (2), `map_tab_3` (3). The old
+  `toggle_local_map` (L), `toggle_system_map` (Y) and `toggle_galaxy_map` are removed.
+
+The window is `SystemMap` (client UI). It uses `UITokens` colours and fonts and asks the mode
+owner (`PlayerState.request_mode`); it emits no new signals.
 
 ---
 
@@ -143,15 +161,12 @@ Hidden and emptied when the map closes.
 ### GalaxyStar (Area3D)
 
 A selectable overlay for a billboard star within `lod_distance` of the camera. It has no star
-mesh (the billboard is the visual). It has a `SphereShape3D` collision (6 × the star radius, for
-comfortable hover), a hover ring + name label, a selection ring (colour shows reachable /
-unreachable, `set_reachable`), and debug tilt visuals. Its size and alpha constants are in
-`GalaxyStar.gd`.
-
-### CurrentSystemMarker
-
-`ui/galactic_map/CurrentSystemMarker.tscn` (MeshInstance3D, visual layer 2). Marks the current
-system's star; hidden in `PILOT_LOCK`, shown in `MAP_FREE`.
+mesh (the billboard is the visual). All GalaxyStars share one `SphereShape3D` (for
+comfortable hover and click). Its radius follows the zoom: `0.06 × focus depth`, at most 6 × the
+star radius (3 units), so it keeps the same size on screen when zoomed in and neighbour spheres do
+not cover each other (user, 2026-12-05). It draws nothing: the hover, selection and current-system markers
+are drawn in screen space by `GalaxyMapUI` (§11.1; user, 2026-12-05, replaces the 3D rings, name
+label, debug tilt visuals and the 3D `CurrentSystemMarker`).
 
 ---
 
@@ -169,11 +184,17 @@ Changing `galaxy_scale` requires no code changes — it is a value in `GalaxySce
 
 **Billboard tier** — the full catalog MultiMesh. One draw call. Always present.
 
-**Overlay tier** — `GalaxyStar` nodes for the stars within `lod_distance` of the camera, while
-the map is open. Found through the spatial grid on an interval (`spawn_check_interval`), and only
-when the camera moved more than 5 units. The overlays add selection and hover only; the billboard
-stays the visual. The crossfade pass (`GalaxyMap.crossfade_update`) still runs but has no mesh
-tier to fade.
+**Overlay tier** — `GalaxyStar` nodes for the stars near the focus point (XZ), while the map is
+open, so every star on screen can be hovered and clicked. Radius:
+`clamp(pick_radius_per_depth × focus depth, lod_distance + lod_fade_range, pick_radius_max)`
+(`GalaxySceneConfig`: 1.2 and 25; 1.2 × depth covers the screen at fov 60 and 16:9 up to depth
+≈ 21, farther out only the centre is pickable; radius 100 gave ~2 500 nodes and a 27 ms update, 40 gave ~450 and up to 16 ms; user, 2026-12-05: before,
+only stars within 12 units of the centre could be picked). Found through the spatial grid (XZ columns of 25
+local units, so a query covers the full disc thickness and scans few stars near the core; 400-unit
+3D cells scanned ~28 000 stars there, 13–15 ms) on an
+interval (`spawn_check_interval`), and only when the focus moved, or the radius changed, by more
+than 10 % of the radius. The overlays add selection and hover only; the billboard
+stays the visual. There is no crossfade pass (removed 2026-12-05).
 
 ---
 
@@ -184,11 +205,11 @@ The camera is fixed straight down; all input moves `GalaxyContainer.global_trans
 
 | Input | Action |
 |---|---|
-| Left drag (past 20 px) | Translate the container on XZ (`container_drag_speed`); momentum after release, decays with `container_drag_damping` |
-| Right drag | Yaw the container about the vertical axis through screen centre (`container_rotation_speed`); momentum |
-| Scroll | Move the container along Y, distance clamped to `container_zoom_min .. container_zoom_max` (`container_zoom_speed`) |
-| Left click (under 20 px of drag) | Select the star under the cursor; a second click on the selected reachable star confirms the jump (§11); a click off a star clears the selection |
-| Mouse move | Hover ring on the star under the cursor |
+| Left drag (past 20 px) | Translate the container in the galaxy plane; stars move `container_drag_speed` (0.35) × the cursor distance; momentum after release, decays with `container_drag_damping` |
+| Right drag | Turn the galaxy about its own up axis (no limit) and pitch it from zenith (straight down) to nadir (straight up). Pivot: the selected star, else the focus point at screen centre (`container_rotation_speed`); momentum |
+| Scroll | Change the focus depth, clamped to `container_zoom_min .. container_zoom_max` (`container_zoom_speed`) |
+| Left click (under 20 px of drag) | Select the star under the cursor; a click off a star clears the selection. The jump is the panel's JUMP button (§11.1) |
+| Mouse move | Hover marker on the star under the cursor (`GalaxyContainer.set_hovered_star`) |
 | Esc, M | Close the map (`request_mode("pilot")`) |
 
 There is no free flight, no focused orbit, and no Tab cycling (removed with the transition
@@ -207,10 +228,12 @@ Removed. See §9.
 Every catalog star is a destination. Selection is a raycast (areas) from the camera through the
 click position against `GalaxyStar` collision shapes. `GameCamera` keeps the selected
 `StarRecord` and calls `GalaxyContainer.select_star()`; no signal is emitted for a selection.
-Reachable = galaxy distance from `StarField.current_system` ≤ the star's `warp_range`.
+Reachable = galaxy distance from `StarField.current_system` ≤ the **current** system's `warp_range`
+(`SFStarRecord.can_reach`; user, 2026-12-04; before: the target star's range).
 
-**Jump confirm (revision P3, 2026-11-24):** a second click on the already-selected star, when it
-is reachable, emits `warp_destination_selected(system_id)` and closes the map. `SystemMap` turns
+**Jump confirm (user, 2026-12-05; before: a second click on the selected star):** the JUMP
+button of the panel (§11.1), shown for a reachable selected star, emits
+`warp_destination_selected(system_id)` and closes the map. `SystemMap` turns
 it into `request_warp(&"<system_id>/arrival")` (`system-locations/system-warp_transition.md`).
 
 **Route line (Q5, 2026-11-26):** while a reachable star other than the current system is
@@ -220,16 +243,57 @@ unshaded box child of the container, so it follows the map pan and tilt). Colour
 for an unreachable star or with no selection; the line is removed when the map closes.
 No route animation plays during the jump (the fold plays instead).
 
+### 11.1 Map interface (user, 2026-12-05; Figma "Galaxy Map" page, `GalaxyMapScreen v2`)
+
+`ui/galactic_map/GalaxyMapUI.gd` (a `CanvasLayer` at `UITokens.MAP_CANVAS_LAYER`) is a child of
+`GalaxyContainer`. It is shown only in `MAP_FREE`. It reads the
+selection, the hovered star and star positions from its parent `GalaxyContainer` each frame and
+uses only `UITokens` colours, fonts and sizes.
+
+**Screen markers** (drawn with `_draw`, star positions projected by the map camera; nothing is
+drawn for a point behind the camera):
+
+| Marker | Look |
+|---|---|
+| Current system | Two accent rings, name (Data) and `HERE` (Data Small, muted) |
+| Selected star | Four accent corner brackets, name (Data) and galaxy distance (Data Small) |
+| Hovered star | One thin primary ring and name (Data); none on the selected or current star |
+| Jump range | Dashed accent-dim circle in the galaxy plane around the current system, radius = its `warp_range`; label `JUMP RANGE <range>` (Data Small, muted) under it |
+
+Reach is a 3D distance, so the flat circle is only a guide. The billboard shader dims every star
+out of range (`u_reach_center`, `u_reach_radius`, alpha × `UITokens.GALAXY_OUT_OF_RANGE_ALPHA`) so
+a star above or below the plane that looks inside the circle still reads as out of range. Pilot
+mode has no dimming.
+
+**Right panel** (`UITokens.GALAXY_PANEL_W` wide, full height, `panel_style()`):
+
+| Section | Content |
+|---|---|
+| NEARBY | The `UITokens.GALAXY_NEARBY_ROWS` stars nearest the current system, nearest first. Built when the shown system changes (warp arrival, game start) and cached, so opening the map does no search (user, 2026-12-05); the build searches outward (one grid cell, doubled up to the jump range, until the rows are found) and keeps the best while it scans: ~1 ms, was ~20 ms with a sort of the ~2 000 reachable stars |
+| RECENT | Systems visited this session (client memory, newest first, `UITokens.GALAXY_RECENT_ROWS` at most, the current system left out). Not saved |
+| SELECTED | Shown with a selection: name (Title), `STAR` type, `DISTANCE`, `CHARGE` (the jump charge time, `SFStarRecord.jump_charge_time`); a `JUMP` button, disabled as `OUT OF RANGE` or `YOU ARE HERE` |
+
+A row shows the system name and its distance (Data). The distance of a star out of range is
+`STATUS_WARNING`. The selected star's row is active (`style_button(active)`). A click on a row
+emits `galaxy_select_requested(system_id)`: `GameCamera` selects the star and moves the map so
+the star is at screen centre. JUMP emits `warp_destination_selected(system_id)` and
+`request_mode("pilot")`. Distances are galaxy units, whole numbers with a space between
+thousands (`12 400`).
+
+A key hint (Data Small, muted) sits at the bottom left: `Left drag: pan.  Right drag: turn.
+Wheel: zoom.  M / Esc: close.`
+
 ---
 
 ## 12. Signals
 
 | Signal | Direction | Payload | Purpose |
 |---|---|---|---|
-| `game_mode_changed(old_mode, new_mode)` | Consumed (GalaxyContainer, GameCamera) | Strings | Map open / close |
+| `game_mode_changed(old_mode, new_mode)` | Consumed (GalaxyContainer, GameCamera, GalaxyMapUI) | Strings | Map open / close |
 | `shown_location_changed(location_id)` | Consumed (GalaxyContainer) | StringName | Current system, tilt, marker |
 | `galactic_map_toggled(open)` | Emitted (GameCamera) | bool | No listener (reserved) |
-| `warp_destination_selected(system_id)` | Emitted (GameCamera) | StringName | Confirms travel to a reachable system → SystemMap |
+| `warp_destination_selected(system_id)` | Emitted (GalaxyMapUI JUMP) | StringName | Confirms travel to a reachable system → SystemMap |
+| `galaxy_select_requested(system_id)` | Emitted (GalaxyMapUI row) → GameCamera | StringName | Select a star from the panel and centre the map on it |
 
 ---
 
@@ -251,7 +315,6 @@ No route animation plays during the jump (the fold plays instead).
 | Metric | Name | Expected range |
 |---|---|---|
 | Overlay population check | `GalaxyMap.population_update` | < 2ms |
-| Crossfade pass | `GalaxyMap.crossfade_update` | < 1ms |
 | Active overlay nodes | `GalaxyMap.mesh_star_nodes` | 0 (pilot), 0–50 (galaxy map) |
 | Billboard instances | `GalaxyMap.billboard_instances` | = catalog size (constant) |
 
@@ -268,7 +331,7 @@ Godot monitors: `DeepMarch/galaxy_mesh_stars`, `DeepMarch/galaxy_billboard_stars
 | `ui/galactic_map/GalaxyBillboardField.gd` | MultiMeshInstance3D; full catalog, one draw call |
 | `ui/galactic_map/galaxy_billboard.gdshader` | Billboard shader |
 | `ui/galactic_map/GalaxyStar.gd` / `.tscn` | Selectable overlay (Area3D + SphereShape3D) |
-| `ui/galactic_map/CurrentSystemMarker.tscn` | Current-system marker |
+| `ui/galactic_map/GalaxyMapUI.gd` | Screen markers, jump range circle, right panel (§11.1) |
 | `core/starfield/galaxy_map_field.gdshader` | Procedural galaxy density field shader |
 | `gameplay/camera/GameCamera.gd` | Map camera, container navigation input, selection |
 
@@ -288,10 +351,12 @@ Godot monitors: `DeepMarch/galaxy_mesh_stars`, `DeepMarch/galaxy_billboard_stars
 
 - [ ] Galaxy stars are visible in pilot mode as background — no mode switch required
 - [ ] Stars do not parallax during ship movement (container in `PILOT_LOCK`)
-- [ ] M opens the map instantly with the current system at screen centre and its marker shown
+- [ ] 3 (or the GALAXY tab) opens the galaxy view instantly with the current system at screen centre and its marker shown
 - [ ] Left drag pans the container with momentum; right drag yaws it about screen centre; scroll zooms within the clamp
-- [ ] A click selects a star (selection ring, reachable colour); a click off a star clears it
-- [ ] A second click on the selected reachable star emits `warp_destination_selected` and closes the map
+- [ ] A click selects a star (corner brackets, panel SELECTED block); a click off a star clears it
+- [ ] JUMP on a reachable selection emits `warp_destination_selected` and closes the map; out of range shows OUT OF RANGE
+- [ ] NEARBY lists the nearest stars; RECENT lists systems visited this session; a row click selects and centres
+- [ ] Stars out of jump range are dimmed; the dashed range circle surrounds the current system
 - [ ] The route line shows only for a selected reachable star other than the current system
 - [ ] Esc or M returns to pilot mode following the player ship, instantly
 - [ ] Overlay nodes are never present in pilot mode

@@ -21,13 +21,15 @@
 
 ## Galaxy Map
 User 2026-12-02: the galaxy map is a mess and needs improvements.
-[ ] Tune scale and camera: stars look too close together or the camera moves too fast
-[ ] Free the map camera rotation (today locked facing straight down)
-[ ] Redesign the map interface
-[ ] Redesign the selected star indicators
-[ ] Indicate where the player can travel
-[ ] List of nearby stars
-[ ] List of recently visited stars
+[x] Tune scale and camera (2026-12-05: drag follows the cursor at every zoom; scale feel not judged in game yet)
+[x] Free the map camera rotation (2026-12-05: right drag yaws and pitches about screen centre)
+[x] Redesign the map interface (2026-12-05: GalaxyMapUI, Figma GalaxyMapScreen v2; JUMP button)
+[x] Redesign the selected star indicators (2026-12-05: screen-space brackets, rings, names)
+[x] Indicate where the player can travel (2026-12-05: dashed range circle, out-of-range stars dimmed)
+[x] List of nearby stars (2026-12-05: NEARBY, 6 nearest)
+[x] List of recently visited stars (2026-12-05: RECENT, this session only)
+[ ] Star names overlap when two marked stars are close on screen
+[ ] Start systems for multiplayer: spec first. Security level per system (from galaxy position + seeded noise; later drives spawns / loot). Pick 3–6 start systems from the seed (high security, has a station, spread out; may include authored ones like sol_start). New player gets a random one; a player who joins a friend starts in the friend's system. Open questions: one shared galaxy per server? Factions in the start choice?
 
 ## System Map
 User 2026-12-02.
