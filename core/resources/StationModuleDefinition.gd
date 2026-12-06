@@ -2,7 +2,7 @@ extends Resource
 class_name StationModuleDefinition
 
 ## One piece of a station (system-stations.md §6.1):
-## content/station_modules/<id>/station_module.tres.
+## content/station_modules/<faction>/<part>-<x>x<z>/station_module.tres.
 ## Not the same as the ship ModuleDefinition.
 
 @export var id: StringName = &""

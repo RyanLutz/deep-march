@@ -4052,3 +4052,10 @@ Spec updated: no (tests only).
 - `GalaxyContainer.nearest_stars` caches per system; `_on_shown_location_changed` builds it (warp arrival, game start), so opening the map does no search.
 - Build searches outward (radius doubles from one grid cell up to the jump range) and keeps the best rows while scanning: ~1 ms (was ~20 ms: sort of ~2 000 reachable stars). Same result as brute force on 200 random systems.
 - Source: user, 2026-12-05. Spec updated: yes (system-galaxy_map.md §11.1).
+
+## 2026-12-05 — Station modules: one .blend + .glb per module, faction folders
+- `content/station_modules/independent/parts.blend` (26 parts, 212 objects) split into one folder per module: `content/station_modules/<faction>/<part>-<x>x<z>/` with `station_module.tres`, `<part>-<x>x<z>.blend` and `.glb`. Size = footprint in grid cells (50 m), x by z. Faction prefix dropped from folder names; `spine_2` / `spine_4` become `spine-1x2` / `spine-1x4`.
+- Module ids and object names unchanged (`independent_spine_4`): station and role data need no change, and object names must not contain `-` (hitbox split in `Station.gd`).
+- `ContentRegistry` scans faction folders, then module folders, and keys by `StationModuleDefinition.id`. `StationLayoutCheck` reads sockets from each module's own model.
+- Tool: `tools/blender/split_station_parts.py`. `independent_station_wave2.py` marked historical.
+- Source: user, 2026-12-05. Spec updated: yes (system-stations.md §6.1, model rules, §6.1.1; SYSTEMS.md).

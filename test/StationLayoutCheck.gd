@@ -18,7 +18,6 @@ const KIT: Array[StringName] = [
 	&"independent_factory", &"independent_storage_depot", &"independent_market_hub", &"independent_survey_array",
 	&"independent_repair_bay", &"independent_fuel_depot", &"independent_landing_pad", &"independent_slipway",
 ]
-const PARTS_GLB := "res://content/station_modules/independent/parts.glb"
 
 var _fail: int = 0
 var _cfg: StationConfig
@@ -56,40 +55,36 @@ func _check_kit_data() -> void:
 
 
 func _check_glb_sockets() -> void:
-	var doc := GLTFDocument.new()
-	var st := GLTFState.new()
-	if doc.append_from_file(PARTS_GLB, st) != OK:
-		_expect(false, "parts.glb loads")
-		return
-	var root := doc.generate_scene(st)
-	var found: Dictionary = {}  # part -> Array of "x,z,face"
 	var re := RegEx.new()
 	re.compile("^SOCK_(.+)_(px|nx|pz|nz)_(\\d+)$")
-	var stack: Array[Node] = [root]
-	while not stack.is_empty():
-		var n: Node = stack.pop_back()
-		for c in n.get_children():
-			stack.append(c)
-		var m := re.search(n.name)
-		if m and n is Node3D:
-			var p: Vector3 = (n as Node3D).position
-			var cell := Vector3i(floori(p.x / _cfg.grid_unit), 0, floori(p.z / _cfg.grid_unit))
-			var key := m.get_string(1)
-			if not found.has(key):
-				found[key] = []
-			found[key].append("%d,%d,%s" % [cell.x, cell.z, m.get_string(2)])
 	for id in KIT:
 		var d := _def(id)
 		if d == null:
 			continue
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		if doc.append_from_file(d.model, st) != OK:
+			_expect(false, "%s model loads (%s)" % [id, d.model])
+			continue
+		var root := doc.generate_scene(st)
+		var got: Array = []  # "x,z,face" of this part's sockets
+		var stack: Array[Node] = [root]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			for c in n.get_children():
+				stack.append(c)
+			var m := re.search(n.name)
+			if m and n is Node3D and m.get_string(1) == d.part:
+				var p: Vector3 = (n as Node3D).position
+				var cell := Vector3i(floori(p.x / _cfg.grid_unit), 0, floori(p.z / _cfg.grid_unit))
+				got.append("%d,%d,%s" % [cell.x, cell.z, m.get_string(2)])
+		root.free()
 		var want: Array = []
 		for s in d.sockets:
 			want.append("%d,%d,%s" % [s.cell.x, s.cell.z, s.face])
 		want.sort()
-		var got: Array = found.get(String(id), [])
 		got.sort()
-		_expect(want == got, "%s sockets match parts.glb (%d)" % [id, want.size()])
-	root.free()
+		_expect(want == got, "%s sockets match its model (%d)" % [id, want.size()])
 
 
 # ------------------------------------------------------------------ 2. rules

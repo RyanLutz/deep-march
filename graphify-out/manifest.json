@@ -162,15 +162,15 @@
     "semantic_hash": ""
   },
   "docs/SYSTEMS.md": {
-    "mtime": 1796482924.2537315,
-    "seen": 1796483364.88306,
-    "ast_hash": "79f0e23ede99cafb616f06163a55da9f",
+    "mtime": 1796528183.6675897,
+    "seen": 1796528195.985774,
+    "ast_hash": "798966a96a3ce621ad4f739b1d2c0ecd",
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1796483362.7810245,
-    "seen": 1796483364.883061,
-    "ast_hash": "7f88ffd846e48ca5cf785953f9f37f09",
+    "mtime": 1796528194.8283358,
+    "seen": 1796528195.985775,
+    "ast_hash": "6b94eaebd53f5305091a3db4e4f05aa7",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1796526373.7856276,
-    "seen": 1796526485.969599,
-    "ast_hash": "606ee496d47c56c74f7af97ebc5b86b7",
+    "mtime": 1796528183.6678653,
+    "seen": 1796528195.9857762,
+    "ast_hash": "90e9b8b3cb3ddce30e49814b28cbe093",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -606,15 +606,15 @@
     "semantic_hash": ""
   },
   "docs/spec/system-stations/system-stations.md": {
-    "mtime": 1796415197.0892355,
-    "seen": 1796441657.718494,
-    "ast_hash": "4f8c93ed6e0c3bbeab5a67e56888f8b5",
+    "mtime": 1796528183.6674614,
+    "seen": 1796528195.985804,
+    "ast_hash": "a453d9edbd33af66b32eb5e6d175a40b",
     "semantic_hash": ""
   },
   "tools/blender/independent_station_wave2.py": {
-    "mtime": 1796251997.4294574,
-    "seen": 1796441657.718456,
-    "ast_hash": "4943082ff3fb549f2e591260faf0f21e",
+    "mtime": 1796528183.667811,
+    "seen": 1796528195.98576,
+    "ast_hash": "c65ac5f89c7dea75e767fccfb1434aed",
     "semantic_hash": ""
   },
   "docs/spec/system-stations/system-docking.md": {
@@ -641,16 +641,10 @@
     "ast_hash": "521e7caaa37b430a5ac3ad82b5a53b5d",
     "semantic_hash": ""
   },
-  "debug/Screenshot 2026-12-05 at 7.55.38\u202fPM.png": {
-    "mtime": 1796522143.6927073,
-    "seen": 1796523527.033458,
-    "ast_hash": "aadfcea5690e7822803cfae5d5d32e87",
-    "semantic_hash": ""
-  },
-  "debug/Screenshot 2026-12-05 at 7.55.51\u202fPM.png": {
-    "mtime": 1796522157.2568183,
-    "seen": 1796523527.033458,
-    "ast_hash": "d18a1e0b035cd339859405343e037f83",
+  "tools/blender/split_station_parts.py": {
+    "mtime": 1796527987.8187292,
+    "seen": 1796528195.985761,
+    "ast_hash": "9a96814cf96bcdd9175cadedef3948ba",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {
