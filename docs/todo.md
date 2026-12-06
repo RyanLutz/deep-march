@@ -50,8 +50,28 @@ User 2026-12-02. Design is open: how discovery works is not decided.
 ## Tooling
 User 2026-12-02.
 [ ] Celestial body authoring tool: planets, stars, black holes and other background objects (user, 2026-12-02)
-[ ] Research how an agent can model game assets
-[ ] Build a skill for asset modelling: the modelling style the user wants and the markers each asset needs
+[ ] Research how an agent can model game assets (partly done 2026-12-05: the two items below are the plan)
+[ ] Blender MCP: live Blender control for the agent (user, 2026-12-05)
+    Goal: the agent models WITH the user in the open Blender session, and it can see its own work. Today the agent only runs headless scripts (`Blender -b <file> --python <script>`): it cannot see the viewport, so it judges shape from numbers. A screenshot review loop is the largest expected quality gain.
+    Approach:
+    - Install BlenderMCP (https://github.com/ahujasid/blender-mcp): `claude mcp add blender uvx mcp-for-blender` (old package name `blender-mcp` still works), then install and enable its add-on in Blender and start the server from the BlenderMCP sidebar tab. Only one MCP client may run the server at a time.
+    - It gives: scene and object inspection, Python execution in the live session, viewport screenshots, Poly Haven asset download (sidebar checkbox), Sketchfab search and download (API key in the add-on preferences), optional Hyper3D Rodin generation (paid; not planned).
+    - Known issues (user reports): timeouts on large requests, erratic Poly Haven behaviour. Work in small steps: one part, one operation per call.
+    - Reference library for inspiration: 5–10 models the user likes in a folder such as `assets/reference/` (not under `content/`, never shipped). The agent studies silhouette, proportion and detail density; it does not copy geometry. Check each licence before anything enters the game (many Sketchfab models are non-commercial or need attribution); record source and licence next to each file.
+    - Trial: one small part (a weapon or a station spine) with the MCP + the skill below; the user judges the result.
+    - Note: the MCP runs arbitrary Python in Blender; save work before agent sessions.
+[ ] Blender modelling skill: project rules and workflow for agent modelling (user, 2026-12-05)
+    Goal: every agent session starts with the project's modelling rules and a tested workflow, so it does not re-read the README and specs each time and miss a rule. The MCP (above) gives the hands and eyes; the skill gives the knowledge. Hardpoints and vertex painting are project-specific and must be baked into the skill.
+    Approach: a project skill, for example `.claude/skills/blender-modelling/SKILL.md`, plus a check script. Sources to condense (the specs stay authoritative; the skill links to them): `assets/blender/README.md`, `docs/spec/system-ship/system-ship.md` (§Faction colour scheme, §5 Parts GLB Structure, §Hardpoint Empties), `docs/spec/system-stations/system-stations.md` §6.1 model rules, the `new-ship` / `new-weapon` skills, and the existing generators in `tools/blender/` (examples of working code).
+    Content:
+    - Units and axes: 1 Blender unit = 1 m; Blender +Y = Godot −Z; play plane at Z = 0; export with `export_scene.gltf(export_format='GLB', export_yup=True)`.
+    - Vertex colour codes, painted per face, exact 0 or 1 (never 0.5): primary FF0000, secondary 00FF00, glow FFFF00, engine 0000FF. Each blue island = one engine point (area-weighted centre, average normal = exhaust direction); nozzles as separate islands facing aft; no hand-made engine empties. Confirm the colour attribute exists and is exported.
+    - Ship parts: one named top-level object per part; collision `<part>-hitbox-convcolonly`; hardpoints `HardpointEmpty_<part>_<location>_<size>` with the Godot −Z axis as the muzzle direction; hardpoints belong to the part that carries them.
+    - Station parts: one folder per module `content/station_modules/<faction>/<part>-<x>x<z>/` (`.blend` + `.glb` + `station_module.tres`); object name keeps the faction prefix and has no `-`; footprint on the 50 m grid from origin (X 0..W, Y −D..0); sockets `SOCK_<part>_<face>_<n>` at cell centres (face from the name, not rotation); hitboxes `<part>-hitbox<n>-convcolonly`; spin child `<part>-spin`; 4 m edge rule at sockets; open from above for docks and bays; windows and lights use the glow code.
+    - Style: the look the user wants per faction (Independent: curves joined with structural right angles, utilitarian and sleek). Ask the user and record it in the skill; add reference images when the reference library exists.
+    - Check script (`tools/blender/check_parts.py`, run before every export): names follow the patterns, every face has an exact colour code, engine islands face aft, hardpoints exist and point along −Z, hitboxes exist per part, station footprints and sockets sit on the grid and match `station_module.tres`, no stray objects. A script catches what written rules miss.
+    - Review loop: after each step take a top-down orthographic render (the game camera view) and one 3/4 view, compare with the reference, then change. Works headless (render to file) or through the MCP screenshot.
+    - Finish steps: export the `.glb`, run the Godot import, run the matching test scene (StationLayoutCheck for stations, ShipFactoryTest for ships).
 
 ## Physics (core principle: only physics moves ships)
 [x] Warp departure flown with thrust: fleet burns away on the travel heading before the cut to the streak view (spec review B-6 follow-up, 2026-11-28)
