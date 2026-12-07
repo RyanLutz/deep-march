@@ -4059,3 +4059,8 @@ Spec updated: no (tests only).
 - `ContentRegistry` scans faction folders, then module folders, and keys by `StationModuleDefinition.id`. `StationLayoutCheck` reads sockets from each module's own model.
 - Tool: `tools/blender/split_station_parts.py`. `independent_station_wave2.py` marked historical.
 - Source: user, 2026-12-05. Spec updated: yes (system-stations.md §6.1, model rules, §6.1.1; SYSTEMS.md).
+
+## 2026-12-07 — Nebulae and regions: design draft
+- Every system has a static region that sets nebula colour; strength 0–1 changes with position. Politics and economy are system data, not region data.
+- System background: detailed 2D sky, no parallax (also during in-system warp), weak light tint. Only colour and strength carry from the galaxy map. Gameplay clouds are separate later work.
+- Source: user, 2026-12-07. Spec updated: yes (system-nebula.md new, draft; notes in system-warp_transition.md and system-locations.md). Not built.

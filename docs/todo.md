@@ -31,6 +31,13 @@ User 2026-12-02: the galaxy map is a mess and needs improvements.
 [ ] Star names overlap when two marked stars are close on screen
 [ ] Start systems for multiplayer: spec first. Security level per system (from galaxy position + seeded noise; later drives spawns / loot). Pick 3–6 start systems from the seed (high security, has a station, spread out; may include authored ones like sol_start). New player gets a random one; a player who joins a friend starts in the friend's system. Open questions: one shared galaxy per server? Factions in the start choice?
 
+## Nebulae
+Spec: docs/spec/system-nebula/system-nebula.md (draft; settle the open points in §9 first). User 2026-12-07.
+[ ] Region data: every system has a region (colour) and a nebula strength 0–1
+[ ] Galaxy map: 3D nebula clouds in region colours
+[ ] System background: detailed, varied nebula sky (styles, movement, lightning), no parallax, weak light tint
+[ ] System foreground (later, design first): thick cloud in gameplay that affects detection radius
+
 ## System Map
 User 2026-12-02.
 [x] Location names: show a name only on hover over its map location or its list item (today names always show and block each other)

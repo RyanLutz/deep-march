@@ -116,6 +116,7 @@ the system backdrop (user decision 2026-11-28) and the sky bodies of both ends (
   §4.7) behind its own render, the same system model the locations show. The system camera
   copies the view camera's rotation and the model slides along the warp path (§4.7 Warp), so the bodies
   and the nebula shift by real parallax. It replaces the view's own nebula and sky sets.
+  **Planned (2026-12-07):** the nebula gets no parallax (`system-nebula.md §6`).
 - **Star light:** `LocationBackdrop.star_lights` at the fleet's sampled map position (backdrop
   `center` = −map position, the departure location's `stars`), updated every `light_update_sec`.
   The light direction changes as the fleet flies past the star. Ambient (`view_ambient_*`) stays.
