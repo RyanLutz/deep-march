@@ -20,6 +20,7 @@ const FILL_SUBTLE    := Color(0.824, 0.855, 0.878, 0.06)   # Bar tracks, inactiv
 
 const SURFACE        := Color(0.024, 0.047, 0.086, 0.94)   # Panels
 const SURFACE_RAISED := Color(0.039, 0.071, 0.125, 0.96)   # Menus, tips, hover, active slots
+const SURFACE_OPAQUE := Color(0.024, 0.047, 0.086, 1.00)   # Full-screen windows (map window)
 
 # ─── Accent — mode identity ───────────────────────────────────────────────────
 
@@ -50,17 +51,17 @@ const BORDER_PX := 1
 
 # ─── Typography (text styles) ─────────────────────────────────────────────────
 
-const SIZE_DISPLAY    := 20   # Display: Orbitron bold
-const SIZE_TITLE      := 16   # Title: Orbitron bold
-const SIZE_LABEL      := 9    # Label / Label Strong: Orbitron
-const SIZE_DATA       := 11   # Data: Share Tech Mono
-const SIZE_DATA_SMALL := 9    # Data Small: Share Tech Mono
+const SIZE_DISPLAY    := 24   # Display: Orbitron bold
+const SIZE_TITLE      := 18   # Title: Orbitron bold
+const SIZE_LABEL      := 12   # Label / Label Strong: Orbitron
+const SIZE_DATA       := 14   # Data: Share Tech Mono
+const SIZE_DATA_SMALL := 12   # Data Small: Share Tech Mono
 const WEIGHT_STRONG   := 600
 const WEIGHT_BOLD     := 700
 
 # ─── System map (system-locations.md §8, Q3) ──────────────────────────────────
 
-const MAP_WINDOW_FRACTION := 0.8    # System map window size, fraction of the screen
+const MAP_WINDOW_FRACTION := 1.0    # Map window size, fraction of the screen (full screen, system-galaxy_map.md §4.1)
 const MAP_FIT_FRACTION    := 0.92   # Outermost body / location sits at this fraction of the map half-size
 const MAP_STAR_RADIUS     := 6.0    # Star disc radius, px
 const MAP_DOT_RADIUS      := 3.5    # Location dot radius, px
@@ -70,6 +71,24 @@ const MAP_HIT_RADIUS      := 10.0   # Mouse pick radius around a location dot, p
 const MAP_LINE_WIDTH      := 1.0    # Orbit, ring and overlay line width, px
 const MAP_LIST_RATIO      := 0.5    # Location list width as a stretch ratio of the drawn map (1.0)
 const MAP_CANVAS_LAYER    := 7      # CanvasLayer of the map window: above the HUD (1), TacticalUI (5) and the warp view (6)
+# Local map (system-local_map.md). Sizes in px unless the name says metres.
+const LOCAL_MAP_START_HALF_M := 5000.0   # Half-height of the view on open, metres
+const LOCAL_MAP_MIN_HALF_M   := 1000.0   # Closest zoom: half-height, metres
+const LOCAL_MAP_ZOOM_STEP    := 1.25     # Zoom factor per wheel notch
+const LOCAL_MAP_DRAG_PX      := 6.0      # Mouse travel that turns a click into a box select
+const LOCAL_MAP_SCALE_BAR_PX := 120.0    # Longest scale bar
+# Galaxy map interface (system-galaxy_map.md §11.1). Sizes in px.
+const GALAXY_PANEL_W          := 240     # Right panel width
+const GALAXY_NEARBY_ROWS      := 6       # NEARBY list length
+const GALAXY_RECENT_ROWS      := 5       # RECENT list length
+const GALAXY_OUT_OF_RANGE_ALPHA := 0.3   # Billboard alpha of a star out of jump range
+const GALAXY_RING_R           := 7.0     # Hover ring; current system inner ring
+const GALAXY_RING_OUTER_R     := 10.0    # Current system outer ring
+const GALAXY_BRACKET_R        := 9.0     # Selected star: bracket corner distance from the star
+const GALAXY_BRACKET_ARM      := 4.0     # Selected star: bracket arm length
+const GALAXY_LABEL_GAP        := 12.0    # Star name offset right of the star
+const GALAXY_RANGE_SEGMENTS   := 96      # Jump range circle segments (every other one drawn: dashes)
+const GALAXY_HINT_TEXT := "Left drag: pan.  Right drag: turn.  Wheel: zoom.  M / Esc: close."
 const WARP_CANVAS_LAYER   := 6      # Warp view: covers the HUD (1) and TacticalUI (5); below the map window (7)
 
 # ─── Pips, selection and arrival banner (system-ui_design.md, Q6) ───────────

@@ -1,5 +1,8 @@
 """Independent station parts, wave 2: cores, industry, services and docks.
 
+HISTORICAL: parts.blend was split into one file per module on 2026-12-05
+(split_station_parts.py). This script no longer runs on the current layout.
+
 This script ADDS new parts to an EXISTING parts file. It does not touch the parts that are
 already in the file. If any object name that it would make already exists in the file, it
 refuses: it stops with an error and saves nothing.

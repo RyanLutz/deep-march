@@ -59,6 +59,15 @@ func set_glow_params(core_size: float, core_intensity: float, halo_strength: flo
 		mat.set_shader_parameter("u_halo_strength", halo_strength)
 
 
+## Jump reach dimming (system-galaxy_map.md §11.1). radius < 0 turns it off.
+func set_reach(center: Vector3, radius: float, alpha: float) -> void:
+	if material_override is ShaderMaterial:
+		var mat: ShaderMaterial = material_override
+		mat.set_shader_parameter("u_reach_center", center)
+		mat.set_shader_parameter("u_reach_radius", radius)
+		mat.set_shader_parameter("u_reach_alpha", alpha)
+
+
 func populate(stars: Array, _camera_pos: Vector3) -> void:
 	_multimesh.instance_count = stars.size()
 	_instance_map.clear()

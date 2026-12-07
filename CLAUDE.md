@@ -28,6 +28,7 @@ graphify update .
 - `test/ShipPhysicsTest.tscn` — physics / thruster budget
 - `test/CombatTest.tscn` — weapons and VFX
 - `test/StarFieldTest.tscn` — galaxy skybox; Space = warp, R = regenerate
+- `test/LocalMapCheck.tscn` — headless check of the local map (view transform, order per right-click target, boundary clamp)
 - `test/LocationWarpTest.tscn` — location warps, system jump, escorts, edge hold and loss (test-only small radius)
 - `test/InstanceIsolationTest.tscn` — AI battle in one location while the player flies in another; checks isolation
 - `test/NetLagTest.tscn` — integrated server under artificial lag/loss (P5 exit run)
@@ -84,7 +85,7 @@ assets/         Shaders, fonts, Blender source files
 
 **Content pattern:** Adding a ship, weapon, or module requires only a new folder under `/content/<type>/<id>/` containing a `<type>.tres` file (e.g., `content/ships/my-ship/ship.tres`). No code changes needed. ContentRegistry auto-discovers it. Authored locations follow the same pattern: `content/locations/<id>/location.tres`. Location kinds too: `content/location_kinds/<id>/kind.tres` (generation rules, spawn tables, background layers, lighting override; a new kind with an existing placement strategy needs no code).
 
-**World model:** a system is a set of locations (100 km radius each). `LocationManager` (in the main scene) owns location instances; players warp between locations from the system map (Y) and between systems from the galaxy map (M). No chunk streaming, no origin shifting.
+**World model:** a system is a set of locations (100 km radius each). `LocationManager` (in the main scene) owns location instances; players warp between locations from the system map and between systems from the galaxy map (one map window: M opens it, 1 / 2 / 3 = LOCAL / SYSTEM / GALAXY). No chunk streaming, no origin shifting.
 
 **Cross-system communication:** signals only, on the correct bus (core_spec §5.1). Systems inside a location instance use that instance's `LocationEventBus`, found through the instance root, never under `/root`. Global and client systems use `GameEventBus`; client systems never connect to a `LocationEventBus` (the `InstanceRelay` mirrors the shown instance onto `GameEventBus`). No `get_node()` across system boundaries, no direct references between systems. Local parent-child signals are fine within a scene. Instance systems get their bus with `LocationEventBus.of(self)`; client systems listen to the mirrored signals on `GameEventBus`. Each signal's scope is in `docs/spec/system-game_event_bus/system-game_event_bus.md` and `SIGNAL_CATALOG.md`.
 

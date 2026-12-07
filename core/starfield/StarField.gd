@@ -161,6 +161,7 @@ func generate_catalog() -> void:
 		record.warp_range = rng.randf_range(warp_min, warp_max)
 		_catalog.append(record)
 		_destinations.append(record)
+	_claim_authored_systems(star_types, color_core, color_outer, color_variation, galaxy_radius)
 
 	# --- Nebulae (separate RNG branch) ---
 	var neb_count: int = cfg.nebula_count
@@ -182,6 +183,40 @@ func generate_catalog() -> void:
 	if _perf:
 		_perf.end("StarField.generate")
 		_perf.set_count("StarField.system_count", _catalog.size())
+
+
+## Each hand-authored system (content/systems/<id>/system.tres) takes the unclaimed catalog star
+## nearest its galaxy_position, so it is drawn and listed like any star (system-solar_system.md §1).
+## ponytail: linear scan per authored system; fine for a handful, use the map's grid if there are hundreds.
+func _claim_authored_systems(star_types: Dictionary, color_core: Color, color_outer: Color,
+		color_variation: float, galaxy_radius: float) -> void:
+	const DIR := "res://content/systems/"
+	var claimed := {}
+	for entry in ResourceLoader.list_directory(DIR):
+		var id := entry.trim_suffix("/")
+		var path := DIR + id + "/system.tres"
+		if not ResourceLoader.exists(path):
+			continue
+		var data := ResourceLoader.load(path) as SystemData
+		if data == null or data.galaxy_position.size() < 3:
+			continue
+		var pos := Vector3(float(data.galaxy_position[0]), float(data.galaxy_position[1]),
+			float(data.galaxy_position[2]))
+		var best: SFStarRecord = null
+		for star: SFStarRecord in _catalog:
+			if not claimed.has(star.id) and (best == null \
+					or star.galaxy_position.distance_squared_to(pos) < best.galaxy_position.distance_squared_to(pos)):
+				best = star
+		if best == null:
+			continue
+		claimed[best.id] = true
+		best.system_id = StringName(id)
+		best.galaxy_position = pos
+		if not data.stars.is_empty():
+			best.star_type = StringName(data.stars[0].get("star_type", best.star_type))
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(id)
+		_apply_type_appearance(best, star_types, color_core, color_outer, color_variation, galaxy_radius, rng)
 
 
 # ---------------------------------------------------------------------------

@@ -25,6 +25,7 @@ var _drag_rect := Rect2()   # zero size = no drag
 var _additive := false      # Shift-drag: the current selection stays
 var _paths := {}            # leader ship (Node3D) -> Array[Vector3] remaining waypoints
 var _tactical := false
+var _galaxy := false        # galaxy map: its camera is far above the play plane; no pips
 
 
 func _ready() -> void:
@@ -35,6 +36,7 @@ func _ready() -> void:
 	GameEventBus.group_path_changed.connect(_on_group_path_changed)
 	GameEventBus.game_mode_changed.connect(func(_o: String, n: String) -> void:
 		_tactical = n == "tactical"
+		_galaxy = n == "galaxy_map"
 		queue_redraw())
 
 
@@ -65,7 +67,7 @@ func _on_drag_box_changed(rect: Rect2, ids: Array, additive: bool) -> void:
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var a := 0.0
-	if cam:
+	if cam and not _galaxy:
 		a = clampf(inverse_lerp(fade_start_height, fade_full_height, cam.global_position.y), 0.0, 1.0)
 	if a > 0.0 or _alpha > 0.0 or (_tactical and not _paths.is_empty()):
 		queue_redraw()

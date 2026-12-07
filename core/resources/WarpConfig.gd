@@ -19,7 +19,7 @@ class_name WarpConfig
 @export var min_travel_sec: float = 2.0
 
 @export_group("Jump (fold, Q5)")
-## Jump charge = lerp(min, max, galaxy distance / destination warp_range). Distance changes only this.
+## Jump charge = lerp(min, max, galaxy distance / origin warp_range). Distance changes only this.
 @export var jump_charge_min_sec: float = 4.0
 @export var jump_charge_max_sec: float = 10.0
 ## Departure → arrival = jump_flash_sec + jump_dark_sec (fixed).

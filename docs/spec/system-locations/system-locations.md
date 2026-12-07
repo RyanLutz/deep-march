@@ -548,14 +548,14 @@ volley of 250 ships (3000–4000 projectiles) costs 13–16 ms for a few seconds
 
 | Signal | Scope | Emitted By | Listened By |
 |---|---|---|---|
-| `system_map_toggled(open: bool)` | G | SystemMap UI | InputManager, GameCamera, HUD |
+| `system_map_toggled(open: bool)` | G | SystemMap UI (map window, any tab) | InputManager, PlayerState |
 | `request_warp(location_id: StringName)` | G→I | SystemMap UI, galaxy-map flow | LocationManager |
 | `shown_location_changed(location_id: StringName)` | G | LocationManager (`_show`, client view) | HUD, Radar, GameCamera, StarField (sets `current_system`), Backdrop, EffectsService |
 | `location_boundary_warning(ship: Node, distance_outside: float)` | I+M(owner) | LocationBoundary | HUD |
 
-**System map UI (P3, redrawn Q3):** the `toggle_system_map` action (key Y; it replaces the P2
-`warp_initiate` key) opens and closes it in Pilot and Tactical mode, instantly. It is a window
-over the game, `UITokens.MAP_WINDOW_FRACTION` (80 %) of the screen. Left: the drawn map
+**System map UI (P3, redrawn Q3):** the SYSTEM tab of the map window (`system-galaxy_map.md
+§4.1`: M opens the window, 2 shows this tab) in Pilot and Tactical mode, instantly. It fills the
+screen (`UITokens.MAP_WINDOW_FRACTION` = 1.0, user 2026-12-05). Left: the drawn map
 (`SystemMapView`); right: the location list. Travel needs a button (user, 2026-12-02): a list
 row shows a WARP button while the mouse is on the row or the location is selected. One click on
 WARP emits `request_warp(id)` and closes the map. A click on a row or a map dot only selects the

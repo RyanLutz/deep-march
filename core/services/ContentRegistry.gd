@@ -33,7 +33,13 @@ func _ready() -> void:
 	_scan_content_directory("res://content/effects/composites", effect_composites, "effect.tres")
 	_scan_content_directory("res://content/locations", locations, "location.tres")
 	_scan_content_directory("res://content/location_kinds", location_kinds, "kind.tres")
-	_scan_content_directory("res://content/station_modules", station_modules, "station_module.tres")
+	# station_modules/<faction>/<part>-<x>x<z>/: keyed by the definition's id, not the folder.
+	for faction in ResourceLoader.list_directory("res://content/station_modules"):
+		if faction.ends_with("/") and not faction.begins_with("."):
+			var found: Dictionary = {}
+			_scan_content_directory("res://content/station_modules/" + faction.trim_suffix("/"), found, "station_module.tres")
+			for def: StationModuleDefinition in found.values():
+				station_modules[String(def.id)] = def
 	_scan_content_directory("res://content/stations", stations, "station.tres")
 	_scan_content_directory("res://content/station_roles", station_roles, "role.tres")
 	_scan_data_directory("res://data/factions", _factions)

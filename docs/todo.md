@@ -21,13 +21,15 @@
 
 ## Galaxy Map
 User 2026-12-02: the galaxy map is a mess and needs improvements.
-[ ] Tune scale and camera: stars look too close together or the camera moves too fast
-[ ] Free the map camera rotation (today locked facing straight down)
-[ ] Redesign the map interface
-[ ] Redesign the selected star indicators
-[ ] Indicate where the player can travel
-[ ] List of nearby stars
-[ ] List of recently visited stars
+[x] Tune scale and camera (2026-12-05: drag follows the cursor at every zoom; scale feel not judged in game yet)
+[x] Free the map camera rotation (2026-12-05: right drag yaws and pitches about screen centre)
+[x] Redesign the map interface (2026-12-05: GalaxyMapUI, Figma GalaxyMapScreen v2; JUMP button)
+[x] Redesign the selected star indicators (2026-12-05: screen-space brackets, rings, names)
+[x] Indicate where the player can travel (2026-12-05: dashed range circle, out-of-range stars dimmed)
+[x] List of nearby stars (2026-12-05: NEARBY, 6 nearest)
+[x] List of recently visited stars (2026-12-05: RECENT, this session only)
+[ ] Star names overlap when two marked stars are close on screen
+[ ] Start systems for multiplayer: spec first. Security level per system (from galaxy position + seeded noise; later drives spawns / loot). Pick 3–6 start systems from the seed (high security, has a station, spread out; may include authored ones like sol_start). New player gets a random one; a player who joins a friend starts in the friend's system. Open questions: one shared galaxy per server? Factions in the start choice?
 
 ## System Map
 User 2026-12-02.
@@ -48,8 +50,27 @@ User 2026-12-02. Design is open: how discovery works is not decided.
 ## Tooling
 User 2026-12-02.
 [ ] Celestial body authoring tool: planets, stars, black holes and other background objects (user, 2026-12-02)
-[ ] Research how an agent can model game assets
-[ ] Build a skill for asset modelling: the modelling style the user wants and the markers each asset needs
+[ ] Research how an agent can model game assets (partly done 2026-12-05: the two items below are the plan)
+[x] Blender MCP: live Blender control for the agent (user, 2026-12-05; connected the same day)
+    Goal: the agent models WITH the user in the open Blender session, and it can see its own work. Today the agent only runs headless scripts (`Blender -b <file> --python <script>`): it cannot see the viewport, so it judges shape from numbers. A screenshot review loop is the largest expected quality gain.
+    Approach:
+    - Installed and working (2026-12-05): the official Blender Lab "MCP" extension in Blender 5.3 (`~/Library/Application Support/Blender/5.3/extensions/lab_blender_org/mcp`, port 9876, auto start). Claude Code client = the `blender-mcp` binary from the Claude Desktop Blender connector bundle: `claude mcp add --scope user blender -- "/Users/ryan/Library/Application Support/Claude/Claude Extensions/ant.dir.gh.blender.blender-mcp/.venv/bin/blender-mcp"`. The path can change when Claude Desktop updates the connector; re-add it then. Do NOT use `uvx mcp-for-blender` / `ahujasid/blender-mcp`: different socket protocol, it hangs on "waiting for response".
+    - Tools: scene and object summaries, `execute_blender_code` (needs `import bpy`, returns the `result` variable), window and area screenshots, viewport and thumbnail renders, bundled API and manual docs search. No Poly Haven / Sketchfab download (that was the ahujasid add-on); get reference models by hand.
+    - Only one client at a time (Claude Desktop or Claude Code). The extension runs generated Python with no real sandbox; save work before agent sessions.
+    - Reference library for inspiration: 5–10 models the user likes in a folder such as `assets/reference/` (not under `content/`, never shipped). The agent studies silhouette, proportion and detail density; it does not copy geometry. Check each licence before anything enters the game (many Sketchfab models are non-commercial or need attribution); record source and licence next to each file.
+    - Trial: one small part (a weapon or a station spine) with the MCP + the skill below; the user judges the result.
+[ ] Blender modelling skill: project rules and workflow for agent modelling (user, 2026-12-05)
+    Goal: every agent session starts with the project's modelling rules and a tested workflow, so it does not re-read the README and specs each time and miss a rule. The MCP (above) gives the hands and eyes; the skill gives the knowledge. Hardpoints and vertex painting are project-specific and must be baked into the skill.
+    Approach: a project skill, for example `.claude/skills/blender-modelling/SKILL.md`, plus a check script. Sources to condense (the specs stay authoritative; the skill links to them): `assets/blender/README.md`, `docs/spec/system-ship/system-ship.md` (§Faction colour scheme, §5 Parts GLB Structure, §Hardpoint Empties), `docs/spec/system-stations/system-stations.md` §6.1 model rules, the `new-ship` / `new-weapon` skills, and the existing generators in `tools/blender/` (examples of working code).
+    Content:
+    - Units and axes: 1 Blender unit = 1 m; Blender +Y = Godot −Z; play plane at Z = 0; export with `export_scene.gltf(export_format='GLB', export_yup=True)`.
+    - Vertex colour codes, painted per face, exact 0 or 1 (never 0.5): primary FF0000, secondary 00FF00, glow FFFF00, engine 0000FF. Each blue island = one engine point (area-weighted centre, average normal = exhaust direction); nozzles as separate islands facing aft; no hand-made engine empties. Confirm the colour attribute exists and is exported.
+    - Ship parts: one named top-level object per part; collision `<part>-hitbox-convcolonly`; hardpoints `HardpointEmpty_<part>_<location>_<size>` with the Godot −Z axis as the muzzle direction; hardpoints belong to the part that carries them.
+    - Station parts: one folder per module `content/station_modules/<faction>/<part>-<x>x<z>/` (`.blend` + `.glb` + `station_module.tres`); object name keeps the faction prefix and has no `-`; footprint on the 50 m grid from origin (X 0..W, Y −D..0); sockets `SOCK_<part>_<face>_<n>` at cell centres (face from the name, not rotation); hitboxes `<part>-hitbox<n>-convcolonly`; spin child `<part>-spin`; 4 m edge rule at sockets; open from above for docks and bays; windows and lights use the glow code.
+    - Style: the look the user wants per faction, recorded in `assets/blender/README.md` § Faction styles (Axum done 2026-12-05; Independent stations: curves joined with structural right angles, utilitarian and sleek). More input from the user is coming; add reference images when the reference library exists.
+    - Check script (`tools/blender/check_parts.py`, run before every export): names follow the patterns, every face has an exact colour code, engine islands face aft, hardpoints exist and point along −Z, hitboxes exist per part, station footprints and sockets sit on the grid and match `station_module.tres`, no stray objects. A script catches what written rules miss.
+    - Review loop: after each step take a top-down orthographic render (the game camera view) and one 3/4 view, compare with the reference, then change. Works headless (render to file) or through the MCP screenshot.
+    - Finish steps: export the `.glb`, run the Godot import, run the matching test scene (StationLayoutCheck for stations, ShipFactoryTest for ships).
 
 ## Physics (core principle: only physics moves ships)
 [x] Warp departure flown with thrust: fleet burns away on the travel heading before the cut to the streak view (spec review B-6 follow-up, 2026-11-28)
@@ -75,6 +96,7 @@ Deferred (later):
 [ ] Core upgrades by swapping the core module
 [ ] Builder: in-game entry with ownership, load a built station into a running location, undo; shared server clock for spin; derive a shared net_id for stations before station events are sent; try the builder with a real mouse (zoom, pan, right-click remove, keys)
 [ ] Tactical and map display: station icon, selectable, dock order for escorts
+[ ] Replace the station and ship markers on the maps (local map, radar, pips) with custom icons that the user makes (user, 2026-12-04)
 
 ## Settings
 [ ] Game settings menu with key remapping (later; today the key map is fixed in project.godot)

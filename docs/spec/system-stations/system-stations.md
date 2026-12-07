@@ -206,7 +206,12 @@ The core limits the size of a station. The limit is a number, not a distance.
 
 All data follows the project rule: `.tres` Resources with typed `@export` properties.
 
-### 6.1 `StationModuleDefinition` — `content/station_modules/<id>/station_module.tres`
+### 6.1 `StationModuleDefinition` — `content/station_modules/<faction>/<part>-<x>x<z>/station_module.tres`
+
+One folder per module: `<faction>` is the faction id, `<part>` the part name without the faction
+prefix, `<x>x<z>` the footprint in grid cells (for example `independent/spine-1x4/`). The folder holds
+`station_module.tres`, `<part>-<x>x<z>.blend` and its exported `<part>-<x>x<z>.glb`. `ContentRegistry`
+scans the two folder levels and keys each module by its `id` field, not by the folder name.
 
 The file name is `station_module.tres` and not `module.tres`. `ContentRegistry` already uses
 `module.tres` for ship modules.
@@ -229,7 +234,7 @@ The file name is `station_module.tres` and not `module.tres`. `ContentRegistry` 
 | `berths` | `Array[BerthDefinition]` | Dock modules only (§10) |
 | `spin` | `Array[Dictionary]` | Visual spin entries: `node` (name of a node in the model), `axis` (`Vector3`, in the node's own space), `rate_deg_sec` (§12) |
 | `wreck_destroyed_chance` | `float` | Chance (0–1) that this module becomes destroyed (not damaged) in a derelict. Default from `StationConfig`. |
-| `model` | path | The parts file of the set, `parts.blend` or `parts.glb` (one file for all modules of a faction set, like ship parts files) |
+| `model` | path | The module's own model file in its folder, the `.glb` (or the `.blend`) |
 | `part` | `String` | Name of the module's top-level object in the parts file, for example `independent_core_hub` |
 
 Model rules (same colour codes and part naming as ships, see `system-ship.md` and
@@ -251,7 +256,7 @@ Model rules (same colour codes and part naming as ships, see `system-ship.md` an
 - **Hardpoints.** Empties named `HardpointEmpty_<part>_<location>_<size>`, as on ships. The
   empty's −Z axis in Godot is the muzzle direction.
 - **Spin.** A child object of the module, named `<part>-spin`. Its origin is the spin pivot.
-- **One file per faction.** All station modules of a faction live in ONE parts file (`content/station_modules/<faction>/parts.blend` and its `parts.glb`). Adding modules means adding objects to that file. A generator script that adds parts (`tools/blender/`) must refuse to overwrite a part that already exists.
+- **One file per module.** Each module has its own `.blend` and exported `.glb` in its folder (§6.1). The object names keep the faction prefix (`independent_spine_4`), because a `-` in an object name would break the `-hitbox` split. A generator script (`tools/blender/`) must refuse to overwrite a file that already exists. `tools/blender/split_station_parts.py` splits an old one-file-per-faction parts file.
 - **Windows and lights** use the glow code (R+G).
 - **Colours.** Vertex colour codes as on ships: primary `FF0000`, secondary `00FF00`, glow
   `FFFF00`. Engine blue is not used on stations.
@@ -262,7 +267,7 @@ Model rules (same colour codes and part naming as ships, see `system-ship.md` an
 
 ### 6.1.1 First kit: Independent (2026-12-02)
 
-File: `content/station_modules/independent/parts.blend` (and an exported `parts.glb`).
+Files: `content/station_modules/independent/<part>-<x>x<z>/` (one `.blend` + `.glb` per module, §6.1; split from one `parts.blend` on 2026-12-05).
 Look: curves joined with structural right angles. Utilitarian and sleek.
 
 | Part (object name) | Cells (x × z) | Role | Sockets (cell, face) |

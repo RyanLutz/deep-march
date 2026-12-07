@@ -115,15 +115,16 @@ func _on_transit(d: Dictionary) -> void:
 	if not mine and Session.is_client():
 		# Show the marker on this client's system map (screenshot with --shots).
 		await get_tree().create_timer(1.5).timeout
-		_toggle_map()
+		_press(&"toggle_map")   # opens on LOCAL; 2 = SYSTEM (system-galaxy_map.md §4.1)
+		_press(&"map_tab_2")
 		await get_tree().create_timer(0.5).timeout
 		shot("host_transit_on_map")
-		_toggle_map()
+		_press(&"toggle_map")
 
 
-func _toggle_map() -> void:
+func _press(action: StringName) -> void:
 	var ev := InputEventAction.new()
-	ev.action = &"toggle_system_map"
+	ev.action = action
 	ev.pressed = true
 	Input.parse_input_event(ev)
 
@@ -352,7 +353,7 @@ static func jump_target() -> StringName:
 	var best: SFStarRecord = null
 	for st: SFStarRecord in StarField.get_destinations():
 		var d := here.galaxy_position.distance_to(st.galaxy_position)
-		if st.system_id != here.system_id and d <= st.warp_range \
+		if st.system_id != here.system_id and d <= here.warp_range \
 				and (best == null or d < here.galaxy_position.distance_to(best.galaxy_position)):
 			best = st
 	return LocationDirectory.arrival_of(best.system_id) if best else &""

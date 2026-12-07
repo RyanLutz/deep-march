@@ -32,6 +32,8 @@ func _ready() -> void:
 
 	GameEventBus.shown_location_changed.connect(_on_shown_location_changed)
 	GameEventBus.cinematic_active_changed.connect(_on_cinematic_active_changed)
+	# The full-screen map window covers the HUD (system-galaxy_map.md §4.1).
+	GameEventBus.system_map_toggled.connect(func(open: bool) -> void: visible = not open)
 
 
 static func _make_label(parent: Control) -> Label:

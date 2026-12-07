@@ -220,6 +220,7 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | Active physics bodies (count; nodes in group `physics_bodies`, all instances, sampled 1 Hz by GameBootstrap) | `Physics.active_bodies` |
 | Mode switch (`game_mode_changed` emission with its listeners) | `FleetCommand.mode_switch` |
 | Tactical right-click classification and dispatch | `FleetCommand.right_click_dispatch` |
+| Local map drawing | `LocalMap.draw` |
 | Escort queue add / remove / stance | `FleetCommand.escort_queue_op` |
 | Formation tick (one per-member pass) | `FleetCommand.formation_tick` |
 | Defensive fan-out response | `FleetCommand.stance_response` |
@@ -240,7 +241,6 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | Active sustained effects (count) | `EffectsService.active_sustained` |
 | Engine streamer ribbon rebuild (per streamer) | `EngineStreamer.update` |
 | Galaxy map star population update | `GalaxyMap.population_update` |
-| Galaxy map mesh-star crossfade pass (only when the star set updates) | `GalaxyMap.crossfade_update` |
 | Galaxy map mesh stars (count) | `GalaxyMap.mesh_star_nodes` |
 | Galaxy map billboard stars (count) | `GalaxyMap.billboard_instances` |
 | Pilot HUD update (per frame) | `UI.pilot_hud_update` |

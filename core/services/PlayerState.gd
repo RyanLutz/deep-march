@@ -22,6 +22,8 @@ var _cinematic: bool = false
 ## Station key while the controlled ship is stored (system-docking.md §9.3). Set from the owner event.
 var docked_at: String = ""
 var _cinematic_left_tactical: bool = false
+## The map window is open (system_map_toggled, any tab): it holds the keys (system-galaxy_map.md §4.1).
+var _map_open: bool = false
 
 func _ready() -> void:
 	_event_bus = GameEventBus
@@ -32,6 +34,7 @@ func _ready() -> void:
 		if not info.get("controlled", false):
 			return
 		docked_at = String(info.get("station_key", "")) if state == &"docked" else "")
+	_event_bus.system_map_toggled.connect(func(open: bool) -> void: _map_open = open)
 	_event_bus.cinematic_active_changed.connect(func(active: bool) -> void:
 		_cinematic = active
 		if active and game_mode == "tactical":
@@ -43,14 +46,11 @@ func _ready() -> void:
 				request_mode("tactical"))
 
 
-## Mode keys: Tab toggles Pilot ↔ Tactical, the galaxy-map key opens / closes the
-## map (closing always returns to Pilot). Client-side UI input (core_spec rule 13).
+## Tab toggles Pilot ↔ Tactical, not while the map window is open (it holds the keys;
+## SystemMap owns the map keys and the galaxy_map mode requests). Client-side UI input (core_spec rule 13).
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_mode"):
-		if game_mode != "galaxy_map":
-			request_mode("tactical" if game_mode == "pilot" else "pilot")
-	elif event.is_action_pressed("toggle_galaxy_map"):
-		request_mode("pilot" if game_mode == "galaxy_map" else "galaxy_map")
+	if event.is_action_pressed("toggle_mode") and not _map_open and game_mode != "galaxy_map":
+		request_mode("tactical" if game_mode == "pilot" else "pilot")
 
 
 ## Change the game mode. Other systems call this instead of emitting

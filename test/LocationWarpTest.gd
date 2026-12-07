@@ -258,11 +258,11 @@ func _on_charge_started(ship: Node, charge_time: float, jump: bool) -> void:
 	_charge_sec = charge_time
 	var cfg: WarpConfig = (ResourceLoader.load("res://data/world_config.tres") as WorldConfig).warp
 	var here: SFStarRecord = StarField.current_system
-	var k := clampf(here.galaxy_position.distance_to(_jump_target.galaxy_position) / maxf(_jump_target.warp_range, 1.0), 0.0, 1.0)
+	var k := clampf(here.galaxy_position.distance_to(_jump_target.galaxy_position) / maxf(here.warp_range, 1.0), 0.0, 1.0)
 	var want := lerpf(cfg.jump_charge_min_sec, cfg.jump_charge_max_sec, k)
 	_log("%s jump charge %.2f s for distance %.0f / range %.0f (lerp %.1f..%.1f → %.2f s)" % [
 		"ok  " if absf(charge_time - want) < 0.01 else "FAIL", charge_time,
-		here.galaxy_position.distance_to(_jump_target.galaxy_position), _jump_target.warp_range,
+		here.galaxy_position.distance_to(_jump_target.galaxy_position), here.warp_range,
 		cfg.jump_charge_min_sec, cfg.jump_charge_max_sec, want])
 	var w := _wingman()
 	if w:
@@ -417,7 +417,7 @@ func _jump() -> void:
 	var best: SFStarRecord = null
 	for s: SFStarRecord in StarField.get_destinations():
 		var d := here.galaxy_position.distance_to(s.galaxy_position)
-		if s.system_id != here.system_id and d <= s.warp_range \
+		if s.system_id != here.system_id and d <= here.warp_range \
 				and (best == null or d < here.galaxy_position.distance_to(best.galaxy_position)):
 			best = s
 	if best == null:

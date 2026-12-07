@@ -11,7 +11,7 @@ class_name SnapshotServer
 const FIRE: Array[StringName] = [&"request_spawn_dumb", &"request_spawn_guided", &"hitscan_resolved"]
 
 const HEADER := 6        # u32 server time ms, u16 count
-const ENTRY := 23        # see _write_entry
+const ENTRY := 24        # see _write_entry
 ## Entries per packet: a snapshot goes out in parts that fit one ENet MTU (1392 B, with the rpc overhead), so a
 ## lost fragment costs one part, not the whole snapshot (P7). All parts share the header time.
 const PART_ENTRIES := 52
@@ -212,7 +212,7 @@ func _build(rec: PlayerRecord) -> PackedByteArray:
 	return b
 
 
-## net_id u32 | x f32 | z f32 | yaw u16 | vx f16 | vz f16 | wy f16 | hull u8 | shield u8 | power u8
+## net_id u32 | x f32 | z f32 | yaw u16 | vx f16 | vz f16 | wy f16 | hull u8 | shield u8 | power u8 | throttle u8
 func _write_entry(b: PackedByteArray, o: int, id: int, e: Node3D, body: RigidBody3D, mine: bool) -> void:
 	var p := e.global_position
 	var v := body.linear_velocity if body else Vector3.ZERO
@@ -227,6 +227,7 @@ func _write_entry(b: PackedByteArray, o: int, id: int, e: Node3D, body: RigidBod
 	b.encode_u8(o + 20, _frac(e, &"hull_hp", &"hull_max"))
 	b.encode_u8(o + 21, _frac(e, &"shield_hp", &"shield_max"))
 	b.encode_u8(o + 22, _frac(e, &"power_current", &"power_capacity") if mine else 0)
+	b.encode_u8(o + 23, int(round((e as Ship).throttle * 255.0)) if e is Ship else 0)
 
 
 func _frac(e: Node, value: StringName, maximum: StringName) -> int:
