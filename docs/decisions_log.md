@@ -4064,3 +4064,10 @@ Spec updated: no (tests only).
 - Every system has a static region that sets nebula colour; strength 0–1 changes with position. Politics and economy are system data, not region data.
 - System background: detailed 2D sky, no parallax (also during in-system warp), weak light tint. Only colour and strength carry from the galaxy map. Gameplay clouds are separate later work.
 - Source: user, 2026-12-07. Spec updated: yes (system-nebula.md new, draft; notes in system-warp_transition.md and system-locations.md). Not built.
+
+## 2026-12-08 — Sol faction
+- New faction `sol`: dark satin bronze primary, glossy gold secondary, bright yellow glow, yellow-orange engine. Data only.
+- Sol ships: more hull points and mass, less speed. No armour system.
+- Heat damage = new damage types AND heat on the target; weapons spec interview first. Plasma cannon and fusion beam are concepts only.
+- Content folder rework is on the todo list.
+- Source: user, 2026-12-08. Spec updated: yes (system-ship.md faction list); weapons spec pending.

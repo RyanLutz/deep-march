@@ -5,7 +5,17 @@
 [ ] Hardpoint and part damage: hits damage the hardpoint they strike (states, destroyed hardpoints, component_damage_ratio); today all hits are hull hits (spec review D-4)
 [ ] Guided weapon content and guidance modes track_cursor / click_lock (spec review D-10)
 
+[ ] Interview with the user, then update the weapons spec for heat damage: `plasma` and `fusion` damage types, and heat that collects on the target (user, 2026-12-08; notes: docs/plan/future_design.md § Sol faction)
+
+## Sol Faction
+User 2026-12-08. Faction data built: data/factions/sol.tres. Colours not judged in game yet.
+[ ] Luminary: decide the glow line (rim of the front crescent, or a ring around the central sphere)
+[ ] Luminary: hitboxes and ship.tres (slower, more hull points and mass); needs the folder rework or a flat folder, the game does not find content/ships/sol/luminary/
+[ ] Sol weapons: plasma cannon and fusion beam (after the weapons spec interview)
+[ ] Sol standing: depends on player actions; the player may join Sol (needs a design)
+
 ## Data Structure
+[ ] Rework the content folder structure, soon: for example ships grouped in faction folders (content/ships/<faction>/<ship>/). ContentRegistry scans one level only; spec system-ship.md says a ship class is never a faction, so decide that too (user, 2026-12-08)
 [ ] Audit and research the data structure of ships, ship parts, weapons and projectiles. Consider separating weapons and projectiles. Check for triggers and events, build them in if missing (user, 2026-12-02)
 
 ## Fleet Command
