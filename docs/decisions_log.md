@@ -4096,3 +4096,11 @@ Spec updated: no (tests only).
 - Result: leader 72 s → 55 s. Each following ship 30 s → 18 s. That station has one landing berth, so its four ships still dock one by one (162 s → 107 s). `DockingFlightCheck` (several berths): 158 s → 135 s.
 - Open: a station with one berth stays serial. Ideas: more landing berths per generated station; scale bands to the ship size.
 - Spec updated: yes (system-docking.md §4.1, §4.5, §11.1). Source: user, 2026-12-09.
+
+## 2026-12-09 — Faction ship classes, generated variants, identification (draft)
+- Classes are named and authored by hand per faction, each with a template ship and generator parameters. The generator builds one variant of each class per system; new classes are not generated.
+- Each faction has its own classes; roles may differ between factions (asymmetry wanted). Class mix per system depends on faction strength and system needs.
+- Identification is by sensors and UI, not shape: pip (size by class) at far range, class icon at detailed radar range, class name on hover, variant details by ship scan.
+- Variant generation is a viability test on branch feat/shipgen: one class (Sol Luminary) only. Nothing changes in the current game until the user accepts it.
+- Open: "class" and "variant" mean different things in system-ship.md §1.
+- Spec updated: pending (new drafts system-faction_fleets.md, system-ship_identification.md; system-ship.md not yet). Source: user, 2026-12-09.

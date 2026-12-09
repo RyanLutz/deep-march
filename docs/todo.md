@@ -140,3 +140,11 @@ Deferred (later):
 [x] GalaxyMapCameraConfig: delete unused free_flight_*, focus_*, cluster_view_*, pan_speed, camera_rotation_speed fields; delete empty GalaxyMap.crossfade_update metric pair (R3)
 [ ] WeaponComponent sends guidance "auto_lock" and balance missile values; use the weapon's own stats (R3, with guided weapon work)
 [x] Stale doc refs: physics spec phase-physics_forces.md / ChunkStreamer; system-locations.md:5 supersedes chunk_streamer; GameCamera.gd:104 comment names system-solar_system.md §4 (R3)
+
+## Ship Classes, Fleets and Identification
+User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/spec/system-sensors/system-ship_identification.md. Variant generation is tested on branch feat/shipgen.
+[ ] Resolve the class / variant term conflict with system-ship.md §1, then update that spec
+[ ] Fleet mix per system: classes and counts from faction strength and system needs (needs economy and war data)
+[ ] Ship identification: pips at far range (size by class), class icons at detailed radar range, class name on hover, variant details by ship scan
+[ ] Ship capture: design interview (hard, not at game start; captured variant keeps its seed)
+[ ] Codex of seen variants: design interview
