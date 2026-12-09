@@ -92,6 +92,8 @@ func _ready() -> void:
 	_build_radar()
 	_build_warp_panel()
 	add_child(DockPanel.new())
+	# On the HUD layer, not under this node: toasts also show in Tactical mode.
+	get_parent().add_child.call_deferred(ToastStack.new())
 
 	# Event bus subscriptions
 	if _event_bus:

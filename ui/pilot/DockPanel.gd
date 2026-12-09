@@ -12,8 +12,7 @@ const MAX_LINES := 5
 var _state: StringName = &"free"
 var _info: Dictionary = {}
 var _own_id: int = 0                 # ship id of the last controlled-ship event
-var _msg: String = ""                # refusal / cancel text
-var _msg_until: int = 0
+var _prompt_key: String = ""         # station of the shown dock prompt ("" = none)
 var _panel: PanelContainer
 var _labels: Array[Label] = []
 var _lines: Array[String] = []
@@ -70,22 +69,93 @@ func _on_dock_state_changed(ship_id: int, state: StringName, info: Dictionary) -
 	if not info.get("controlled", false):
 		return
 	_own_id = ship_id
+	_toast_for(state, info)
 	_state = state
 	_info = info
-	if state == &"free":
-		var reason := String(info.get("reason", ""))
-		_msg = ""
-		_msg_until = 0
-		if reason != "undocked":
-			_msg = UITokens.DOCK_TEXT_FREE % UITokens.DOCK_REASON_TEXT.get(reason, reason.to_upper())
-			_msg_until = Time.get_ticks_msec() + int(UITokens.WARP_MSG_SEC * 1000.0)
-	else:
-		_msg_until = 0
 	_refresh()
+	queue_redraw()   # clear the lane of the old state
+
+
+## Toast for a state change (§12.5). Called before `_state` takes the new value.
+func _toast_for(state: StringName, info: Dictionary) -> void:
+	match state:
+		&"requested":
+			if _state != &"requested":
+				var text := UITokens.DOCK_TEXT_BERTH % (int(info.get("berth", 0)) + 1)
+				if _far_side(info):
+					text += UITokens.DOCK_TEXT_FAR_SIDE
+				_toast(&"dock_berth", &"info", text)
+		&"docked":
+			if _state != &"docked":
+				_toast(&"dock_docked", &"success", UITokens.DOCK_TEXT_DOCKED % String(info.get("station_name", "")).to_upper())
+		&"free":
+			var reason := String(info.get("reason", ""))
+			if reason == "undocked":
+				_toast(&"dock_undocked", &"success", UITokens.DOCK_TEXT_DONE_UNDOCK)
+			else:
+				_toast(StringName("dock_refused_" + reason), &"warning",
+						UITokens.DOCK_TEXT_FREE % UITokens.DOCK_REASON_TEXT.get(reason, reason.to_upper()))
+
+
+func _toast(id: StringName, tone: StringName, text: String) -> void:
+	GameEventBus.toast_requested.emit(id, tone, text, false)
+
+
+## True when the berth mouth and the ship are on opposite sides of the station centre.
+func _far_side(info: Dictionary) -> bool:
+	var ship := _local_ship()
+	if ship == null:
+		return false
+	var st := _station(String(info.get("station_key", "")))
+	if st == null:
+		return false
+	var c: Vector3 = st.nav_center()
+	return ((info.get("mouth", c) as Vector3) - c).dot(ship.global_position - c) < 0.0
+
+
+func _station(key: String) -> Node:
+	var ship := _local_ship()
+	for st in (EntityRegistry.of(ship).query(&"station") if ship != null else []):
+		if st.station_key == key:
+			return st
+	return null
+
+
+# ─── Dock prompt ─────────────────────────────────────────────────────────────
+
+## Held toast while a free ship in Pilot mode is near a station (§12.5).
+func _update_prompt() -> void:
+	var key := ""
+	var ship := _local_ship()
+	if _state == &"free" and PlayerState.game_mode == "pilot" and ship != null and ship.is_inside_tree():
+		key = nearest_station_key(ship.global_position, EntityRegistry.of(ship).query(&"station"),
+				ContentRegistry.get_station_config().dock_prompt_range_m)
+	if key == _prompt_key:
+		return
+	_prompt_key = key
+	if key == "":
+		GameEventBus.toast_cleared.emit(&"dock_prompt")
+	else:
+		GameEventBus.toast_requested.emit(&"dock_prompt", &"info",
+				UITokens.DOCK_TEXT_PROMPT % [_dock_key_name(), _station_name(_station(key))], true)
+
+
+static func _dock_key_name() -> String:
+	var events := InputMap.action_get_events(&"dock")
+	return (events[0] as InputEventKey).as_text_physical_keycode() if not events.is_empty() else "?"
+
+
+static func _station_name(st: Node) -> String:
+	var def = st.get(&"definition")
+	var n: String = def.display_name if def != null else ""
+	if n == "":
+		n = String(st.get(&"role") if st.get(&"role") != null else "station").replace("_", " ")
+	return n.to_upper()
 
 
 func _process(_delta: float) -> void:
-	if _state == &"approaching" or _msg_until > 0:
+	_update_prompt()
+	if _state == &"approaching":
 		_refresh()
 	if _state in [&"requested", &"approaching", &"undocking"]:
 		queue_redraw()
@@ -115,17 +185,16 @@ func on_dock_key() -> void:
 			var key := nearest_station_key(ship.global_position, EntityRegistry.of(ship).query(&"station")) \
 					if ship != null else ""
 			if key == "":
-				_msg = UITokens.DOCK_TEXT_NO_STATION
-				_msg_until = Time.get_ticks_msec() + int(UITokens.WARP_MSG_SEC * 1000.0)
-				_refresh()
+				_toast(&"dock_no_station", &"warning", UITokens.DOCK_TEXT_NO_STATION)
 			else:
 				GameEventBus.request_dock.emit(key)
 
 
-## Key of the nearest station (distance to the edge of its nav circle) within the request range,
-## or "" when none. `stations` hold nodes with nav_center(), nav_radius and station_key.
-static func nearest_station_key(pos: Vector3, stations: Array) -> String:
-	var range_m := ContentRegistry.get_station_config().dock_request_range_m
+## Key of the nearest station (distance to the edge of its nav circle) within `range_m`
+## (< 0 = the request range), or "" when none. `stations` hold nodes with nav_center(), nav_radius and station_key.
+static func nearest_station_key(pos: Vector3, stations: Array, range_m: float = -1.0) -> String:
+	if range_m < 0.0:
+		range_m = ContentRegistry.get_station_config().dock_request_range_m
 	var best := ""
 	var best_d := INF
 	for st in stations:
@@ -145,9 +214,6 @@ func _local_ship() -> Ship:
 
 func _refresh() -> void:
 	var out: Array[String] = []
-	if _msg_until > 0 and Time.get_ticks_msec() >= _msg_until:
-		_msg_until = 0
-		_msg = ""
 	match _state:
 		&"requested":
 			out.append(UITokens.DOCK_TEXT_HEAD % [String(_info.get("station_name", "")).to_upper(),
@@ -179,9 +245,6 @@ func _refresh() -> void:
 			out.append(UITokens.DOCK_TEXT_UNDOCK_WAIT if _info.get("waiting", false) else UITokens.DOCK_TEXT_UNDOCK)
 		&"undocking":
 			out.append(UITokens.DOCK_TEXT_UNDOCKING)
-		_:
-			if _msg != "":
-				out.append(_msg)
 	_lines = out
 	_panel.visible = not out.is_empty()
 	for i in MAX_LINES:
@@ -204,6 +267,8 @@ func _draw() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or PlayerState.game_mode != "pilot":
 		return
+	if _state in [&"requested", &"approaching"]:
+		_edge_arrow(cam, _info.get("hold", Vector3.ZERO))
 	match _state:
 		&"requested":
 			var mouth: Vector3 = _info.get("mouth", Vector3.ZERO)
@@ -231,6 +296,20 @@ func _lane(cam: Camera3D, a: Vector3, b: Vector3) -> void:
 	if cam.is_position_behind(a) or cam.is_position_behind(b):
 		return
 	draw_line(_screen(cam, a), _screen(cam, b), UITokens.ACCENT_DIM, UITokens.DOCK_LANE_WIDTH)
+
+
+## Arrow at the screen edge toward `p` when `p` is off screen.
+func _edge_arrow(cam: Camera3D, p: Vector3) -> void:
+	var screen := get_viewport_rect().size
+	var target := _screen(cam, p)
+	if Rect2(Vector2.ZERO, screen).has_point(target):
+		return
+	var centre := screen * 0.5
+	var dir := (target - centre).normalized()
+	var half := centre - Vector2.ONE * UITokens.DOCK_ARROW_INSET
+	var at := centre + dir * minf(half.x / maxf(absf(dir.x), 0.0001), half.y / maxf(absf(dir.y), 0.0001))
+	var side := dir.orthogonal() * UITokens.DOCK_ARROW_SIZE * 0.6
+	draw_colored_polygon(PackedVector2Array([at + dir * UITokens.DOCK_ARROW_SIZE, at + side, at - side]), UITokens.ACCENT)
 
 
 ## Unit vector out of the berth whose exit is `exit` (from the station's berth data), or ZERO.

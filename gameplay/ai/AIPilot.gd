@@ -210,13 +210,13 @@ func _behavior() -> void:
 
 # ─── Dock goal flight (system-docking.md §11.1) ──────────────────────────────
 
-## wait: group path to the wait point, then hold it. lane: group path to the lane mouth, then drive in
+## wait: ring route to the wait point, then hold it. lane: ring route to the lane mouth, then drive in
 ## to the hold point inside the speed bands. leave: fly out along the lane. DockingService decides
 ## every end (dock, clear, cancel); this only writes the ship's input.
 func _dock_fly(delta: float) -> void:
-	var frac := profile.autopilot_thrust_fraction
+	var frac := profile.dock_thrust_fraction
 	var facing: Vector3 = _dock.get("facing", Vector3.ZERO)
-	var cruise := cruise_speed()
+	var cruise := _dock_cruise(frac)
 	match String(_dock.get("mode", "")):
 		"wait":
 			_dock_leg(delta, _dock["point"], facing, frac)
@@ -226,15 +226,18 @@ func _dock_fly(delta: float) -> void:
 			var hold: Vector3 = _dock["hold"]
 			if not _dock_in:
 				# Phase 1: to the mouth, arriving with the normal braking (no sideways error left).
-				_dock_in = _dock_leg(delta, _dock["mouth"], facing, frac, profile.arrival_distance)
+				_dock_in = _dock_leg(delta, _dock["mouth"], facing, frac, profile.arrival_distance, true)
 			if _dock_in:
 				_dock_drive_in(hold, facing, _dock["bands"], frac)
 
 
-## One step of a group path to `dest`: waypoints at cruise speed, the last leg ends at rest. With
-## arrival >= 0 it returns true once the ship has arrived (near and slow); otherwise it holds the point.
-func _dock_leg(delta: float, dest: Vector3, facing: Vector3, frac: float, arrival := -1.0) -> bool:
+## One step of the ring route to `dest` (system-docking.md §4.5): waypoints at ring speed, the last leg
+## ends at rest. With arrival >= 0 it returns true once the ship has arrived (near and slow);
+## otherwise it holds the point.
+func _dock_leg(delta: float, dest: Vector3, facing: Vector3, frac: float, arrival := -1.0, rolling := false) -> bool:
 	var p := _pos()
+	var centre: Vector3 = _dock["centre"]
+	var radius: float = _dock["radius"]
 	var m: float = _BALANCE.group_path_clearance
 	_dock_t -= delta
 	if _dock_path.is_empty() or _dock_t <= 0.0:
@@ -242,16 +245,33 @@ func _dock_leg(delta: float, dest: Vector3, facing: Vector3, frac: float, arriva
 		_perf.begin("AIPilot.path_plan")
 		var obs := GroupPath.obstacles(EntityRegistry.of(self), _BALANCE.group_obstacle_min_radius)
 		if _dock_path.is_empty() or GroupPath.first_block(p, _dock_path[0], obs, m) >= 0:
-			_dock_path = GroupPath.plan(p, dest, obs, m, _BALANCE.group_path_max_depth)
+			_dock_path = PackedVector3Array()
+			var from := p
+			for w in GroupPath.ring(p, dest, centre, radius, ContentRegistry.get_station_config().dock_ring_step_deg):
+				_dock_path.append_array(GroupPath.plan(from, w, obs, m, _BALANCE.group_path_max_depth))
+				from = w
 		_perf.end("AIPilot.path_plan")
 	while _dock_path.size() > 1 and p.distance_to(_dock_path[0]) <= _BALANCE.group_waypoint_radius:
 		_dock_path.remove_at(0)
-	var cruise := cruise_speed()
+	# Slow to the ring speed before the ring, so the turn onto it stays outside the station.
+	var a := _ship.thruster_force / maxf(_ship.mass, 0.001) * frac / maxf(profile.brake_safety_margin, 1.0)
+	var out_by := maxf(p.distance_to(centre) - radius, 0.0)
+	var speed := minf(_dock_cruise(frac), sqrt(a * (radius - float(_dock["clear"])) + 2.0 * a * out_by))
+	# rolling: arrived when slow enough to stop inside the slack, so the lane phase starts at once.
+	var arrive_speed := sqrt(2.0 * a * profile.dock_mouth_slack_m) if rolling else -1.0
 	if _dock_path.size() > 1:
 		var wp := _dock_path[0]
-		_fly(wp, (wp - p).normalized() * cruise, frac, Vector3.ZERO, null, -1.0, false, cruise)
+		_fly(wp, (wp - p).normalized() * speed, frac, Vector3.ZERO, null, -1.0, false, speed)
 		return false
-	return _fly(_dock_path[0], Vector3.ZERO, frac, facing, null, arrival, false, cruise)
+	return _fly(_dock_path[0], Vector3.ZERO, frac, facing, null, arrival, false, speed, arrive_speed)
+
+
+## Cruise speed of docking flight: max_speed, or the speed where drag equals the dock thrust.
+func _dock_cruise(frac: float) -> float:
+	var top := _ship.max_speed if _ship.max_speed > 0.0 else INF
+	if _ship.linear_damp > 0.0 and _ship.mass > 0.0:
+		top = minf(top, frac * _ship.thruster_force / _ship.mass / _ship.linear_damp)
+	return top
 
 
 ## Lane phase 2: fly to the hold point along the lane axis. The speed stays inside the bands
@@ -282,7 +302,7 @@ func _dock_drive_in(hold: Vector3, facing: Vector3, bands: Array, frac: float) -
 ## arrival >= 0: returns true when within arrival of the target and slower than arrival_speed
 ## relative to it. free_strafe: full projection of the acceleration (station keeping, orbit).
 func _fly(target: Vector3, target_vel: Vector3, frac: float, facing: Vector3, aim: Variant,
-		arrival: float, free_strafe := false, cap := INF) -> bool:
+		arrival: float, free_strafe := false, cap := INF, arrival_speed_max := -1.0) -> bool:
 	var p := _ship.global_position
 	p.y = 0.0
 	var v := _ship.linear_velocity
@@ -291,7 +311,7 @@ func _fly(target: Vector3, target_vel: Vector3, frac: float, facing: Vector3, ai
 	to.y = 0.0
 	var d := to.length()
 	var w := v - target_vel   # motion relative to the target
-	if arrival >= 0.0 and d <= arrival and w.length() < profile.arrival_speed:
+	if arrival >= 0.0 and d <= arrival and w.length() < (arrival_speed_max if arrival_speed_max >= 0.0 else profile.arrival_speed):
 		return true
 
 	var tau := maxf(profile.velocity_response_sec, 0.01)

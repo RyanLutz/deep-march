@@ -116,7 +116,13 @@ const DOCK_PANEL_LEFT     := 16.0                                  # Text panel,
 const DOCK_PANEL_TOP      := 164.0
 const DOCK_PANEL_WIDTH    := 280.0
 const DOCK_TEXT_NO_STATION := "NO STATION IN RANGE"
-const DOCK_TEXT_FREE      := "DOCK %s"                              # Header of a refusal / cancel message
+const DOCK_TEXT_FREE      := "DOCK %s"                              # Refusal / cancel toast
+const DOCK_TEXT_PROMPT    := "%s  DOCK · %s"                        # Key, station name
+const DOCK_TEXT_BERTH     := "BERTH %d"
+const DOCK_TEXT_FAR_SIDE  := " · FAR SIDE"
+const DOCK_TEXT_DONE_UNDOCK := "UNDOCKED"
+const DOCK_ARROW_INSET    := 48.0                                  # Edge arrow distance from the screen edge, UI px
+const DOCK_ARROW_SIZE     := 18.0
 const DOCK_TEXT_HEAD      := "DOCKING  %s · BERTH %d · %s"
 const DOCK_TEXT_RUNWAY    := "TO RUNWAY"
 const DOCK_TEXT_WAITING   := "WAITING · %d AHEAD"
@@ -138,6 +144,13 @@ const DOCK_REASON_TEXT := {
 	"docked": "ALREADY DOCKED", "cancelled": "CANCELLED", "timeout": "TIMED OUT", "destroyed": "SHIP DESTROYED",
 	"lost": "SHIP LOST", "berth_lost": "BERTH LOST",
 }
+# ─── Toasts (system-ui_design.md, Toasts) ───────────────────────────────────
+const TOAST_SEC          := 4.0
+const TOAST_COOLDOWN_SEC := 5.0
+const TOAST_MAX          := 3
+const TOAST_BOTTOM       := 150.0   # Offset from the screen bottom, above Weapon Systems
+const TOAST_COLORS := {&"info": ACCENT, &"success": STATUS_SUCCESS, &"warning": STATUS_WARNING, &"danger": STATUS_DANGER}
+
 const BANNER_FADE_IN_SEC  := 0.6    # Arrival banner fade in
 const BANNER_HOLD_SEC     := 3.0    # Arrival banner full-opacity hold
 const BANNER_FADE_OUT_SEC := 1.0    # Arrival banner fade out

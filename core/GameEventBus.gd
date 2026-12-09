@@ -54,6 +54,8 @@ signal request_tactical_stop(ship_ids: Array)                                   
 signal request_dock(station_key: String)                                          # [G→I] controlled ship + escorts dock (autopilot)
 signal request_undock(ship_ids: Array)                                            # [G→I] empty = the sender's controlled ship
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)      # [G owner] server DockingService → owner of the ship
+signal toast_requested(id: StringName, tone: StringName, text: String, held: bool) # [G] client UI → ToastStack
+signal toast_cleared(id: StringName)                                              # [G] client UI → ToastStack
 signal request_tactical_set_stance(ship_id: int, stance: int)                          # [G→I]
 signal request_tactical_set_escort_stance(stance: int)                                 # [G→I]
 signal request_tactical_add_to_escort(ship_id: int)                                    # [G→I]

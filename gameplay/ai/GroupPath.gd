@@ -90,6 +90,23 @@ static func plan(a: Vector3, b: Vector3, obs: Array, margin: float, depth: int) 
 	return out
 
 
+## Docking ring route (system-docking.md §4.5): the ring point nearest `a`, then along the ring the
+## shorter way to the angle of `b`, then `b`. Waypoints after a, last = b.
+static func ring(a: Vector3, b: Vector3, c: Vector3, r: float, step_deg: float) -> PackedVector3Array:
+	var u := Vector3(a.x - c.x, 0.0, a.z - c.z)
+	u = u.normalized() if u.length_squared() > 0.0001 else Vector3.RIGHT
+	var sweep := u.signed_angle_to(Vector3(b.x - c.x, 0.0, b.z - c.z), Vector3.UP)
+	var n := maxi(ceili(absf(sweep) / deg_to_rad(maxf(step_deg, 1.0))), 1)
+	var out := PackedVector3Array()
+	for i in n + 1:
+		out.append(c + u.rotated(Vector3.UP, sweep * i / n) * r)
+	if out[out.size() - 1].distance_to(b) > 1.0:
+		out.append(b)
+	else:
+		out[out.size() - 1] = b
+	return out
+
+
 static func _tangent_cross(a: Vector3, b: Vector3, c: Vector3, r: float, s: float) -> Vector3:
 	var ua := c - a
 	var ub := c - b

@@ -22,7 +22,7 @@ func _ready() -> void:
 		_undock_after = float(args[i + 1])
 	add_child(_MAIN.instantiate())
 	GameEventBus.dock_state_changed.connect(func(id: int, state: StringName, info: Dictionary) -> void:
-		print("[DockingLive] t %.1f %d %s %s" % [_t, id, state, info.get("reason", info.get("ahead", ""))])
+		print("[DockingLive] t %.1f %d %s %s berth %s" % [_t, id, state, info.get("reason", info.get("ahead", "")), info.get("berth", "-")])
 		if state == &"docked" and info.get("controlled", false):
 			_docked_t = _t)
 

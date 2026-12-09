@@ -15,11 +15,17 @@ var _mouse := Vector2.ZERO
 var _press := Vector2.ZERO
 var _pressed := false
 var _boxing := false
+var _dock_button := Button.new()         # shown at a picked station
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
+	UITokens.style_button(_dock_button)
+	_dock_button.focus_mode = Control.FOCUS_NONE
+	_dock_button.visible = false
+	_dock_button.pressed.connect(dock_picked)
+	add_child(_dock_button)
 	GameEventBus.group_path_changed.connect(func(ship: Node, path: Array) -> void:
 		if path.is_empty():
 			_paths.erase(ship)
@@ -196,6 +202,27 @@ func right_click(at: Vector2) -> void:
 		GameEventBus.request_tactical_move.emit(ids, view_to_world(at).limit_length(_radius_m), "replace")
 
 
+## DOCK button: the controlled ship and its escorts dock, as with the dock key.
+func dock_picked() -> void:
+	if is_instance_valid(_picked) and _picked is Station:
+		GameEventBus.request_dock.emit((_picked as Station).station_key)
+
+
+## Places the DOCK button under a picked station. Beyond the request range it is disabled.
+func _update_dock_button() -> void:
+	var me := _controlled()
+	var st: Station = _picked as Station if is_instance_valid(_picked) else null
+	_dock_button.visible = st != null and me != null and st.is_inside_tree()
+	if not _dock_button.visible:
+		return
+	var d := Vector2(me.global_position.x - st.nav_center().x, me.global_position.z - st.nav_center().z).length() - st.nav_radius
+	_dock_button.disabled = d > ContentRegistry.get_station_config().dock_request_range_m
+	_dock_button.text = "DOCK · %.1f km" % (d / 1000.0) if _dock_button.disabled else "DOCK"
+	_dock_button.reset_size()
+	var at := world_to_view(st.nav_center()) + Vector2(-_dock_button.size.x * 0.5, _marker(st) + UITokens.SPACE_SM)
+	_dock_button.position = at.clamp(Vector2.ZERO, (size - _dock_button.size).max(Vector2.ZERO))
+
+
 ## N-20: pilot control cancels the controlled ship's order, so an order for it goes to Tactical.
 func _take_orders(ids: Array[int]) -> void:
 	var me := _controlled()
@@ -256,6 +283,7 @@ func stop_selected() -> bool:
 
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
+		_update_dock_button()
 		queue_redraw()
 
 

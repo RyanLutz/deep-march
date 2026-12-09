@@ -107,21 +107,26 @@ func release_all(station_key: String) -> void:
 
 
 ## Berth index for a ship of size rank `rank`, or -1 (system-docking.md §4.1). `berths` entries
-## are Station.landing_berths() entries; an optional "working" key false skips an entry.
-## Smallest rank that fits wins, then the nearest mouth to `from`, then the lower index.
+## are Station.landing_berths() entries; an optional "working" key false skips an entry and an
+## optional "taken" key true marks a berth in use. A free berth wins over a taken one, then the
+## smallest rank that fits, then the nearest mouth to `from`, then the lower index.
 static func choose_berth(berths: Array, rank: int, from: Vector3) -> int:
 	var best := -1
 	var best_rank := 0
 	var best_dist := 0.0
+	var best_taken := false
 	for i in berths.size():
 		var b: Dictionary = berths[i]
 		if not b["reachable"] or not b.get("working", true) or int(b["rank"]) < rank:
 			continue
 		var d := from.distance_to(b["mouth"])
-		if best < 0 or int(b["rank"]) < best_rank or (int(b["rank"]) == best_rank and d < best_dist):
+		var taken: bool = b.get("taken", false)
+		if best < 0 or (best_taken and not taken) or (taken == best_taken and (int(b["rank"]) < best_rank
+				or (int(b["rank"]) == best_rank and d < best_dist))):
 			best = i
 			best_rank = int(b["rank"])
 			best_dist = d
+			best_taken = taken
 	return best
 
 
@@ -156,6 +161,7 @@ func _handle_dock_request(peer_id: int, ship_ids: Array, station_key: String) ->
 	for b in berths:
 		var c: Dictionary = b.duplicate()
 		c["working"] = st.module_working(int(b["module"]))
+		c["taken"] = _berth_in_use(station_key, view.size())
 		view.append(c)
 		if b["reachable"] and c["working"]:
 			any_usable = true
@@ -183,6 +189,7 @@ func _handle_dock_request(peer_id: int, ship_ids: Array, station_key: String) ->
 		if berth < 0:
 			_refuse(peer_id, s.net_id, "no_berth")
 			continue
+		view[berth]["taken"] = true
 		if anchor < 0:
 			anchor = berth
 			leader_id = s.net_id
@@ -193,6 +200,14 @@ func _handle_dock_request(peer_id: int, ship_ids: Array, station_key: String) ->
 		index += 1
 	_refresh_goals()
 	_wake()
+
+
+## True while a ship with an entry (requested, approaching, undocking) has this berth.
+func _berth_in_use(station_key: String, berth: int) -> bool:
+	for e: Dictionary in _entries.values():
+		if e["station_key"] == station_key and int(e["berth"]) == berth:
+			return true
+	return false
 
 
 func _refuse(peer_id: int, ship_id: int, reason: String) -> void:
@@ -341,7 +356,7 @@ func _grants() -> void:
 		e["ahead"] = 0
 		var out: Vector3 = b["out"]
 		_push_goal(e, {"mode": "lane", "mouth": b["mouth"], "hold": b["hold"], "facing": -out,
-				"bands": b["def"].speed_bands})
+				"bands": b["def"].speed_bands}.merged(_ring(st)))
 		_msg(int(e["peer"]), int(e["id"]), &"approaching", _route_info(e, st, b))
 		if _at_hold(ship, b):   # a ship that is already at the hold point docks at once
 			_dock_ship(e, ship, st)
@@ -425,7 +440,7 @@ func _refresh_goals() -> void:
 			e["wait_point"] = wait_point
 			e["ahead"] = ahead
 			if moved:
-				_push_goal(e, {"mode": "wait", "point": wait_point, "facing": -out})
+				_push_goal(e, {"mode": "wait", "point": wait_point, "facing": -out}.merged(_ring(st)))
 			var info := _route_info(e, st, st.landing_berths()[int(e["berth"])])
 			_msg(int(e["peer"]), int(e["id"]), &"requested", info)
 
@@ -522,6 +537,11 @@ func _release_lane(e: Dictionary) -> void:
 func _push_goal(e: Dictionary, goal: Dictionary) -> void:
 	e["goal"] = goal
 	_bus.request_dock_goal.emit(int(e["id"]), goal)
+
+
+## The docking ring of a station (system-docking.md §4.5), as goal keys.
+func _ring(st: Station) -> Dictionary:
+	return {"centre": st.nav_center(), "radius": st.nav_radius + _cfg.dock_ring_clearance_m, "clear": st.nav_radius}
 
 
 # ─── Owner messages ──────────────────────────────────────────────────────────

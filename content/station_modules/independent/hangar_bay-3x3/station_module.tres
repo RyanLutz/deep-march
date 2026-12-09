@@ -31,7 +31,7 @@ approach_width_cells = 3
 entry = Vector3(75, 0, -100)
 hold = Vector3(75, 0, 50)
 exit = Vector3(75, 0, -100)
-speed_bands = Array[Dictionary]([{"distance": 100.0, "max_speed": 40.0}, {"distance": 60.0, "max_speed": 20.0}, {"distance": 30.0, "max_speed": 8.0}, {"distance": 10.0, "max_speed": 2.0}])
+speed_bands = Array[Dictionary]([{"distance": 100.0, "max_speed": 60.0}, {"distance": 60.0, "max_speed": 30.0}, {"distance": 30.0, "max_speed": 14.0}, {"distance": 10.0, "max_speed": 4.0}])
 
 [resource]
 script = ExtResource("1")

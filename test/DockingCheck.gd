@@ -19,6 +19,7 @@ var _goals: Array = []      # [ship_id, goal] from request_dock_goal
 var _rejects: Array = []    # warp_request_rejected reasons
 var _mixed: Station
 var _station_a: Station
+var _pad: Station
 var _bare: Station
 var _arm_only: Station
 var _cons: Station
@@ -94,6 +95,20 @@ func _check_pure() -> void:
 	_expect(DockingService.choose_berth(list, 3, Vector3.ZERO) == 1, "choose_berth: a rank 3 ship takes the rank 3 berth")
 	_expect(DockingService.choose_berth(list, 4, Vector3.ZERO) == -1, "choose_berth: nothing fits a rank 4 ship")
 	_expect(DockingService.choose_berth([], 0, Vector3.ZERO) == -1, "choose_berth: no berths gives -1")
+	var two: Array = [{"reachable": true, "rank": 2, "mouth": Vector3(0, 0, 10), "taken": true},
+			{"reachable": true, "rank": 3, "mouth": Vector3(0, 0, 500)}]
+	_expect(DockingService.choose_berth(two, 2, Vector3.ZERO) == 1, "choose_berth: a free berth wins over a nearer taken one")
+	two[1]["taken"] = true
+	_expect(DockingService.choose_berth(two, 2, Vector3.ZERO) == 0, "choose_berth: all taken, the usual order applies")
+	var path := GroupPath.ring(Vector3(0, 0, 900), Vector3(0, 0, -400), Vector3.ZERO, 400.0, 20.0)
+	var low := INF
+	var from := Vector3(0, 0, 900)
+	for w in path:
+		low = minf(low, Geometry3D.get_closest_point_to_segment(Vector3.ZERO, from, w).length())
+		from = w
+	_expect(path[0].is_equal_approx(Vector3(0, 0, 400)) and path[-1].is_equal_approx(Vector3(0, 0, -400)),
+			"ring: starts at the nearest ring point and ends at the target")
+	_expect(low > 390.0 and path.size() == 10, "ring: far-side route stays on the ring (lowest %.0f m)" % low)
 
 	var occupied := {Vector3i(2, 0, 0): true}
 	var unit := _cfg.grid_unit
@@ -133,6 +148,8 @@ func _build_stations() -> void:
 	var pad := _entry(&"independent_landing_pad", Vector3i(-2, 0, -1))
 	_mixed = _station("mixed", [hub, arm, cap, pad], Vector3(0, 0, 0), "test#mixed")
 	_bare = _station("bare", [hub], Vector3(-4000, 0, 0), "test#bare")
+	# One landing berth only: ships that ask together must share it (single-lane rule, procession).
+	_pad = _station("padonly", [hub, pad], Vector3(4000, 0, 4000), "test#padonly")
 	_arm_only = _station("armonly", [hub, arm], Vector3(0, 0, 4000), "test#armonly")
 	# A copy of the landing pad that also has a construction berth: it must never be offered.
 	var base := ContentRegistry.get_station_module(&"independent_landing_pad")
@@ -410,24 +427,24 @@ func _check_berth_sizes() -> void:
 
 func _check_single_lane() -> void:
 	var rank := _cfg.ship_size_order.find(&"fighter")
-	var start := _axis_start(_mixed, rank)
-	var out: Vector3 = _mixed.landing_berths()[DockingService.choose_berth(_view(_mixed), rank, start)]["out"]
+	var start := _axis_start(_pad, rank)
+	var out: Vector3 = _pad.landing_berths()[DockingService.choose_berth(_view(_pad), rank, start)]["out"]
 	var a := _fighter(start)
 	var b := _fighter(start + out * 40.0)
 	var ida := a.net_id
 	var idb := b.net_id
 	await _frames(2)
-	var view := _view(_mixed)
+	var view := _view(_pad)
 	var berth := DockingService.choose_berth(view, rank, _pos_of(a))
 	var berth_b := DockingService.choose_berth(view, rank, _pos_of(b))
 	_expect(berth == berth_b and berth >= 0, "two ships ask for the same berth (%d, %d)" % [berth, berth_b])
-	var hold: Vector3 = _mixed.landing_berths()[berth]["hold"]
+	var hold: Vector3 = _pad.landing_berths()[berth]["hold"]
 	_events.clear()
-	_request([a], _mixed)
-	_request([b], _mixed)
+	_request([a], _pad)
+	_request([b], _pad)
 	await _frames(1)
 	_expect(_svc.state_of(ida) == &"APPROACHING" and _svc.state_of(idb) == &"REQUESTED"
-			and _svc.lane_holder(_mixed.station_key, berth) == ida,
+			and _svc.lane_holder(_pad.station_key, berth) == ida,
 			"the lower seq gets the lane, the other waits (%s, %s)" % [_svc.state_of(ida), _svc.state_of(idb)])
 	var wait := _last(idb, &"requested")
 	_expect(not wait.is_empty() and int(wait[2]["ahead"]) >= 1, "the waiting ship is told how many are ahead (%d)" % int(wait[2]["ahead"] if not wait.is_empty() else -1))
@@ -437,12 +454,12 @@ func _check_single_lane() -> void:
 	if not done:
 		await _frames(1)
 		done = _svc.state_of(ida) == &"DOCKED"
-	_expect(done and _svc.state_of(idb) == &"APPROACHING" and _svc.lane_holder(_mixed.station_key, berth) == idb,
+	_expect(done and _svc.state_of(idb) == &"APPROACHING" and _svc.lane_holder(_pad.station_key, berth) == idb,
 			"when the first docks the lane is freed and granted to the second in the same pass")
 	_place(b, hold)
 	await _frames(2)
 	_expect(_svc.state_of(idb) == &"DOCKED", "the second ship docks in turn")
-	_cleanup_stored(_mixed.station_key)
+	_cleanup_stored(_pad.station_key)
 	await _free_ships([a, b])
 
 
@@ -458,21 +475,21 @@ func _cleanup_stored(_key: String) -> void:
 # ─── Procession and wait points ──────────────────────────────────────────────
 
 func _check_procession() -> void:
-	var lead := _fighter(Vector3(0, 0, 900))
-	var follower := _fighter(Vector3(40, 0, 900))
+	var lead := _fighter(_pad.nav_center() + Vector3(0, 0, 900))
+	var follower := _fighter(_pad.nav_center() + Vector3(40, 0, 900))
 	var idl := lead.net_id
 	var idf := follower.net_id
 	await _frames(2)
 	_goals.clear()
 	_events.clear()
-	_request([lead, follower], _mixed)
+	_request([lead, follower], _pad)
 	await _frames(1)
 	var l := _last(idl, &"approaching")
 	var f := _last(idf, &"requested")
 	_expect(_svc.state_of(idl) == &"APPROACHING" and _svc.state_of(idf) == &"REQUESTED",
 			"a procession: the leader enters its lane first, the follower waits (%s, %s)" % [_svc.state_of(idl), _svc.state_of(idf)])
 	var berth := int(l[2]["berth"]) if not l.is_empty() else -1
-	var b: Dictionary = _mixed.landing_berths()[berth]
+	var b: Dictionary = _pad.landing_berths()[berth]
 	_expect(not f.is_empty() and int(f[2]["berth"]) == berth, "the follower is given the leader's berth (same lane and side)")
 	var goal: Array = []
 	for g in _goals:
@@ -487,7 +504,7 @@ func _check_procession() -> void:
 	_expect(_svc.state_of(idl) == &"FREE" and _svc.state_of(idf) == &"FREE"
 			and _reason(idl) == "cancelled" and _reason(idf) == "cancelled",
 			"stop on a leader cancels the procession (cancelled)")
-	_expect(_svc.lane_holder(_mixed.station_key, berth) == 0, "the lane is free after the cancel")
+	_expect(_svc.lane_holder(_pad.station_key, berth) == 0, "the lane is free after the cancel")
 	_expect(_goals.any(func(g: Array) -> bool: return g[0] == idl and (g[1] as Dictionary).is_empty()),
 			"cancel clears the dock goal")
 	await _free_ships([lead, follower])

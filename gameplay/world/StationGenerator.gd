@@ -35,7 +35,7 @@ static func pick_role(rng: RandomNumberGenerator, roles: Array[StationRoleDefini
 static func generate_station(rng: RandomNumberGenerator, role: StationRoleDefinition, faction: StringName,
 		config: StationConfig, modules: Array[StationModuleDefinition]) -> Dictionary:
 	var sorted_modules: Array[StationModuleDefinition] = modules.duplicate()
-	sorted_modules.sort_custom(func(x: StationModuleDefinition, y: StationModuleDefinition) -> bool: return x.id < y.id)
+	sorted_modules.sort_custom(func(x: StationModuleDefinition, y: StationModuleDefinition) -> bool: return String(x.id) < String(y.id))
 	var unmet: Array[StringName] = []
 
 	# The role needs a core of the station faction. If there is none, the fallback kit is used.
@@ -120,9 +120,9 @@ static func plan_site(location_id: StringName, galaxy_seed: int, planet_type: St
 	rng.seed = hash(str(galaxy_seed) + String(location_id) + "stations" + str(first_index))
 	# Sorted by id: the folder order must not change the result.
 	var sorted_roles: Array[StationRoleDefinition] = roles.duplicate()
-	sorted_roles.sort_custom(func(x: StationRoleDefinition, y: StationRoleDefinition) -> bool: return x.id < y.id)
+	sorted_roles.sort_custom(func(x: StationRoleDefinition, y: StationRoleDefinition) -> bool: return String(x.id) < String(y.id))
 	var sorted_modules: Array[StationModuleDefinition] = modules.duplicate()
-	sorted_modules.sort_custom(func(x: StationModuleDefinition, y: StationModuleDefinition) -> bool: return x.id < y.id)
+	sorted_modules.sort_custom(func(x: StationModuleDefinition, y: StationModuleDefinition) -> bool: return String(x.id) < String(y.id))
 	var count: int = rng.randi_range(int(entry.get("count_min", 1)), maxi(int(entry.get("count_min", 1)), int(entry.get("count_max", 1))))
 	var forced: StationRoleDefinition = null
 	if entry.has("role"):

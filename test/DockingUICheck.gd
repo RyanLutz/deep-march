@@ -13,10 +13,13 @@ class StubStation extends Node3D:
 var _fail: int = 0
 var _panel: DockPanel
 var _sent: Array = []   # [signal name, args]
+var _stack: ToastStack
 
 
 func _ready() -> void:
 	await get_tree().physics_frame
+	_stack = ToastStack.new()
+	add_child(_stack)
 	_panel = DockPanel.new()
 	add_child(_panel)
 	GameEventBus.request_dock.connect(func(k: String) -> void: _sent.append(["dock", k]))
@@ -27,7 +30,7 @@ func _ready() -> void:
 	# Free, no ship: no station in range, nothing sent.
 	_panel.on_dock_key()
 	_expect(_sent.is_empty(), "free, no ship: nothing is sent")
-	_expect(_panel.lines() == [UITokens.DOCK_TEXT_NO_STATION], "free, no ship: NO STATION IN RANGE")
+	_expect(_stack.texts() == [UITokens.DOCK_TEXT_NO_STATION], "free, no ship: NO STATION IN RANGE toast")
 
 	# Pure pick: nearest edge within range.
 	var near := _stub("test#near", Vector3(1000, 0, 0))
@@ -56,6 +59,13 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_expect(_sent == [["dock", "test#near"]], "the dock action reaches the panel and sends request_dock")
 	_sent.clear()
+
+	# prompt: a station inside the prompt range
+	_panel._update_prompt()
+	_expect("G  DOCK · STATION" in _stack.texts(), "free near a station: dock prompt (%s)" % [_stack.texts()])
+	near.global_position = Vector3(cfg.dock_prompt_range_m + 1000.0, 0, 0)
+	_panel._update_prompt()
+	_expect(not "G  DOCK · STATION" in _stack.texts(), "beyond the prompt range: no prompt")
 
 	# requested
 	var info := {"controlled": true, "station_key": "test#near", "station_name": "ALPHA", "berth": 1, "class_max": "corvette",
@@ -111,8 +121,12 @@ func _ready() -> void:
 
 	# free with reasons
 	for reason in UITokens.DOCK_REASON_TEXT:
+		_stack._shown.clear()   # no repeat cooldown between cases
+		for id: StringName in _stack._toasts.keys():
+			_stack._remove(id)
 		GameEventBus.dock_state_changed.emit(ship.net_id, &"free", {"controlled": true, "reason": reason})
-		_expect(_panel.lines() == ["DOCK " + UITokens.DOCK_REASON_TEXT[reason]], "free '%s': DOCK %s" % [reason, UITokens.DOCK_REASON_TEXT[reason]])
+		_expect(_stack.texts()[-1] == "DOCK " + UITokens.DOCK_REASON_TEXT[reason], "free '%s': DOCK %s toast" % [reason, UITokens.DOCK_REASON_TEXT[reason]])
+		_expect(_stack.texts().size() <= UITokens.TOAST_MAX, "at most %d toasts" % UITokens.TOAST_MAX)
 	GameEventBus.dock_state_changed.emit(ship.net_id, &"free", {"controlled": true, "reason": "undocked"})
 	_expect(_panel.lines().is_empty() and not _panel.is_panel_visible(), "free 'undocked': panel hidden")
 	_expect(UITokens.WARP_REASON_TEXT.has("docked"), "WARP_REASON_TEXT has docked")

@@ -369,6 +369,34 @@ built world overlays are the `ShipPips` drawings above.
 
 Child of `PilotHUD`. Text box at the top left, under the warp panel (`UITokens.DOCK_PANEL_LEFT / TOP / WIDTH`). The full-rect control also draws the lane (mouth to hold, wait point marker, hold tolerance ring, lane out of an undocking ship) with points projected by the camera. States (from `dock_state_changed`, controlled ship only): requested, approaching (DIST, SPEED, LIMIT; the SPEED row turns `DOCK_OVER_LIMIT` colour above the band limit), docked (`DOCKED <STATION>`, fleet count, `G  UNDOCK`; the full services screen is D4), undocking, free with a reason (`DOCK <REASON>` for `WARP_MSG_SEC`). The `dock` action (G) sends `request_dock`, `request_tactical_stop` or `request_undock` by state. Tokens: `DOCK_LANE`, `DOCK_RING`, `DOCK_OVER_LIMIT`, `DOCK_TEXT_*`, `DOCK_REASON_TEXT`.
 
+## Toasts (user 2026-12-08)
+
+One component, `ui/components/ToastStack.gd`, a child of the game HUD layer. Short messages at the
+bottom centre, above the Weapon Systems panel.
+
+| Tone | Color token | Use when | Examples |
+|---|---|---|---|
+| `info` | `ACCENT` | An action is available, or a state changed | Dock prompt, berth assigned |
+| `success` | `STATUS_SUCCESS` | The player's action is complete | Docked, undocked |
+| `warning` | `STATUS_WARNING` | The game refused an action, or the player must act | No berth fits, boundary near |
+| `danger` | `STATUS_DANGER` | The ship can be lost | Hull low, shields down |
+
+Rules:
+- A toast reports one event. Bars and panels show values that change continuously.
+- Each tone has one sound: `assets/audio/ui/toast_<tone>.wav` (placeholders first).
+- A timed toast stays `TOAST_SEC` (4). The same `id` does not repeat within `TOAST_COOLDOWN_SEC` (5).
+- A held toast (a prompt) stays until it is cleared. It sounds once when it appears. It shows again
+  with sound only after the cooldown.
+- At most `TOAST_MAX` (3) show. The oldest timed toast leaves first.
+
+Signals on `GameEventBus`: `toast_requested(id: StringName, tone: StringName, text: String, held: bool)`,
+`toast_cleared(id: StringName)`. A request with an `id` that is on screen replaces its text.
+
+First users: docking (system-docking.md §12.5). Warp refusals, boundary and hull warnings move to
+toasts later, one at a time.
+
+---
+
 ## Mode Transition
 
 - **Trigger:** Tab key (handled by the mode owner, `PlayerState`), or button press in `ModeSwitch` (calls `PlayerState.request_mode()`)
