@@ -8,12 +8,14 @@ Generate unique ships and stations when a system loads. Each faction has hand-wr
 
 The goal: thousands of modelling decisions become tens of parameters.
 
-Player goal: a "collect them all" feel. Each system has ship variants that no other system has. A player who sees a new variant may want to capture it. Capture is hard work and comes later in the game. It is a separate design (not in this spec).
-
 Terms:
 
-- **Class:** named and authored by hand, per faction (example: Sol "Luminary"). Holds a template ship, a role, and the parameter ranges the generator uses.
+- **Class:** named and authored by hand, per faction (example: Sol "Luminary"). Holds a template ship and the parameter ranges the generator uses.
 - **Variant:** the ship the generator builds from one class for one system. Unique per system.
+
+Out of scope here: fleet mix, identification, capture, codex. Those are in `docs/spec/system-ship/system-faction_fleets.md` and `docs/spec/system-sensors/system-ship_identification.md` on `feat/sol-faction`.
+
+**Test scope:** one class of one faction, Sol "Luminary". Ships only. Stations come after the ship test passes.
 
 ## 2. Decisions (user, 2026-12-09)
 
@@ -25,10 +27,9 @@ Terms:
 | 4 | Each variant is unique per system. Variant seed = (galaxy seed, system id, faction, class id). Ships of one variant look the same, apart from small Tier 3 variation. |
 | 5 | Scope: if the test is viable, this is how all ships and stations of all factions are built. Sol is only the test faction. |
 | 6 | This is a viability test. It must not break the current game: no changes to existing systems or content until the user accepts the result. |
-| 7 | Classes are named and authored by hand, per faction. Each class has a template ship and the parameters the generator uses. |
-| 8 | Each faction has its own classes. Roles can match another faction's roles, or not. This asymmetry is wanted. |
-| 9 | Which classes appear in a system, and how many, depends on the faction's strength there and the system's needs. Example: a rich faction in a peaceful system has many trade and transport ships, large and small. At a war front, it has many large battleships. |
-| 10 | The ship's shape does not need to show its role. In tactical mode, hovering over a ship in identification range shows its class. Out of that range, the ship shows as a pip whose size depends on its class. |
+| 7 | Classes are named and authored by hand, per faction. Each class has a template ship and the parameters the generator uses. New classes are not generated. |
+| 8 | Variants do not need to show class or role by shape. Radar, icons and hover text show the class. Only a ship scan shows the variant. The limit on variant range is faction style, not identification. |
+| 9 | This branch tests variant generation only, with one class: Sol "Luminary". |
 
 ## 3. Three layers
 
@@ -58,7 +59,7 @@ Tier 1 makes the variants of one class look new from system to system. Tiers 2 a
 4. **Add slots.** Hardpoints, engine faces and colour zones attach to parts. They move when the parameters change.
 5. **Sweep one parameter at a time.** Render minimum, middle, maximum. Narrow any range that breaks the style.
 6. **Then random seeds.** Render 25 seeds from the top, at gameplay zoom. If they look too similar, the ranges are too narrow or the parameters change only small details.
-7. **Curate.** Generate many seeds offline. Reject seeds that look like a different class or break the style. Keep the good seeds as the class list.
+7. **Validate.** Every system gets a variant, so the generator cannot use a fixed list of good seeds. Narrow the ranges until almost every seed is good. Add checks (for example, minimum feature width after offsets). If a check fails, re-roll with the next seed; the re-roll is deterministic, so all clients get the same result.
 
 Authoring tool: a `@tool` preview scene that rebuilds on each edit and shows a grid of 25 seeds. The artist tunes a style, not one ship.
 
@@ -137,7 +138,7 @@ The generated ship must match a hand-made ship (`assets/blender/README.md`, `sys
 
 ## 10. Open points
 
-1. Collection bar: variants must look new across systems, not only differ in numbers. Tier 1 (silhouette) needs enough discrete choices that two systems seldom share a variant silhouette. How different can variants be before a variant no longer looks like its class?
+1. Variant range: variants must look new across systems, not only differ in numbers, and keep the faction style. Tier 1 needs enough discrete choices that two systems seldom share a silhouette.
 2. Template format: `.tres` operation list, or GDScript per template with parameters in `.tres`?
 3. Build cost and cache: measure on Luminary.
 4. Volume to mass and hull points: formula and limits.
@@ -145,10 +146,6 @@ The generated ship must match a hand-made ship (`assets/blender/README.md`, `sys
 6. Risk: generated ships are only as good as the template. Template edges must be crisp by default.
 7. Which parts stay hand-made signature parts, per faction?
 8. Can the server and clients use the same convex hull code and get the same result? Not verified for Godot.
-9. Record of seen variants (codex), for the collection feel. Do variants get their own names, or only the class name plus the system? Later design.
-11. Class mix per system (decision 9) needs faction strength and system needs as inputs. These come from systems not built yet. For the test, use a fixed class list.
-12. Pip size per class in tactical mode (decision 10) belongs to the tactical mode spec. Not part of this test.
-10. Capture of ships: later design. A captured variant must keep building the same mesh outside its home system (the variant seed travels with the ship).
 
 ## 11. Research summary (2026-12-09)
 
