@@ -24,6 +24,18 @@ The goal: thousands of modelling decisions become tens of parameters.
 
 Genome decides. Template sets the look. Kernel draws.
 
+**Signature parts.** A few parts per faction stay hand-made in Blender (cockpits, emblem pieces, weapon housings). The template places them by name. Every shipped game with good results uses hand-made parts under rules (No Man's Sky, Spore, Stellaris). Pure generation gives a kitbash-noise look (research, section 11).
+
+**Parameter tiers.** The seed picks values in this order:
+
+| Tier | Kind | Examples | Count |
+|---|---|---|---|
+| 1. Silhouette | Discrete choices | Archetype, blade count, ring yes/no, symmetry mode, engine layout | 3 to 6 |
+| 2. Proportion | Continuous, tight ranges | Length-to-width ratio, taper, blade sweep, dome radius | Most |
+| 3. Surface | Free | Greeble density, groove pattern, panel splits | Most |
+
+Tier 1 defines the class that the player reads from above. Tiers 2 and 3 make each ship of a class different but still recognisable.
+
 ## 4. How to build a template
 
 1. **Hero first.** Make one ship by hand to final quality. It must look right before it gets any parameters. Source: user model, or a sketch with top, side and front views that agree.
@@ -31,7 +43,10 @@ Genome decides. Template sets the look. Kernel draws.
 3. **Find the parameters.** For each part, find the 3 to 6 numbers that change its silhouette. Record each range and each link (example: halo radius = 1.3 to 1.6 × core radius).
 4. **Add slots.** Hardpoints, engine faces and colour zones attach to parts. They move when the parameters change.
 5. **Sweep one parameter at a time.** Render minimum, middle, maximum. Narrow any range that breaks the style.
-6. **Then random seeds.** Render 10 seeds from the top. If they look too similar, the ranges are too narrow or the parameters change only small details.
+6. **Then random seeds.** Render 25 seeds from the top, at gameplay zoom. If they look too similar, the ranges are too narrow or the parameters change only small details.
+7. **Curate.** Generate many seeds offline. Reject seeds that look like a different class or break the style. Keep the good seeds as the class list.
+
+Authoring tool: a `@tool` preview scene that rebuilds on each edit and shows a grid of 25 seeds. The artist tunes a style, not one ship.
 
 First template: **Luminary** (`content/ships/sol/luminary/`, approved by the user). First test: rebuild Luminary with kernel operations only, then compare it to the hand model.
 
@@ -52,6 +67,14 @@ Sharp edges by construction: each flat face and each chamfer gets its own normal
 
 The game camera is top-down. The top outline is what the player sees most. 2D outline work is therefore the main tool.
 
+Geometry2D rules (Godot wraps Clipper2):
+
+- Chamfers come from inward offsets with `JOIN_MITER`. Do not use `JOIN_ROUND`. It is soft, and it became much slower in 4.3 (Godot issue #97964). A miter past the limit falls back to a square join.
+- Godot removes collinear vertices. Do not rely on them for edge loops.
+- Godot uses the EvenOdd fill rule.
+- An inward offset can split a narrow feature or delete it. The template must clamp parameters so the offsets keep each feature.
+- Overlapping coplanar faces flicker (z-fighting). Offset them by a small epsilon in the template.
+
 ## 6. Geometry nodes concepts to use
 
 Geometry nodes do not run in Godot. The kernel copies their ideas, not their code.
@@ -65,6 +88,8 @@ Geometry nodes do not run in Godot. The kernel copies their ideas, not their cod
 | Random Value (seed, ID) | A random number per element, always the same for the same seed. | Per-element variation from `RandomNumberGenerator` seeded with ship seed + element index. |
 | Named attributes | Data carried through every operation. | Colour zone codes (primary, secondary, glow, engine) stay on faces through all operations. |
 
+No tool translates a Geometry Nodes graph to Godot code. NodeToPython only outputs Blender Python. Houdini Engine for Godot (HEGo) needs a paid Houdini Engine licence at runtime, so it is only an option for offline authoring and baking.
+
 Learning path for the user: build the Luminary halo in Blender geometry nodes. Curve Circle, Curve to Mesh with a diamond profile, Instance on Points for spikes, Random Value for spike length. Each node maps to one kernel operation above.
 
 ## 7. Output contract
@@ -74,27 +99,50 @@ The generated ship must match a hand-made ship (`assets/blender/README.md`, `sys
 - Parts as top-level meshes: `core_*`, `engine_*`, `appendage_*`.
 - Face colour codes: primary (1,0,0), secondary (0,1,0), glow (1,1,0), engine (0,0,1). Each connected engine island = one plume.
 - Hardpoint markers with the `HardpointEmpty_<part>_<location>_<size>` meaning. Identity rotation fires forward.
-- Hitbox per part: convex hull of the part.
+- Hitbox per part: one convex shape per generated part, built from the part's parametric profile, not from the final mesh. The server's hitbox is authoritative. Client hitboxes are for prediction and effects only.
 - Faction materials from `data/factions/<faction>.tres`.
 
 ## 8. Where it runs
 
 - **Blender:** hand-model hero ships. Learn geometry nodes. Not shipped with the game.
-- **Godot:** the kernel. Recommended to build it directly in Godot (`ArrayMesh` / `SurfaceTool`, GDScript), so there is no port later. Mesh generation in Godot is CPU only. Build once at system load, then cache. Cost not yet measured.
+- **Godot:** the kernel. Recommended to build it directly in Godot (`ArrayMesh` / `SurfaceTool`, GDScript), so there is no port later. Mesh generation in Godot is CPU only. Build once at system load, then cache. Cost not yet measured. The heavy 2D operations are native code. If the time per vertex in GDScript is too high, move only the measured hot loops to C#. That move needs a deviation, because `core_spec.md` allows C# only in `ProjectileManager`.
+- **Do not use at runtime:** Godot CSG nodes (Manifold booleans, which hold the main thread), SDF meshing, straight-skeleton bevels. Manifold CSG is acceptable offline, for pre-cut module variants.
 - **Test scene:** `test/ShipGenTest.tscn` shows seeds side by side. Final check: fly a generated ship in `test/ShipFactoryTest.tscn`.
 
 ## 9. Fit with the game
 
 - **Multiplayer:** server sends template id + seed. Each client builds the same mesh. Same pattern as `StationGenerator.gd`.
+- **Determinism:**
+  - Use our own integer PRNG, seeded from (template id, seed, template version). Do not use `RandomNumberGenerator`: its docs say its stream can change between Godot versions. `StationGenerator.gd` has the same risk.
+  - Use our own trig (a table or a polynomial). `sin`, `cos` and `pow` can differ in the last bit between macOS, Windows and Linux. `+ - × ÷ sqrt` are the same on all of them.
+  - Round 2D inputs and 3D outputs to a fixed grid.
+  - Test: hash the generated mesh on each platform and compare the hashes.
 - **Stats first:** role and stats pick the genome. Hardpoints and engines sit in template slots, so gameplay values stay authored. Mass and hull points can scale with generated volume.
 - **Stations:** the module grid layout already exists (`StationGenerator.gd`). The generator makes variants of each module mesh. Layout code does not change.
 - **Rejected for this pipeline:** AI text-to-3D tools (Meshy, Hunyuan3D, TRELLIS.2). Offline only, not reliable for exact hard-surface parts, no colour codes or hardpoints. Concept art use only.
 
 ## 10. Open points
 
-1. Uniqueness: every ship instance unique, or unique ship classes per faction per galaxy seed? Recommendation: classes per galaxy seed (for example 6 Sol classes), small variation per instance. Players must be able to read threats.
+1. Uniqueness: every ship instance unique, or unique ship classes per faction per galaxy seed? Recommendation: classes per galaxy seed (for example 6 Sol classes), small variation per instance. Players must be able to read threats. Research supports this: shipped games fix the class by discrete structure and vary only inside it.
 2. Template format: `.tres` operation list, or GDScript per template with parameters in `.tres`?
 3. Build cost and cache: measure on Luminary.
 4. Volume to mass and hull points: formula and limits.
 5. Risk: many numbers change but ships look the same ("10,000 bowls of oatmeal"). Parameters must change the silhouette.
 6. Risk: generated ships are only as good as the template. Template edges must be crisp by default.
+7. Which Sol parts stay hand-made signature parts?
+8. Can the server and clients use the same convex hull code and get the same result? Not verified for Godot.
+
+## 11. Research summary (2026-12-09)
+
+A research agent compared the options. Ranking:
+
+1. Custom 2D-profile kernel plus hand-made signature parts per faction. **Chosen direction.**
+2. The same kernel without signature parts, if art time is short.
+3. Manifold CSG, offline only, for pre-cut module variants.
+4. Houdini HDA through HEGo, offline only, if Houdini is already owned.
+5. AI generators (TRELLIS.2, Hunyuan3D, Meshy, Rodin, Sloyd), for concept reference only. They make dense meshes with no parameters, and sharp edges come out rounded.
+6. Rejected for runtime: SDF + dual contouring, straight-skeleton bevels, translated Geometry Nodes.
+
+No open-source runtime generator makes crisp, faction-styled hard-surface ships. No maintained Godot 4 add-on does extrude with chamfer. We write both.
+
+Unverified in the research: whether Godot's convex hull output is the same on all platforms; whether Sloyd allows custom generators; the speed of GDScript per-vertex loops.
