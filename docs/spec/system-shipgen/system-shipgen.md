@@ -8,7 +8,12 @@ Generate unique ships and stations when a system loads. Each faction has hand-wr
 
 The goal: thousands of modelling decisions become tens of parameters.
 
-Player goal: a "collect them all" feel. Each system has ship classes that no other system has. A player who sees a new class may want to capture it. Capture is hard work and comes later in the game. It is a separate design (not in this spec).
+Player goal: a "collect them all" feel. Each system has ship variants that no other system has. A player who sees a new variant may want to capture it. Capture is hard work and comes later in the game. It is a separate design (not in this spec).
+
+Terms:
+
+- **Class:** named and authored by hand, per faction (example: Sol "Luminary"). Holds a template ship, a role, and the parameter ranges the generator uses.
+- **Variant:** the ship the generator builds from one class for one system. Unique per system.
 
 ## 2. Decisions (user, 2026-12-09)
 
@@ -17,14 +22,18 @@ Player goal: a "collect them all" feel. Each system has ship classes that no oth
 | 1 | Build and test on branch `feat/shipgen`, inside this repo. No separate Godot project. |
 | 2 | Zenith (`content/ships/sol/zenith/`) is not the prototype. Its edges are soft and its shapes are guesses. |
 | 3 | Use the geometry nodes concept for variation (section 6). The user is still learning geometry nodes. |
-| 4 | Each ship class is unique per system. Class seed = (galaxy seed, system id, faction, class slot). Ships of one class in one system look the same, apart from small Tier 3 variation. |
+| 4 | Each variant is unique per system. Variant seed = (galaxy seed, system id, faction, class id). Ships of one variant look the same, apart from small Tier 3 variation. |
 | 5 | Scope: if the test is viable, this is how all ships and stations of all factions are built. Sol is only the test faction. |
 | 6 | This is a viability test. It must not break the current game: no changes to existing systems or content until the user accepts the result. |
+| 7 | Classes are named and authored by hand, per faction. Each class has a template ship and the parameters the generator uses. |
+| 8 | Each faction has its own classes. Roles can match another faction's roles, or not. This asymmetry is wanted. |
+| 9 | Which classes appear in a system, and how many, depends on the faction's strength there and the system's needs. Example: a rich faction in a peaceful system has many trade and transport ships, large and small. At a war front, it has many large battleships. |
+| 10 | The ship's shape does not need to show its role. In tactical mode, hovering over a ship in identification range shows its class. Out of that range, the ship shows as a pip whose size depends on its class. |
 
 ## 3. Three layers
 
-1. **Genome.** 10 to 30 numbers for one ship. Examples: hull length, nose sharpness, halo radius, spike count, arm sweep, engine width. Seed + faction + role pick the values.
-2. **Faction template.** Written by hand, one per faction and hull type. Holds the style rules, the parameter ranges, the links between parameters, and the slots (hardpoints, engines, colour zones).
+1. **Genome.** 10 to 30 numbers for one variant. Examples: hull length, nose sharpness, halo radius, spike count, arm sweep, engine width. The variant seed picks the values inside the class ranges.
+2. **Class template.** Written by hand, one per class. Holds the template ship, the faction style rules, the parameter ranges, the links between parameters, and the slots (hardpoints, engines, colour zones). Classes of one faction share style rules and signature parts.
 3. **Builder kernel.** Shared code. Builds meshes from a small set of operations (section 5). Output matches hand-made ships, so the rest of the game sees no difference (section 7).
 
 Genome decides. Template sets the look. Kernel draws.
@@ -39,7 +48,7 @@ Genome decides. Template sets the look. Kernel draws.
 | 2. Proportion | Continuous, tight ranges | Length-to-width ratio, taper, blade sweep, dome radius | Most |
 | 3. Surface | Free | Greeble density, groove pattern, panel splits | Most |
 
-Tier 1 defines the class that the player reads from above. Tiers 2 and 3 make each ship of a class different but still recognisable.
+Tier 1 makes the variants of one class look new from system to system. Tiers 2 and 3 add more difference. All variants must still keep the class's faction style.
 
 ## 4. How to build a template
 
@@ -128,7 +137,7 @@ The generated ship must match a hand-made ship (`assets/blender/README.md`, `sys
 
 ## 10. Open points
 
-1. Collection bar: classes must look new across systems, not only differ in numbers. Tier 1 (silhouette) needs enough discrete choices that two systems seldom share a silhouette. How many classes per faction per system? Does a ship's role still read from above (fighter vs hauler) when every system has new classes?
+1. Collection bar: variants must look new across systems, not only differ in numbers. Tier 1 (silhouette) needs enough discrete choices that two systems seldom share a variant silhouette. How different can variants be before a variant no longer looks like its class?
 2. Template format: `.tres` operation list, or GDScript per template with parameters in `.tres`?
 3. Build cost and cache: measure on Luminary.
 4. Volume to mass and hull points: formula and limits.
@@ -136,8 +145,10 @@ The generated ship must match a hand-made ship (`assets/blender/README.md`, `sys
 6. Risk: generated ships are only as good as the template. Template edges must be crisp by default.
 7. Which parts stay hand-made signature parts, per faction?
 8. Can the server and clients use the same convex hull code and get the same result? Not verified for Godot.
-9. Class names and a record of seen classes (codex), for the collection feel. Later design.
-10. Capture of ships: later design. A captured class must keep building the same mesh outside its home system (class seed travels with the ship).
+9. Record of seen variants (codex), for the collection feel. Do variants get their own names, or only the class name plus the system? Later design.
+11. Class mix per system (decision 9) needs faction strength and system needs as inputs. These come from systems not built yet. For the test, use a fixed class list.
+12. Pip size per class in tactical mode (decision 10) belongs to the tactical mode spec. Not part of this test.
+10. Capture of ships: later design. A captured variant must keep building the same mesh outside its home system (the variant seed travels with the ship).
 
 ## 11. Research summary (2026-12-09)
 
