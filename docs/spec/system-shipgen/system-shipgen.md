@@ -1,12 +1,14 @@
 # System Spec — Parametric Ship and Station Generator
 
-Status: concept, not built (2026-12-09). Section 10 lists the open points.
+Status: concept, not built (2026-12-09). Viability test on branch `feat/shipgen`. Section 10 lists the open points.
 
 ## 1. Purpose
 
 Generate unique ships and stations when a system loads. Each faction has hand-written templates. A template holds the faction's style rules. A seed picks 10 to 30 parameter values inside the template's ranges. The generator then builds the mesh from those values.
 
 The goal: thousands of modelling decisions become tens of parameters.
+
+Player goal: a "collect them all" feel. Each system has ship classes that no other system has. A player who sees a new class may want to capture it. Capture is hard work and comes later in the game. It is a separate design (not in this spec).
 
 ## 2. Decisions (user, 2026-12-09)
 
@@ -15,6 +17,9 @@ The goal: thousands of modelling decisions become tens of parameters.
 | 1 | Build and test on branch `feat/shipgen`, inside this repo. No separate Godot project. |
 | 2 | Zenith (`content/ships/sol/zenith/`) is not the prototype. Its edges are soft and its shapes are guesses. |
 | 3 | Use the geometry nodes concept for variation (section 6). The user is still learning geometry nodes. |
+| 4 | Each ship class is unique per system. Class seed = (galaxy seed, system id, faction, class slot). Ships of one class in one system look the same, apart from small Tier 3 variation. |
+| 5 | Scope: if the test is viable, this is how all ships and stations of all factions are built. Sol is only the test faction. |
+| 6 | This is a viability test. It must not break the current game: no changes to existing systems or content until the user accepts the result. |
 
 ## 3. Three layers
 
@@ -123,14 +128,16 @@ The generated ship must match a hand-made ship (`assets/blender/README.md`, `sys
 
 ## 10. Open points
 
-1. Uniqueness: every ship instance unique, or unique ship classes per faction per galaxy seed? Recommendation: classes per galaxy seed (for example 6 Sol classes), small variation per instance. Players must be able to read threats. Research supports this: shipped games fix the class by discrete structure and vary only inside it.
+1. Collection bar: classes must look new across systems, not only differ in numbers. Tier 1 (silhouette) needs enough discrete choices that two systems seldom share a silhouette. How many classes per faction per system? Does a ship's role still read from above (fighter vs hauler) when every system has new classes?
 2. Template format: `.tres` operation list, or GDScript per template with parameters in `.tres`?
 3. Build cost and cache: measure on Luminary.
 4. Volume to mass and hull points: formula and limits.
 5. Risk: many numbers change but ships look the same ("10,000 bowls of oatmeal"). Parameters must change the silhouette.
 6. Risk: generated ships are only as good as the template. Template edges must be crisp by default.
-7. Which Sol parts stay hand-made signature parts?
+7. Which parts stay hand-made signature parts, per faction?
 8. Can the server and clients use the same convex hull code and get the same result? Not verified for Godot.
+9. Class names and a record of seen classes (codex), for the collection feel. Later design.
+10. Capture of ships: later design. A captured class must keep building the same mesh outside its home system (class seed travels with the ship).
 
 ## 11. Research summary (2026-12-09)
 
