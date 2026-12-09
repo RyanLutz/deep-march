@@ -11,7 +11,7 @@ The goal: thousands of modelling decisions become tens of parameters.
 Terms:
 
 - **Class:** named and authored by hand, per faction (example: Sol "Luminary"). Holds a template ship and the parameter ranges the generator uses.
-- **Variant:** the ship the generator builds from one class for one system. Unique per system.
+- **Variant:** the ship the generator builds from one class for one system. Unique per system. Same meaning as `system-ship.md` §1, but generated from class parameters instead of a combination of parts. If this test is accepted, update `system-ship.md` §1.
 
 Out of scope here: fleet mix, identification, capture, codex. Those are in `docs/spec/system-ship/system-faction_fleets.md` and `docs/spec/system-sensors/system-ship_identification.md` on `feat/sol-faction`.
 
