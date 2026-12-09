@@ -144,7 +144,7 @@ nozzles that touch merge into one point.
 ### FactionData
 
 `FactionData` (`core/resources/FactionData.gd`), one per faction in `/data/factions/<id>.tres`
-(`axum`, `independent`, `militia`, `pirate`): `id`, `name`, `color_scheme` (`primary`,
+(`axum`, `independent`, `militia`, `pirate`, `sol`): `id`, `name`, `color_scheme` (`primary`,
 `secondary` hex colours), `primary_surface` and `secondary_surface` (`ShipSurface`),
 `glow_color`, `glow_strength`, `engine_color`, `culture`, `name_vocabulary` for procedural
 ship naming.
@@ -175,7 +175,7 @@ is never a faction (a hull maker such as Axum builds ships for every faction).
 
 /data/
     /factions/
-        axum.tres, independent.tres, militia.tres, pirate.tres   ← FactionData
+        axum.tres, independent.tres, militia.tres, pirate.tres, sol.tres   ← FactionData
     /damage_types/<id>.tres
     world_config.tres
 ```

@@ -66,3 +66,17 @@ Reference: `content/ships/axum-fighter-1/parts.blend`, parts `core_1-steak`, `ap
 - **Stepped segments.** Sections join with small steps and waists (necks), stacked along a spine.
 - **Symmetry.** Left-right symmetric.
 - **Colour.** Primary (`FF0000`) covers most of the hull. Secondary (`00FF00`) as bands or collars around a prism, or as a whole blade or spike. Glow (`FFFF00`) as thin straight inset stripes along a part, on pylons and blade roots; not windows or dots.
+
+### Sol (user, 2026-12-08)
+
+Reference: the Luminary, `content/ships/sol/luminary/parts.blend`.
+
+**Core idea: a sun with rays.** A round body, a crown around it.
+
+- **Central sphere.** A large smooth sphere is the heart of the ship.
+- **Squished-sphere hood.** The front crescent is a flattened half sphere. All its edges round off to a thin rim, at the front and at the sides.
+- **Spiked halo.** A thin open ring behind the body, with long sharp spikes as sun rays. Open space shows between the ring and the body.
+- **Round against sharp.** Smooth curved volumes, needle spikes.
+- **Engine.** A flat blue ring around a domed boss on the aft face of the sphere. One ring, one plume.
+- **Symmetry.** Left-right symmetric.
+- **Colour.** The body is all primary (dark satin bronze). The halo is all secondary (glossy gold). Glow (bright yellow) is a thin line; its place is not decided (see `docs/todo.md`).
