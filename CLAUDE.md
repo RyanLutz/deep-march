@@ -108,6 +108,8 @@ assets/         Shaders, fonts, Blender source files
 
 ## Protocols
 
+**Branch protocol:** Ask the user before you create a branch. Name the proposed branch and the reason. Do not run `git switch -c`, `git checkout -b` or `git worktree add` until the user agrees.
+
 **Deviation protocol:** If a spec cannot be followed as written (Godot API limitation, logical conflict), stop and report in this format before writing any code:
 ```
 [DEVIATION REQUIRED]
