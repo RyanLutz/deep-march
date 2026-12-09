@@ -26,7 +26,7 @@ Each faction flies its own ships. What a system holds depends on the faction's s
 
 ## 4. Open points
 
-1. **Term conflict with `system-ship.md` §1.** There, "class" is the broad category (fighter, corvette) and "variant" is a named configuration of parts, found in the world and reverse engineered for a blueprint. Here, "class" is a named per-faction design and "variant" is a generated per-system ship. Decide the terms, then update `system-ship.md`. The reverse-engineering idea there may become the capture design.
+1. **Terms (resolved, user 2026-12-09).** `system-ship.md` §1 stays correct. The only difference is how a variant is made: there, by a combination of parts; on `feat/shipgen`, generated from class parameters. `system-ship.md` changes only if the `feat/shipgen` test is accepted. Reverse engineering a variant into a blueprint stays, and may become part of the capture design.
 2. Inputs for the fleet mix: faction strength per system and system needs. These come from economy and war systems that are not built yet.
 3. Formula: strength and needs to a list of (class, count).
 4. Capture of ships: separate design, later. A captured variant must keep building the same mesh outside its home system (its variant seed travels with it). Capture is hard and not available at the start of the game.

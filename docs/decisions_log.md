@@ -4104,3 +4104,8 @@ Spec updated: no (tests only).
 - Variant generation is a viability test on branch feat/shipgen: one class (Sol Luminary) only. Nothing changes in the current game until the user accepts it.
 - Open: "class" and "variant" mean different things in system-ship.md §1.
 - Spec updated: pending (new drafts system-faction_fleets.md, system-ship_identification.md; system-ship.md not yet). Source: user, 2026-12-09.
+
+## 2026-12-09 — Ship class and variant terms
+- system-ship.md §1 stays correct. On feat/shipgen, a variant is generated from class parameters instead of a combination of parts. Nothing else in the terms changes.
+- system-ship.md §1 is updated only if the feat/shipgen test is accepted. Reverse engineering a variant into a blueprint stays.
+- Spec updated: yes (system-faction_fleets.md open point 1). Source: user, 2026-12-09.

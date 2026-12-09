@@ -143,7 +143,7 @@ Deferred (later):
 
 ## Ship Classes, Fleets and Identification
 User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/spec/system-sensors/system-ship_identification.md. Variant generation is tested on branch feat/shipgen.
-[ ] Resolve the class / variant term conflict with system-ship.md §1, then update that spec
+[x] Class / variant terms: system-ship.md §1 stays; a generated variant replaces the part-combination variant only if feat/shipgen is accepted (user, 2026-12-09)
 [ ] Fleet mix per system: classes and counts from faction strength and system needs (needs economy and war data)
 [ ] Ship identification: pips at far range (size by class), class icons at detailed radar range, class name on hover, variant details by ship scan
 [ ] Ship capture: design interview (hard, not at game start; captured variant keeps its seed)
