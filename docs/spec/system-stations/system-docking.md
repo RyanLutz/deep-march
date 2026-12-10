@@ -78,6 +78,7 @@ world save, interiors, a docking animation.
 | `dock_tolerance_m` | `float` | 10 | The ship docks when it is this close to the hold point ... |
 | `dock_tolerance_speed` | `float` | 3 | ... and slower than this (m/s) |
 | `lane_call_distance_m` | `float` | 2000 | A ship gets its lane only when it is this close to the lane mouth |
+| `lane_release_distance_m` | `float` | 400 | The next ship may take a lane when its holder is this close to the hold point (§7.2 rule 1) |
 | `lane_hold_timeout_sec` | `float` | 300 | A lane holder that does not dock in this time is cancelled (`timeout`) |
 | `mouth_clearance_m` | `float` | 100 | Lane mouth distance outside the station's nav circle |
 | `dock_ring_clearance_m` | `float` | 200 | Docking ring distance outside the station's nav circle (§4.5) |
@@ -336,9 +337,12 @@ Refusal reasons: `unknown_station`, `too_far`, `unknown_size_class`,
 
 ### 7.2 Lane grant (single-ship-lane rule)
 
-A lane has at most one holder. A ship in `REQUESTED` with berth B gets lane B when **all** hold:
+A lane has at most one holder, except for the follow rule below (user 2026-12-09: the newest holder is the lane holder; the ship ahead is still `APPROACHING` and docks at its hold point). A ship in `REQUESTED` with berth B gets lane B when **all** hold:
 
-1. Lane B has no holder.
+1. Lane B has no holder, or its holder is `APPROACHING` and within `lane_release_distance_m` of the
+   hold point (user 2026-12-09: a follower starts down the lane while the ship ahead is still in it,
+   so the delay between two starts is short). The follower gets the goal key `ahead` (the net id of
+   the ship in front, §11.1) and keeps a gap behind it.
 2. Its procession predecessor (the previous ship of the same procession that still has an entry)
    is `APPROACHING`, `UNDOCKING` or gone (docked, cancelled, destroyed). Order is kept (the order of entering the lanes; a faster ship on another berth may dock before a slower one in front of it: D2 as built). A ship
    with another berth may enter its own lane while the ship in front is still in its lane.
@@ -552,7 +556,7 @@ Goal forms (all points on Y = 0):
 | `mode` | Keys | Flight |
 |---|---|---|
 | `wait` | `point`, `facing`, `centre`, `radius`, `clear` | Ring route (§4.5) to `point`, arrive and hold, nose `facing`. `clear` = `nav_radius`. It never calls `_complete()`. |
-| `lane` | `mouth`, `hold`, `facing`, `bands`, `centre`, `radius`, `clear` | Phase 1: ring route (§4.5) to `mouth`, ending (user 2026-12-09) when the ship is within `arrival_distance` and slower than `sqrt(2 × a × dock_mouth_slack_m)` (`a` = braking acceleration), so the ship need not stop there and then restart, arriving there with the normal arrival braking (D2 as built: a pass at band speed missed the mouth by 170 m at cruise speed, because the ship cannot turn onto the axis; the stop leaves no sideways error). Phase 2 (as built): `_fly` to an aim point on the axis `AIProfile.dock_lane_lead` metres ahead (the hold point inside that distance), `free_strafe`, speed cap = `limit_at(bands, d)` and early braking for the next slower band. The arrival braking of `_fly` (braking curve, critically damped approach) does the stop; the band cap limits the speed. `free_strafe = true` keeps the ship on the axis. |
+| `lane` | `mouth`, `hold`, `facing`, `bands`, `ahead`, `centre`, `radius`, `clear` | Phase 1: ring route (§4.5) to `mouth`, ending (user 2026-12-09) when the ship is within `arrival_distance` and slower than `sqrt(2 × a × dock_mouth_slack_m)` (`a` = braking acceleration), so the ship need not stop there and then restart, arriving there with the normal arrival braking (D2 as built: a pass at band speed missed the mouth by 170 m at cruise speed, because the ship cannot turn onto the axis; the stop leaves no sideways error). Phase 2 (as built): `_fly` to an aim point on the axis `AIProfile.dock_lane_lead` metres ahead (the hold point inside that distance), `free_strafe`, speed cap = `limit_at(bands, d)` and early braking for the next slower band. The arrival braking of `_fly` (braking curve, critically damped approach) does the stop; the band cap limits the speed. `free_strafe = true` keeps the ship on the axis. With `ahead` set (a ship still in the lane in front, on the axis), the speed cap is also `sqrt(2 × a × (gap − dock_follow_gap_m))`, `gap` = the distance along the axis to that ship, so a follower stops `dock_follow_gap_m` behind a ship that waits at the hold point and never rams it. |
 | `leave` | `point` (= exit + out × (`undock_clear_m` + `dock_tolerance_m`): the ship brakes to the point, so it must pass the clear distance), `facing` (= out) | `_fly(point, ZERO, autopilot_thrust_fraction, facing, null, -1.0)`. |
 
 `DockingService` decides every end (dock, clear, cancel). The pilot only flies.

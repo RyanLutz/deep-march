@@ -4109,3 +4109,12 @@ Spec updated: no (tests only).
 - system-ship.md §1 stays correct. On feat/shipgen, a variant is generated from class parameters instead of a combination of parts. Nothing else in the terms changes.
 - system-ship.md §1 is updated only if the feat/shipgen test is accepted. Reverse engineering a variant into a blueprint stays.
 - Spec updated: yes (system-faction_fleets.md open point 1). Source: user, 2026-12-09.
+
+## 2026-12-09 — Docking convoy (second speed pass)
+- User: bring docking speed up about 2x; cut the delay between lane starts to about 10%.
+- Lane rule changed (system-docking.md §7.2 rule 1): the next ship takes the lane when its holder is `APPROACHING` and within `lane_release_distance_m` (400) of the hold point. The follower gets goal key `ahead` and keeps `dock_follow_gap_m` (60) behind that ship (speed cap `sqrt(2·a·(gap − follow gap))`). The newest holder is the lane holder; a ship still in front keeps the lane if the newest one ends.
+- Speed bands doubled again (dock arm / hangar 120, 60, 28, 8; capital dock 160, 80, 32, 8 m/s).
+- `DockingFlightCheck` lane test: was "never two ships in one corridor", now "never two ships closer than 30 m".
+- Result (live, one-berth station, leader 6 km out): starts 17.6 s apart → 1.9 s apart; leader docked at 47.5 s (was 55 s); all four docked at 61 s (was 107 s; first version 162 s). The far leg (6 km at about 200 m/s, 30 s) is limited by drag, not by the autopilot.
+- Risk: followers are not spaced during the ring and mouth phase, only inside the lane. They start only after the ship ahead is inside 400 m of its hold point.
+- Spec updated: yes (§3.2, §7.2, §11.1). Source: user, 2026-12-09.

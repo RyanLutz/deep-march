@@ -57,6 +57,8 @@ class_name StationConfig
 ## A ship gets its lane only when it is this close to the lane mouth.
 @export var lane_call_distance_m: float = 2000.0
 ## A lane holder that does not dock in this time is cancelled (timeout).
+## The next ship may take a lane when its holder is this close to the hold point (system-docking.md §7.2).
+@export var lane_release_distance_m: float = 400.0
 @export var lane_hold_timeout_sec: float = 300.0
 ## Lane mouth distance outside the station's nav circle.
 @export var mouth_clearance_m: float = 100.0

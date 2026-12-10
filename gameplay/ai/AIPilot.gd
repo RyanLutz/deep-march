@@ -228,7 +228,7 @@ func _dock_fly(delta: float) -> void:
 				# Phase 1: to the mouth, arriving with the normal braking (no sideways error left).
 				_dock_in = _dock_leg(delta, _dock["mouth"], facing, frac, profile.arrival_distance, true)
 			if _dock_in:
-				_dock_drive_in(hold, facing, _dock["bands"], frac)
+				_dock_drive_in(hold, facing, _dock["bands"], frac, int(_dock.get("ahead", 0)))
 
 
 ## One step of the ring route to `dest` (system-docking.md §4.5): waypoints at ring speed, the last leg
@@ -278,7 +278,7 @@ func _dock_cruise(frac: float) -> float:
 ## (limit_at, and early braking for the next slower band). The aim point leads on the axis so a
 ## sideways error closes gently (a curve onto the axis). The arrival braking of _fly does the stop; DockingService docks
 ## the ship when it is inside the tolerance and slow enough.
-func _dock_drive_in(hold: Vector3, facing: Vector3, bands: Array, frac: float) -> void:
+func _dock_drive_in(hold: Vector3, facing: Vector3, bands: Array, frac: float, ahead_id := 0) -> void:
 	var p := _pos()
 	var out := -facing
 	var rel := p - hold
@@ -292,6 +292,13 @@ func _dock_drive_in(hold: Vector3, facing: Vector3, bands: Array, frac: float) -
 		if bd < d:
 			var ms := float(b.get("max_speed", INF))
 			cap = minf(cap, sqrt(ms * ms + 2.0 * a * (d - bd)))
+	# A ship still in the lane in front: stop profile to the follow gap behind it.
+	var front := EntityRegistry.of(self).get_entity(ahead_id) as Ship if ahead_id != 0 else null
+	if front != null and not front.is_queued_for_deletion():
+		var fr := front.global_position - hold
+		var f_along := fr.dot(out)
+		if f_along < along and (fr - out * f_along).length() < 40.0:
+			cap = minf(cap, sqrt(2.0 * a * maxf(along - f_along - profile.dock_follow_gap_m, 0.0)))
 	_fly(aim, Vector3.ZERO, frac, facing, null, -1.0, true, cap)
 
 

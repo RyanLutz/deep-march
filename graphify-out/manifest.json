@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   ".vscode/settings.json": {
-    "mtime": 1783742969.8977723,
-    "seen": 1796441657.718451,
-    "ast_hash": "3aaf25f38cb7152b4fa57e353d636dce",
+    "mtime": 1796872445.9496858,
+    "seen": 1796873079.0879989,
+    "ast_hash": "da8cb47c526c39c3b1192fa76863b693",
     "semantic_hash": ""
   },
   "addons/godot_dotnet_mcp/plugin/runtime/mcp_protocol_facts.json": {
@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1796835093.7242723,
-    "seen": 1796835094.770977,
-    "ast_hash": "2020cd6f5aec659d3ef17485a7e81137",
+    "mtime": 1796873077.9217384,
+    "seen": 1796873079.088018,
+    "ast_hash": "4fea4ba8f01bda991785df55e8634c2c",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1796835093.7052689,
-    "seen": 1796835094.770978,
-    "ast_hash": "389b6a77e951a786427ac3e6896e9b7f",
+    "mtime": 1796873077.881746,
+    "seen": 1796873079.088019,
+    "ast_hash": "3c5168ebd81c3f216c9f0e56b33b1dbe",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1796833501.8030503,
-    "seen": 1796835094.771012,
-    "ast_hash": "d896424f166a27f7604ab3a5b118ae46",
+    "mtime": 1796849264.1231084,
+    "seen": 1796873079.0880551,
+    "ast_hash": "d7c62ea507093abe559603826f6a3c73",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -618,9 +618,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-stations/system-docking.md": {
-    "mtime": 1796833706.253679,
-    "seen": 1796835094.7710059,
-    "ast_hash": "9184061c00ad4d3a32237dd5b1689e0e",
+    "mtime": 1796872422.683417,
+    "seen": 1796873079.08805,
+    "ast_hash": "79001735224a5155eb07534f16e22be8",
     "semantic_hash": ""
   },
   "Deep March.csproj": {
@@ -675,6 +675,18 @@
     "mtime": 1796748772.1173396,
     "seen": 1796750218.479629,
     "ast_hash": "d02c04bf0a3351f84f7dfaa6406c7ce9",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-sensors/system-ship_identification.md": {
+    "mtime": 1796848312.1710744,
+    "seen": 1796873079.088047,
+    "ast_hash": "45e4cf68ac20bd4e4f15d6cebba0b737",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-ship/system-faction_fleets.md": {
+    "mtime": 1796849264.122898,
+    "seen": 1796873079.0880482,
+    "ast_hash": "0fa65efdc03f604be1f2fe07c73d081f",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

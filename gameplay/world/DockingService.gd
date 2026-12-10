@@ -340,7 +340,7 @@ func _grants() -> void:
 		return
 	waiting.sort_custom(_before)
 	for e: Dictionary in waiting:
-		if e["state"] != REQUESTED or _lanes.has(_lane_key(e["station_key"], int(e["berth"]))) \
+		if e["state"] != REQUESTED or _lane_busy(_lane_key(e["station_key"], int(e["berth"]))) \
 				or not _predecessor_in_lane(e):
 			continue
 		var ship := _ship(int(e["id"]))
@@ -350,16 +350,32 @@ func _grants() -> void:
 		var b: Dictionary = st.landing_berths()[int(e["berth"])]
 		if ship.global_position.distance_to(b["mouth"]) > _cfg.lane_call_distance_m:
 			continue
-		_lanes[_lane_key(e["station_key"], int(e["berth"]))] = int(e["id"])
+		var lane_key := _lane_key(e["station_key"], int(e["berth"]))
+		var ahead_id := int(_lanes.get(lane_key, 0))   # the ship still in front in this lane (0 = none)
+		_lanes[lane_key] = int(e["id"])
 		e["state"] = APPROACHING
 		e["since_ms"] = Time.get_ticks_msec()
 		e["ahead"] = 0
 		var out: Vector3 = b["out"]
 		_push_goal(e, {"mode": "lane", "mouth": b["mouth"], "hold": b["hold"], "facing": -out,
-				"bands": b["def"].speed_bands}.merged(_ring(st)))
+				"bands": b["def"].speed_bands, "ahead": ahead_id}.merged(_ring(st)))
 		_msg(int(e["peer"]), int(e["id"]), &"approaching", _route_info(e, st, b))
 		if _at_hold(ship, b):   # a ship that is already at the hold point docks at once
 			_dock_ship(e, ship, st)
+
+
+## Rule 1 of §7.2: a lane is busy while it has a holder that is not an approaching ship inside the
+## release distance of its hold point.
+func _lane_busy(lane_key: String) -> bool:
+	var holder := int(_lanes.get(lane_key, 0))
+	if holder == 0:
+		return false
+	var h: Dictionary = _entries.get(holder, {})
+	var ship := _ship(holder)
+	var st := _station(h["station_key"]) if not h.is_empty() else null
+	if h.is_empty() or h["state"] != APPROACHING or ship == null or st == null or not ship.is_inside_tree():
+		return true
+	return ship.global_position.distance_to(st.landing_berths()[int(h["berth"])]["hold"]) > _cfg.lane_release_distance_m
 
 
 ## Rule 2 of §7.2: the previous ship of the same procession is in its lane, docked or gone.
@@ -532,6 +548,10 @@ func _release_lane(e: Dictionary) -> void:
 	var key := _lane_key(e["station_key"], int(e["berth"]))
 	if int(_lanes.get(key, 0)) == int(e["id"]):
 		_lanes.erase(key)
+		for o: Dictionary in _entries.values():   # a ship still in front keeps the lane
+			if o["station_key"] == e["station_key"] and int(o["berth"]) == int(e["berth"]) \
+					and o["state"] in [APPROACHING, UNDOCKING] and int(o["id"]) != int(e["id"]):
+				_lanes[key] = int(o["id"])
 
 
 func _push_goal(e: Dictionary, goal: Dictionary) -> void:

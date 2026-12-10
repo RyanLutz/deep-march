@@ -32,6 +32,7 @@ dock_prompt_range_m = 2000.0
 dock_tolerance_m = 10.0
 dock_tolerance_speed = 3.0
 lane_call_distance_m = 2000.0
+lane_release_distance_m = 400.0
 lane_hold_timeout_sec = 300.0
 mouth_clearance_m = 100.0
 procession_spacing_m = 150.0
