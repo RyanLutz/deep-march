@@ -583,3 +583,55 @@ User: "Better you could even bring it more to a point or just a hair further bac
 Width follows from the style: A 10, B 12.1, C 10.5, D 11.5 m.
 
 ![all engine shapes](journal/37-engine-all.png)
+
+## Thrusters: bars and circles
+
+User: "The outsides of the engine will have the same profile as the glow but larger and deeper. There will be 2 shapes the engines can be: Bar and circle. The bars are straight and how rounded caps. The circles protrude out, their normal always points straight back. [...] If 0.5 pointiness is a round back, that is the maximum limit for the crescent you described. Beyond that there can be bars on either side but only circle types can be on the point after 0.5 and up if there is one there at all. Bars can also be oriented in series vertically kinda looking like an old radio or a truck grill. Circles Can be different sizes but their placement must be symmetrical and on the crest of the lobes."
+
+Then the user drew 12 layouts, seen from behind:
+
+![drawing](journal/39-user-drawing.jpg)
+
+How it works:
+- One primitive: a line with a radius. A bar is a line, a circle is a line of zero length.
+- Same lip idea as the nose glow: flat glow, wall, rim, slope into the shell. Deeper (`THRUSTER_DEPTH = 0.22`).
+- Bar: follows the shell surface. Circle: flat face pointing straight back, set just behind the rearmost shell under it.
+- A separate mesh (`appendage_3-thrusters`) laid over the shell. Glow faces use the ENGINE colour code.
+- `THRUSTER_LAYOUT` picks one of 12 named layouts in `THRUSTER_LAYOUTS`. Each lists its shapes; anything right of the middle is mirrored.
+- 700 .. 2500 triangles per layout.
+
+Godot: no boolean. It needs one thing the engine does not do by itself: "where is the shell surface behind this point" (a ray against triangles, `Geometry3D.ray_intersects_triangle`, or computing it from the shell formula).
+
+Open: which layouts are allowed at which pointiness and style (only the drawn combinations are tested).
+
+![all layouts](journal/39-thrusters.png)
+![bar and circle](journal/39-bar-and-circle.png)
+
+## Thrusters: rules, not fixed layouts
+
+User: "Those layouts were meant to derive rules from, not be hard layouts. Which is better, hard layouts or rules? Also, the circles overlap in one."
+
+Decision: **rules**. Fixed layouts give 12 engines, rules give hundreds, and rules can guarantee no overlap.
+
+User, on the proposed rules: "Lobes can have up to 2 circles each as well. When doing an upright (vertical oriented grill lines) grill, if the bars are large an long there can be 1 per side, if they are smaller they need to be 2 or 3 per side depending on size. [...] If engines are on the side and not the center, they ones further out can be the same size or smaller but not larger."
+
+**Thruster rules** (`random_thrusters(rng, style, pointiness)`):
+
+| # | Rule |
+|---|---|
+| 1 | A thruster is a circle or a bar. Left mirrors right. |
+| 2 | No overlap (`THRUSTER_GAP`), nothing past the shell edge. No circle under 0.2 m radius. |
+| 3 | Further out = same size or smaller. |
+| 4 | Middle: empty, or one large circle. A bar may cross the middle only when pointiness <= 0 (no ridge). |
+| 5 | A and B sides: a row of 1..3 circles, or an upright grill, or 1..2 flat bars. |
+| 6 | Upright grill: bar radius > 0.36 gives 1 per side, > 0.27 gives 2, thinner gives 3. |
+| 7 | C and D: every lobe gets the same kind: 1 circle, 2 circles, or 1 bar along the lobe. Bigger lobe, bigger thruster. |
+
+The generator picks sizes at random and throws away any set that breaks rule 2.
+
+The 12 fixed layouts are removed.
+
+![random sets](journal/40-random-thrusters.png)
+![two per lobe](journal/40-two-per-lobe.png)
+
+Lesson: pick the *kind* first, then retry sizes. Picking both again on every failure made tight kinds (2 circles per lobe) almost never appear.

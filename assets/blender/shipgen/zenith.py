@@ -3,6 +3,7 @@ import bisect, bmesh, bpy, math
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.geometry import delaunay_2d_cdt
+from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 # ---- parameters ----
@@ -101,6 +102,32 @@ BLOCK_HEIGHT = 1.8
 BLOCK_FRONT = 3.4     # m forward of the core centre. Rounded end.
 BLOCK_BACK = 4.5      # m aft of the core centre. Ends inside the shell.
 BLOCK_ARC = 12        # cuts around the rounded front
+
+# thrusters: glow with the same kind of lip as the nose decoration, larger and deeper.
+# Bars lie on the shell. Circles stick out, their face pointing straight back.
+THRUSTER_RISE = 0.06  # m the glow stands off the shell
+THRUSTER_DEPTH = 0.22 # m the rim stands behind the glow: how deep the glow sits
+THRUSTER_LIP = (0.07, 0.17, 0.45)  # m out from the glow edge: top of the wall, end of the flat rim, end of the slope
+THRUSTER_STEP = 0.25  # m. Longest mesh edge along a bar.
+
+
+def _arm(deg, near, far, radius):
+    """A bar (or a circle if near == far) on the crest of the lobe that points `deg` up from level."""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    if near == far:
+        return ("c", near * c, near * s, radius)
+    return ("b", near * c, near * s, far * c, far * s, radius)
+# The thrusters of this ship, seen from behind (x sideways, z up, m): ("c", x, z, radius) or
+# ("b", x0, z0, x1, z1, radius). Anything wholly right of the middle is mirrored. Made by random_thrusters().
+THRUSTERS = [("b", -2.5, 0, 2.5, 0, 0.65)]
+# rules for random_thrusters()
+THRUSTER_GAP = 0.42        # m least distance between two glows, so rims never overlap
+THRUSTER_SMALLEST = 0.2    # m radius. Nothing smaller reads at game distance.
+THRUSTER_REACH = 0.8       # thrusters stay inside this part of the half width
+THRUSTER_TALL = 1.1        # m glow and rim stay this far above or below the middle (oval engines)
+THRUSTER_RIDGE_CLEAR = 0.3 # m from the middle that side thrusters keep when there is a ridge
+GRILL_ONE = 0.36           # upright bars thicker than this come 1 per side
+GRILL_TWO = 0.27           # thicker than this: 2 per side. Thinner: 3.
 
 # face colour codes the game reads
 PRIMARY, SECONDARY, GLOW, ENGINE = (1,0,0,1), (0,1,0,1), (1,1,0,1), (0,0,1,1)
@@ -752,6 +779,201 @@ def engine_block():
     return o
 
 
+def _ends(shape):
+    """(start, end, radius) of a thruster shape as 2D vectors."""
+    if shape[0] == "c":
+        return Vector(shape[1:3]), Vector(shape[1:3]), shape[3]
+    return Vector(shape[1:3]), Vector(shape[3:5]), shape[5]
+
+
+def thrusters_fit(shapes, half_width, forked):
+    """True if nothing overlaps and nothing passes the shell edge."""
+    placed = []
+    for shape in shapes:
+        a, b, r = _ends(shape)
+        spine = [a.lerp(b, k / 24) for k in range(25)]
+        placed.append((spine, r))
+        if min(a.x, b.x) > 0:
+            placed.append(([Vector((-p.x, p.y)) for p in spine], r))
+        if r < THRUSTER_SMALLEST - 0.005 and shape[0] == "c":
+            return False
+        out = r + THRUSTER_LIP[1]
+        for p in spine:
+            far = abs(p.x) + out
+            if far > half_width * THRUSTER_REACH:
+                return False
+            if not forked:
+                room = THRUSTER_TALL * max(1 - (abs(p.x) / half_width) ** ENGINE_SQUARE, 0) ** (1 / ENGINE_SQUARE)
+                if abs(p.y) + out > room + 0.02:
+                    return False
+    return all((p - q).length >= r + t + THRUSTER_GAP - 0.01
+               for i, (one, r) in enumerate(placed) for two, t in placed[i + 1:] for p in one for q in two)
+
+
+def random_thrusters(rng, style, pointiness):
+    """One random set of thrusters that follows the Sol rules, for an engine style and ENGINE_ROUND."""
+    g = globals()
+    g["MOUNTS"], g["ENGINE_ARMS"] = ENGINE_STYLES[style]
+    half, arms = engine_width() / 2, ENGINE_ARMS
+    ridge = pointiness > 0          # nothing but a circle may sit on the point
+    u = rng.uniform
+
+    for attempt in range(4000):
+        if attempt % 400 == 0:      # pick what to make once, then retry sizes, so tight kinds are not lost
+            kind = rng.choice(("circle", "two circles", "bar") if arms else ("circles", "grill", "flat"))
+            centre = rng.random() < 0.45
+        shapes, inner = [], THRUSTER_RIDGE_CLEAR if ridge else THRUSTER_GAP / 2
+        if centre:
+            r = u(0.6, 0.85) if arms else u(0.65, 0.95)
+            shapes.append(("c", 0, 0, r))
+            inner = r + THRUSTER_GAP
+
+        if arms:        # one lot per lobe, all the same kind; a bigger lobe gets a bigger one
+            big = max(size for _, _, size in arms)
+            base = u(0.25, 0.48) if kind == "bar" else u(0.3, 0.65) if kind == "circle" else u(0.25, 0.45)
+            two = kind == "two circles"
+            near, far = u(2.0, 2.6) if two else u(1.6, 2.4), u(3.3, 3.9) if two else u(3.2, 4.0)
+            shrink = u(0.6, 1.0)
+            for angle, _, size in arms:
+                r = base * size / big
+                if kind == "bar":
+                    shapes.append(_arm(angle, near, far, r))
+                elif kind == "circle":
+                    shapes.append(_arm(angle, (near + far) / 2, (near + far) / 2, r))
+                else:
+                    shapes.append(_arm(angle, near, near, r))
+                    shapes.append(_arm(angle, far, far, r * shrink))
+        else:
+            if kind == "circles":
+                x, r = inner, u(0.4, 0.75)
+                for i in range(rng.choice((1, 2, 3))):
+                    x += r
+                    shapes.append(("c", x, 0, r))
+                    x += r + THRUSTER_GAP + u(0, 0.15)
+                    r *= u(0.65, 1.0)
+            elif kind == "grill":
+                r = u(0.18, 0.46)
+                count = 1 if r > GRILL_ONE else 2 if r > GRILL_TWO else 3
+                h = u(0.45, 0.68)              # half length
+                shrink = 1.0 if rng.random() < 0.5 else u(0.75, 0.92)
+                step = 2 * r + THRUSTER_GAP + u(0.05, 0.6 if count == 1 else 0.3)
+                if not ridge and not centre and rng.random() < 0.6:      # one bar in the middle
+                    shapes.append(("b", 0, -h, 0, h, r))
+                    x = step
+                else:
+                    x = inner + r + (u(0, 1.2) if count == 1 else 0)
+                for i in range(count):
+                    tall = h * shrink ** i
+                    shapes.append(("b", x, -tall, x, tall, r))
+                    x += step
+            else:
+                rows = rng.choice((1, 2))
+                r = u(0.3, 0.68) if rows == 1 else u(0.2, 0.3)
+                end = u(2.2, 3.4)
+                across = not ridge and not centre and rng.random() < 0.7    # one bar over the middle
+                for z in ((0,) if rows == 1 else (-(r + THRUSTER_GAP / 2), r + THRUSTER_GAP / 2)):
+                    shapes.append(("b", -end, z, end, z, r) if across else ("b", inner + r, z, end, z, r))
+                    if not across and end - inner - r < 0.5:
+                        shapes.pop()
+
+        if any(_ends(s)[0].x != 0 or s[0] == "b" for s in shapes) and thrusters_fit(shapes, half, bool(arms)):
+            return [tuple(round(v, 2) if isinstance(v, float) else v for v in s) for s in shapes]
+    raise RuntimeError("no thruster set fits")
+
+
+def thrusters(shell):
+    """The engines on the back of the engine shell. Separate mesh laid over the shell, no cutting."""
+    bvh = BVHTree.FromPolygons([v.co for v in shell.data.vertices], [p.vertices for p in shell.data.polygons])
+
+    def shell_y(x, z):
+        """How far back the shell reaches at this spot, seen from behind."""
+        hit = bvh.ray_cast(Vector((x, -40, z)), Vector((0, 1, 0)))[0]
+        return (hit or bvh.find_nearest(Vector((x, -5, z)))[0]).y
+
+    shapes = []
+    for shape in THRUSTERS:
+        if shape[0] == "c":
+            _, x, z, r = shape
+            a, b = Vector((x, z)), Vector((x, z))
+        else:
+            _, x0, z0, x1, z1, r = shape
+            a, b = Vector((x0, z0)), Vector((x1, z1))
+        shapes.append((shape[0], a, b, r))
+        if min(a.x, b.x) > 0:
+            shapes.append((shape[0], Vector((-a.x, a.y)), Vector((-b.x, b.y)), r))
+
+    wall, rim, edge = THRUSTER_LIP
+    verts, faces, glows = [], [], []
+    for kind, a, b, r in shapes:
+        length = (b - a).length
+        d = (b - a) / length if length else Vector((1, 0))
+        n = Vector((-d.y, d.x))
+        steps = math.ceil(length / THRUSTER_STEP)
+        cap = 12 if length else 16
+        turn = lambda v, t: v * math.cos(t) + Vector((-v.y, v.x)) * math.sin(t)
+        # once around the outline: (point on the middle line, outward direction)
+        loop = [(a + d * (length * k / steps), n) for k in range(steps)]
+        loop += [(b, turn(n, -math.pi * k / cap)) for k in range(cap)]
+        loop += [(b - d * (length * k / steps), -n) for k in range(steps)]
+        loop += [(a, turn(-n, -math.pi * k / cap)) for k in range(cap)]
+        face = None
+        if kind == "c":          # flat face, just behind the rearmost bit of shell under it
+            reach = r + rim
+            face = min(shell_y(a.x + reach * i / 4 * math.cos(t / 8 * math.pi), a.y + reach * i / 4 * math.sin(t / 8 * math.pi))
+                       for i in range(5) for t in range(16)) - THRUSTER_RISE
+        # rings from the middle outward: (distance from the middle line, what it is)
+        rings = [(0, "glow"), (r * 0.55, "glow"), (r, "glow"), (r + wall, "rim"), (r + rim, "rim"),
+                 (r + (rim + edge) / 2, 0.5), (r + edge, 1.0)]
+        first = len(verts)
+        for anchor, out in loop:
+            for dist, what in rings:
+                p = anchor + out * dist
+                under = shell_y(p.x, p.y)
+                glow_y = face if face is not None else under - THRUSTER_RISE
+                rim_y = glow_y - THRUSTER_DEPTH
+                if what == "glow":
+                    y = glow_y
+                elif what == "rim":
+                    y = rim_y
+                else:                       # slope down, ending just inside the shell
+                    y = rim_y + (under + 0.05 - rim_y) * what
+                verts.append((p.x, y, p.y))
+        m, mine = len(rings), []
+        for i in range(len(loop)):
+            j = (i + 1) % len(loop)
+            for k in range(m - 1):
+                mine.append(((first + i * m + k, first + i * m + k + 1, first + j * m + k + 1, first + j * m + k), k < 2))
+        # all glow faces must look backward (-y); flip this shape if they do not
+        facing = 0.0
+        for f, is_glow in mine:
+            if is_glow:
+                p0, p1, p2, p3 = (Vector(verts[v]) for v in f)
+                facing += (p2 - p0).cross(p3 - p1).y
+        for f, is_glow in mine:
+            faces.append(f[::-1] if facing > 0 else f)
+            glows.append(is_glow)
+
+    me = bpy.data.meshes.new("appendage_3-thrusters")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    for poly, is_glow in zip(me.polygons, glows):
+        poly.material_index = int(is_glow)
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    for f in bm.faces:
+        f.smooth = True
+    for e in bm.edges:           # hard edge only where glow meets primary
+        e.smooth = not (len(e.link_faces) == 2 and e.link_faces[0].material_index != e.link_faces[1].material_index)
+    bm.to_mesh(me); bm.free()
+    colors = me.color_attributes.new("Attribute", 'FLOAT_COLOR', 'CORNER')
+    for poly in me.polygons:
+        for i in poly.loop_indices:
+            colors.data[i].color = ENGINE if poly.material_index else PRIMARY
+    o = bpy.data.objects.new(me.name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
 def random_decoration(rng):
     """One random pick of the decoration parameters, inside the class rules."""
     lines = rng.choice((0, 1, 2, 3, 4))
@@ -787,7 +1009,9 @@ def build():
     flare(nose)
 
     globals()["MOUNTS"], globals()["ENGINE_ARMS"] = ENGINE_STYLES[ENGINE_STYLE]
-    paint(engine_shell(), PRIMARY)
+    shell = engine_shell()
+    paint(shell, PRIMARY)
+    thrusters(shell)
     paint(engine_block(), PRIMARY)
     paint(weapon_faces(), PRIMARY)
 
@@ -809,7 +1033,7 @@ def render(name, view, wire=True, frame=None):
         o.data.materials.clear()
         for p in o.data.polygons:
             code = tuple(round(v) for v in data[p.loop_start].color)
-            m = mat((grey if code != GLOW else PREVIEW[GLOW]) if wire else PREVIEW[code])
+            m = mat((PREVIEW[code] if code in (GLOW, ENGINE) else grey) if wire else PREVIEW[code])
             if m.name not in o.data.materials:
                 o.data.materials.append(m)
             p.material_index = o.data.materials.find(m.name)
@@ -825,7 +1049,7 @@ def render(name, view, wire=True, frame=None):
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam); temp.append(cam)
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = frame[0] if frame else size * 1.35
-    d = Vector({'top': (0, 0, 1), 'side': (1, 0, 0), 'angle': (-1, 1, 0.8), 'front': (0, 1, 0), 'back': (-0.5, -1, 0.35)}[view]).normalized()
+    d = Vector({'top': (0, 0, 1), 'side': (1, 0, 0), 'angle': (-1, 1, 0.8), 'front': (0, 1, 0), 'rear': (0, -1, 0), 'back': (-0.5, -1, 0.35)}[view]).normalized()
     center = Vector([(max(p[i] for p in pts) + min(p[i] for p in pts)) / 2 for i in range(3)])
     if frame:
         center = Vector(frame[1])   # fixed framing, so variants can be compared
