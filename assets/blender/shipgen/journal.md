@@ -1,0 +1,289 @@
+# Sol "Zenith" class — build journal
+
+Files: `ship.blend` (model), `zenith.py` (template script, parameters at top), `journal/` (screens).
+Method: build freely in Blender first, flag Godot problems, rebuild within Godot limits later.
+
+## Faction rules (Sol)
+
+- Every Sol ship starts with a round core, or cores, visible at the centre.
+- The core is where fusion happens. Sol has perfected fusion power.
+- Core size depends on the class.
+
+## Step 1 — Core (2026-12-10)
+
+![core](journal/01-core.png)
+
+User: "This Zenith class should have a core radius of 3 meters. I'm thinking a uv sphere with 32 segments and 16 rings."
+
+Built: UV sphere, radius 3 m, 32 segments, 16 rings, smooth shading, 960 triangles. Object `core_1-orb`.
+
+Why UV sphere, not icosphere: straight rings and segments give clean lines for colour bands and grooves.
+
+| Parameter | Zenith value | Changes between variants? |
+|---|---|---|
+| Core radius | 3 m | No. Set by class. |
+| Core count and arrangement | 1, centre | No. Set by class. |
+| Core colour | secondary (gold) | No. |
+| Core decorations | none yet | Maybe (Detail level). |
+
+Godot: no problem. It is a revolved half circle.
+
+### Colour and variance
+
+User: core is secondary. "The variance arrangement are by class only. No variance of core within a class except for decorations maybe."
+
+![core in Sol colour](journal/01-core-gold.png)
+
+## Step 2 — Nose, first form (2026-12-10)
+
+![nose](journal/02-nose.png)
+
+User: "create another uv sphere centered on x0 y3 z0 ... select all the vertices, rotate 90 degrees around the y-axis so the sphere is essentially tilted on its side, and then scale it down to where about 1m of core sphere is visible on either side." Colour: primary. More steps to follow.
+
+Built: UV sphere at (0, 3, 0), radius 3 m (agent assumption: the radius was missing from the message), turned 90° about Y, scaled along X only to 4 m wide. Result 4 × 6 × 6 m (width × length × height). Object `appendage_1-nose`.
+
+| Parameter | Zenith value | Changes between variants? |
+|---|---|---|
+| Nose centre, forward | 3 m | open |
+| Nose radius (length and height) | 4 m | open |
+| Core showing on each side | 1 m | open |
+
+Godot: no problem. A scaled sphere that overlaps the core; no boolean.
+
+### Correction: nose radius
+
+User: "Make that radius 4m, or 8m tall and 4 wide."
+
+![nose, radius 4](journal/03-nose.png)
+
+Now: radius 4 m, result 4 × 8 × 8 m (width × length × height). The nose is taller than the 6 m core. Width still comes from "1 m of core showing on each side".
+
+## Step 3 — User edits the nose by hand (2026-12-10)
+
+The agent compared the mesh before and after each step.
+
+1. **Deleted the back half** of the nose (box select, delete vertices). Left: the front half, from its centre (Y = 3) forward, open at the back.
+2. **Extruded the open back edge** 3 m straight back (loop select, extrude). The nose now reaches the core centre (Y = 0). Size 4 × 7 × 8 m. The back is still open.
+
+| Parameter | Zenith value | Changes between variants? |
+|---|---|---|
+| Nose extrude length (back from its centre) | 3 m | open |
+
+Godot: no problem. Half a sphere plus a straight band.
+
+## Step 4 — Nose becomes a shell around the core (2026-12-10)
+
+![shell](journal/04-shell.png)
+
+User: "I'm not an expert modeler, so I'll describe what I want. This part should look like its some sort of shell with a thickness of about 0.05m and it should bend around the sphere and have about a 0.1m gap between itself and the sphere."
+
+Built: the user's shape from step 3 (half sphere + 3 m extrude), with the back cut along a curve that stays 0.1 m from the core, and a 0.05 m wall. Closed mesh. The hand-edited mesh is kept in `ship_step3_user_edit.blend`.
+
+| Parameter | Zenith value | Changes between variants? |
+|---|---|---|
+| Shell thickness | 0.1 m | open |
+| Gap to core | 0.1 m | open |
+
+Godot: no problem. No boolean: each lengthwise strip of the shell stops where it would come closer than the gap.
+Lesson: space the strips evenly along the cut edge. With even angles, the edge cut into the gap where it turned fast.
+
+### Correction: thicker shell
+
+User: "I like this. Can you make the thickness 0.1m instead? Did you use a modifyer to get the thickness?"
+
+![shell 0.1](journal/05-shell.png)
+
+No modifier. The script builds an outer wall, an inner wall and the rim that joins them. In Blender by hand, the same result comes from the Solidify modifier. Godot has no modifiers, so the script's way is the one that carries over.
+
+## Step 6 — Rounded tails (2026-12-10)
+
+![tails](journal/06-tail.png)
+
+User: "on the rear sides of the shell it should be rounded like i just did except I should not have moved the vertices except the edge one, but I couldn't think of another way."
+
+The user's edit (kept in `ship_step6_user_edit.blend`): proportional editing pulled the top and bottom back ends 1.2 m rearward in a round curve. It dragged 160 vertices.
+
+Built: only the edge follows the curve. The rows of the surface re-space evenly up to it, so the surface keeps its shape.
+
+| Parameter | Zenith value | Changes between variants? |
+|---|---|---|
+| Tail length past the core centre | 1.2 m | open |
+
+Godot: no problem.
+Lesson: to change an outline, move where each strip ends, not the points of the surface.
+
+Wireframe screens (the user reads shape better this way; use them from now on):
+
+![wire](journal/06-wire.png)
+
+Decision (user): keep the small bend where each tail meets the core curve. "It's smooth enough for the distance that this ship will be seen at."
+
+## Step 7 — Infill (2026-12-10)
+
+![infill](journal/07-infill.png)
+
+User: "Before we get into the part where we talk about how this particular part varies, we need to do one more thing. Going from the top to the bottom and inset about 0.2 meters, there should be a solid infill."
+
+Built (agent reading, not yet confirmed): a wall that closes the back of the shell from top to bottom, set 0.2 m in from the back edge. It dishes around the core. Its edges are buried in the shell wall. One sheet, visible from the back only.
+
+| Parameter | Zenith value | Changes between variants? |
+|---|---|---|
+| Infill inset from the back edge | 0.2 m | open |
+
+Godot: no problem. Rows of points across the shell.
+
+### Correction: flat infill face
+
+User: "No, not quite. So this just goes as if you had a ring going around the inside edge of the shell about 2.2 meters back, and then you drew a face between the top and bottom vertices of that ring. This new shape would intersect the sphere, and that's fine. That's how they connect. It's just the lip, the shell that we made, that needs to be offset from the sphere by whatever offset we said earlier."
+
+![flat infill](journal/08-infill.png)
+
+Built: a flat upright face from the top of the shell to the bottom, 2.2 m forward of the rearmost tip (Y = 1; agent assumption for where "2.2 back" is measured from). About 2.9 m wide, 7.9 m tall. It passes through the core. Replaces the curved infill of step 7.
+
+Rule: only the shell keeps the 0.1 m gap to the core. Inner parts may pass through the core; that is how they connect.
+
+| Parameter | Zenith value | Changes between variants? |
+|---|---|---|
+| Infill position, forward of the rearmost tip | 2.2 m | open |
+
+### Infill removed
+
+User: "Forget about the infill right now. I don't think anybody's going to be able to see it." The ship is back to the step 6 shape.
+
+Lesson: do not model what the player cannot see.
+
+## Variance 1 — Nose profile (2026-12-10)
+
+User: "So I wanted to vary in how pointy the nose can be, or how blunt the nose can be, or how far out extruded the nose can be. That is variance 1. This rounded version is at the middle of all of those."
+
+Two parameters, both Proportion level. The ranges are agent proposals, not yet approved.
+
+| Parameter | Low | Middle (hero) | High | Script name |
+|---|---|---|---|---|
+| Nose length, centre to tip | 2.5 m | 4 m | 5.5 m | `NOSE_LENGTH` |
+| Nose shape (superellipse exponent) | 1.3 pointy | 2 round | 3.5 blunt | `NOSE_FULLNESS` |
+
+Top view:
+
+![nose variants, top](journal/09-nose-variants-top.png)
+
+Side view:
+
+![nose variants, side](journal/09-nose-variants-side.png)
+
+Godot: no problem. Both are numbers in the formula for the dome.
+
+### Correction: what length and pointedness mean
+
+User: "I'm not talking about the length of the point itself ... when I talk about length, I'm talking about the offset from the start of the curve of the point. So everything behind the point is the length. And for pointedness, we either go from close to flat to pushing the point fairly far out in front of the ship, but not too far. And it has a gentle curve out to it."
+
+This replaces the table above.
+
+| Parameter | Low | Middle (hero) | High | Script name |
+|---|---|---|---|---|
+| Body length (core centre to where the point starts) | 2.6 m | 3 m | 4.5 m | `BODY_LENGTH` |
+| Pointedness | -1: almost flat (0.8 m deep) | 0: round (4 m) | 1: gentle point (6 m) | `NOSE_POINT` |
+
+The body cannot get much shorter than 2.6 m: the shell's cut around the core reaches 2.45 m.
+
+![variants, top](journal/10-nose-variants-top.png)
+
+![variants, side](journal/10-nose-variants-side.png)
+
+Godot: no problem. The front profile is (1 - u²)^k, so it always joins the body without a ridge.
+Lesson: ask what a word like "length" is measured from before building the range.
+
+Approved by user: "Length is how far the start of the curve is pushed away from the core. What you sent is right." Ranges above are final for variance 1.
+
+## Variance 2 — Sol glow decorations (2026-12-10)
+
+User: "the next variance is decorations for the [nose]. And this kind of decoration ... will carry on to other SOL ships as well. This decoration is how glows get put on the ship ... a raised, really long pointed mesh that spans from the back all the way up to the front where it's at its widest, and then all the way to the back again. And it's raised on the edges, gently sloping to the body, but in the center it is flat ... that's where the glow vertices are mapped." "The glow is inset a little bit from the rest of the raised area, but not so inset that the body below shows." "This is just one variant. We can have rings of raised region with a flat inset glow."
+
+The agent paraphrased this with a sketch; the user confirmed: "Yes, this type of decoration is only on primary colored body parts, so it would be primary bronze."
+
+### Style 1: the band
+
+![band](journal/11-band.png)
+
+Faction rule: Sol glow decorations go only on primary parts. The rim is primary; the flat centre is glow.
+
+| Parameter | First value (agent guess) | Script name |
+|---|---|---|
+| Width at the front | 1.6 m | `BAND_WIDTH` |
+| Rim height above surface | 0.12 m | `BAND_RISE` |
+| Glow height above surface | 0.07 m | `BAND_GLOW_RISE` |
+| Share of width that glows | 56 % | `BAND_GLOW_SHARE` |
+
+### Style 2: rings
+
+Not built yet.
+
+Godot: no problem. Built in the script as a strip with a fixed cross-section, laid on the surface. (User first thought of geometry nodes; those do not run in Godot.)
+
+### Correction: flatter glow, softer rim
+
+User: "This is good, except the glow region should be just a little bit narrower and flat from right to left. And the curve of the outside rim should kind of more gently melt into the body."
+
+![band](journal/12-band.png)
+
+![cross-section](journal/12-section.png)
+
+- Glow: now flat from side to side (before, it bent with the nose). Narrower: about 0.66 m at the widest, was 0.9 m.
+- Rim: the outside now eases down in a curve and ends flat against the body.
+- `BAND_WIDTH` 1.6 → 1.9 m (more room for the slope), `BAND_GLOW_SHARE` 56 % → 38 %.
+
+Lesson: "flat" means a straight line in the cross-section, not a surface that follows the body at a fixed height.
+
+### Hard edges and the game look
+
+User: "Can you send which would emulate how it would look in Godot? Also, the only hard edge marks should be on the edge of the glow that borders glow to primary."
+
+![game look](journal/13-game-look.png)
+
+- Hard edges on the decoration: only the two lines where glow meets primary. Rim and slope are smooth. The shell keeps its own hard edge around its back lip.
+- Band edge raised 8 mm above the nose. When it dipped in, the render showed a jagged line.
+- The screen is a Blender approximation (`render_game` in `zenith.py`) with the Sol materials from `data/factions/sol.tres`, not a Godot render.
+
+Faction rule: on Sol glow decorations, hard edges only between glow and primary.
+
+### Fewer polygons
+
+User: "Since the glo[w] plane is flat, it does not need all those edges on the inside, just the ones going from right to left. And we probably don't need as many edge rings on the curvy primary part either. So the line profile can be a little bit simpler. Just trying to save performance."
+
+![fewer polygons](journal/14-fewer-polys.png)
+
+- Glow: only its two edges and the cross lines.
+- Each outer slope: 4 cuts, was 8. Along the band: 64 cuts, was 96.
+- Band: 4,608 → 1,664 triangles.
+
+Rule: a flat surface gets no inner edges. Curves get only as many cuts as the game view needs.
+
+### Simpler shell
+
+User: "Yes and we probably don't need all of the inside shell."
+
+![simpler shell](journal/15-lowpoly.png)
+
+- Inside wall: only a 0.8 m strip behind the back lip. The rest is not built.
+- Straight body: one face from the curved front to the back edge.
+- 48 points around, was 64. 8 cuts along the front, was 12.
+- Nose (shell + band): 7,296 → 2,672 triangles. Ship with core: 3,632.
+
+The shell is now open on the inside, so it is not a closed solid. Hitboxes come from the template numbers, so this does not affect them.
+
+## Step 8 — Flare at the back ends (2026-12-10)
+
+![flare](journal/16-flare.png)
+
+User: "I did forget a thing when we were building the shell ... I want there to be a tiny bit of flare at the ends of the shell. This might add a few more polygons. I don't care, it'll look cool."
+
+Built: the top and bottom back ends bend outward in a curve, 0.3 m at the tips, starting 1.2 m forward of the core centre. The glow band bends with them. Nose: 2,672 → 3,044 triangles.
+
+| Parameter | Zenith value | Changes between variants? |
+|---|---|---|
+| Flare at the tips (`NOSE_FLARE`) | 0.3 m | open |
+| Where the bend starts (`NOSE_FLARE_START`) | 1.2 m | open |
+
+Godot: no problem. A formula that moves points outward near the ends.
+
+Approved by user: "That is freaking beautiful and perfect."
