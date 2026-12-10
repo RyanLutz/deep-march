@@ -1,6 +1,9 @@
 """Sol "Zenith" class template. Run inside Blender. Rebuilds the open file from the numbers below."""
 import bisect, bmesh, bpy, math
+import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.geometry import delaunay_2d_cdt
+from mathutils.kdtree import KDTree
 
 # ---- parameters ----
 CORE_RADIUS = 3.0     # m. Set by class.
@@ -24,14 +27,31 @@ NOSE_AROUND = 48      # points around the shell (multiple of 4)
 NOSE_DOME_ROWS = 8    # cuts along the curved front
 NOSE_LIP_DEPTH = 0.8  # m of inside wall behind the back lip. The rest is never seen, so it is not built.
 
-# decoration: Sol glow band (primary parts only)
-BAND_WIDTH = 1.9      # m at the front, the widest place, including the slopes
-BAND_RISE = 0.12      # m the rim stands above the surface at the middle line
-BAND_GLOW_RISE = 0.07 # m the glow stands above the surface (below the rim)
-BAND_GLOW_SHARE = 0.38  # part of the width that glows
-BAND_END_GAP = 0.15   # m the points stop short of the tail ends
-BAND_STATIONS = 64    # cuts along the band
-BAND_SLOPE_STEPS = 4  # cuts across each outer slope
+# decoration: Sol glow (primary parts only). Any mix of dot, circle and lines, all centred on the nose point.
+DOT = 0.0             # m across the glow of the dot on the point. 0 = none. Kept between DOT_MIN and dot_max().
+DOT_MIN = 0.45
+DOT_MAX = (1.15, 0.6) # m, on a round (or blunter) nose, and on the pointiest
+CIRCLE = None         # circle around the point: None, or 0 = small .. 1 = as far back as it fits
+CIRCLE_MIN = 0.45     # size of the smallest circle, as a part of the nose width
+LINE_WIDTH = 0.6      # m of glow at the thickest. Shared by all lines and the circle. tested 0.45 .. 0.75
+# lines pass through the point. Length = part of the way to the shell edge (LINE_MIN .. 1). 0 = no line.
+LINE_V = 1.0          # top to bottom. Any variant with lines has this one.
+LINE_H = 0            # side to side
+LINE_PAIR = 0         # two lines mirrored left/right
+PAIR_ANGLE = 45       # degrees of each pair line from vertical. 25 .. 70
+LINE_MIN = 0.4
+# lip, shared by everything
+GLOW_RISE = 0.07      # m the glow stands above the surface
+RIM_RISE = 0.12       # m the rim stands above the surface
+# distances out from the glow edge, as parts of the thickness: wall top, flat rim, then the slope into the body
+LIP = (0.053, 0.16, 0.46, 0.86)
+FILLET = 0.3          # rounding where shapes meet, as a part of the thickness
+END_GAP = 0.15        # m a full-length line stops short of the shell edge
+GRID = 0.05           # m. Fineness of the outline tracing (not of the mesh).
+OUTLINE_TOL = 0.01    # m. How far the mesh edge may stray from the true outline.
+OUTLINE_STEP = 0.55   # m. Longest mesh edge along an outline.
+SMALL_LOOP = 5.0      # m. Outlines shorter than this are traced finer.
+SLOPE_COARSE = 2.5    # the outer slope outlines may stray this much more: they are barely seen
 
 # face colour codes the game reads
 PRIMARY, SECONDARY, GLOW, ENGINE = (1,0,0,1), (0,1,0,1), (1,1,0,1), (0,0,1,1)
@@ -55,32 +75,6 @@ def point_shape():
             POINT_CURVE[i0] + (POINT_CURVE[i0 + 1] - POINT_CURVE[i0]) * mix)
 
 
-def nose_slice(x, samples=600):
-    """Outline of the nose cut at side offset x: top tail end -> front -> bottom tail end.
-    Returns a function t (0..1, by distance) -> point on the outer surface."""
-    a, h = CORE_RADIUS - CORE_SHOWING, NOSE_RADIUS
-    depth, curve = point_shape()
-    off = min(abs(x) / a, 0.999)
-    rear = -NOSE_TAIL + BAND_END_GAP
-    top = [Vector((x, rear, h * math.sqrt(1 - off ** 2))), Vector((x, BODY_LENGTH, h * math.sqrt(1 - off ** 2)))]
-    f_front = math.asin(off ** (1 / (2 * curve)))      # where the dome gets as narrow as x
-    for k in range(1, samples + 1):
-        f = math.pi / 2 + (f_front - math.pi / 2) * k / samples
-        across = math.sin(f) ** (2 * curve)
-        top.append(Vector((x, BODY_LENGTH + depth * math.cos(f), h * math.sqrt(max(across ** 2 - off ** 2, 0)))))
-    line = top + [Vector((p.x, p.y, -p.z)) for p in top[-2::-1]]
-    dist = [0.0]
-    for p0, p1 in zip(line, line[1:]):
-        dist.append(dist[-1] + (p1 - p0).length)
-
-    def at(t):
-        d = t * dist[-1]
-        i = min(max(bisect.bisect_left(dist, d), 1), len(line) - 1)
-        w = (d - dist[i - 1]) / max(dist[i] - dist[i - 1], 1e-9)
-        return line[i - 1].lerp(line[i], w)
-    return at
-
-
 def nose_normal(p):
     """Outward direction of the nose surface at p."""
     a, h = CORE_RADIUS - CORE_SHOWING, NOSE_RADIUS
@@ -91,64 +85,288 @@ def nose_normal(p):
     return n.normalized() if n.length > 1e-6 else Vector((0, 1, 0))
 
 
-def band_section(t):
-    """Points across the band at station t (0..1), left to right, and which strips glow.
-    The glow is flat from left to right. The outside of the rim eases down until it runs into the body."""
-    g = BAND_GLOW_SHARE
-    crest, outer = g + 0.04, g + 0.12          # rim: short wall up from the glow, then a flat top
-    taper = max(math.sin(math.pi * t), 0.0) ** 0.8
-    half, lift = BAND_WIDTH / 2 * taper, min(taper * 3, 1)
-    mid = nose_slice(0)(t)
-    up = nose_normal(mid)
+def meridian(q, samples=300):
+    """Line along the outer surface at angle q around the nose, back to tip.
+    Returns (distance to a given y, point at a given distance)."""
+    a, h = CORE_RADIUS - CORE_SHOWING, NOSE_RADIUS
+    depth, curve = point_shape()
+    x, z = a * math.cos(q), h * math.sin(q)
+    line = [Vector((x, -NOSE_TAIL, z))]
+    for k in range(samples + 1):
+        f = math.pi / 2 * (1 - k / samples)
+        across = math.sin(f) ** (2 * curve)
+        line.append(Vector((x * across, BODY_LENGTH + depth * math.cos(f), z * across)))
+    dist = [0.0]
+    for p0, p1 in zip(line, line[1:]):
+        dist.append(dist[-1] + (p1 - p0).length)
 
-    def surface(v):
-        return nose_slice(v * half)(t)
+    def along(values, keys, k):
+        i = min(max(bisect.bisect_left(keys, k), 1), len(keys) - 1)
+        w = (k - keys[i - 1]) / max(keys[i] - keys[i - 1], 1e-9)
+        return values[i - 1], values[i], min(max(w, 0), 1)
 
-    def level(v, rise):                        # on a flat plane `rise` above the middle line
-        p = surface(v)
-        return p + up * ((mid - p).dot(up) + rise * lift)
+    def distance_to(y):
+        v0, v1, w = along(dist, [p.y for p in line], y)
+        return v0 + (v1 - v0) * w
 
-    # the glow is flat, so it needs only its two edges
-    side = [(g, level, BAND_GLOW_RISE), (crest, level, BAND_RISE), (outer, level, BAND_RISE)]
-    right = [(v, fn(v, rise)) for v, fn, rise in side]
-    left = [(-v, fn(-v, rise)) for v, fn, rise in side]
-    for sign, half_row in ((1, right), (-1, left)):
-        # the rim's offset from the body fades out as a curve, so it stays above the body and ends flat on it
-        off = half_row[-1][1] - surface(sign * outer)
-        for k in range(1, BAND_SLOPE_STEPS + 1):
-            w = k / BAND_SLOPE_STEPS
-            v = sign * (outer + (1 - outer) * w)
-            p = surface(v)
-            half_row.append((v, p + off * (1 - w) ** 2.2 + nose_normal(p) * 0.008 * w))  # a hair above, never crossing
-    return left[::-1] + right
+    def point(d):
+        v0, v1, w = along(line, dist, d)
+        return v0.lerp(v1, w)
+    return distance_to, point
 
 
-def glow_band(obj, stations=BAND_STATIONS):
-    """Raised band over the nose, pointed at both ends, widest at the front, with a flat inset glow."""
-    g = BAND_GLOW_SHARE
-    rows = [band_section(i / stations) for i in range(stations + 1)]
-    section = [v for v, _ in rows[0]]
-    cols = [[row[j][1] for row in rows] for j in range(len(section))]
+def shell_end(q):
+    """y where the shell strip at angle q ends: sides stop short of the core, top and bottom reach back past it."""
+    keep = CORE_RADIUS + SHELL_GAP
+    ia, ih = CORE_RADIUS - CORE_SHOWING - SHELL_THICKNESS, NOSE_RADIUS - SHELL_THICKNESS
+    tail_half_width = ia * math.sqrt((ih ** 2 - keep ** 2) / (ih ** 2 - ia ** 2))   # where the two meet
+    ix, iz = ia * math.cos(q), ih * math.sin(q)
+    need = keep ** 2 - ix * ix - iz * iz
+    if need > 0:
+        return math.sqrt(need)
+    return -NOSE_TAIL * math.sqrt(max(1 - (ix / tail_half_width) ** 2, 0))
+
+
+def circle_y():
+    """CIRCLE 0 = small, near the point (CIRCLE_MIN of the nose width). 1 = as far back as a full circle fits:
+    the sides of the shell end at the cut around the core."""
+    half_w = CORE_RADIUS - CORE_SHOWING - SHELL_THICKNESS
+    cut = math.sqrt((CORE_RADIUS + SHELL_GAP) ** 2 - half_w ** 2)     # frontmost point of the back edge
+    back = cut + LINE_WIDTH * (0.5 + LIP[-1]) + 0.05
+    depth, curve = point_shape()
+    front = BODY_LENGTH + depth * math.cos(math.asin(CIRCLE_MIN ** (1 / (2 * curve))))
+    distance_to, point = meridian(math.pi / 2)
+    d0, d1 = distance_to(front), distance_to(min(back, front))      # measured along the surface
+    return point(d0 + (d1 - d0) * CIRCLE).y
+
+
+def dot_max():
+    """A pointed nose takes a smaller dot, or the tip turns into a nozzle."""
+    return DOT_MAX[0] + (DOT_MAX[1] - DOT_MAX[0]) * max(NOSE_POINT, 0)
+
+
+def shapes():
+    """Each glow shape as a skeleton: list of (point on the body, glow half width, lip size)."""
+    out = []
+    tip = Vector((0, BODY_LENGTH + point_shape()[0], 0))
+    if DOT:
+        d = min(max(DOT, DOT_MIN), dot_max())
+        out.append([(tip, d / 2, d)])
+    if CIRCLE is not None:
+        y, loop = circle_y(), []
+        for i in range(720):
+            distance_to, point = meridian(2 * math.pi * i / 720)
+            loop.append((point(distance_to(y)), LINE_WIDTH / 2, LINE_WIDTH))
+        out.append(loop)
+    pair = math.radians(PAIR_ANGLE)
+    for length, angles in ((LINE_V, (0,)), (LINE_H, (math.pi / 2,)), (LINE_PAIR, (pair,)), (LINE_PAIR, (-pair,))):
+        if not length:
+            continue
+        length = min(max(length, LINE_MIN), 1)
+        for angle in angles:
+            line = []
+            for q in (math.pi / 2 - angle, 3 * math.pi / 2 - angle):    # the two halves, out from the point
+                distance_to, point = meridian(q)
+                total = distance_to(1e9)
+                end = (total - distance_to(shell_end(q) + END_GAP)) * length
+                inside = total - distance_to(circle_y()) if CIRCLE is not None else 0   # no lines inside a circle
+                for i in range(int(end / 0.015) + 1):
+                    r = min(i * 0.015, end)
+                    if r < inside:
+                        continue
+                    taper = max(math.cos(math.pi / 2 * r / end), 0.0) ** 0.8
+                    line.append((point(total - r), LINE_WIDTH / 2 * taper, LINE_WIDTH * max(min(taper * 3, 1), 0.04)))
+            out.append(line)
+    return out
+
+
+def glow(obj):
+    """Draw the pattern as one shape on the unrolled nose, trace its outlines (glow edge and lip steps),
+    triangulate between them, and stand each point off the body. Shapes that meet merge with rounded corners."""
+    parts = shapes()
+    if not parts:
+        return
+    trees = []
+    for part in parts:
+        t = KDTree(len(part))
+        for i, (p, _, _) in enumerate(part):
+            t.insert(p, i)
+        t.balance()
+        trees.append(t)
+
+    # the unrolled nose: direction = angle around the nose, distance = along the surface from the point
+    around = 720
+    lines, totals = [], []
+    for i in range(around):
+        distance_to, point = meridian(2 * math.pi * i / around)
+        lines.append(point); totals.append(distance_to(1e9))
+    reach = max(totals)
+    rows = int(reach / 0.02) + 1
+    table = np.array([[lines[i](max(totals[i] - k * 0.02, 0)) for k in range(rows + 1)] for i in range(around)])
+
+    def surface(u, v):
+        a = (math.atan2(v, u) % (2 * math.pi)) / (2 * math.pi) * around
+        r = min(math.hypot(u, v) / 0.02, rows - 1e-6)
+        i, k, fa = int(a) % around, int(r), a - int(a)
+        fr, j = r - k, (i + 1) % around
+        p = (table[i, k] * (1 - fr) + table[i, k + 1] * fr) * (1 - fa) + (table[j, k] * (1 - fr) + table[j, k + 1] * fr) * fa
+        return Vector(p)
+
+    def field(p):
+        """(n, nearest shape's skeleton point, its lip size). n = 0 at the glow edge, LIP units outward."""
+        found = []
+        for t, part in zip(trees, parts):
+            co, i, dist = t.find(p)
+            _, half, size = part[i]
+            gap = dist - half
+            found.append((gap / size if gap > 0 else gap / LINE_WIDTH, co, size))
+        found.sort(key=lambda f: f[0])
+        n = found[0][0]
+        for other, _, _ in found[1:]:
+            h = max(FILLET - abs(n - other), 0) / FILLET
+            n = min(n, other) - h * h * FILLET / 4
+        return n, found[0][1], found[0][2]
+
+    half = int(reach / GRID) + 2
+    side = 2 * half + 1
+    values = np.full((side, side), 99.0)
+    for a in range(side):
+        for b in range(side):
+            u, v = (a - half) * GRID, (b - half) * GRID
+            if math.hypot(u, v) <= reach + GRID:
+                values[a, b] = min(field(surface(u, v))[0], 99.0)
+
+    levels = (0.0,) + LIP
+    coords, edges, level_of = [], [], []
+    for level in levels:
+        for loop in contours(values - level):
+            pts = [Vector(((a - half) * GRID, (b - half) * GRID)) for a, b in loop]
+            coarse = SLOPE_COARSE if level > LIP[1] else 1
+            if sum((q - p).length for p, q in zip(pts, pts[1:])) < SMALL_LOOP:
+                coarse *= 0.35          # small round shapes (the dot) look angular otherwise
+            pts = resample(pts, OUTLINE_TOL * coarse, OUTLINE_STEP * (1.4 if level > LIP[1] else 1))
+            if len(pts) < 3:
+                continue
+            first = len(coords)
+            coords += pts; level_of += [level] * len(pts)
+            edges += [(first + i, first + (i + 1) % len(pts)) for i in range(len(pts))]
+    # extra points inside the glow around the nose point, where the body curves too sharply for edge-to-edge faces
+    step = LINE_WIDTH / 4
+    for a in range(-5, 6):
+        for b in range(-5, 6):
+            p2 = Vector((a * step, b * step))
+            if field(surface(p2.x, p2.y))[0] < -0.12:
+                coords.append(p2); level_of.append(0.0)
+    verts2d, _, tris, origin, _, _ = delaunay_2d_cdt(coords, edges, [], 0, 1e-5)
+
+    def inside(p2):
+        return field(surface(p2.x, p2.y))[0]
+
+    tip = Vector((0, BODY_LENGTH + point_shape()[0], 0))
+
+    def stand(p2, level):
+        """3D place of an outline point. The glow is flat from side to side; the lip eases into the body."""
+        p = surface(p2.x, p2.y)
+        _, mid, size = field(p)
+        # at a sharp tip the surface direction flips from one side to the other, so shapes cross it level
+        t = min((mid - tip).length / LINE_WIDTH, 1.0)
+        t = t * t * (3 - 2 * t)
+        up = Vector((0, 1, 0)).lerp(nose_normal(mid), t).normalized()
+        anchor = tip.lerp(mid, t)
+        bulge = max((anchor - p).dot(up), 0.0)   # how far the body falls away from the shape's middle
+        if level <= LIP[1]:
+            return p + up * (bulge + (GLOW_RISE if level == 0 else RIM_RISE))
+        w = (level - LIP[1]) / (LIP[-1] - LIP[1])
+        near = (p - mid).length
+        edge = max(near - (level - LIP[1]) * size, 0.0)
+        bulge *= (edge / max(near, 1e-6)) ** 2
+        return p + (up * (bulge + RIM_RISE)) * (1 - w) ** 2.2 + nose_normal(p) * 0.008 * w
+
     bm = bmesh.new(); bm.from_mesh(obj.data)
     layer = bm.loops.layers.float_color["Attribute"]
-    verts = [[bm.verts.new(p) for p in col] for col in cols]
-    new_faces = {}
-    for j in range(len(section) - 1):
-        code = GLOW if max(abs(section[j]), abs(section[j + 1])) <= g + 1e-6 else PRIMARY
-        for i in range(stations):
-            quad = (verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i])
-            f = bm.faces.new(quad)
-            f.normal_update()
-            if f.normal.dot(nose_normal(f.calc_center_median())) < 0:
-                f.normal_flip()
-            f.smooth = True
-            for loop in f.loops:
-                loop[layer] = code
-            new_faces[f] = code
-    # hard edges on the band: only where glow meets primary
+    made, new_faces = {}, {}
+    for tri in tris:
+        c = sum((verts2d[i] for i in tri), Vector((0, 0))) / 3
+        n = inside(c)
+        if n > LIP[-1]:
+            continue
+        vs = []
+        for i in tri:
+            if i not in made:
+                level = level_of[origin[i][0]] if origin[i] else min(levels, key=lambda l: abs(l - inside(verts2d[i])))
+                made[i] = bm.verts.new(stand(verts2d[i], level))
+            vs.append(made[i])
+        # face outward: judged on the flat pattern, because surface directions are unreliable at a sharp tip
+        p0, p1, p2 = (verts2d[i] for i in tri)
+        if (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x) > 0:
+            vs.reverse()
+        f = bm.faces.new(vs)
+        f.smooth = True
+        code = GLOW if n < 0 else PRIMARY
+        for loop in f.loops:
+            loop[layer] = code
+        new_faces[f] = code
+    # hard edges: only where glow meets primary
     for e in {e for f in new_faces for e in f.edges}:
         e.smooth = len({new_faces[f] for f in e.link_faces if f in new_faces}) < 2
     bm.to_mesh(obj.data); bm.free()
+
+
+def contours(grid):
+    """Closed outlines where grid crosses zero (marching triangles), in grid coordinates."""
+    neg = grid < 0
+    link, place = {}, {}
+
+    def cross(p, q):
+        key = (p, q) if p < q else (q, p)
+        if key not in place:
+            a, b = grid[key[0]], grid[key[1]]
+            w = min(max(a / (a - b), 0.001), 0.999)
+            place[key] = (key[0][0] + (key[1][0] - key[0][0]) * w, key[0][1] + (key[1][1] - key[0][1]) * w)
+        return key
+
+    mixed = neg[:-1, :-1].astype(int) + neg[1:, :-1] + neg[:-1, 1:] + neg[1:, 1:]
+    for a, b in zip(*np.nonzero((mixed > 0) & (mixed < 4))):
+        a, b = int(a), int(b)
+        p00, p10, p11, p01 = (a, b), (a + 1, b), (a + 1, b + 1), (a, b + 1)
+        for tri in ((p00, p10, p11), (p00, p11, p01)):
+            cut = [cross(p, q) for p, q in zip(tri, tri[1:] + tri[:1]) if neg[p] != neg[q]]
+            if cut:
+                link.setdefault(cut[0], []).append(cut[1])
+                link.setdefault(cut[1], []).append(cut[0])
+    loops, seen = [], set()
+    for start in link:
+        if start in seen:
+            continue
+        loop, here = [], start
+        while here is not None:
+            seen.add(here); loop.append(place[here])
+            here = next((k for k in link[here] if k not in seen), None)
+        loops.append(loop)
+    return loops
+
+
+def resample(pts, tol, step):
+    """Fewest points that stay within tol of the closed outline, with no edge longer than step."""
+    far = max(range(len(pts)), key=lambda i: (pts[i] - pts[0]).length)
+    keep = {0, far}
+    todo = [(0, far), (far, len(pts))]
+    while todo:
+        i, j = todo.pop()
+        a, b = pts[i], pts[j % len(pts)]
+        d = b - a
+        worst, at = 0.0, None
+        for k in range(i + 1, j):
+            w = min(max((pts[k] - a).dot(d) / max(d.length_squared, 1e-12), 0), 1)
+            e = (pts[k] - a - d * w).length
+            if e > worst:
+                worst, at = e, k
+        if at is not None and (worst > tol or sum((pts[k + 1] - pts[k]).length for k in range(i, j - 1)) > step):
+            if worst <= tol:
+                at = (i + j) // 2
+            keep.add(at)
+            todo += [(i, at), (at, j)]
+    return [pts[i] for i in sorted(keep)]
 
 
 def nose_shell():
@@ -156,23 +374,15 @@ def nose_shell():
     each lengthwise strip just stops where it would get too close."""
     half_w, r = CORE_RADIUS - CORE_SHOWING, NOSE_RADIUS
     depth, curve = point_shape()
-    keep = CORE_RADIUS + SHELL_GAP
     n, dome = NOSE_AROUND, NOSE_DOME_ROWS
     verts, faces = [], []
 
     # where a strip ends, measured on the inner wall so the gap is true there.
     # Sides: stop short of the core. Top and bottom: rounded tail that reaches back past it.
     ia, ih = half_w - SHELL_THICKNESS, r - SHELL_THICKNESS
-    tail_half_width = ia * math.sqrt((ih ** 2 - keep ** 2) / (ih ** 2 - ia ** 2))  # where the two meet
 
     def inner_edge(q):
-        ix, iz = ia * math.cos(q), ih * math.sin(q)
-        need = keep ** 2 - ix * ix - iz * iz
-        if need > 0:
-            end = math.sqrt(need)
-        else:
-            end = -NOSE_TAIL * math.sqrt(max(1 - (ix / tail_half_width) ** 2, 0))
-        return Vector((ix, end, iz))
+        return Vector((ia * math.cos(q), shell_end(q), ih * math.sin(q)))
 
     # space the strips evenly along the cut edge, so the curve stays smooth where it turns fast
     # one quarter is spaced, then mirrored, so left/right and top/bottom match exactly
@@ -245,6 +455,25 @@ def flare(obj):
     obj.data.update()
 
 
+def random_decoration(rng):
+    """One random pick of the decoration parameters, inside the class rules."""
+    lines = rng.choice((0, 1, 2, 3, 4))
+    circle = rng.random() < 0.5 or (lines == 0 and rng.random() < 0.7)
+    dot = rng.random() < 0.4 or (lines == 0 and not circle)
+
+    def length():
+        return 1 if rng.random() < 0.5 else round(rng.uniform(LINE_MIN, 0.85), 2)
+    pair = length() if lines >= 3 else 0
+    return dict(
+        DOT=round(rng.uniform(DOT_MIN, 0.8 if circle else DOT_MAX[0]), 2) if dot else 0,
+        CIRCLE=round(rng.random(), 2) if circle else None,
+        LINE_WIDTH=round(rng.uniform(0.45, 0.75), 2),
+        LINE_V=length() if lines else 0,
+        LINE_H=length() if lines in (2, 4) else 0,
+        LINE_PAIR=pair,
+        PAIR_ANGLE=rng.randint(25, 70))
+
+
 def build():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
@@ -257,7 +486,7 @@ def build():
 
     nose = nose_shell()
     paint(nose, PRIMARY)
-    glow_band(nose)
+    glow(nose)
     flare(nose)
 
 
@@ -294,7 +523,7 @@ def render(name, view, wire=True, frame=None):
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam); temp.append(cam)
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = frame[0] if frame else size * 1.35
-    d = Vector({'top': (0, 0, 1), 'side': (1, 0, 0), 'angle': (-1, 1, 0.8), 'back': (-0.5, -1, 0.35)}[view]).normalized()
+    d = Vector({'top': (0, 0, 1), 'side': (1, 0, 0), 'angle': (-1, 1, 0.8), 'front': (0, 1, 0), 'back': (-0.5, -1, 0.35)}[view]).normalized()
     center = Vector([(max(p[i] for p in pts) + min(p[i] for p in pts)) / 2 for i in range(3)])
     if frame:
         center = Vector(frame[1])   # fixed framing, so variants can be compared
@@ -359,7 +588,7 @@ def render_game(name, view, frame=None):
         sc.collection.objects.link(l); made.append(l)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); made.append(cam)
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = frame[0] if frame else 13.0
-    d = Vector({'top': (0, 0, 1), 'side': (1, 0, 0), 'angle': (-1, 1, 0.8)}[view]).normalized()
+    d = Vector({'top': (0, 0, 1), 'side': (1, 0, 0), 'angle': (-1, 1, 0.8), 'front': (0, 1, 0)}[view]).normalized()
     cam.location = Vector(frame[1] if frame else (0, 2, 0)) + d * 100
     cam.rotation_euler = (0, 0, 0) if view == 'top' else (-d).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = cam

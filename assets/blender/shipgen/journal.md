@@ -214,9 +214,9 @@ Faction rule: Sol glow decorations go only on primary parts. The rim is primary;
 | Glow height above surface | 0.07 m | `BAND_GLOW_RISE` |
 | Share of width that glows | 56 % | `BAND_GLOW_SHARE` |
 
-### Style 2: rings
+### Style 2: ring
 
-Not built yet.
+See "Variance 2, style 2: glow ring" below.
 
 Godot: no problem. Built in the script as a strip with a fixed cross-section, laid on the surface. (User first thought of geometry nodes; those do not run in Godot.)
 
@@ -287,3 +287,115 @@ Built: the top and bottom back ends bend outward in a curve, 0.3 m at the tips, 
 Godot: no problem. A formula that moves points outward near the ends.
 
 Approved by user: "That is freaking beautiful and perfect."
+
+## Variance 2, style 2: glow ring
+
+User: "glow rings ... in the same manner that we built the glow line, I would want a glow ring
+circumnavigating the nose of the craft. That is a decoration variant, and the size of the ring and
+how far back it sits can be parameters as well."
+
+Built: closed loop around the nose. Same cross-section as the line (flat glow, raised rim, rim melts
+into the body, hard edges only between glow and primary). Awaiting user approval.
+
+| Parameter | Value | Tested | Meaning |
+|---|---|---|---|
+| DECORATION | "band" | "band", "ring" | which glow style |
+| RING_WIDTH | 1.2 m | 0.8 .. 1.8 | total width of the ring |
+| RING_POSITION | 0.3 | 0 .. 1 | 0 = back (clear of the side cut), 1 = near tip |
+
+Nose triangles: 2628 with ring, 3034 with band.
+Godot: no problem. The ring is the same strip math as the line.
+
+![ring](journal/17-ring.png)
+![ring variants](journal/17-ring-variants.png)
+
+Ring approved by user: "No this is perfect the limits you have are fine."
+
+## Variance 2, style 3: glow circle at the tip
+
+User: "a glowing circle with the same lip right at the tip, varying sizes."
+
+Built: round, flat glow disc on the point of the nose. Same lip as the strips. The lip eases into the
+body. Awaiting user approval.
+
+| Parameter | Value | Tested | Meaning |
+|---|---|---|---|
+| DECORATION | "band" | "band", "ring", "tip" | which glow style |
+| TIP_SIZE | 2.2 m | 1.2 .. 3.0 | total width. The glow is 38 % of it. Max 3.0 (recommended): larger pinches the tip into a neck. |
+| TIP_AROUND | 32 | | points around the circle |
+
+Nose triangles with tip circle: 1796.
+Godot: no problem. Rings of points around the nose axis.
+
+![tip](journal/18-tip.png)
+![tip sizes](journal/18-tip-sizes.png)
+
+![tip max](journal/19-tip-max.png)
+
+User: "Show me the disc on the pointiest shape. We might need to limit disc size relational to pointless."
+On a pointed nose a large disc turns the tip into a nozzle. User approved a limit.
+
+![tip pointed](journal/20-tip-pointed.png)
+
+| Nose (NOSE_POINT) | Max disc |
+|---|---|
+| 0 or less (round, flat) | 3.0 m |
+| 0.5 | 2.3 m |
+| 1 (pointiest) | 1.6 m |
+
+Parameters: TIP_MIN = 1.2, TIP_MAX = (3.0, 1.6). The script clamps TIP_SIZE.
+Lesson for the generator: some parameter ranges depend on other parameters.
+
+![tip limit](journal/21-tip-limit.png)
+
+## Decoration system: dot + circle + lines
+
+User sent five front-view drawings (nose unrolled) and rules. This replaces the three separate styles
+above: the tip circle became the dot, the ring became the circle, the band became one line.
+
+Rules (user approved: "Lines do not have to spread evenly, just symmetrically. All the rest sounds good."):
+1. Any mix of dot, circle and lines, all centred on the nose point. Max one dot, one circle.
+2. 1 to 4 lines. Each passes through the point, thickest there, pointed at both ends.
+3. A line reaches the shell edge or stops short, never below a minimum.
+4. All lines and the circle share one max thickness. Dot size is separate.
+5. No lines inside the circle. The dot may sit inside.
+6. Shapes that meet merge with a small rounded corner.
+7. Left and right mirror. One line always runs top to bottom.
+
+Because of rule 7 the line sets are: vertical; + horizontal; + a mirrored pair at any angle; or all four.
+
+| Parameter | Value | Meaning |
+|---|---|---|
+| DOT | 0 = none | glow diameter. DOT_MIN 0.45, max 1.15 (round) .. 0.6 (pointiest) |
+| CIRCLE | None / 0 .. 1 | none, or small .. as far back as it fits |
+| LINE_WIDTH | 0.6 m | thickest glow of lines and circle |
+| LINE_V, LINE_H, LINE_PAIR | 0 = none, 0.4 .. 1 | each line's length, as part of the way to the shell edge |
+| PAIR_ANGLE | 25 .. 70 | degrees from vertical |
+
+Method: all shapes are one distance field on the nose surface. Outlines are traced at the glow edge and
+at each lip step, triangulated between, then stood off the body.
+Godot: possible. Needs a constrained triangulation; Geometry2D has triangulate_delaunay and polygon
+offset/merge, but no constrained Delaunay. Check this at the rebuild.
+Nose triangles: 3067 .. 5862 for the five drawings.
+Fixed: body poked through the glow where lines cross at the point (added points inside the glow there).
+
+![pattern](journal/22-pattern.png)
+![pattern wireframe](journal/22-wire.png)
+
+User: "These look good! You can cut the polys a bit. Also, after, can I see some random variants on a
+blunt and a pointy nose?"
+
+Polygons cut about 30 % (fewer lip steps, coarser outer slope): nose 2400 .. 3900 triangles for the
+five drawings. `random_decoration(rng)` picks the decoration parameters inside the class rules.
+
+![wire after cut](journal/23-wire.png)
+![random blunt](journal/23-random-blunt.png)
+![random pointy](journal/23-random-pointy.png)
+
+Fixed after: the dot is round again (small outlines are traced finer). Shapes crossing a sharp tip
+now sit on a small flat cap and their faces all point outward. Open: a slight kink remains where lines
+cross the sharpest tip.
+
+![fixes](journal/25-fixes.png)
+
+User: "Sure! These are quite good looking though! And commit."
