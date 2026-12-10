@@ -504,3 +504,82 @@ User: "But the ridge profile on the side should be rounded And add a few more ed
 - Godot: no problem.
 
 ![rounded ridge](journal/32-ridge-round.png)
+
+## Forked engines
+
+User: "This will be a doozy. Let's see if we can pull it off. The attached image is a front profile without the nose. The top 2 are shapes we have already done, the last 2 are new."
+
+![drawing](journal/33-user-drawing.jpg)
+
+How it works:
+- The cross-section is now either the oval formula (A, B) or an outline blended from **arms**. `ENGINE_ARMS` = one entry per arm: (angle, distance to mount, mount size).
+- The arm end is sized to its mount. The notch between arms is rounded (`ARM_FILLET`).
+- The same shell code sweeps either cross-section, so all rear shapes (flat, circle, ridge) work on forked engines.
+- The build fails if a mount pokes through an arm or sits behind the core.
+- A and B build exactly as before (checked vertex by vertex).
+
+| Variant | ENGINE_ARMS | Width x height | Triangles |
+|---|---|---|---|
+| C | (15, 4.5, 1.0), (-15, 4.5, 1.0) | 10.5 x 4.6 m | 4608 |
+| D | (17, 4.2, 1.0), (-20, 4.8, 1.5) | 11.5 x 5.4 m | 4672 |
+
+Godot: all point math. No boolean, no Blender-only step. The wall behind the mounts is one concave polygon per side; `Geometry2D.triangulate_polygon` covers that.
+
+Lesson: describe a cross-section as "arms with mounts" and the gameplay layout and the hull shape come from the same numbers.
+
+![front](journal/33-fork-front.png)
+![angles](journal/33-fork-angles.png)
+![rear shapes](journal/33-fork-rears.png)
+
+## Forked arms fade out
+
+User: "A few adjustments. The lobes should not carry all the way to the point. They should transition out about half way into the curve. Thoughts?"
+
+- Along the rear curve the forked cross-section now blends into the plain oval of variants A/B (3 m high). Done at half the curve depth (`ARM_FADE = 0.5`).
+- Straight part and mounts are unchanged. Works with flat, circle and ridge rears.
+- Observation: the arms end fairly quickly, so there is a visible shoulder where they finish. A larger ARM_FADE (0.7) would make it more gradual.
+
+![fade](journal/34-fade.png)
+![fade rears](journal/34-fade-rears.png)
+
+## Longer arm fade
+
+User: "Try 75%. 50 is far too abrupt"
+
+- `ARM_FADE` 0.5 -> 0.75.
+
+![fade 75](journal/35-fade75.png)
+![fade 75 rears](journal/35-fade75-rears.png)
+
+## Notch pocket becomes a long swoop
+
+User (with red circles on the notch): "There is still this tiny pocket that annoys me. I want that to swoop back further. Why does it dig so much?"
+
+![markup](journal/36-user-markup.jpg)
+
+Cause: the whole forked cross-section blended to the oval on one schedule. The notch kept full depth early in the curve, then filled over a short distance. That short fill made a wall.
+
+Fix: the notch has its own fade. The arms still blend by `ARM_FADE = 0.75`. The notch gets shallower from the start of the curve and ends at `ARM_NOTCH = 0.95`. The build makes a second copy of the cross-section with the notch bridged (`filled_ring`) to know how deep the notch is at each point.
+
+Result: gone on circle and ridge rears. The flat rear is better but still shows a short step, because its curve is only 2.2 .. 2.7 m deep.
+
+![swoop](journal/36-swoop.png)
+![swoop rears](journal/36-swoop-rears.png)
+
+## Engine shape finished
+
+User: "Better you could even bring it more to a point or just a hair further back. And then the shape is done. There will be no width variation, just those 4 lobe styles with their hardpoints and the pointiness and that is all for the shape of the engine."
+
+- Notch now thins evenly to a point and reaches the tip (`ARM_NOTCH = 1.0`).
+- Width variation is removed as a variance.
+
+**Engine shape parameters (complete):**
+
+| Parameter | Values |
+|---|---|
+| `ENGINE_STYLE` | A (one 1.5 mount), B (1.5 + 1.0 side by side), C (forked, 1.0 + 1.0), D (forked, 1.0 above 1.5) |
+| `ENGINE_ROUND` | -1 flat .. 0 half circle .. +1 vertical ridge |
+
+Width follows from the style: A 10, B 12.1, C 10.5, D 11.5 m.
+
+![all engine shapes](journal/37-engine-all.png)

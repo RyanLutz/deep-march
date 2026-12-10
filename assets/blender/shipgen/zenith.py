@@ -30,6 +30,9 @@ SECTION = 2.0         # cross-section of the shell being built. 2 = oval.
 PEAK = 0.0            # m of peak pulled out of the middle of the curve. Engine only.
 RIDGE = 0.0           # 0 = the curve closes to a point. More = to an upright line, this part of full height.
 RIDGE_ROUND = 0.0     # m the ends of that line are pulled forward, along a half circle
+RING = None           # ready-made cross-section for a forked shell (see arm_ring). None = from SECTION.
+PLAIN = None          # (up, side) points the forked cross-section turns into toward the rear
+FILLED = None         # the forked cross-section with the notches bridged
 
 # decoration: Sol glow (primary parts only). Any mix of dot, circle and lines, all centred on the nose point.
 DOT = 0.0             # m across the glow of the dot on the point. 0 = none. Kept between DOT_MIN and dot_max().
@@ -59,7 +62,7 @@ SLOPE_COARSE = 2.5    # the outer slope outlines may stray this much more: they 
 
 # engine: the nose shell again, laid flat and pointing aft
 ENGINE_HEIGHT = 3.0   # m
-ENGINE_WIDTH = 10.0   # m. range 8 .. 10. Grows by itself when the weapon mounts need more room.
+ENGINE_WIDTH = 10.0   # m. Not a variance. Grows by itself when the weapon mounts need more room (style B).
 ENGINE_BODY = 3.0     # m of straight sides, core centre to where the rear curve starts (the end of the core)
 # variance: rear curve, seen from above
 ENGINE_ROUND = 0.0    # -1 flat .. 0 perfect half circle (hero) .. 1 peak with inward-curved sides
@@ -73,9 +76,25 @@ ENGINE_TAIL = 1.2     # m the side ends reach forward past the core centre
 ENGINE_SQUARE = 3.0   # cross-section: 2 = oval, higher = boxier. The nose stays oval.
 # weapon faces: flat walls facing forward, one in the pocket on each side of the core
 MOUNT_BACK = 1.5      # m aft of the core centre
-# variance: weapon mounts on each side, sizes in m, listed from the core outward. Square, clear of the core from ahead.
-MOUNTS = (1.5,)       # seen so far: (1.5,) and (1.5, 1.0). The first one is never under 1.5.
+# variance: engine style. The only shape choices on the engine are this and ENGINE_ROUND (pointiness).
+ENGINE_STYLE = "A"
+ENGINE_STYLES = {     # name: (mounts in the oval pocket, forked arms)
+    "A": ((1.5,), ()),                                      # one mount each side
+    "B": ((1.5, 1.0), ()),                                  # two mounts side by side
+    "C": ((), ((15, 4.5, 1.0), (-15, 4.5, 1.0))),           # forked, even
+    "D": ((), ((17, 4.2, 1.0), (-20, 4.8, 1.5))),           # forked, uneven
+}
+# mounts: sizes in m, listed from the core outward. Square, clear of the core from ahead.
+MOUNTS = (1.5,)       # set by ENGINE_STYLE
 MOUNT_SPACING = 0.25  # m between two mounts
+# forked arms, one entry per arm, top to bottom: (degrees up from level, m from core centre to mount, mount size)
+ENGINE_ARMS = ()      # set by ENGINE_STYLE
+ARM_BODY = (3.2, 1.45)  # half width, half height of the middle part the arms grow from
+ARM_ROOT = 1.2        # m half thickness of an arm where it starts
+ARM_FILLET = 0.6      # rounding of the notch between arms
+ARM_AROUND = 96       # points around a forked shell (multiple of 4)
+ARM_FADE = 0.75        # the arms melt into a plain oval by this part of the rear curve's depth
+ARM_NOTCH = 1.0       # the notch between arms thins out evenly and ends at this part of the depth (1 = the point)
 # block that joins the engine to the core
 BLOCK_WIDTH = 4.0
 BLOCK_HEIGHT = 1.8
@@ -427,20 +446,28 @@ def nose_shell():
         c, s = section(q)
         return Vector((ia * c, shell_end(q), ih * s))
 
-    # space the strips evenly along the cut edge, so the curve stays smooth where it turns fast
-    # one quarter is spaced, then mirrored, so left/right and top/bottom match exactly
-    dense = [math.pi / 2 * k / 4000 for k in range(4001)]
-    length = [0.0]
-    for a0, a1 in zip(dense, dense[1:]):
-        length.append(length[-1] + (inner_edge(a1) - inner_edge(a0)).length)
-    quarter, k, m = [], 0, n // 4
-    for i in range(m + 1):
-        while k < 4000 and length[k] < length[-1] * i / m - 1e-9:
-            k += 1
-        quarter.append(dense[k])
-    quarter[-1] = math.pi / 2
-    half = quarter + [math.pi - q for q in quarter[-2::-1]]
-    angles = half + [2 * math.pi - q for q in half[-2:0:-1]]
+    ring = RING
+    if not ring:
+        # space the strips evenly along the cut edge, so the curve stays smooth where it turns fast
+        # one quarter is spaced, then mirrored, so left/right and top/bottom match exactly
+        dense = [math.pi / 2 * k / 4000 for k in range(4001)]
+        length = [0.0]
+        for a0, a1 in zip(dense, dense[1:]):
+            length.append(length[-1] + (inner_edge(a1) - inner_edge(a0)).length)
+        quarter, k, m = [], 0, n // 4
+        for i in range(m + 1):
+            while k < 4000 and length[k] < length[-1] * i / m - 1e-9:
+                k += 1
+            quarter.append(dense[k])
+        quarter[-1] = math.pi / 2
+        half = quarter + [math.pi - q for q in quarter[-2::-1]]
+        angles = half + [2 * math.pi - q for q in half[-2:0:-1]]
+        ring = []
+        for q in angles:
+            c, sq = section(q)
+            ring.append((half_w * c, r * sq, (half_w - SHELL_THICKNESS) * c, (r - SHELL_THICKNESS) * sq,
+                         c, inner_edge(q).y))      # outer x z, inner x z, how high up, where it ends
+    n = len(ring)
 
     def add(p):
         verts.append(p)
@@ -449,21 +476,26 @@ def nose_shell():
     t = SHELL_THICKNESS
     tip = None if RIDGE else add((0, BODY_LENGTH + depth + PEAK, 0))
     out, inn = [], []
-    for q in angles:
-        end = inner_edge(q).y
-        c, s = section(q)
-        x, z = half_w * c, r * s
+    for i, (x, z, ix, iz, c, end) in enumerate(ring):
         strip = []
         for k in range(0 if RIDGE else 1, dome + 1):      # row 0 is the ridge
             f = math.pi / 2 * k / dome
             across = math.sin(f) ** (2 * curve)
             y = BODY_LENGTH + depth * math.cos(f) + PEAK * (1 - across) ** 4   # 4th power: sides curve inward
             y -= RIDGE_ROUND * (1 - math.sqrt(max(1 - c * c, 0))) * (1 - across) ** 2   # c: how high up this strip is
-            strip.append(add((x * (RIDGE + (1 - RIDGE) * across), y, z * across)))   # x is the upright side
+            rx, rz, high = x, z, half_w
+            if PLAIN:
+                u = min(math.cos(f) / ARM_FADE, 1)      # 0 at the start of the curve, 1 where the arms are gone
+                u = u * u * (3 - 2 * u)
+                (px, pz), high = PLAIN[i], PLAIN[0][0]
+                fx, fz = FILLED[i]
+                g = max(1 - math.cos(f) / ARM_NOTCH, 0)              # how much of the notch is left
+                rx, rz = fx + (px - fx) * u + (x - fx) * g, fz + (pz - fz) * u + (z - fz) * g
+            strip.append(add((rx * across + RIDGE * high * c * (1 - across), y, rz * across)))   # x is the upright side
         bend = max(end, NOSE_FLARE_START)           # straight to here in one face, then cuts for the flare
         strip += [add((x, bend + (end - bend) * k / NOSE_FLARE_ROWS, z)) for k in range(NOSE_FLARE_ROWS + 1)]
         out.append(strip)
-        x, z = (half_w - t) * c, (r - t) * s
+        x, z = ix, iz
         front = min(end + NOSE_LIP_DEPTH, BODY_LENGTH)
         bend = max(end, min(front, NOSE_FLARE_START))
         inn.append([add((x, front, z))] +
@@ -502,6 +534,119 @@ def flare(obj):
     obj.data.update()
 
 
+def arm_field(x, z):
+    """About the distance outside the forked cross-section (negative = inside). x sideways, z up."""
+    x = abs(x)
+    bw, bh = ARM_BODY
+    d = (((x / bw) ** 3 + abs(z / bh) ** 3) ** (1 / 3) - 1) * bh
+    for angle, reach, size in ENGINE_ARMS:
+        a = math.radians(angle)
+        u, v = x * math.cos(a) + z * math.sin(a), z * math.cos(a) - x * math.sin(a)   # along, across the arm
+        r = ARM_ROOT + (0.63 * size + 0.22 - ARM_ROOT) * min(max(u / reach, 0), 1)    # end is sized to its mount
+        e = (max(u - reach, -u, 0) ** 3 + abs(v) ** 3) ** (1 / 3) - r
+        h = max(ARM_FILLET - abs(d - e), 0) / ARM_FILLET
+        d = min(d, e) - h * h * ARM_FILLET / 4
+    return d
+
+
+def arm_outline(inset=0.0, samples=720):
+    """Right half of the cross-section, top to bottom, as (x, z), moved `inset` m inward."""
+    pts = []
+    for k in range(samples + 1):
+        a = math.pi / 2 - math.pi * k / samples
+        c, s = math.cos(a), math.sin(a)
+        r = 9.0
+        while arm_field(r * c, r * s) > 0:
+            r -= 0.05
+        lo, hi = r, r + 0.05
+        for _ in range(20):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if arm_field(mid * c, mid * s) <= 0 else (lo, mid)
+        x, z, e = lo * c, lo * s, 1e-4
+        gx = arm_field(x + e, z) - arm_field(x - e, z) if k not in (0, samples) else 0.0   # middle line: straight up/down
+        gz = arm_field(x, z + e) - arm_field(x, z - e)
+        g = math.hypot(gx, gz)
+        pts.append((max(x - inset * gx / g, 0.0), z - inset * gz / g))
+    return pts
+
+
+def arm_ring(n):
+    """The cross-section list nose_shell wants, for a forked engine. Mirrored left/right."""
+    outer, inner = arm_outline(), arm_outline(SHELL_THICKNESS)
+    keep = CORE_RADIUS + SHELL_GAP
+    far = max(math.hypot(*p) for p in inner)
+    ends = []
+    for x, z in inner:        # near the core: stop short of it. Further out: reach forward, most at the arm tips.
+        d = math.hypot(x, z)
+        ends.append(math.sqrt(keep ** 2 - d * d) if d < keep else -ENGINE_TAIL * math.sqrt((d - keep) / (far - keep)))
+    length = [0.0]
+    for k in range(1, len(inner)):
+        length.append(length[-1] + math.dist((*inner[k], ends[k]), (*inner[k - 1], ends[k - 1])))
+    half, right = n // 2, []
+    for i in range(half + 1):
+        k = min(bisect.bisect_left(length, length[-1] * i / half - 1e-9), len(inner) - 1)
+        (ox, oz), (ix, iz) = outer[k], inner[k]
+        right.append((oz, ox, iz, ix, math.cos(math.pi * i / half), ends[k]))   # nose coordinates: up first
+    return right + [(a, -b, c, -d, e, f) for a, b, c, d, e, f in right[-2:0:-1]]
+
+
+def filled_ring(ring):
+    """ring with the notch between each pair of neighbouring arms bridged by a straight run."""
+    half = len(ring) // 2
+    pts = [Vector((r[1], r[0])) for r in ring[:half + 1]]       # right side, (side, up), top to bottom
+    angle = [math.degrees(math.atan2(p.y, p.x)) for p in pts]
+    arms = sorted((a for a, _, _ in ENGINE_ARMS), reverse=True)
+    mids = [90] + [(a + b) / 2 for a, b in zip(arms, arms[1:])] + [-90]
+    tips = [max((k for k in range(half + 1) if lo <= angle[k] <= hi), key=lambda k: pts[k].length)
+            for hi, lo in zip(mids, mids[1:])]
+    out = list(pts)
+    for a, b in zip(tips, tips[1:]):
+        hull = []
+        for p in pts[a:b + 1]:
+            while len(hull) > 1 and (hull[-1] - hull[-2]).cross(p - hull[-1]) >= 0:
+                hull.pop()
+            hull.append(p)
+        for k in range(a + 1, b):
+            d = pts[k].normalized()
+            for p0, p1 in zip(hull, hull[1:]):                  # where the ray through the point meets the bridge
+                if d.cross(p0) * d.cross(p1) <= 0:
+                    e = p1 - p0
+                    out[k] = d * max(p0.cross(e) / d.cross(e), pts[k].length)
+                    break
+    right = [(p.y, p.x) for p in out]
+    return right + [(a, -b) for a, b in right[-2:0:-1]]
+
+
+def plain_ring(n, half_w, half_h):
+    """n points around a plain oval (same oval as the unforked engine), in the order of arm_ring."""
+    pts, length = [], [0.0]
+    for k in range(2001):
+        a = math.pi * k / 2000
+        c, s = math.cos(a), math.sin(a)
+        pts.append((half_h * math.copysign(abs(c) ** (2 / ENGINE_SQUARE), c), half_w * abs(s) ** (2 / ENGINE_SQUARE)))
+        if k:
+            length.append(length[-1] + math.dist(pts[-1], pts[-2]))
+    right = [pts[min(bisect.bisect_left(length, length[-1] * i / (n // 2) - 1e-9), 2000)] for i in range(n // 2 + 1)]
+    return right + [(a, -b) for a, b in right[-2:0:-1]]
+
+
+def mounts():
+    """(x, z, size, tilt in degrees) of each weapon mount on the right side."""
+    if not ENGINE_ARMS:
+        return [(x, 0.0, size, 0.0) for x, size in mount_spots()]
+    out = []
+    for angle, reach, size in ENGINE_ARMS:
+        a = math.radians(angle)
+        x, z = reach * math.cos(a), reach * math.sin(a)
+        for i, k in ((-1, -1), (1, -1), (1, 1), (-1, 1)):      # every corner inside the shell, clear of the core
+            cx = x + size / 2 * (i * math.cos(a) - k * math.sin(a))
+            cz = z + size / 2 * (i * math.sin(a) + k * math.cos(a))
+            assert arm_field(cx, cz) < -SHELL_THICKNESS, "mount pokes through the arm"
+            assert math.hypot(cx, cz) > CORE_RADIUS, "mount is behind the core: move the arm out"
+        out.append((x, z, size, angle))
+    return out
+
+
 def mount_spots():
     """(x of centre, size) of each weapon mount on the right side. The left side mirrors it."""
     x, spots = CORE_RADIUS + 0.05, []
@@ -512,7 +657,9 @@ def mount_spots():
 
 
 def engine_width():
-    """ENGINE_WIDTH, or more if the outer corner of a mount would poke through the shell."""
+    """ENGINE_WIDTH, or more if the outer corner of a mount would poke through the shell. Forked: set by the arms."""
+    if ENGINE_ARMS:
+        return 2 * max(x for x, _ in arm_outline())
     inner, n = ENGINE_HEIGHT / 2 - SHELL_THICKNESS, ENGINE_SQUARE
     need = max((x + size / 2) / (1 - (size / 2 / inner) ** n) ** (1 / n) for x, size in mount_spots())
     return max(ENGINE_WIDTH, math.ceil((need + SHELL_THICKNESS) * 20 + 1) / 10)
@@ -523,7 +670,14 @@ def engine_shell():
     g = globals()
     half = engine_width() / 2
     depth = half * (1 + min(ENGINE_ROUND, 0) * (1 - ENGINE_FLAT_DEPTH))
-    swap = dict(CORE_SHOWING=CORE_RADIUS - ENGINE_HEIGHT / 2, NOSE_RADIUS=engine_width() / 2,
+    height, ring, plain, filled = ENGINE_HEIGHT, None, None, None
+    if ENGINE_ARMS:
+        mounts()                                  # checks they fit
+        ring = arm_ring(ARM_AROUND)
+        filled = filled_ring(ring)
+        plain = plain_ring(ARM_AROUND, engine_width() / 2, ENGINE_HEIGHT / 2)
+        height = 2 * max(abs(p[0]) for p in ring)
+    swap = dict(RING=ring, PLAIN=plain, FILLED=filled, CORE_SHOWING=CORE_RADIUS - height / 2, NOSE_RADIUS=engine_width() / 2,
                 BODY_LENGTH=ENGINE_BODY, NOSE_DOME_ROWS=ENGINE_DOME_ROWS, NOSE_TAIL=ENGINE_TAIL,
                 NOSE_POINT=0.0, POINT_DEPTH=(depth,) * 3, PEAK=max(ENGINE_ROUND, 0) * ENGINE_PEAK * half,
                 RIDGE=max(ENGINE_ROUND, 0) * ENGINE_RIDGE,
@@ -544,6 +698,11 @@ def engine_shell():
 
 def weapon_faces():
     """One flat wall per side, filling the pocket from inside the core out to the shell."""
+    if ENGINE_ARMS:
+        edge = arm_outline(SHELL_THICKNESS / 2)[::-1]      # bottom to top
+        keep = [p for p in edge if p[0] > 1.5]             # 1.5: hidden inside the core
+        right = [(1.5, keep[0][1])] + keep[::8] + [keep[-1], (1.5, keep[-1][1])]
+        return flat_walls(right)
     a = ENGINE_HEIGHT / 2 - SHELL_THICKNESS / 2        # reach half way into the shell wall, so no slit shows
     h = engine_width() / 2 - SHELL_THICKNESS / 2
     n = ENGINE_SQUARE
@@ -554,6 +713,11 @@ def weapon_faces():
         z = a * math.sin(math.pi * (k / 16 - 0.5)) * (1 - (start / h) ** n) ** (1 / n)
         right.append((h * (1 - abs(z / a) ** n) ** (1 / n), z))
     right.append((start, z0))
+    return flat_walls(right)
+
+
+def flat_walls(right):
+    """The right wall outline (x, z), bottom to top, made into a wall on both sides, facing forward."""
     verts, faces = [], []
     for side in (1, -1):
         loop = right if side == -1 else right[::-1]     # wind so both face forward (+Y)
@@ -622,6 +786,7 @@ def build():
     glow(nose)
     flare(nose)
 
+    globals()["MOUNTS"], globals()["ENGINE_ARMS"] = ENGINE_STYLES[ENGINE_STYLE]
     paint(engine_shell(), PRIMARY)
     paint(engine_block(), PRIMARY)
     paint(weapon_faces(), PRIMARY)
