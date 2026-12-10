@@ -48,6 +48,8 @@ class_name StationConfig
 @export var service_functions: Array[StringName] = [&"landing", &"repair", &"refuel", &"market", &"storage", &"construction", &"ore_processing", &"manufacturing", &"survey"]
 ## A dock request is refused when the leader is farther than this from the station edge (nav_radius).
 @export var dock_request_range_m: float = 10000.0
+## The dock prompt shows within this distance of the station edge (system-docking.md §12.5).
+@export var dock_prompt_range_m: float = 2000.0
 ## The ship docks when it is this close to the hold point ...
 @export var dock_tolerance_m: float = 10.0
 ## ... and slower than this (m/s).
@@ -55,11 +57,17 @@ class_name StationConfig
 ## A ship gets its lane only when it is this close to the lane mouth.
 @export var lane_call_distance_m: float = 2000.0
 ## A lane holder that does not dock in this time is cancelled (timeout).
+## The next ship may take a lane when its holder is this close to the hold point (system-docking.md §7.2).
+@export var lane_release_distance_m: float = 400.0
 @export var lane_hold_timeout_sec: float = 300.0
 ## Lane mouth distance outside the station's nav circle.
 @export var mouth_clearance_m: float = 100.0
 ## Distance between two wait points of a column.
 @export var procession_spacing_m: float = 150.0
+## Docking ring distance (m) outside the station's nav circle. Larger than mouth_clearance_m.
+@export var dock_ring_clearance_m: float = 200.0
+## Angle (deg) between two waypoints of the docking ring (system-docking.md §4.5).
+@export var dock_ring_step_deg: float = 20.0
 ## Spawn speed of an undocked ship along the lane, out (capped by the ship's top speed).
 @export var undock_exit_speed: float = 10.0
 ## No other ship may be this close to the exit point at the undock spawn.

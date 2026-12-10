@@ -10,6 +10,7 @@ extends Node3D
 
 const KEY := "test#flight"
 const START := Vector3(2200, 0, 2000)       # about 3 km from the station centre
+const MIN_GAP_M := 30.0                     # two ships in one lane closer than this: a near collision
 const CORRIDOR_HALF_M := 15.0               # lane corridor half width for the one-ship-per-lane sample
 const DOCK_LIMIT_SEC := 240.0               # all four stored (measured time is printed)
 const UNDOCK_LIMIT_SEC := 120.0             # all four FREE after the undock request
@@ -152,6 +153,10 @@ func _build_station() -> void:
 	_expect(reachable >= 3, "the test station has reachable landing berths (%d of %d)" % [reachable, berths.size()])
 
 
+func _registry_ship(id: int) -> Node:
+	return EntityRegistry.of(self).get_entity(id)
+
+
 ## Per frame: in each lane corridor (between hold and mouth, within CORRIDOR_HALF_M of the axis) there
 ## is at most one ship, and it is the lane holder of the service.
 func _sample_lanes() -> void:
@@ -174,7 +179,14 @@ func _sample_lanes() -> void:
 		var holder := _svc.lane_holder(KEY, i)
 		# Two ships in one corridor is the violation. A ship that only crosses an empty lane on its way
 		# around the station is not (it holds no lane).
-		if inside.size() > 1:
+		# Followers share a lane (system-docking.md §7.2); the violation is two ships closer than MIN_GAP_M.
+		var close := false
+		for ia in inside.size():
+			for ib in range(ia + 1, inside.size()):
+				var pa := (_registry_ship(inside[ia]) as Ship).global_position
+				var pb := (_registry_ship(inside[ib]) as Ship).global_position
+				close = close or pa.distance_to(pb) < MIN_GAP_M
+		if close:
 			_lane_viol += 1
 			if _lane_msgs.size() < 5:
 				_lane_msgs.append("frame %d berth %d ships %s holder %d" % [_frame, i, inside, holder])
@@ -259,7 +271,7 @@ func _fleet_case() -> void:
 			states.append(String(_svc.state_of(id)))
 		print("[DockingFlightCheck] states at the limit: %s" % [states])
 		return
-	_expect(_lane_viol == 0, "never two ships in one lane corridor (max %d in a corridor)%s" % [_max_in_lane, "" if _lane_viol == 0 else " " + str(_lane_msgs)])
+	_expect(_lane_viol == 0, "no two ships closer than MIN_GAP_M in one lane corridor (max %d in a corridor)%s" % [_max_in_lane, "" if _lane_viol == 0 else " " + str(_lane_msgs)])
 	var order: Array = []
 	var lane_order: Array = []
 	for e: Array in _events:

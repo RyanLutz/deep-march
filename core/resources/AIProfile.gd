@@ -26,6 +26,12 @@ class_name AIProfile
 ## Dock lane drive-in (system-docking.md §11.1): the aim point sits this far ahead on the lane axis
 ## (m). A ship that is off the axis curves onto it; inside this distance the aim is the hold point.
 @export var dock_lane_lead: float = 100.0
+## Thrust fraction of docking flight (system-docking.md §4.5). Higher than the normal autopilot.
+@export var dock_thrust_fraction: float = 1.0
+## Sideways slack (m) at the lane mouth: phase 1 ends when the ship is slow enough to stop in it.
+@export var dock_mouth_slack_m: float = 15.0
+## A docking follower keeps this gap (m) behind the ship ahead in the lane (system-docking.md §11.1).
+@export var dock_follow_gap_m: float = 60.0
 
 # ─── Wander ─────────────────────────────────────────────────────────────────────
 @export var wander_radius: float = 600.0

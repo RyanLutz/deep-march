@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   ".vscode/settings.json": {
-    "mtime": 1783742969.8977723,
-    "seen": 1796441657.718451,
-    "ast_hash": "3aaf25f38cb7152b4fa57e353d636dce",
+    "mtime": 1796872445.9496858,
+    "seen": 1796873079.0879989,
+    "ast_hash": "da8cb47c526c39c3b1192fa76863b693",
     "semantic_hash": ""
   },
   "addons/godot_dotnet_mcp/plugin/runtime/mcp_protocol_facts.json": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796523183.5606458,
-    "seen": 1796523527.033403,
-    "ast_hash": "8a3c0bc3905b47753276382d5e7a65ea",
+    "mtime": 1796833531.983289,
+    "seen": 1796835094.77097,
+    "ast_hash": "1935d3c61207540c92763818c624040f",
     "semantic_hash": ""
   },
   "addons/godot_ai/README.md": {
@@ -150,8 +150,8 @@
     "semantic_hash": ""
   },
   "data/README.md": {
-    "mtime": 1796450376.3970902,
-    "seen": 1796450526.4150882,
+    "mtime": 1796661843.0800936,
+    "seen": 1796750218.479579,
     "ast_hash": "36d91b927b5553ff3c13d0c204fe2d87",
     "semantic_hash": ""
   },
@@ -162,15 +162,15 @@
     "semantic_hash": ""
   },
   "docs/SYSTEMS.md": {
-    "mtime": 1796528183.6675897,
-    "seen": 1796528195.985774,
+    "mtime": 1796661843.080311,
+    "seen": 1796750218.47958,
     "ast_hash": "798966a96a3ce621ad4f739b1d2c0ecd",
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1796528194.8283358,
-    "seen": 1796528195.985775,
-    "ast_hash": "6b94eaebd53f5305091a3db4e4f05aa7",
+    "mtime": 1796873077.9217384,
+    "seen": 1796873079.088018,
+    "ast_hash": "4fea4ba8f01bda991785df55e8634c2c",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1796528183.6678653,
-    "seen": 1796528195.9857762,
-    "ast_hash": "90e9b8b3cb3ddce30e49814b28cbe093",
+    "mtime": 1796873077.881746,
+    "seen": 1796873079.088019,
+    "ast_hash": "3c5168ebd81c3f216c9f0e56b33b1dbe",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -294,14 +294,14 @@
     "semantic_hash": ""
   },
   "docs/spec/core_spec.md": {
-    "mtime": 1796482924.2533288,
-    "seen": 1796483364.8830788,
+    "mtime": 1796661843.0811193,
+    "seen": 1796750218.479598,
     "ast_hash": "29044e297632b5e6a1950d4378450636",
     "semantic_hash": ""
   },
   "docs/spec/feature_spec-pilot_galaxy_transition.md": {
-    "mtime": 1796525301.8579645,
-    "seen": 1796525529.34554,
+    "mtime": 1796661843.0812814,
+    "seen": 1796750218.479599,
     "ast_hash": "236714b5842817a602c6160519893354",
     "semantic_hash": ""
   },
@@ -318,26 +318,26 @@
     "semantic_hash": ""
   },
   "docs/spec/system-camera/system-camera.md": {
-    "mtime": 1796482834.5843987,
-    "seen": 1796483364.883081,
+    "mtime": 1796661843.0814214,
+    "seen": 1796750218.479601,
     "ast_hash": "5a564938036685a25847be1da11b1af8",
     "semantic_hash": ""
   },
   "docs/spec/system-galaxy_map/system-galaxy_map.md": {
-    "mtime": 1796526373.7808661,
-    "seen": 1796526485.9696178,
+    "mtime": 1796661843.081553,
+    "seen": 1796750218.479601,
     "ast_hash": "12e404e2c17a8246a2a2b67c17705e7b",
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/SIGNAL_CATALOG.md": {
-    "mtime": 1796482827.7475529,
-    "seen": 1796483364.883082,
-    "ast_hash": "400a36d31db10060378c7186801513ad",
+    "mtime": 1796833501.8025677,
+    "seen": 1796835094.770998,
+    "ast_hash": "f8acf6e373a6bc41a00f588db87da261",
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/system-game_event_bus.md": {
-    "mtime": 1796523490.9954495,
-    "seen": 1796523527.033432,
+    "mtime": 1796661843.08184,
+    "seen": 1796750218.4796019,
     "ast_hash": "33ec031ac32218302d1d2d3623a03e48",
     "semantic_hash": ""
   },
@@ -354,14 +354,14 @@
     "semantic_hash": ""
   },
   "docs/spec/system-ship/system-ship.md": {
-    "mtime": 1796441861.1602924,
-    "seen": 1796442038.5581079,
-    "ast_hash": "46ea9106140c93c511945341097e340e",
+    "mtime": 1796833471.0350401,
+    "seen": 1796835094.771005,
+    "ast_hash": "33062a9f0dbc9c64147d5575932e2a27",
     "semantic_hash": ""
   },
   "docs/spec/system-solar_system/system-solar_system.md": {
-    "mtime": 1796524686.7494082,
-    "seen": 1796524840.183278,
+    "mtime": 1796661843.0826175,
+    "seen": 1796750218.4796102,
     "ast_hash": "2590f6d0de3ab669732f87078bdc6eef",
     "semantic_hash": ""
   },
@@ -372,14 +372,14 @@
     "semantic_hash": ""
   },
   "docs/spec/system-ui/system-ui_design.md": {
-    "mtime": 1796523431.945599,
-    "seen": 1796523527.03344,
-    "ast_hash": "08745eeaff3401b34737702a22167d96",
+    "mtime": 1796833501.802947,
+    "seen": 1796835094.771008,
+    "ast_hash": "7b8b878a8699c30cbc1d15defe3f648e",
     "semantic_hash": ""
   },
   "docs/spec/system-vfx/system-effects.md": {
-    "mtime": 1796441855.4563131,
-    "seen": 1796442038.558112,
+    "mtime": 1796661843.0830343,
+    "seen": 1796750218.4796128,
     "ast_hash": "c91a5fcb0a28b69ce5b03a479d0c7ea7",
     "semantic_hash": ""
   },
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1796524839.063972,
-    "seen": 1796524840.183284,
-    "ast_hash": "fa4e8a79c42eb242a43862439597ae04",
+    "mtime": 1796849264.1231084,
+    "seen": 1796873079.0880551,
+    "ast_hash": "d7c62ea507093abe559603826f6a3c73",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -516,9 +516,9 @@
     "semantic_hash": ""
   },
   "docs/plan/future_design.md": {
-    "mtime": 1795733346.4148734,
-    "seen": 1796441657.7184708,
-    "ast_hash": "a82514e2992af211be6a01aa246d2439",
+    "mtime": 1796833471.0347483,
+    "seen": 1796835094.770981,
+    "ast_hash": "23448a4f1fcf248dff039b42fd5e73bf",
     "semantic_hash": ""
   },
   "docs/plan/pre_merge_polish.md": {
@@ -564,15 +564,15 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-locations.md": {
-    "mtime": 1796523189.4915247,
-    "seen": 1796523527.0334332,
-    "ast_hash": "e7cb6088abd07f7397cb3e81db618957",
+    "mtime": 1796664630.5200472,
+    "seen": 1796750218.479604,
+    "ast_hash": "c0538dfcbe1b08c4b98155e0af3d2489",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-warp_transition.md": {
-    "mtime": 1796523183.5603902,
-    "seen": 1796523527.0334342,
-    "ast_hash": "dd897345d7ccb6d3447c913f34b12568",
+    "mtime": 1796664630.5198226,
+    "seen": 1796750218.479604,
+    "ast_hash": "f98f924ddb20e45660ab1d078c93b0fc",
     "semantic_hash": ""
   },
   "docs/spec/system-netcode/system-command_input.md": {
@@ -588,8 +588,8 @@
     "semantic_hash": ""
   },
   "docs/spec/system-netcode/system-netcode.md": {
-    "mtime": 1796441855.4565852,
-    "seen": 1796442038.5581062,
+    "mtime": 1796661843.0823634,
+    "seen": 1796750218.479608,
     "ast_hash": "420e09d68b38a2fdbfe0200a3ffcebb9",
     "semantic_hash": ""
   },
@@ -600,27 +600,27 @@
     "semantic_hash": ""
   },
   "assets/blender/README.md": {
-    "mtime": 1796007646.9637542,
-    "seen": 1796441657.718464,
-    "ast_hash": "f6ed47305c0966a39f0eb2533e1e3293",
+    "mtime": 1796833471.0318863,
+    "seen": 1796835094.770973,
+    "ast_hash": "3ac3030260ce0a471e274318e3e0a931",
     "semantic_hash": ""
   },
   "docs/spec/system-stations/system-stations.md": {
-    "mtime": 1796528183.6674614,
-    "seen": 1796528195.985804,
+    "mtime": 1796661843.082786,
+    "seen": 1796750218.479611,
     "ast_hash": "a453d9edbd33af66b32eb5e6d175a40b",
     "semantic_hash": ""
   },
   "tools/blender/independent_station_wave2.py": {
-    "mtime": 1796528183.667811,
-    "seen": 1796528195.98576,
+    "mtime": 1796661843.0901616,
+    "seen": 1796750218.479567,
     "ast_hash": "c65ac5f89c7dea75e767fccfb1434aed",
     "semantic_hash": ""
   },
   "docs/spec/system-stations/system-docking.md": {
-    "mtime": 1796411038.0227518,
-    "seen": 1796441657.718493,
-    "ast_hash": "9c510f9949688ad55d61c3bd935753a5",
+    "mtime": 1796872422.683417,
+    "seen": 1796873079.08805,
+    "ast_hash": "79001735224a5155eb07534f16e22be8",
     "semantic_hash": ""
   },
   "Deep March.csproj": {
@@ -636,15 +636,57 @@
     "semantic_hash": ""
   },
   "docs/spec/system-local_map/system-local_map.md": {
-    "mtime": 1796523183.559705,
-    "seen": 1796523527.033432,
-    "ast_hash": "521e7caaa37b430a5ac3ad82b5a53b5d",
+    "mtime": 1796833501.802679,
+    "seen": 1796835094.770999,
+    "ast_hash": "68cfca99d9c726e0b9bfc19ed0749974",
     "semantic_hash": ""
   },
   "tools/blender/split_station_parts.py": {
-    "mtime": 1796527987.8187292,
-    "seen": 1796528195.985761,
+    "mtime": 1796661843.0902135,
+    "seen": 1796750218.479567,
     "ast_hash": "9a96814cf96bcdd9175cadedef3948ba",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-nebula/system-nebula.md": {
+    "mtime": 1796664630.4831474,
+    "seen": 1796750218.479606,
+    "ast_hash": "098eadafeb4665347a11dfc8611e5944",
+    "semantic_hash": ""
+  },
+  "assets/audio/ui/toast_danger.wav": {
+    "mtime": 1796748772.119129,
+    "seen": 1796750218.479627,
+    "ast_hash": "0c480dadead555d7f97f028e06ce0b6f",
+    "semantic_hash": ""
+  },
+  "assets/audio/ui/toast_info.wav": {
+    "mtime": 1796748772.1135669,
+    "seen": 1796750218.479628,
+    "ast_hash": "9ba07589afadea4a644ff861924fb714",
+    "semantic_hash": ""
+  },
+  "assets/audio/ui/toast_success.wav": {
+    "mtime": 1796748772.115526,
+    "seen": 1796750218.479628,
+    "ast_hash": "1466437020b7db9c7b05df0b57fe8f73",
+    "semantic_hash": ""
+  },
+  "assets/audio/ui/toast_warning.wav": {
+    "mtime": 1796748772.1173396,
+    "seen": 1796750218.479629,
+    "ast_hash": "d02c04bf0a3351f84f7dfaa6406c7ce9",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-sensors/system-ship_identification.md": {
+    "mtime": 1796848312.1710744,
+    "seen": 1796873079.088047,
+    "ast_hash": "45e4cf68ac20bd4e4f15d6cebba0b737",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-ship/system-faction_fleets.md": {
+    "mtime": 1796849264.122898,
+    "seen": 1796873079.0880482,
+    "ast_hash": "0fa65efdc03f604be1f2fe07c73d081f",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

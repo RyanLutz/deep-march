@@ -47,6 +47,7 @@ const ALLOWED: Dictionary = {
 	"res://ui/debug/PerformanceOverlay.gd": 1,
 	"res://ui/galactic_map/GalaxyContainer.gd": 9,
 	"res://ui/galactic_map/GalaxyStar.gd": 3,
+	"res://ui/local_map/LocalMapView.gd": 1,           # DOCK button position (UI)
 	"res://ui/tactical/ContextMenu.gd": 1,
 }
 

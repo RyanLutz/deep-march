@@ -64,6 +64,12 @@ When the map opens, all own ships are selected.
   control to the player and cancels the order.
 - During an own warp transit, the LOCAL button is disabled.
 
+### Station DOCK button (user 2026-12-08)
+
+A click on a station shows a DOCK button next to it. The button emits `request_dock(station_key)`:
+the controlled ship and its escorts dock, as with the dock key. Beyond `dock_request_range_m` the
+button is disabled and shows the distance. Right-click orders do not change.
+
 ## 6. Performance and style
 
 - `_draw()` only. The view redraws each frame while it is visible.

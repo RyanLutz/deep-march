@@ -123,6 +123,8 @@ Deferred (later):
 [ ] Review CLAUDE.md scope: it should point to the spec index and state the working contract for agents. It should not hold spec details (architecture, directory map, hard constraints, test list, commands). Move details to the specs or docs/agent_brief.md. The weld-snap exception to the physics-only rule lives in the physics spec only (user, 2026-12-02)
 
 ## Cleanup
+[ ] Docking autopilot stops short on some station layouts: leader at rest 54 m from the hold point, never docks (seen 2026-12-08 with a pointer-order shipyard layout; berth holds near (75, -217) in sol_start/station_1)
+[ ] PhysicsOnlyCheck fails on HEAD: core/starfield/StarField.gd has 4 motion writes, 3 reviewed
 [ ] PhysicsMotionCheck fails on HEAD: over FlightCheck 320 small position-bound hits (0.01–0.13 m) when ships start from rest; re-derive the one-step bound for the explicit-inertia / braking-curve steering (commit f37514e). Docking adds 15 hits of the same kind
 [ ] Formation flight has no obstacle avoidance: an escort that undocks on the far side of a station cannot reach its slot (seen in DockingFlightCheck, corvette 914 m)
 [ ] StressTest AI time after docking D2 (not measured)
@@ -138,3 +140,11 @@ Deferred (later):
 [x] GalaxyMapCameraConfig: delete unused free_flight_*, focus_*, cluster_view_*, pan_speed, camera_rotation_speed fields; delete empty GalaxyMap.crossfade_update metric pair (R3)
 [ ] WeaponComponent sends guidance "auto_lock" and balance missile values; use the weapon's own stats (R3, with guided weapon work)
 [x] Stale doc refs: physics spec phase-physics_forces.md / ChunkStreamer; system-locations.md:5 supersedes chunk_streamer; GameCamera.gd:104 comment names system-solar_system.md §4 (R3)
+
+## Ship Classes, Fleets and Identification
+User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/spec/system-sensors/system-ship_identification.md. Variant generation is tested on branch feat/shipgen.
+[x] Class / variant terms: system-ship.md §1 stays; a generated variant replaces the part-combination variant only if feat/shipgen is accepted (user, 2026-12-09)
+[ ] Fleet mix per system: classes and counts from faction strength and system needs (needs economy and war data)
+[ ] Ship identification: pips at far range (size by class), class icons at detailed radar range, class name on hover, variant details by ship scan
+[ ] Ship capture: design interview (hard, not at game start; captured variant keeps its seed)
+[ ] Codex of seen variants: design interview

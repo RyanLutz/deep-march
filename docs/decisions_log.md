@@ -4071,3 +4071,50 @@ Spec updated: no (tests only).
 - Heat damage = new damage types AND heat on the target; weapons spec interview first. Plasma cannon and fusion beam are concepts only.
 - Content folder rework is on the todo list.
 - Source: user, 2026-12-08. Spec updated: yes (system-ship.md faction list); weapons spec pending.
+
+## 2026-12-08 — Docking feedback: prompt, toasts, dock lights
+- Dock prompt as a bottom toast within 2 km; G stays the dock key and still works to 10 km. No target or berth selection.
+- Local map: a click on a station offers a DOCK button.
+- Four toast tones (info, success, warning, danger), each with a sound.
+- Dock lights differ per faction. Independent (neutral): two rows of white blinking lights; sequence toward the berth (agent default).
+- Source: user, 2026-12-08. Spec updated: yes (system-docking.md §3.2, §12.5, §12.6, D5, D6; system-ui_design.md Toasts; system-local_map.md; SIGNAL_CATALOG.md). Not built.
+
+## 2026-12-08 — Docking D5 built; station generation order fixed
+- D5 built: ToastStack with four placeholder sounds, dock prompt (2 km), docking toasts, edge arrow, local map DOCK button.
+- Bug: StationGenerator sorted modules and roles by StringName, which compares pointers. The seeded layout changed with unrelated code and could differ between server and client. Now sorts by String. Generated stations differ from before, once.
+- Fixed: the lane line and ring stayed on screen after docking.
+- Spec updated: yes (system-docking.md D5; UI, local map and signal catalog status).
+
+## 2026-12-08 — Docking ring
+- Docking ships now fly to the nearest point of an invisible ring around the station, along the ring the shorter way to the angle of their lane mouth (or wait point), then to it. Replaces the single-corner obstacle path, which ignored the station when the ship was already near it.
+- Ring radius = nav_radius + `dock_ring_clearance_m` (200, outside the lane mouths so ring traffic does not cross a ship that stops at a mouth). Waypoints every `dock_ring_step_deg` (20). Ring speed = sqrt(a × ring clearance), so the turn stays outside the station.
+- Source: user, 2026-12-08. Spec updated: yes (system-docking.md §3.2, §4.5, §11.1). Code: GroupPath.ring, AIPilot._dock_leg, DockingService goal keys.
+
+## 2026-12-09 — Faster docking
+- Measured (sol_start/station_1, leader 6 km out): leader docked in 72 s; the other three ships took about 30 s each, one after the other, because all four chose the same berth.
+- Changes: (1) berth choice prefers a berth that is not in use (system-docking.md §4.1), so a procession spreads over free berths; (2) docking flight uses `AIProfile.dock_thrust_fraction` 1.0 (was 0.85); (3) lane phase 1 ends when the ship is slow enough to stop in `dock_mouth_slack_m` (15), no stop at the mouth; (4) module speed bands raised about 1.5x to 2x (hangar, dock arm, capital dock).
+- Result: leader 72 s → 55 s. Each following ship 30 s → 18 s. That station has one landing berth, so its four ships still dock one by one (162 s → 107 s). `DockingFlightCheck` (several berths): 158 s → 135 s.
+- Open: a station with one berth stays serial. Ideas: more landing berths per generated station; scale bands to the ship size.
+- Spec updated: yes (system-docking.md §4.1, §4.5, §11.1). Source: user, 2026-12-09.
+
+## 2026-12-09 — Faction ship classes, generated variants, identification (draft)
+- Classes are named and authored by hand per faction, each with a template ship and generator parameters. The generator builds one variant of each class per system; new classes are not generated.
+- Each faction has its own classes; roles may differ between factions (asymmetry wanted). Class mix per system depends on faction strength and system needs.
+- Identification is by sensors and UI, not shape: pip (size by class) at far range, class icon at detailed radar range, class name on hover, variant details by ship scan.
+- Variant generation is a viability test on branch feat/shipgen: one class (Sol Luminary) only. Nothing changes in the current game until the user accepts it.
+- Open: "class" and "variant" mean different things in system-ship.md §1.
+- Spec updated: pending (new drafts system-faction_fleets.md, system-ship_identification.md; system-ship.md not yet). Source: user, 2026-12-09.
+
+## 2026-12-09 — Ship class and variant terms
+- system-ship.md §1 stays correct. On feat/shipgen, a variant is generated from class parameters instead of a combination of parts. Nothing else in the terms changes.
+- system-ship.md §1 is updated only if the feat/shipgen test is accepted. Reverse engineering a variant into a blueprint stays.
+- Spec updated: yes (system-faction_fleets.md open point 1). Source: user, 2026-12-09.
+
+## 2026-12-09 — Docking convoy (second speed pass)
+- User: bring docking speed up about 2x; cut the delay between lane starts to about 10%.
+- Lane rule changed (system-docking.md §7.2 rule 1): the next ship takes the lane when its holder is `APPROACHING` and within `lane_release_distance_m` (400) of the hold point. The follower gets goal key `ahead` and keeps `dock_follow_gap_m` (60) behind that ship (speed cap `sqrt(2·a·(gap − follow gap))`). The newest holder is the lane holder; a ship still in front keeps the lane if the newest one ends.
+- Speed bands doubled again (dock arm / hangar 120, 60, 28, 8; capital dock 160, 80, 32, 8 m/s).
+- `DockingFlightCheck` lane test: was "never two ships in one corridor", now "never two ships closer than 30 m".
+- Result (live, one-berth station, leader 6 km out): starts 17.6 s apart → 1.9 s apart; leader docked at 47.5 s (was 55 s); all four docked at 61 s (was 107 s; first version 162 s). The far leg (6 km at about 200 m/s, 30 s) is limited by drag, not by the autopilot.
+- Risk: followers are not spaced during the ring and mouth phase, only inside the lane. They start only after the ship ahead is inside 400 m of its hold point.
+- Spec updated: yes (§3.2, §7.2, §11.1). Source: user, 2026-12-09.

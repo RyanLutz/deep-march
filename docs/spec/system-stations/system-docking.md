@@ -74,11 +74,15 @@ world save, interiors, a docking animation.
 | `ship_size_order` | `Array[StringName]` | `drone, shuttle, fighter, corvette, frigate, cruiser, capital` | Ordered size classes, small to large (`system-stations.md §10.2`) |
 | `service_functions` | `Array[StringName]` | `landing, repair, refuel, market, storage, construction, ore_processing, manufacturing, survey` | Module functions that the services screen shows. Other functions (`structure`, `power`, `command`, ...) are not services. |
 | `dock_request_range_m` | `float` | 10000 | A dock request is refused when the leader is farther than this from the station edge (`nav_radius`) |
+| `dock_prompt_range_m` | `float` | 2000 | The dock prompt and the dock lights show within this distance of the station edge (§12.5, §12.6) |
 | `dock_tolerance_m` | `float` | 10 | The ship docks when it is this close to the hold point ... |
 | `dock_tolerance_speed` | `float` | 3 | ... and slower than this (m/s) |
 | `lane_call_distance_m` | `float` | 2000 | A ship gets its lane only when it is this close to the lane mouth |
+| `lane_release_distance_m` | `float` | 400 | The next ship may take a lane when its holder is this close to the hold point (§7.2 rule 1) |
 | `lane_hold_timeout_sec` | `float` | 300 | A lane holder that does not dock in this time is cancelled (`timeout`) |
 | `mouth_clearance_m` | `float` | 100 | Lane mouth distance outside the station's nav circle |
+| `dock_ring_clearance_m` | `float` | 200 | Docking ring distance outside the station's nav circle (§4.5) |
+| `dock_ring_step_deg` | `float` | 20 | Angle between two waypoints of the docking ring (§4.5) |
 | `procession_spacing_m` | `float` | 150 | Distance between two wait points of a column |
 | `undock_exit_speed` | `float` | 10 | Spawn speed of an undocked ship along the lane, out (capped by the ship's top speed) |
 | `undock_exit_clearance_m` | `float` | 40 | No other ship may be this close to the exit point at the undock spawn |
@@ -157,14 +161,17 @@ For one ship of rank `r` (rank of its `size_class`):
    true, and `rank >= r`.
 2. No landing berth exists at all (or none is reachable and working): refuse `no_landing_dock`.
    Landing berths exist but none fits: refuse `no_berth`.
-3. Take the smallest `rank`. Ties: the nearest, measured from a **reference point**:
+3. Prefer a berth that is **not in use**. A berth is in use when a ship of any entry (requested,
+   approaching, undocking) has it, or an earlier ship of this request took it (user 2026-12-09: one
+   lane serves one ship at a time, so a procession on one berth docks one ship after the other).
+   Among those, take the smallest `rank`. Ties: the nearest, measured from a **reference point**:
    - leader: the ship position to the berth `mouth`;
    - other ships of the procession: the leader's berth mouth to the berth mouth (the leader's
-     own berth has distance 0). Decision: this keeps the fleet on the leader's lane and side of
-     the station, which is the column the intent asks for.
+     own berth has distance 0). Decision: this keeps the fleet on the leader's side of the station.
+     If every fitting berth is in use, the ships share berths and wait for the lane (§4.4).
 4. Remaining ties (same distance): the lower berth index.
 
-Pure helper: `DockingService.choose_berth(berths: Array, rank: int, from: Vector3) -> int`
+Pure helper: `DockingService.choose_berth(berths: Array, rank: int, from: Vector3) -> int` (an optional `"taken"` key on an entry marks it in use)
 (berth index or −1). The reasons come from the caller.
 
 ### 4.2 Speed band
@@ -193,6 +200,24 @@ Pure helper: `DockingService.choose_berth(berths: Array, rank: int, from: Vector
 - Facing at the wait point = `−B.out` (toward the station).
 - The column is recomputed on every state change at B. A ship gets a new goal only when its wait
   point changes.
+
+### 4.5 Docking ring (user 2026-12-08)
+
+Docking flight uses `AIProfile.dock_thrust_fraction` (1.0, more than the normal autopilot fraction) for
+every leg: a dock is the one autopilot job that should be fast (user 2026-12-09).
+
+An invisible circle around each station: centre `nav_center()`, radius `nav_radius + dock_ring_clearance_m`.
+It is outside the lane mouths (§4.3), so a ship on the ring does not cross a ship that stops at a mouth.
+A docking ship does not take a straight path past the
+station. It flies:
+
+1. to the nearest point of the ring,
+2. along the ring, the shorter way, to the angle of its target (lane mouth or wait point),
+3. to the target.
+
+The waypoints are `dock_ring_step_deg` apart. Each segment also goes through the obstacle planner
+(asteroids). The speed on the ring is `sqrt(a × (radius − nav_radius))` (`a` = braking acceleration),
+so the turn stays outside the station. The ship slows to that speed before it reaches the ring.
 
 ---
 
@@ -312,9 +337,12 @@ Refusal reasons: `unknown_station`, `too_far`, `unknown_size_class`,
 
 ### 7.2 Lane grant (single-ship-lane rule)
 
-A lane has at most one holder. A ship in `REQUESTED` with berth B gets lane B when **all** hold:
+A lane has at most one holder, except for the follow rule below (user 2026-12-09: the newest holder is the lane holder; the ship ahead is still `APPROACHING` and docks at its hold point). A ship in `REQUESTED` with berth B gets lane B when **all** hold:
 
-1. Lane B has no holder.
+1. Lane B has no holder, or its holder is `APPROACHING` and within `lane_release_distance_m` of the
+   hold point (user 2026-12-09: a follower starts down the lane while the ship ahead is still in it,
+   so the delay between two starts is short). The follower gets the goal key `ahead` (the net id of
+   the ship in front, §11.1) and keeps a gap behind it.
 2. Its procession predecessor (the previous ship of the same procession that still has an entry)
    is `APPROACHING`, `UNDOCKING` or gone (docked, cancelled, destroyed). Order is kept (the order of entering the lanes; a faster ship on another berth may dock before a slower one in front of it: D2 as built). A ship
    with another berth may enter its own lane while the ship in front is still in its lane.
@@ -527,8 +555,8 @@ Goal forms (all points on Y = 0):
 
 | `mode` | Keys | Flight |
 |---|---|---|
-| `wait` | `point`, `facing` | Group path to `point` (the existing `_plan` / `_lead` machinery, speed cap = cruise), arrive and hold, nose `facing`. It never calls `_complete()`. |
-| `lane` | `mouth`, `hold`, `facing`, `bands` | Phase 1: group path to `mouth`, arriving there with the normal arrival braking (D2 as built: a pass at band speed missed the mouth by 170 m at cruise speed, because the ship cannot turn onto the axis; the stop leaves no sideways error). Phase 2 (as built): `_fly` to an aim point on the axis `AIProfile.dock_lane_lead` metres ahead (the hold point inside that distance), `free_strafe`, speed cap = `limit_at(bands, d)` and early braking for the next slower band. The arrival braking of `_fly` (braking curve, critically damped approach) does the stop; the band cap limits the speed. `free_strafe = true` keeps the ship on the axis. |
+| `wait` | `point`, `facing`, `centre`, `radius`, `clear` | Ring route (§4.5) to `point`, arrive and hold, nose `facing`. `clear` = `nav_radius`. It never calls `_complete()`. |
+| `lane` | `mouth`, `hold`, `facing`, `bands`, `ahead`, `centre`, `radius`, `clear` | Phase 1: ring route (§4.5) to `mouth`, ending (user 2026-12-09) when the ship is within `arrival_distance` and slower than `sqrt(2 × a × dock_mouth_slack_m)` (`a` = braking acceleration), so the ship need not stop there and then restart, arriving there with the normal arrival braking (D2 as built: a pass at band speed missed the mouth by 170 m at cruise speed, because the ship cannot turn onto the axis; the stop leaves no sideways error). Phase 2 (as built): `_fly` to an aim point on the axis `AIProfile.dock_lane_lead` metres ahead (the hold point inside that distance), `free_strafe`, speed cap = `limit_at(bands, d)` and early braking for the next slower band. The arrival braking of `_fly` (braking curve, critically damped approach) does the stop; the band cap limits the speed. `free_strafe = true` keeps the ship on the axis. With `ahead` set (a ship still in the lane in front, on the axis), the speed cap is also `sqrt(2 × a × (gap − dock_follow_gap_m))`, `gap` = the distance along the axis to that ship, so a follower stops `dock_follow_gap_m` behind a ship that waits at the hold point and never rams it. |
 | `leave` | `point` (= exit + out × (`undock_clear_m` + `dock_tolerance_m`): the ship brakes to the point, so it must pass the clear distance), `facing` (= out) | `_fly(point, ZERO, autopilot_thrust_fraction, facing, null, -1.0)`. |
 
 `DockingService` decides every end (dock, clear, cancel). The pilot only flies.
@@ -627,6 +655,41 @@ The same `DockPanel` shows a centred panel while `PlayerState.docked_at != ""`:
 G or the button → `request_undock([])`. The ship appears at the exit, nose out, at the exit speed.
 In Pilot mode the player has control at once; any thrust or strafe input ends the `leave` goal
 (§11.3). The escorts follow out one by one and rejoin formation.
+
+---
+
+### 12.5 Dock prompt, toasts, edge arrow (D5, user 2026-12-08; built 2026-12-08)
+
+Toast component and tones: `system-ui_design.md` (Toasts). All client UI.
+
+- **Prompt (held toast, `info`):** `G  DOCK · <STATION>` while the controlled ship is free, in Pilot
+  mode, and within `dock_prompt_range_m` of a station edge (nearest station). G still works to
+  `dock_request_range_m`. The key name comes from the InputMap action `dock`. No target is needed.
+- **Toasts:** berth assigned (`info`, `BERTH <n>`, plus `· FAR SIDE` when the berth mouth and the ship
+  are on opposite sides of the station centre: dot product < 0), docked and undocked (`success`),
+  refusals, cancel and timeout (`warning`). These replace the `free (reason)` lines of §12.2.
+- **Edge arrow:** in requested / approaching, an arrow at the screen edge points to the hold point
+  when it is off screen.
+- The player cannot select a berth. §4.1 does not change.
+
+### 12.6 Dock lights (D6, user 2026-12-08; not built)
+
+World-space lights that mark a berth lane. Each faction has its own effect.
+
+- **Style data:** `DockLightStyle` resource in `FactionData.dock_lights`. The faction of a berth is the
+  module's faction, else the station's. No style: the `independent` style is used.
+- **Independent (neutral) style:** two rows of white blinking lights, one on each side of the lane.
+  The blink runs in sequence toward the berth, so it shows the approach direction.
+- **Fields:** `color`, `row_gap_m` (40), `spacing_m` (25), `min_length_m` (150), `light_size_m`,
+  `blink_period_sec`, `chase_delay_sec` (0 = all blink together). Other factions add fields or
+  effects when they are designed.
+- **Track:** from the berth `entry` outward along `out` to the `mouth`, at least `min_length_m`.
+- **Which berths:** free: every reachable landing berth that fits the controlled ship, when it is
+  within `dock_prompt_range_m`. Requested / approaching / undocking: the assigned berth only, at any
+  distance. Docked: none.
+- **Build:** a client-only node (`gameplay/world/DockGuide.gd`) reads `Station.landing_berths()` and
+  draws one MultiMesh per berth; the blink is in the shader (no per-frame CPU). It writes nothing to
+  the station. A headless server does not create it.
 
 ---
 
@@ -760,6 +823,25 @@ Files: `ui/pilot/DockPanel.gd` (services panel, UNDOCK button, waiting text), `t
 Acceptance: live: dock → services list matches the station's working module functions → undock with
 escorts in procession → formation resumes. `HostedSessionTest` with a docking client bot PASS (also at
 150 ms lag). `graphify update .`
+
+### D5 — Toasts and dock prompt (§12.5) — built 2026-12-08
+
+Seen in `DockingLiveTest` (movie mode): prompt, docked toast, edge arrow. Not yet tried with a mouse or
+heard: the map DOCK button and the four sounds.
+
+Files: toast component (UI spec), `ui/pilot/DockPanel.gd`, `ui/local_map/` (DOCK button),
+`data/station_config.tres`, `core/resources/StationConfig.gd`, `core/GameEventBus.gd`.
+
+Acceptance: `DockingUICheck` updated and PASS. Live: prompt at 2 km, G docks, each toast has its
+tone and sound, map DOCK button docks, edge arrow points to a far-side berth.
+
+### D6 — Dock lights (§12.6)
+
+Files: `core/resources/DockLightStyle.gd`, `FactionData.gd`, `data/factions/independent.tres`,
+`gameplay/world/DockGuide.gd`, blink shader.
+
+Acceptance: live: two white rows at each fitting berth within 2 km; only the assigned berth while
+docking.
 
 ---
 
