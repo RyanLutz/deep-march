@@ -399,3 +399,108 @@ cross the sharpest tip.
 ![fixes](journal/25-fixes.png)
 
 User: "Sure! These are quite good looking though! And commit."
+
+## Engine, first proof
+
+User: "Next part will be the back side or the engine. It'll be the same color as the nose and roughly the same shape. Except horizontal instead of vertical. On its sides it will have spicky halos. There will be a block with a rounded from that passes through the core to connect it and around that block is the shell. The shell is constructed in much the same way as the nose. The height of the shell should be 3 meters, width 8 to 10 meter, and length 8 to 10 meters."
+
+Built:
+- **Shell** (`appendage_2-engine`): the nose shell code with other numbers, then rotated. Sides reach 1.2 m forward past the core centre. Top and bottom stop 0.1 m short of the core. Core shows 1.5 m above and below. 1388 triangles.
+- **Block** (`structure_1-block`): outline seen from above with a half-round front, pulled up into a slab. 56 triangles. It overlaps the core. No boolean.
+
+| Parameter | Value | Range |
+|---|---|---|
+| ENGINE_HEIGHT | 3.0 | fixed |
+| ENGINE_WIDTH | 9.0 | 8 .. 10 (before the 0.3 m flare each side) |
+| ENGINE_LENGTH | 9.0 | 8 .. 10 |
+| ENGINE_DOME | 4.0 | not given |
+| ENGINE_TAIL | 1.2 | not given |
+| BLOCK_WIDTH / HEIGHT | 4.0 / 1.8 | not given, guess |
+| BLOCK_FRONT / BACK | 3.4 / 6.0 | not given, guess |
+
+Lesson: the nose function made the engine with only new numbers and one rotation. "Shell" is a reusable part type for the generator.
+
+Godot: nothing here needs a Blender-only operation.
+
+Open: with the shell on, the block is almost fully hidden. Spiky halos come later.
+
+![engine](journal/26-engine.png)
+
+Shell removed, to show the block:
+
+![block](journal/26-engine-block.png)
+
+## Weapon faces, wider engine
+
+User: "The shell shape minimum needs to be wider. In the pockets under the shell in the front, the will be flat, vertical facing surfaces that weapons mount on to. That surface needs to be at least 2m x 2m"
+
+- Added `structure_2-weapon-faces`: one flat wall per side, 1.5 m aft of core centre, facing forward. 34 triangles.
+- The oval cross-section was too low at the outer edge for a 2 m tall face (needed about 13.6 m width). The engine cross-section is now boxier (`ENGINE_SQUARE = 4`). The nose stays oval.
+- The 2 m square sits fully outside the core silhouette, so a weapon has a clear shot forward.
+- ENGINE_WIDTH 9 -> 11.5, range 11.3 .. 13. The build fails if the square does not fit.
+- The inside wall of the engine shell is deeper, so it reaches the weapon faces.
+
+Lesson: a gameplay need (weapon size) sets the minimum of a shape parameter. The generator must check it.
+
+![weapon faces](journal/27-mounts.png)
+
+## Weapon mount variants
+
+User: "Ok the mount is too big. I over estimated. Make it 1.5m x 1.5m minimum. [...] Variation can include the number and size of weapon mounts. So do one with 1.5 size weapon mounts, and another variant with 1.5 mounts on the inside and 1m weapon mounts on the outside like the attached picture."
+
+![drawing](journal/28-user-drawing.jpg)
+
+- New parameter `MOUNTS`: sizes per side, from the core outward. A = `(1.5,)`, B = `(1.5, 1.0)`.
+- `ENGINE_WIDTH` is back to 10 (range 8 .. 10). The engine grows by itself when the mounts need more room: A = 10 m, B = 12.1 m.
+- `ENGINE_SQUARE` 4 -> 3: rounder pocket ends, closer to the drawing.
+
+Lesson: for the generator, pick the mounts first, then derive the hull width.
+
+![mount variants](journal/28-mount-variants.png)
+
+## Rear curve of the engine
+
+User: "Toward the rear where the curve starts, we need to make pull that start of the curve a little forward to the end of the core to make the rear curve more rounded. Rounded like a perfect circle is the middle of the range for the engine part."
+
+- The curve now starts 3 m aft of the core centre (`ENGINE_BODY`), at the end of the core.
+- New variance `ENGINE_ROUND`: -1 flatter, 0 perfect half circle seen from above, +1 longer. Curve depth = half width x 0.6 / 1.0 / 1.4. The two end values are my guess.
+- `ENGINE_LENGTH` and `ENGINE_DOME` are removed. Length now follows from width and roundness: A = 9.2 m, B = 10.25 m.
+- Block rear moved to 4.5 m, so it stays inside the flattest engine.
+
+![rear curve](journal/29-rear-curve.png)
+
+## Flatter low end, peaked high end
+
+User: "We could go about 0.8m flatter on the flattest and how about past round or longer it starts to turn into a peaks and the concave curves leading out to the peak? I'm not sure if I'll line it but let's try it." (Trial: user may drop the peak.)
+
+- Flattest: curve depth 3.0 m -> 2.2 m (`ENGINE_FLAT_DEPTH = 0.44` of half width).
+- 0 .. +1 now pulls a peak out of the circle: `y += peak * (1 - across)^4`. Sides curve inward toward the point. Full peak reaches 0.55 x half width past the circle.
+- The earlier "longer oval" high end is removed.
+- Godot: one extra term in the same curve. No problem.
+
+![flat to peak](journal/30-rear-peak.png)
+
+## Peak becomes a vertical ridge
+
+User: "Make the peak a ridge that runs vertically instead of a point."
+
+- The rear now closes to an upright line, not a point. Seen from above the outline is the same.
+- `ENGINE_RIDGE = 0.6`: ridge height at full peak, as part of engine height (1.8 m of 3 m). It grows with `ENGINE_ROUND` from 0.
+- Godot: the same curve with one more row of vertices. No problem.
+
+![ridge](journal/31-ridge.png)
+
+From the side:
+
+![ridge side](journal/31-full-side.png)
+
+## Rounded ridge, smoother engine
+
+User: "But the ridge profile on the side should be rounded And add a few more edge loops along the sides to make the rounding smoother."
+
+- The top and bottom of the ridge sit forward of its middle, along a half circle (`ENGINE_RIDGE_ROUND = 1.2` m at full peak).
+- Engine only: points around 48 -> 64 (`ENGINE_AROUND`), cuts along the rear curve 12 -> 16.
+- Engine shell: 1808 -> 3040 triangles. The nose has about 4000.
+- Godot: no problem.
+
+![rounded ridge](journal/32-ridge-round.png)
