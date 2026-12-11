@@ -89,6 +89,7 @@ ENGINE_STYLES = {     # name: (mounts in the oval pocket, forked arms)
 # mounts: sizes in m, listed from the core outward. Square, clear of the core from ahead.
 MOUNTS = (1.5,)       # set by ENGINE_STYLE
 MOUNT_SPACING = 0.25  # m between two mounts
+MOUNT_SIZE_NAMES = {1.0: "small", 1.5: "medium"}   # game hardpoint size per mount size (m)
 # forked arms, one entry per arm, top to bottom: (degrees up from level, m from core centre to mount, mount size)
 ENGINE_ARMS = ()      # set by ENGINE_STYLE
 ARM_BODY = (3.2, 1.45)  # half width, half height of the middle part the arms grow from
@@ -150,6 +151,28 @@ HALO_ARCH_SIZE = (1.0, 1 / 3)   # width (flat in the halo's plane), height of th
 HALO_BLADE_SIZE = (1.0, 1 / 3)  # width, height of a blade at its base
 HALO_STUB = 0.7          # m an end without a leg reaches below the arch, tapering to a point
 HALO_ARC_CUTS = 24
+# arch cross-section (outward from the dot, up): sharp outer edge, rounded top and bottom, glow set into the inner face
+HALO_ARCH_PROFILE = ((0.5, 0), (0.22, 0.38), (-0.18, 0.5), (-0.5, 0.42), (-0.41, 0.31),
+                     (-0.41, -0.31), (-0.5, -0.42), (-0.18, -0.5), (0.22, -0.38))
+HALO_BLADE_PROFILE = ((0.5, 0), (0.28, 0.38), (0, 0.5), (-0.28, 0.38), (-0.5, 0), (-0.28, -0.38), (0, -0.5), (0.28, -0.38))
+
+# ---- variant ranges: (min, base, max). The seed picks inside these (uniform). ----
+RANGES = {
+    "BODY_LENGTH": (2.6, 3.0, 4.5),
+    "NOSE_POINT": (-1.0, 0.0, 1.0),
+    "ENGINE_ROUND": (-1.0, 0.0, 1.0),
+    "HALO_ARCH": (1.5, 2.5, 3.5),
+    "HALO_TARGET": (4.0, 6.0, 8.0),
+    "HALO_LENGTH": (10.0, 14.0, 18.0),
+    "HALO_THICK": (0.75, 1.0, 1.25),
+    "HALO_SHIFT": (-1.0, 0.0, 1.0),
+}
+# discrete picks: value -> weight
+CHOICES = {
+    "ENGINE_STYLE": {"A": 1, "B": 1, "C": 1, "D": 1},
+    "HALO_BLADES": {5: 1, 7: 1, 9: 1},
+    "HALO_LEGS": {"both": 1, "fore": 1, "rear": 1},
+}
 
 # face colour codes the game reads
 PRIMARY, SECONDARY, GLOW, ENGINE = (1,0,0,1), (0,1,0,1), (1,1,0,1), (0,0,1,1)
@@ -158,6 +181,43 @@ PREVIEW = {PRIMARY: (0.07,0.033,0.014,1), SECONDARY: (0.74,0.41,0.036,1),
            GLOW: (1,0.75,0.03,1), ENGINE: (1,0.39,0.013,1)}
 
 DIR = "/Users/ryan/Projects/deep-march-shipgen/assets/blender/shipgen/"
+
+
+LAST_OUTLINES = []    # (level, [(u, v), ...]) of the last glow() call, on the unrolled nose. For the Godot compare.
+GENOME_KEYS = ("BODY_LENGTH", "NOSE_POINT", "DOT", "CIRCLE", "LINE_WIDTH", "LINE_V", "LINE_H", "LINE_PAIR", "PAIR_ANGLE",
+               "ENGINE_STYLE", "ENGINE_ROUND", "THRUSTERS", "HALO_BLADES", "HALO_ARCH", "HALO_TARGET", "HALO_LENGTH",
+               "HALO_THICK", "HALO_SHIFT", "HALO_LEGS")
+
+
+def apply(genome):
+    """Set the variant parameters (a dict of GENOME_KEYS) before build()."""
+    bad = set(genome) - set(GENOME_KEYS)
+    assert not bad, f"not genome keys: {bad}"
+    g = globals()
+    for k, v in genome.items():
+        g[k] = [tuple(s) for s in v] if k == "THRUSTERS" else v
+
+
+def genome():
+    return {k: (list(map(list, globals()[k])) if k == "THRUSTERS" else globals()[k]) for k in GENOME_KEYS}
+
+
+def dump(path):
+    """Write every mesh (Blender axes) and the glow outlines as JSON, for the Godot compare check."""
+    import json
+    out = {"genome": genome(), "outlines": [[lvl, pts] for lvl, pts in LAST_OUTLINES], "parts": {}}
+    for o in bpy.context.scene.objects:
+        if o.type != 'MESH':
+            continue
+        me = o.data
+        col = me.color_attributes.get("Attribute")
+        out["parts"][o.name] = {
+            "verts": [list(o.matrix_world @ v.co) for v in me.vertices],
+            "faces": [list(p.vertices) for p in me.polygons],
+            "codes": [[round(c) for c in col.data[p.loop_start].color[:3]] if col else None for p in me.polygons],
+            "tris": sum(len(p.vertices) - 2 for p in me.polygons)}
+    with open(path, "w") as f:
+        json.dump(out, f)
 
 
 def paint(obj, code):
@@ -348,6 +408,7 @@ def glow(obj):
 
     levels = (0.0,) + LIP
     coords, edges, level_of = [], [], []
+    LAST_OUTLINES.clear()
     for level in levels:
         for loop in contours(values - level):
             pts = [Vector(((a - half) * GRID, (b - half) * GRID)) for a, b in loop]
@@ -358,6 +419,7 @@ def glow(obj):
             if len(pts) < 3:
                 continue
             first = len(coords)
+            LAST_OUTLINES.append((level, [(p.x, p.y) for p in pts]))
             coords += pts; level_of += [level] * len(pts)
             edges += [(first + i, first + (i + 1) % len(pts)) for i in range(len(pts))]
     # extra points inside the glow around the nose point, where the body curves too sharply for edge-to-edge faces
@@ -1066,8 +1128,7 @@ def halos(shell):
 
     w, h = (v * HALO_THICK for v in HALO_ARCH_SIZE)
     # arch cross-section (outward from the dot, up): sharp outer edge, rounded top and bottom, glow set into the inner face
-    profile = [(0.5, 0), (0.22, 0.38), (-0.18, 0.5), (-0.5, 0.42), (-0.41, 0.31),
-               (-0.41, -0.31), (-0.5, -0.42), (-0.18, -0.5), (0.22, -0.38)]
+    profile = HALO_ARCH_PROFILE
     # path: (forward, outward) on the middle line, outward direction, size
     path = []
     legs = {1: attach in ("fore", "both"), -1: attach in ("rear", "both")}
@@ -1088,7 +1149,7 @@ def halos(shell):
     loft(rings, glow_edge=(4, range(arc_first, arc_first + HALO_ARC_CUTS)), hard=(0, 3, 4, 5, 6))
 
     w, h = (v * HALO_THICK for v in HALO_BLADE_SIZE)
-    lens = [(0.5, 0), (0.28, 0.38), (0, 0.5), (-0.28, 0.38), (-0.5, 0), (-0.28, -0.38), (0, -0.5), (0.28, -0.38)]
+    lens = HALO_BLADE_PROFILE
     for tip in halo_tips():
         d = tip.normalized()
         n = Vector((-d.y, d.x))

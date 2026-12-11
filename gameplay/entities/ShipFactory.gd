@@ -7,6 +7,9 @@ class_name ShipFactory
 var _content_registry: Node
 var _perf: Node
 
+## Client: genomes the server sent on connect, "class|variant" -> genome (system-netcode.md §5.3).
+static var _client_genomes := {}
+
 func _ready() -> void:
 	_content_registry = ContentRegistry
 	_perf = PerformanceMonitor
@@ -26,12 +29,14 @@ func spawn_ship(
 	net_id: int = 0,
 	replica: bool = false,
 	yaw: float = 0.0,
-	velocity: Vector3 = Vector3.ZERO
+	velocity: Vector3 = Vector3.ZERO,
+	genome: Dictionary = {}
 ) -> RigidBody3D:
 	## parent: the location instance node (null = scene root, used by test scenes).
 	## net_id: keep an existing id when a warp rebuilds a ship (system-warp_transition.md §5).
 	## replica: client copy driven by snapshots (system-netcode.md §5.3): frozen, no AI.
 	## velocity: initial velocity (warp arrival exit speed, system-warp_transition.md §5).
+	## genome: replica of a generated class: build from this genome (system-netcode.md §5.3).
 	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
 	if class_data == null:
 		push_error("ShipFactory: unknown class '%s'" % class_id)
@@ -72,11 +77,7 @@ func spawn_ship(
 	for child in ship_visual.get_children():
 		child.free()
 
-	var parts_path: String = _content_registry.get_asset_path(class_data, "parts")
-	if not parts_path.is_empty() and ResourceLoader.exists(parts_path):
-		_assemble_parts(ship, ship_visual, variant_data, parts_path)
-	else:
-		push_warning("ShipFactory: no parts.glb found for %s" % class_id)
+	_assemble_parts(ship, ship_visual, class_data, variant_data, replica, genome)
 
 	# 5. Discover and configure hardpoints
 	var discovered := _discover_hardpoints(ship_visual)
@@ -160,13 +161,40 @@ func build_visual(class_id: String, variant_id: String, faction: String) -> Node
 	var visual := Node3D.new()
 	visual.name = "ShipVisual"
 	root.add_child(visual)
-	var parts_path: String = _content_registry.get_asset_path(class_data, "parts")
-	if not parts_path.is_empty() and ResourceLoader.exists(parts_path):
-		var tmp := RigidBody3D.new()   # receives the -colonly collision shapes; dropped
-		_assemble_parts(tmp, visual, class_data.variants[variant_id], parts_path)
-		tmp.free()
+	var tmp := RigidBody3D.new()   # receives the -colonly collision shapes; dropped
+	_assemble_parts(tmp, visual, class_data, class_data.variants[variant_id], Session.is_client(),
+		_client_genomes.get("%s|%s" % [class_id, variant_id], {}))
+	tmp.free()
 	_apply_color_material(root, class_data, faction)
 	return root
+
+
+# ─── Generated genomes over the network (system-netcode.md §5.3 Generated ships) ──
+
+## Server: [class_id, variant_id, genome] for every variant of every generated class.
+static func genome_list() -> Array:
+	var out := []
+	for def: ShipDefinition in ContentRegistry.ships.values():
+		var path: String = ContentRegistry.get_asset_path(def, "template")
+		if path.is_empty() or not ResourceLoader.exists(path):
+			continue
+		var tpl: ShipGenTemplate = load(path)
+		for vid: String in def.variants:
+			out.append([def.get_id(), vid, ShipGen.genome(tpl, int(def.variants[vid].get("seed", 0)))])
+	return out
+
+
+## Client: keep the server's genomes (warp stand-ins) and start their worker builds.
+static func receive_genomes(items: Array) -> void:
+	for it in items:
+		if not it is Array or it.size() < 3 or not it[2] is Dictionary:
+			continue
+		var def: ShipDefinition = ContentRegistry.get_ship(String(it[0]))
+		var path: String = ContentRegistry.get_asset_path(def, "template") if def else ""
+		if path.is_empty() or not ResourceLoader.exists(path):
+			continue
+		_client_genomes["%s|%s" % [it[0], it[1]]] = it[2]
+		ShipGen.prewarm_genome(load(path), it[2])
 
 
 # ─── AI Component Attachment ────────────────────────────────────────────────
@@ -245,13 +273,43 @@ func _resolve_stats(class_data: ShipDefinition, variant_id: String) -> Dictionar
 
 # ─── Part Assembly ──────────────────────────────────────────────────────────
 
-func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, variant_data: Dictionary, parts_path: String) -> void:
+## The class's parts root: generated from assets.template (system-ship.md §5 Generated parts),
+## else instanced from assets.parts. null if the class has neither.
+## The server picks the genome from the variant seed; a replica builds from the genome the
+## server sent and never picks (system-netcode.md §5.3 Generated ships).
+func _parts_root(class_data: ShipDefinition, variant_data: Dictionary, ship: Ship, replica: bool,
+		genome: Dictionary) -> Node:
+	var tpl_path: String = _content_registry.get_asset_path(class_data, "template")
+	if not tpl_path.is_empty() and ResourceLoader.exists(tpl_path):
+		var tpl: ShipGenTemplate = load(tpl_path)
+		if replica:
+			if genome.is_empty():
+				push_error("ShipFactory: replica of generated class %s has no genome" % class_data.get_id())
+				return null
+			if ship:
+				ship.genome = genome
+			return ShipGen.scene_from_genome(tpl, genome)
+		var seed := int(variant_data.get("seed", 0))
+		var root := ShipGen.scene(tpl, seed)
+		if ship:
+			ship.genome = ShipGen.genome(tpl, seed)
+		return root
+	var parts_path: String = _content_registry.get_asset_path(class_data, "parts")
+	if parts_path.is_empty() or not ResourceLoader.exists(parts_path):
+		push_warning("ShipFactory: no parts for %s" % class_data.get_id())
+		return null
 	var parts_scene: PackedScene = load(parts_path)
 	if parts_scene == null:
 		push_error("ShipFactory: failed to load parts from %s" % parts_path)
-		return
+		return null
+	return parts_scene.instantiate()
 
-	var parts_root := parts_scene.instantiate()
+
+func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, class_data: ShipDefinition,
+		variant_data: Dictionary, replica := false, genome := {}) -> void:
+	var parts_root := _parts_root(class_data, variant_data, ship as Ship, replica, genome)
+	if parts_root == null:
+		return
 	var has_per_part_collision := false
 
 	for category in variant_data["parts"]:
@@ -284,27 +342,26 @@ func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, variant_data: Dicti
 func _extract_and_attach_collision(ship: RigidBody3D, col_node: Node, category: String) -> void:
 	# -convcolonly imports as StaticBody3D with CollisionShape3D child
 	# Extract the CollisionShape3D and attach directly to RigidBody3D
-	var collision_shape: CollisionShape3D = null
-
+	# Every CollisionShape3D of the body (a generated halo part has one per side).
+	var shapes: Array[CollisionShape3D] = []
 	if col_node is CollisionShape3D:
-		collision_shape = col_node.duplicate() as CollisionShape3D
-	elif col_node is StaticBody3D or col_node is Node3D:
-		# Find CollisionShape3D inside the imported node
+		shapes.append(col_node.duplicate() as CollisionShape3D)
+	else:
 		for child in col_node.get_children():
 			if child is CollisionShape3D:
-				collision_shape = child.duplicate() as CollisionShape3D
-				break
+				shapes.append(child.duplicate() as CollisionShape3D)
 
-	if collision_shape == null:
+	if shapes.is_empty():
 		push_warning("ShipFactory: no CollisionShape3D found in '%s'" % col_node.name)
 		return
 
-	collision_shape.name = "CollisionShape3D_" + category
-	ship.add_child(collision_shape)
-	collision_shape.owner = ship
-
-	# Store part category on the shape for hit resolution
-	collision_shape.set_meta("part_category", category)
+	for i in shapes.size():
+		var collision_shape := shapes[i]
+		collision_shape.name = "CollisionShape3D_" + category + ("" if i == 0 else "_%d" % i)
+		ship.add_child(collision_shape)
+		collision_shape.owner = ship
+		# Store part category on the shape for hit resolution
+		collision_shape.set_meta("part_category", category)
 
 
 # ─── Hardpoint Discovery ────────────────────────────────────────────────────

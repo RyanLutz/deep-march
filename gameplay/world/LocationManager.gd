@@ -214,7 +214,8 @@ func client_spawn(kind: StringName, net_id: int, d: Dictionary) -> void:
 		return
 	var ship := _factory.spawn_ship(String(d.get("class", "")), String(d.get("variant", "")), pos,
 		String(d.get("faction", "")), bool(d.get("player", false)), d.get("loadout", {}),
-		"default", _shown, net_id, true, float(d.get("yaw", 0.0))) as Ship
+		"default", _shown, net_id, true, float(d.get("yaw", 0.0)), Vector3.ZERO,
+		d.get("genome") if d.get("genome") is Dictionary else {}) as Ship
 	if ship == null:
 		return
 	ship.owner_peer = int(d.get("owner", 0))

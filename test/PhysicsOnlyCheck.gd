@@ -21,6 +21,7 @@ const ALLOWED: Dictionary = {
 	"res://gameplay/world/LocationManager.gd": 1,     # client asteroid replica yaw (spawn)
 	# Not ships: visuals, cameras, UI, projectiles, asteroids, debris, map data
 	"res://core/starfield/StarField.gd": 3,
+	"res://gameplay/shipgen/ShipGen.gd": 1,           # HardpointEmpty marker placement in a parts root (not in the tree)
 	"res://gameplay/ai/AIController.gd": 4,           # its own _spawn_position field, not the ship
 	"res://gameplay/camera/GameCamera.gd": 13,
 	"res://gameplay/effects/BeamRenderer.gd": 2,

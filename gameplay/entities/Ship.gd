@@ -17,6 +17,9 @@ var is_player: bool = false
 var owner_peer: int = 0
 ## Client copy driven by snapshots (system-netcode.md §5.3). Set by ShipFactory.
 var replica: bool = false
+## Generated class: the genome the parts were built from (server: picked from the seed;
+## replica: sent by the server). Empty for parts-file classes (system-netcode.md §5.3).
+var genome: Dictionary = {}
 ## Replica only: newest snapshot velocity (system-netcode.md §5.1.3); a frozen body reports none.
 var replica_velocity: Vector3 = Vector3.ZERO
 var _hardpoints: Array = []

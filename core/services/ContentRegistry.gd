@@ -26,7 +26,7 @@ func _ready() -> void:
 
 	_perf.begin("ContentRegistry.load")
 
-	_scan_content_directory("res://content/ships", ships, "ship.tres")
+	_scan_content_directory("res://content/ships", ships, "ship.tres", true)   # also <faction>/<class>/
 	_scan_content_directory("res://content/weapons", weapons, "weapon.tres")
 	_scan_content_directory("res://content/modules", modules, "module.tres")
 	_scan_content_directory("res://content/effects/atoms", effect_atoms, "atom.tres")
@@ -48,6 +48,7 @@ func _ready() -> void:
 
 	_perf.end("ContentRegistry.load")
 	_warn_size_classes()
+	_prewarm_generated_ships()
 
 	print("[ContentRegistry] Loaded: %d ships, %d weapons, %d modules, %d effect atoms, %d effect composites, %d factions, %d AI profiles, %d damage types, %d station modules, %d stations, %d station roles" % [
 		ships.size(), weapons.size(), modules.size(),
@@ -66,13 +67,31 @@ func _warn_size_classes() -> void:
 			push_warning("ContentRegistry: ship '%s' has size_class '%s' (not in ship_size_order); it cannot dock" % [id, sc])
 
 
-func _scan_content_directory(base_path: String, target: Dictionary, filename: String) -> void:
+## Start worker-thread builds of every generated variant (system-ship.md §5 Thread build).
+func _prewarm_generated_ships() -> void:
+	if OS.get_cmdline_user_args().has("--join"):
+		return   # a client builds from the server's genomes, never from seeds (netcode §5.3)
+	for def: ShipDefinition in ships.values():
+		var tpl_path := get_asset_path(def, "template")
+		if tpl_path.is_empty() or not ResourceLoader.exists(tpl_path):
+			continue
+		var tpl: ShipGenTemplate = load(tpl_path)
+		for variant: Dictionary in def.variants.values():
+			ShipGen.prewarm(tpl, int(variant.get("seed", 0)))
+
+
+## nested: a folder without the file is a group folder (a faction): scan one level inside it.
+## The item id is still its own folder name (system-ship.md §4).
+func _scan_content_directory(base_path: String, target: Dictionary, filename: String, nested := false) -> void:
 	# N-09: ResourceLoader lists and checks by the editor file names, so the scan also
 	# works in exported builds (binary-converted .tres become .remap entries there).
 	for entry in ResourceLoader.list_directory(base_path):
 		var folder := entry.trim_suffix("/")
 		if entry.ends_with("/") and not folder.begins_with("."):
 			var tres_path := "%s/%s/%s" % [base_path, folder, filename]
+			if nested and not ResourceLoader.exists(tres_path):
+				_scan_content_directory("%s/%s" % [base_path, folder], target, filename)
+				continue
 			if ResourceLoader.exists(tres_path):
 				var res: Resource = ResourceLoader.load(tres_path)
 				if res != null:

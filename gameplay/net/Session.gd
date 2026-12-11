@@ -210,6 +210,8 @@ func _on_peer_connected(peer_id: int) -> void:
 	_connected[peer_id] = true
 	_add_record(peer_id)
 	print("[Session] Peer %d joined" % peer_id)
+	var genomes := ShipFactory.genome_list()   # generated ships: prewarm on the client (§5.3)
+	to_peer(peer_id, client_genomes, [genomes], true, var_to_bytes(genomes).size())
 	GameEventBus.peer_joined.emit(peer_id)
 
 
@@ -283,6 +285,11 @@ func client_emit(sig: StringName, args: Array) -> void:
 ## The instance event stream (system-netcode.md §5.1.1).
 func client_event(sig: StringName, args: Array, mask: int) -> void:
 	InstanceRelay.receive(sig, args, mask)
+
+
+## Generated-ship genomes the server picked (system-netcode.md §5.3 Generated ships).
+func client_genomes(items: Array) -> void:
+	ShipFactory.receive_genomes(items)
 
 
 func _rpc_out(peer_id: int, target: Callable, args: Array, reliable: bool) -> void:

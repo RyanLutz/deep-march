@@ -27,6 +27,10 @@ extends Node3D
 @export var grace_sec := 10.0
 @export var report_sec := 2.0
 @export var pirate_box := Vector3(14.0, 4.0, 18.0)
+## Pirate class / variant (host side). `-- --pirate zenith zenith_b` checks generated
+## replicas (system-netcode.md §5.3 Generated ships: the client logs [CLI] generated lines).
+@export var pirate_class := "axum-fighter-1"
+@export var pirate_variant := "axum_fighter_patrol"
 
 var _b_id: StringName
 var _t0 := -1.0            # first peer joined (host) / own ship received (client)
@@ -55,6 +59,10 @@ func _ready() -> void:
 	_shots = args[i + 1] if i >= 0 and i + 1 < args.size() else ""
 	i = args.find("--quit-after-sec")
 	_quit_after = float(args[i + 1]) if i >= 0 and i + 1 < args.size() else -1.0
+	i = args.find("--pirate")
+	if i >= 0 and i + 2 < args.size():
+		pirate_class = args[i + 1]
+		pirate_variant = args[i + 2]
 	var locs := LocationDirectory.get_system(&"sol_start")
 	for d in locs:
 		if d.kind != &"arrival":
@@ -203,7 +211,7 @@ func _spawn_pirates(inst: LocationInstance, near: Vector3) -> void:
 	for k in enemies:
 		var a := TAU * float(k) / float(enemies)
 		var p := near + Vector3(cos(a), 0.0, sin(a)) * 1500.0
-		var e := lm._factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", p, "pirate",
+		var e := lm._factory.spawn_ship(pirate_class, pirate_variant, p, "pirate",
 			false, {}, "default", inst)
 		if e:
 			e.add_to_group("enemies")
@@ -265,6 +273,13 @@ func _report_client() -> void:
 	_log("[CLI] t=%.1f shown=%s own=%d ships=%d asteroids=%d | %s" % [since(),
 		lm._shown.definition.id if lm._shown else "-", EntityRegistry.id_of(me),
 		ships.size(), reg.query(&"asteroid").size(), " ".join(ships)])
+	var gen := 0
+	var parts := 0
+	for s: Ship in reg.query(&"ship"):
+		if not s.genome.is_empty():
+			gen += 1
+			parts += s.get_node("ShipVisual").get_child_count()
+	_log("[CLI] generated replicas=%d (visual nodes %d) client picks=%d" % [gen, parts, ShipGen.pick_count])
 	_log("[CLI] net rtt=%d ms in=%d B/s out=%d B/s apply=%.2f ms fire_events=%d events=%s" % [
 		pm.get_count("Net.rtt_ms"), pm.get_count("Net.bytes_in_per_sec"),
 		pm.get_count("Net.bytes_out_per_sec"), pm.get_avg_ms("Net.snapshot_apply"),

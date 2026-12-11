@@ -4071,3 +4071,22 @@ Spec updated: no (tests only).
 - Heat damage = new damage types AND heat on the target; weapons spec interview first. Plasma cannon and fusion beam are concepts only.
 - Content folder rework is on the todo list.
 - Source: user, 2026-12-08. Spec updated: yes (system-ship.md faction list); weapons spec pending.
+
+## 2026-12-10 — Ship generator in Godot (Zenith), branch feat/shipgen
+- Glow triangulation: conforming Delaunay (`Geometry2D.triangulate_delaunay` + midpoint splits). Build budget: 2 s extra pause is fine, 15 s is not; C# allowed for the glow if needed.
+- `Vector2` allowed in mesh-build space inside the generator.
+- Server picks the genome from a seed and sends it to clients (not built yet: peers build from the variant seed for now).
+- Picks uniform, rounded to 0.01; 16 deterministic tries, then the base ship. Own PCG32 + FNV-1a (`ShipGenRng`); method names must not match global functions (a member `randf()` call ran Godot's global `randf()`).
+- Mount sizes 1.5 m = medium, 1.0 m = small; mounts empty (no Sol weapons).
+- One ship path: `ShipFactory._parts_root()` takes `assets.template` (generated, cached per template + seed) or `assets.parts` (file). `ContentRegistry` scans faction folders for ships (`content/ships/sol/zenith/`, id `zenith`). Hitbox extraction takes every `CollisionShape3D` of a hitbox body (halos: two).
+- Every class of every faction becomes a generator template later. Old `content/ships/sol/zenith/` test content on `main` goes on merge.
+- Source: user, 2026-12-10. Spec updated: yes (system-shipgen.md §12, §12.1; system-ship.md §4, §5 Generated parts; core_spec.md §7 `ShipGen.build`).
+- Generated ships build on a worker thread: `ContentRegistry` calls `ShipGen.prewarm(template, seed)` for every variant of every `assets.template` class after its startup scan; the worker makes genome, parts and mesh arrays (`MeshWriter.arrays`), `ShipGen.scene()` makes nodes / `ArrayMesh` / shapes on the main thread and waits for a running task (no prewarm = main-thread build). `Mutex` on the cache. Metric `ShipGen.build` records main-thread builds only (PerformanceMonitor is not thread-safe). Check: `test/ShipGenThreadCheck.tscn`. Source: user, 2026-12-10. Spec updated: yes (system-ship.md §5 Generated parts; system-shipgen.md §12.1; core_spec.md §7).
+
+## 2026-12-11 — Generated ships: the server picks, clients build from the genome
+- Server picks the genome from the variant seed (`ShipGen.scene` / `ShipGen.genome`); `ShipFactory` keeps it in `Ship.genome`. `client_spawn` ship data gets `genome` (a copy per spawn, about 630 bytes; spawn messages are rare, so no per-peer "already sent" tracking).
+- Replica of a generated class builds only from the received genome: `ShipGen.scene_from_genome` (cache key template path + genome hash). No genome = no parts + error. Clients never call `pick` (`ShipGen.pick_count` test hook).
+- Prewarm: on peer connect the server sends `Session.client_genomes([class, variant, genome] …)` once (4 genomes = 3.1 kB); the client stores them (warp stand-ins via `build_visual`) and starts `ShipGen.prewarm_genome` worker builds. A process started with `--join` skips the startup seed prewarm.
+- Host / single player keep the seed path (they are the server). No new signal.
+- Checks: `test/ShipGenNetCheck.tscn` (replica meshes equal server meshes, 0 client picks); `test/HostedSessionTest.tscn -- --pirate zenith zenith_b` (two processes).
+- Source: user, 2026-12-10 ("The server can and should pick, but it should still be seed based, just at the server level."). Spec updated: yes (system-netcode.md §5.3 Generated ships; system-shipgen.md §9, §12.1; system-ship.md §5 Generated parts).

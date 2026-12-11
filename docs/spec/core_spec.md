@@ -231,6 +231,7 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | Weapon component update, per weapon (P7) | `Weapons.update` |
 | Content registry startup scan | `ContentRegistry.load` |
 | Ship assembly | `ShipFactory.assemble` |
+| Generated ship build, seed to parts (wraps `ShipGen.build`; inside `ShipFactory.assemble` on a cache miss that was not prewarmed; worker-thread builds are not recorded) | `ShipGen.build` |
 | Camera update (wraps `GameCamera._physics_process`, R1a) | `Camera.update` |
 | Galaxy catalog systems (count) | `StarField.system_count` |
 | Galaxy catalog generation | `StarField.generate` |

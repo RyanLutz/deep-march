@@ -168,6 +168,10 @@ is never a faction (a hull maker such as Axum builds ships for every faction).
             model.glb               ← (extra model asset)
         /corvette_patrol/           ← test-only class (R1b B-28): ship.tres only, no parts.glb
             ship.tres
+        /sol/                       ← faction folder: no ship.tres, scanned one level inside
+            /zenith/                ← class id = "zenith" (its own folder name)
+                ship.tres           ← assets.template = "template.tres"
+                template.tres       ← ShipGenTemplate (written by export_template.py)
     /weapons/<id>/weapon.tres       ← WeaponDefinition (Weapons spec)
     /modules/
         /engine_standard/module.tres    ← ModuleDefinition
@@ -231,6 +235,37 @@ logic exists.
 
 `ShipFactory._parse_hardpoint_name()` parses the empty name; `_discover_hardpoints()` walks the
 assembled part tree.
+
+### Generated parts (system-shipgen §12, branch feat/shipgen)
+
+A class can name a generator template instead of a parts file: `assets.template`
+(a `ShipGenTemplate` `.tres`). `assets.template` wins over `assets.parts`. There is one
+assembly path: `ShipFactory._parts_root()` returns a parts root node from either source,
+and `_assemble_parts()` reads both the same way (part nodes by name, `<part>-hitbox`,
+`HardpointEmpty_*`, engine points from the blue code).
+
+- The variant gives the seed: `variants[<id>].seed` (int). `ShipGen.build(template, seed)`
+  makes the genome and the meshes. The root for a (template, seed) is built once and
+  cached; each spawn gets a `duplicate()` (meshes and shapes are shared).
+- Thread build: when `ContentRegistry` finishes its startup scan, it calls
+  `ShipGen.prewarm(template, seed)` for every variant seed of every class with
+  `assets.template`. Prewarm starts a `WorkerThreadPool` task that makes the genome, the
+  parts and the mesh arrays (all plain data, no nodes). `ShipGen.scene()` then makes the
+  nodes on the main thread: `ArrayMesh`, `MeshInstance3D`, hitbox shapes, hardpoint
+  empties. If the task still runs, `scene()` waits for it. If the seed was not prewarmed,
+  `scene()` builds it on the main thread as before. A `Mutex` guards the cache.
+- The root holds one `MeshInstance3D` per part with the Blender names
+  (`core_1-orb`, `appendage_1-nose`, …), a `<part>-hitbox` `StaticBody3D` +
+  `CollisionShape3D` per part that has a hitbox (core: sphere; nose, engine, block:
+  convex hull; halos: one convex hull per side, two shapes), and the mount empties under
+  the weapon-faces part: `HardpointEmpty_zenith_mount_<r|l><n>_<size>`, size 1.5 m =
+  `medium`, 1.0 m = `small`. A hardpoint fires along -Z; forked styles turn it about -Z by
+  the mount tilt.
+- Network (system-shipgen §12 decision 4): the server picks the genome from the variant
+  seed and keeps it in `Ship.genome`; `client_spawn` sends it, and a replica builds from it
+  with `ShipGen.scene_from_genome()` (no pick on clients). Clients prewarm the genomes the
+  server sends on connect (system-netcode.md §5.3 Generated ships). Still open: the seed
+  from (galaxy, system, faction, class, version) instead of the variant seed.
 
 ### Weapon Model Scene Structure
 

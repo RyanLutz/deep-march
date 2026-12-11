@@ -1,6 +1,6 @@
 # System Spec — Parametric Ship and Station Generator
 
-Status: concept, not built (2026-12-09). Viability test on branch `feat/shipgen`. Section 10 lists the open points.
+Status: Godot build in progress on branch `feat/shipgen` (2026-12-10). Test class: Sol **Zenith**, template in `assets/blender/shipgen/zenith.py`. Section 12 is the Godot design; where an older section disagrees, section 12 wins. Plan and step list: `assets/blender/shipgen/GODOT_PLAN.md`.
 
 ## 1. Purpose
 
@@ -10,26 +10,26 @@ The goal: thousands of modelling decisions become tens of parameters.
 
 Terms:
 
-- **Class:** named and authored by hand, per faction (example: Sol "Luminary"). Holds a template ship and the parameter ranges the generator uses.
+- **Class:** named and authored by hand, per faction (example: Sol "Zenith"). Holds a template ship and the parameter ranges the generator uses.
 - **Variant:** the ship the generator builds from one class for one system. Unique per system. Same meaning as `system-ship.md` §1, but generated from class parameters instead of a combination of parts. If this test is accepted, update `system-ship.md` §1.
 
 Out of scope here: fleet mix, identification, capture, codex. Those are in `docs/spec/system-ship/system-faction_fleets.md` and `docs/spec/system-sensors/system-ship_identification.md` on `feat/sol-faction`.
 
-**Test scope:** one class of one faction, Sol "Luminary". Ships only. Stations come after the ship test passes.
+**Test scope:** one class of one faction, Sol "Zenith" (built in Blender 2026-12-09/10; the Luminary model was dropped as the test). Ships only. Stations come after the ship test passes.
 
 ## 2. Decisions (user, 2026-12-09)
 
 | # | Decision |
 |---|---|
 | 1 | Build and test on branch `feat/shipgen`, inside this repo. No separate Godot project. |
-| 2 | Zenith (`content/ships/sol/zenith/`) is not the prototype. Its edges are soft and its shapes are guesses. |
-| 3 | Use the geometry nodes concept for variation (section 6). The user is still learning geometry nodes. |
+| 2 | The old hand model in `content/ships/sol/zenith/` (on `main` only) is not the prototype. It is removed; the name now belongs to the generated class (2026-12-10). |
+| 3 | Use the geometry nodes concept for variation (section 6). Superseded: the template is direct point math in Python (`zenith.py`), no geometry nodes. |
 | 4 | Each variant is unique per system. Variant seed = (galaxy seed, system id, faction, class id). Ships of one variant look the same, apart from small Tier 3 variation. |
 | 5 | Scope: if the test is viable, this is how all ships and stations of all factions are built. Sol is only the test faction. |
-| 6 | This is a viability test. It must not break the current game: no changes to existing systems or content until the user accepts the result. |
+| 6 | This is a viability test. Changes to existing systems are allowed on `feat/shipgen` only; nothing goes to `main` until the user accepts the result (2026-12-10). |
 | 7 | Classes are named and authored by hand, per faction. Each class has a template ship and the parameters the generator uses. New classes are not generated. |
 | 8 | Variants do not need to show class or role by shape. Radar, icons and hover text show the class. Only a ship scan shows the variant. The limit on variant range is faction style, not identification. |
-| 9 | This branch tests variant generation only, with one class: Sol "Luminary". |
+| 9 | This branch tests variant generation only, with one class: Sol "Zenith". |
 
 ## 3. Three layers
 
@@ -126,7 +126,7 @@ The generated ship must match a hand-made ship (`assets/blender/README.md`, `sys
 
 ## 9. Fit with the game
 
-- **Multiplayer:** server sends template id + seed. Each client builds the same mesh. Same pattern as `StationGenerator.gd`.
+- **Multiplayer:** the server picks the genome from the seed and sends the genome; clients build from the genome and do not pick (§12 decision 4, as built: system-netcode.md §5.3 Generated ships).
 - **Determinism:**
   - Use our own integer PRNG, seeded from (template id, seed, template version). Do not use `RandomNumberGenerator`: its docs say its stream can change between Godot versions. `StationGenerator.gd` has the same risk.
   - Use our own trig (a table or a polynomial). `sin`, `cos` and `pow` can differ in the last bit between macOS, Windows and Linux. `+ - × ÷ sqrt` are the same on all of them.
@@ -161,3 +161,45 @@ A research agent compared the options. Ranking:
 No open-source runtime generator makes crisp, faction-styled hard-surface ships. No maintained Godot 4 add-on does extrude with chamfer. We write both.
 
 Unverified in the research: whether Godot's convex hull output is the same on all platforms; whether Sloyd allows custom generators; the speed of GDScript per-vertex loops.
+
+## 12. Godot design (user decisions 2026-12-10)
+
+| # | Decision |
+|---|---|
+| 1 | Every class of every faction becomes a generator template. `ShipFactory` gets one ship path: class template to parts tree. Until a class has a template, a stand-in "parts file" template loads its parts file. |
+| 2 | Template files: `content/ships/<faction>/<class>/`, read by `ContentRegistry`. Numbers in a `ShipGenTemplate` `.tres` (constants, ranges, choices); rules in one GDScript builder per class; shared code in a kernel. |
+| 3 | The `.tres` numbers are written from `zenith.py` by `assets/blender/shipgen/export_template.py`. Blender and Godot use the same numbers. |
+| 4 | The server picks the genome from the variant seed (own hash + own PRNG, one stream per part), then sends the genome to clients. Clients do not pick. |
+| 5 | Picks are uniform inside each range. Picked numbers are rounded to 0.01. A failed check re-rolls with the next sub-seed. |
+| 6 | Weapon mounts: 1.5 m = medium, 1.0 m = small. No Sol weapons yet: mounts stay empty. |
+| 7 | Build-time budget: up to 2 s extra pause at system load is fine; 15 s total is too much. The nose glow may move to C# if GDScript is too slow (deviation to log when it happens). |
+| 8 | `Vector2` / `PackedVector2Array` are allowed in mesh-build space inside the generator (not world space). |
+| 9 | Nose glow triangulation: conforming Delaunay with `Geometry2D.triangulate_delaunay` (split outline edges until each one is present); strip stitching as fallback. |
+
+Kernel operations as built (replace section 5 for Sol): superellipse shell sweep with a domed end (nose and engine), loft between cross-sections (halos), distance field + marching-triangle contours on the unrolled nose (glow), surface lookup by ray (thrusters, halo legs), flat outline to slab (block, weapon solid). No 2D outline booleans are needed.
+
+Output names as built: `core_1-orb`, `appendage_1-nose`, `appendage_2-engine`, `appendage_3-thrusters`, `appendage_4-halos`, `structure_1-block`, `structure_2-weapon-faces`. Halos get one convex hitbox per side.
+
+Axes: Blender (x, y, z) = Godot (x, z, -y). Blender +Y (nose) = Godot -Z (ship forward).
+
+
+### 12.1 Build state (2026-12-10)
+
+| Piece | File | State |
+|---|---|---|
+| Mesh writer (weld, angle normals, Blender to Godot axes) | `gameplay/shipgen/MeshWriter.gd` | Done |
+| Shell sweep (nose, engine) | `ShellSweep.gd`, `NoseMath.gd` | Matches Blender |
+| Nose glow | `NoseGlow.gd` | Outlines match; triangles 1.5–1.9× Blender (Steiner points); a few seeds keep 1–2 outline edges unrecovered (colour only) |
+| Shell lookup (ray, nearest point) | `ShellLookup.gd` | Ray test has an edge margin (Blender's is watertight) |
+| Zenith parts | `ZenithBuilder.gd` | All 7 parts match Blender on 17 dumps (`test/ShipGenCompareCheck.tscn`) |
+| Seed to genome | `ShipGenRng.gd` (PCG32, FNV-1a), `ZenithGenome.gd` | Same genome in two processes; 16 tries, then the base ship |
+| Entry, parts root, cache | `ShipGen.gd` | Metric `ShipGen.build` (main-thread builds only) |
+| Thread build | `ShipGen.prewarm()`, called by `ContentRegistry` after its scan | Worker: genome, parts, mesh arrays (`MeshWriter.arrays`). Main thread: nodes, `ArrayMesh`, shapes. `scene()` waits for a running task; not prewarmed = main-thread build. `Mutex` on the cache. `test/ShipGenThreadCheck.tscn` |
+| Genome over the network (decision 4) | `ShipGen.genome()`, `scene_from_genome()`, `prewarm_genome()`; `Ship.genome`; `client_spawn` field `genome`; `Session.client_genomes` | Built 2026-12-11 (system-netcode.md §5.3 Generated ships). `test/ShipGenNetCheck.tscn` |
+| Game hook | `ShipFactory._parts_root()` (`assets.template`), `ContentRegistry` faction folders | `test/ShipGenSpawnCheck.tscn` passes, Axum path kept |
+
+Builder contract (every class builder script): static `pick(tpl, seed, attempt)`, `hero_genome(tpl)`,
+`build_parts(p)` (`{}` when a check fails), `hardpoints(p)`, and constants `HITBOX`, `HARDPOINT_PART`.
+
+Open: seed from (galaxy, system, faction, class, version) instead of the variant seed (`variant_seed()` exists, not used; a genome not in the join list builds on the client main thread), build time
+(median about 1.5 s, slowest about 2.6 s, glow is most of it; on a worker thread since startup prewarm), glow triangle count, Axum stand-in template.

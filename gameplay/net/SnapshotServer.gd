@@ -108,6 +108,8 @@ func _send_spawn(rec: PlayerRecord, e: Node, kind: StringName) -> void:
 			"player": s.is_player, "owner": s.owner_peer,
 			"loadout": owner.loadout if owner and s.is_player else {},
 			"enemy": s.is_in_group("enemies"), "fleet": s.is_in_group("player_fleet") })
+		if not s.genome.is_empty():   # generated class: clients build from it (§5.3)
+			d["genome"] = s.genome
 	else:
 		d["tier"] = (e as Asteroid).size_tier
 	Session.to_peer(rec.peer_id, lm.client_spawn, [kind, id, d], true, var_to_bytes(d).size() + 8)

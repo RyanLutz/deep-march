@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ShipDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ship_class = "zenith"
+display_name = "Zenith"
+class_type = "corvette"
+size_class = &"corvette"
+description = "Sol generated hull. Stats are corvette placeholders until the Sol class table is set."
+base_stats = {"hp": 350, "mass": 2000, "max_speed": 320, "linear_drag": 1.2, "angular_drag": 3, "alignment_drag_base": 0.3, "thruster_force": 18000, "torque_thrust_ratio": 0.28, "gyration_radius": 1.29, "max_torque": 6000, "power_capacity": 280, "power_regen": 55, "shield_max": 200, "shield_regen_rate": 14, "shield_regen_delay": 4, "shield_regen_power_draw": 20}
+variants = {"zenith_a": {"display_name": "Dawn", "rarity": "common", "seed": 101, "parts": {"core": "core_1-orb", "nose": "appendage_1-nose", "engine": "appendage_2-engine", "thrusters": "appendage_3-thrusters", "halos": "appendage_4-halos", "block": "structure_1-block", "weapons": "structure_2-weapon-faces"}}, "zenith_b": {"display_name": "Noon", "rarity": "common", "seed": 202, "parts": {"core": "core_1-orb", "nose": "appendage_1-nose", "engine": "appendage_2-engine", "thrusters": "appendage_3-thrusters", "halos": "appendage_4-halos", "block": "structure_1-block", "weapons": "structure_2-weapon-faces"}}, "zenith_c": {"display_name": "Dusk", "rarity": "common", "seed": 303, "parts": {"core": "core_1-orb", "nose": "appendage_1-nose", "engine": "appendage_2-engine", "thrusters": "appendage_3-thrusters", "halos": "appendage_4-halos", "block": "structure_1-block", "weapons": "structure_2-weapon-faces"}}, "zenith_d": {"display_name": "Ember", "rarity": "common", "seed": 404, "parts": {"core": "core_1-orb", "nose": "appendage_1-nose", "engine": "appendage_2-engine", "thrusters": "appendage_3-thrusters", "halos": "appendage_4-halos", "block": "structure_1-block", "weapons": "structure_2-weapon-faces"}}}
+part_stats = {"core_1-orb": {}, "appendage_1-nose": {}, "appendage_2-engine": {}, "appendage_3-thrusters": {}, "appendage_4-halos": {}, "structure_1-block": {}, "structure_2-weapon-faces": {}}
+hardpoint_types = {}
+module_slots = [{"id": "slot_shield", "type": "shield", "size": "medium"}, {"id": "slot_engine", "type": "engine", "size": "medium"}, {"id": "slot_power", "type": "powerplant", "size": "medium"}]
+default_loadout = {"weapons": {}, "fire_groups": {}, "modules": {"slot_shield": "shield_standard", "slot_engine": "engine_standard"}}
+assets = {"template": "template.tres"}
+effects = {"explosion": {"id": "explosion", "scale": 1.5}, "shield_hit": "shield_ripple"}

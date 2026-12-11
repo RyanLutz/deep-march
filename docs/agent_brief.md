@@ -79,6 +79,7 @@ Update this table at the end of every session.
 | — | Galaxy Map — pilot↔map transition rework (`feature_spec-pilot_galaxy_transition.md`): world-pinned pilot offset + per-system tilt, container state machine (PILOT_LOCK/TRANSITION/MAP_FREE), delta-ride ascent + sun↔star crossfade, fixed top-down map camera with player-driven container drag/rotate/zoom + momentum. Focus-orbit nav removed; selection/warp deferred. | Implemented — needs in-editor visual verification |
 | — | Scene camera (celestial SubViewport, Layer 2 backdrop) + star rework (corona haze + proximity wall of fire, SDF removed) | Implemented — needs in-editor visual verification (backdrop blend_mix fix applied 2026-06-02) |
 | — | Star VFX enhancement (layered animated corona, domain-warped fire wall + white-hot core, proximity-gated ember GPUParticles3D) | Implemented — needs in-editor visual verification |
+| — | Ship generator, Godot (`system-shipgen.md` §12, branch `feat/shipgen`): Sol Zenith from a seed; parts match Blender; `ShipFactory` reads `assets.template`; worker-thread prewarm at startup; server sends genomes to clients; glow edge-flip CDT (triangles within 1.03x of Blender) | In progress — not committed; `Session` calls `ShipFactory.receive_genomes` directly (rule check pending); checks: `ShipGenCompareCheck`, `ShipGenGlowCheck`, `ShipGenSeedCheck`, `ShipGenSpawnCheck`, `ShipGenThreadCheck`, `ShipGenNetCheck`; visual `test/ShipGenTest.tscn` |
 
 ### Revision: Instanced Locations + Integrated Server (`docs/plan/revision_plan.md`)
 
