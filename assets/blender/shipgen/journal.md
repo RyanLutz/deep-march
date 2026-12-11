@@ -824,3 +824,13 @@ Failures found on the way: sliver triangles on curved rim ends (fixed by testing
 There is no separate thruster object any more. Spec: "Thrusters are welded into the engine". `ship.blend` holds the new engine (welded wide bar, lobe loops), halo empties and halos. Not yet done: `ShipFactory` loading, halos as separate left and right parts, Godot shader for the baked maps, weapon hardpoint empties on the new face.
 
 ![all](journal/62-weld-all.png)
+
+## Core: what shows, and sun rays (2026-12-11)
+
+User: "details for the core that we can bake into a normal map". First, a picture of what is covered: a ray from each spot of the core straight outward; if it hits another part, the spot is covered. 62 percent of the core is covered (nose over top and bottom, engines over a 3 m band on each side, weapon block over the centre front and rear). A first try gave a wrong picture (rays started inside the rough core facets, and my side cameras had a bad up-axis), so the numbers were checked by direct rays.
+
+![covered](journal/63-core-covered.png)
+
+User: "On the exposed surfaces, do a sort of sun rays motif." Made `core_rays.py`: rays along lines of longitude, fanning from the top and bottom poles, long and short in turn, 24 per pole. Output `bake/core_normal.png`. First version had thin rays; widened the gaps and raised the relief (`FILL` 0.72, `HEIGHT` 0.06 m, `EDGE` 0.05 m).
+
+![rays](journal/63-core-rays.png)

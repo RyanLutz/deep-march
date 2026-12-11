@@ -207,3 +207,10 @@ Thrusters are part of the engine mesh. There is no separate thruster object, and
 - The shell faces within `THRUSTER_BLEND` of any rim are removed. Thrusters close together share one hole.
 - The hole is filled with triangles from the hole edge to every rim. The surface rises smoothly from the body to the rim height over `THRUSTER_BLEND`.
 - The result has no gap: every edge of the joint joins two faces.
+
+## Core sun rays (user 2026-12-11, first pass)
+
+The exposed parts of the core carry a sun-ray relief, baked into a tangent-space normal map (`bake/core_normal.png`, 1024 x 512) for the core's own UV sphere (u = longitude, v = latitude, nose at u = 0.75).
+- Rays are wedges along lines of longitude. They fan from the top pole and from the bottom pole and point at the equator.
+- Long and short rays alternate (`RAYS` = 24 per pole). The bottom set sits one ray over, so the tips interlock at the equator. The pattern is mirrored left/right and front/back.
+- The relief is made in `core_rays.py` from a height field (no high-poly bake). The covered parts of the core are baked too, because it costs nothing.
