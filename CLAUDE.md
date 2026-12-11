@@ -106,6 +106,20 @@ assets/         Shaders, fonts, Blender source files
 - **Resource paths in exported builds** — use `ResourceLoader.exists` / `ResourceLoader.list_directory` for `res://` resources, never `FileAccess.file_exists` / `DirAccess` (exports remap files)
 - **Never save project settings from an editor session that predates a `project.godot` change** — restart the editor first, or it writes its stale in-memory settings back
 
+## Where Things Go
+
+| Document | Question | Content | Location |
+|---|---|---|---|
+| **Idea** | What if? | What the user might want. Can be vague, incomplete or contradictory. Nobody builds from it. | `docs/ideas/` |
+| **Spec** | How does it work? | How a system must work. Exact and authoritative. The code must agree with it. | `docs/spec/` |
+| **Todo** | What is next? | Work that must be done. One short line with a checkbox, linked to a spec or idea for details. | `docs/todo.md` |
+
+Flow: idea, spec, todo, code. A small bug or tuning task can go directly to the todo.
+
+**Remind the user:** when the user puts something in the wrong place, or does not know where it goes, name the correct place and the reason.
+
+**Idea rules:** you organize `docs/ideas/`. `README.md` is the index (one line and a status per idea: `raw`, `decided`, `in spec`). One file per topic. Keep the user's meaning; do not add your own design to an idea; mark your questions and suggestions as yours. Tell the user when an idea conflicts with a spec.
+
 ## Protocols
 
 **Branch protocol:** Ask the user before you create a branch. Name the proposed branch and the reason. Do not run `git switch -c`, `git checkout -b` or `git worktree add` until the user agrees.
@@ -132,6 +146,7 @@ After confirmation: implement, update the spec, append to `docs/decisions_log.md
 |---|---|
 | `docs/agent_brief.md` | Build status table, session-end checklist, recent decisions |
 | `docs/spec/core_spec.md` | Architecture rules, data format policy, PerformanceMonitor contract |
+| `docs/ideas/README.md` | Index of ideas (not authoritative) |
 | `docs/decisions_log.md` | Full history — append only, never edit existing entries |
 | `docs/SYSTEMS.md` | System lookup: build step → spec file, PerformanceMonitor metrics |
 | `docs/spec/system-game_event_bus/SIGNAL_CATALOG.md` | Complete signal list |

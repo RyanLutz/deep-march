@@ -1,0 +1,12 @@
+# Ideas
+
+What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § Where Things Go.
+
+| Idea | Status | Summary |
+|---|---|---|
+| [Sol faction](faction-sol.md) | decided | Sun cult, tough slow ships, heat weapons |
+| [Pirate presence](pirate-presence.md) | decided | Pirates warp into unsecured systems, with a cap |
+| [Player death and respawn](player-death.md) | decided | Respawn at friendly station, insurance, escort retreat |
+| [Friendly](friendly.md) | decided | What counts as a friendly station or location |
+| [Discovery](discovery.md) | raw | Locations and objects must be discovered |
+| [Multiplayer start systems](multiplayer-start-systems.md) | raw | Security level, random start system |

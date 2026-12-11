@@ -5,14 +5,14 @@
 [ ] Hardpoint and part damage: hits damage the hardpoint they strike (states, destroyed hardpoints, component_damage_ratio); today all hits are hull hits (spec review D-4)
 [ ] Guided weapon content and guidance modes track_cursor / click_lock (spec review D-10)
 
-[ ] Interview with the user, then update the weapons spec for heat damage: `plasma` and `fusion` damage types, and heat that collects on the target (user, 2026-12-08; notes: docs/plan/future_design.md § Sol faction)
+[ ] Interview with the user, then update the weapons spec for heat damage: `plasma` and `fusion` damage types, and heat that collects on the target (user, 2026-12-08; notes: docs/ideas/faction-sol.md)
 
 ## Sol Faction
 User 2026-12-08. Faction data built: data/factions/sol.tres. Colours not judged in game yet.
 [ ] Luminary: decide the glow line (rim of the front crescent, or a ring around the central sphere)
 [ ] Luminary: hitboxes and ship.tres (slower, more hull points and mass); needs the folder rework or a flat folder, the game does not find content/ships/sol/luminary/
 [ ] Sol weapons: plasma cannon and fusion beam (after the weapons spec interview)
-[ ] Sol standing: depends on player actions; the player may join Sol (needs a design)
+[ ] Sol standing: design interview (docs/ideas/faction-sol.md)
 
 ## Data Structure
 [ ] Rework the content folder structure, soon: for example ships grouped in faction folders (content/ships/<faction>/<ship>/). ContentRegistry scans one level only; spec system-ship.md says a ship class is never a faction, so decide that too (user, 2026-12-08)
@@ -39,7 +39,7 @@ User 2026-12-02: the galaxy map is a mess and needs improvements.
 [x] List of nearby stars (2026-12-05: NEARBY, 6 nearest)
 [x] List of recently visited stars (2026-12-05: RECENT, this session only)
 [ ] Star names overlap when two marked stars are close on screen
-[ ] Start systems for multiplayer: spec first. Security level per system (from galaxy position + seeded noise; later drives spawns / loot). Pick 3–6 start systems from the seed (high security, has a station, spread out; may include authored ones like sol_start). New player gets a random one; a player who joins a friend starts in the friend's system. Open questions: one shared galaxy per server? Factions in the start choice?
+[ ] Start systems for multiplayer: spec first (docs/ideas/multiplayer-start-systems.md)
 
 ## Nebulae
 Spec: docs/spec/system-nebula/system-nebula.md (draft; settle the open points in §9 first). User 2026-12-07.
@@ -56,9 +56,7 @@ User 2026-12-02.
 [ ] Location hover popover: location name and important discovered things there (for example stations)
 
 ## Discovery
-User 2026-12-02. Design is open: how discovery works is not decided.
-[ ] Locations in a system must be discovered
-[ ] Objects within a site must be discovered after arrival (feeds the System Map location popover)
+[ ] Design interview, then spec (docs/ideas/discovery.md)
 
 ## Visuals
 [ ] Asteroid belts and asteroid generation need work; improve visual fidelity (user, 2026-12-02)

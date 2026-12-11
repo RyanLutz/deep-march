@@ -4118,3 +4118,8 @@ Spec updated: no (tests only).
 - Result (live, one-berth station, leader 6 km out): starts 17.6 s apart → 1.9 s apart; leader docked at 47.5 s (was 55 s); all four docked at 61 s (was 107 s; first version 162 s). The far leg (6 km at about 200 m/s, 30 s) is limited by drag, not by the autopilot.
 - Risk: followers are not spaced during the ring and mouth phase, only inside the lane. They start only after the ship ahead is inside 400 m of its hold point.
 - Spec updated: yes (§3.2, §7.2, §11.1). Source: user, 2026-12-09.
+
+## 2026-12-11 — Ideas folder
+- Ideas live in `docs/ideas/` (one file per topic, index in README.md). `docs/plan/future_design.md` was split into it and removed.
+- Definitions of idea, spec and todo are in CLAUDE.md § Where Things Go.
+- Source: user, 2026-12-11. Spec updated: no (documentation only).
