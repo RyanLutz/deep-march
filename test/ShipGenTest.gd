@@ -24,8 +24,13 @@ func _ready() -> void:
 	grid = int(args[args.find("--grid") + 1]) if args.has("--grid") else GRID_DEFAULT
 	_setup_view()
 	var tpl: ShipGenTemplate = load(TEMPLATE)
-	var shaded := StandardMaterial3D.new()
-	shaded.vertex_color_use_as_albedo = true
+	var shaded := ShaderMaterial.new()
+	shaded.shader = load("res://assets/shaders/ship_colorize.gdshader")
+	for slot: String in ["color_primary", "color_secondary"]:
+		shaded.set_shader_parameter(slot, GREY)
+	shaded.set_shader_parameter("glow_color", GLOW)
+	shaded.set_shader_parameter("glow_strength", 1.0)
+	shaded.set_shader_parameter("engine_color", ENGINE)
 	var wire := StandardMaterial3D.new()
 	wire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	wire.albedo_color = WIRE
@@ -36,8 +41,10 @@ func _ready() -> void:
 		for name: String in result.parts:
 			var part: MeshWriter.Part = result.parts[name]
 			var mi := MeshInstance3D.new()
-			mi.mesh = MeshWriter.commit(part, [GREY, GREY, GLOW, ENGINE])
-			mi.material_override = shaded
+			mi.mesh = MeshWriter.commit(part, ShipGen.COLORS)
+			if not part.glow_pattern.is_empty():
+				mi.set_meta("glow_pattern", part.glow_pattern)
+			mi.material_override = FactionMaterial.for_mesh(shaded, mi)
 			mi.position = at
 			add_child(mi)
 			var w := MeshInstance3D.new()

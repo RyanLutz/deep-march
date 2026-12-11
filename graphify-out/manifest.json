@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1796989909.8813093,
-    "seen": 1796989911.160264,
-    "ast_hash": "fe96bd271fc869ec277d71d03621dd2a",
+    "mtime": 1796997664.3909924,
+    "seen": 1796997665.5965178,
+    "ast_hash": "b023249942e2cb19e4de4a4b9b92c80e",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1796989187.9959233,
-    "seen": 1796989911.160265,
-    "ast_hash": "fdb296ab99d11a84eb87e10bde8fbce9",
+    "mtime": 1796997565.785882,
+    "seen": 1796997665.596519,
+    "ast_hash": "5b8617d6a9e6468c15d056fa5687c599",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-ship/system-ship.md": {
-    "mtime": 1796988963.9315171,
-    "seen": 1796989911.160289,
-    "ast_hash": "24c52faee8639fbf3c4be06acaebae9f",
+    "mtime": 1796997565.7858315,
+    "seen": 1796997665.596543,
+    "ast_hash": "71b9a3b0e34db9b6ca6dd28089fd718f",
     "semantic_hash": ""
   },
   "docs/spec/system-solar_system/system-solar_system.md": {
@@ -792,9 +792,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-shipgen/system-shipgen.md": {
-    "mtime": 1796988963.9312453,
-    "seen": 1796989911.160289,
-    "ast_hash": "db4b73375da86d6cd314d01846a27ee6",
+    "mtime": 1796997565.7856152,
+    "seen": 1796997665.596543,
+    "ast_hash": "de2c247b5625513d54aab364e6231f6e",
     "semantic_hash": ""
   },
   "assets/blender/shipgen/journal/01-core-gold.png": {

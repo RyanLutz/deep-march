@@ -1,7 +1,7 @@
 # Graph Report - deep-march-shipgen  (2026-12-11)
 
 ## Corpus Check
-- 123 files · ~900,871 words
+- 123 files · ~901,015 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1586 file(s) not represented in the graph (top: .uid 606, .gd 581, .tres 108)
 - WARNING: 1586 of 1804 files seen (88%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 168,663 input · 20,233 output
 
 ## Graph Freshness
-- Built from commit: `cca01a05`
+- Built from commit: `eddf6597`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -283,16 +283,16 @@
 10. `Ship System Specification` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Usage Rules` --references--> `end()`  [INFERRED]
-  docs/spec/core_spec.md → assets/blender/shipgen/zenith.py
-- `5.3 Remote clients (P6)` --references--> `ProjectileManager`  [INFERRED]
-  docs/spec/system-netcode/system-netcode.md → gameplay/weapons/ProjectileManager.cs
 - `8. Where it runs` --references--> `ProjectileManager`  [INFERRED]
   docs/spec/system-shipgen/system-shipgen.md → gameplay/weapons/ProjectileManager.cs
 - `11. Rule check (deviation protocol)` --references--> `ProjectileManager`  [INFERRED]
   assets/blender/shipgen/GODOT_PLAN.md → gameplay/weapons/ProjectileManager.cs
 - `Background` --references--> `ProjectileManager`  [INFERRED]
   docs/architecture-overhaul-prompt.md → gameplay/weapons/ProjectileManager.cs
+- `What to do` --references--> `ProjectileManager`  [INFERRED]
+  docs/architecture-overhaul-prompt.md → gameplay/weapons/ProjectileManager.cs
+- `3.3 Autoload audit` --references--> `ProjectileManager`  [INFERRED]
+  docs/plan/revision_plan.md → gameplay/weapons/ProjectileManager.cs
 
 ## Import Cycles
 - None detected.
@@ -891,7 +891,7 @@ Nodes (5): 2026-06-06 (addendum 2) — World-pin abandoned; pilot = follow-camer
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `ProjectileManager` connect `ProjectileManager` to `Plan: Zenith ship generator in Godot`, `System Spec — Parametric Ship and Station Generator`, `Weapons & Projectiles System Specification`, `Effects System`, `Weapons & Projectiles System`, `Spec Deviations`, `Physics & Movement System`, `Combat VFX System Specification`, `Physics & Movement System Specification`, `All Space — Master System Review Summary`, `Weapons & VFX Systems — Code Review Report`, `All Space — Revision Plan: Instanced Locations + Integrated Server`, `Combat VFX System`, `Locations System`, `Netcode — Integrated Server and Hosted Sessions`, `Instance Isolation`, `Phase 2 — ServiceLocator → Godot Autoloads`, `ProjectileManager.cs`, `ProjectileManager.GetOrCacheWeapon`?**
-  _High betweenness centrality (0.135) - this node is a cross-community bridge._
+  _High betweenness centrality (0.121) - this node is a cross-community bridge._
 - **Are the 31 inferred relationships involving `ProjectileManager` (e.g. with `11. Rule check (deviation protocol)` and `Background`) actually correct?**
   _`ProjectileManager` has 31 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources` to the rest of the system?**
@@ -899,7 +899,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Weapons & Projectiles System Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.046511627906976744 - nodes in this community are weakly interconnected._
 - **Why does `end()` connect `2. Mesh build per part` to `PerformanceMonitor System Specification`, `Spec Deviations`, `Deep March — Core Specification`?**
-  _High betweenness centrality (0.089) - this node is a cross-community bridge._
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
 - **Are the 34 inferred relationships involving `2. Mesh build per part` (e.g. with `arm_field()` and `arm_outline()`) actually correct?**
   _`2. Mesh build per part` has 34 INFERRED edges - model-reasoned connections that need verification._
 - **Should `UI Design Specification` be split into smaller, more focused modules?**

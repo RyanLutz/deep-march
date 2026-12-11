@@ -131,7 +131,9 @@ non-glow surface look of one slot: `roughness`, `metallic`, `clearcoat`,
 `clearcoat_roughness`, `rim`, `rim_tint` (Godot spatial shader built-ins).
 
 `ShipFactory` builds one `ShaderMaterial` per (class, faction) and caches it; every ship of
-that pair shares it. `ShipDefinition.color_scheme` (keys `primary`, `secondary`) overrides
+that pair shares it. A generated nose with a glow pattern (mesh node meta `glow_pattern`,
+system-shipgen.md §12 decision 10) gets its own copy of that material with the pattern
+parameters (`FactionMaterial.for_mesh`). `ShipDefinition.color_scheme` (keys `primary`, `secondary`) overrides
 the faction colours for a class.
 
 **Engine points.** Each connected island of B faces on a part is one engine point:

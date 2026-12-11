@@ -125,7 +125,7 @@ static func build(p: Dictionary) -> MeshWriter.Part:
 	return part
 
 
-## Bend the back ends outward (zenith.py `flare`). Call after the glow is merged, as build() does.
+## Bend the back ends outward (zenith.py `flare`).
 static func flare(part: MeshWriter.Part, p: Dictionary) -> void:
 	for i in part.verts.size():
 		part.verts[i] = NoseMath.flare_point(p, part.verts[i])

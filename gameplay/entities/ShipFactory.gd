@@ -579,7 +579,7 @@ func _apply_material_recursive(node: Node, material: Material) -> void:
 		(node as EngineStreamer).color = material.get_shader_parameter("engine_color")
 		return  # own additive material; takes the faction engine colour
 	if node is MeshInstance3D:
-		(node as MeshInstance3D).material_override = material
+		(node as MeshInstance3D).material_override = FactionMaterial.for_mesh(material, node)
 	for child in node.get_children():
 		_apply_material_recursive(child, material)
 

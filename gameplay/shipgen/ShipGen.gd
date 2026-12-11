@@ -176,6 +176,8 @@ static func to_scene(tpl: ShipGenTemplate, genome: Dictionary, parts: Dictionary
 		var mi := MeshInstance3D.new()
 		mi.name = name
 		mi.mesh = MeshWriter.to_mesh(surfaces[name]) if surfaces.has(name) else MeshWriter.commit(part, COLORS)
+		if not part.glow_pattern.is_empty():
+			mi.set_meta("glow_pattern", part.glow_pattern)
 		root.add_child(mi)
 		if hitbox.has(name):
 			root.add_child(_hitbox(name, part, hitbox[name], p))

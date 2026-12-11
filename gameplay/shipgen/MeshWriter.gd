@@ -27,6 +27,8 @@ class Part:
 	var sharp := {}
 	## Sharp by angle (degrees); negative = off. Blender `set_sharp_from_angle`.
 	var sharp_angle_deg := -1.0
+	## Shader parameters of a glow drawn on this part (NoseGlow.pattern), or empty.
+	var glow_pattern := {}
 
 	func add_vert(p: Vector3) -> int:
 		verts.append(p)

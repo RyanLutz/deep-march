@@ -47,22 +47,6 @@ class Meridian extends RefCounted:
 		var w := clampf((d - dist[i - 1]) / maxf(dist[i] - dist[i - 1], SEGMENT_EPS), 0.0, 1.0)
 		return _lerp(line[i - 1], line[i], w)
 
-	## Same as point(max(total - k * step, 0)) for k = 0 .. count - 1, written into out (3 floats each) from `base`.
-	## d only goes down, so the bisect index only goes down: walk it instead of searching.
-	func fill_walk(out: PackedFloat32Array, base: int, count: int, step: float, total: float) -> void:
-		var i := line.size() - 1
-		var o := base
-		for k in count:
-			var d := maxf(total - k * step, 0.0)
-			while i > 1 and dist[i - 1] >= d:
-				i -= 1
-			var w := clampf((d - dist[i - 1]) / maxf(dist[i] - dist[i - 1], SEGMENT_EPS), 0.0, 1.0)
-			var v := _lerp(line[i - 1], line[i], w)
-			out[o] = v.x
-			out[o + 1] = v.y
-			out[o + 2] = v.z
-			o += 3
-
 
 ## (depth, curve) of the nose front for NOSE_POINT.
 static func point_shape(p: Dictionary) -> Vector2:

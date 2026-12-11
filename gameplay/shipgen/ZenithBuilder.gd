@@ -682,24 +682,14 @@ static func core(p: Dictionary) -> MeshWriter.Part:
 	return part
 
 
-## Nose shell + glow, then the flare. null if the glow pattern made no outline, as zenith.py build() does. The glow keeps its own points.
+## Nose shell, flared, with the glow pattern for the shader. null if the pattern has no shape, as zenith.py build() does.
 static func nose(p: Dictionary) -> MeshWriter.Part:
+	var pattern := NoseGlow.pattern(p)
+	if pattern.is_empty():
+		return null
 	var part := ShellSweep.build(p)
-	var g := NoseGlow.build(p)
-	if (g.outlines as Array).is_empty():
-		return null   # the pattern made no outline
-	var verts: PackedVector3Array = g.verts
-	var tris: PackedInt32Array = g.tris
-	var codes: PackedByteArray = g.codes
-	var first := part.verts.size()
-	for v in verts:
-		part.add_vert(v)
-	for t in tris.size() / 3:
-		var a := first + tris[t * 3]
-		var b := first + tris[t * 3 + 1]
-		var c := first + tris[t * 3 + 2]
-		part.add_face(PackedInt32Array([a, b, c]), codes[t])
 	ShellSweep.flare(part, p)
+	part.glow_pattern = pattern
 	return part
 
 

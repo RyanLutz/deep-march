@@ -4090,3 +4090,8 @@ Spec updated: no (tests only).
 - Host / single player keep the seed path (they are the server). No new signal.
 - Checks: `test/ShipGenNetCheck.tscn` (replica meshes equal server meshes, 0 client picks); `test/HostedSessionTest.tscn -- --pirate zenith zenith_b` (two processes).
 - Source: user, 2026-12-10 ("The server can and should pick, but it should still be seed based, just at the server level."). Spec updated: yes (system-netcode.md §5.3 Generated ships; system-shipgen.md §9, §12.1; system-ship.md §5 Generated parts).
+
+## 2026-12-11 — Generated ships: nose glow by shader, no lip
+- The nose glow is no longer triangle geometry. `NoseGlow.pattern(p)` returns line segments; `ship_colorize.gdshader` evaluates the `zenith.py` distance field per fragment. The raised lip is gone in the game. The constrained Delaunay port is deleted.
+- A nose with a pattern gets its own material copy (`FactionMaterial.for_mesh`), so ships of one class no longer share one material for that part.
+- Source: user, 2026-12-11. Spec updated: yes (system-shipgen.md §12 decision 10, §12.1; system-ship.md §Faction colour scheme).

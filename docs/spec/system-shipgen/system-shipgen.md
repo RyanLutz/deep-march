@@ -174,9 +174,10 @@ Unverified in the research: whether Godot's convex hull output is the same on al
 | 6 | Weapon mounts: 1.5 m = medium, 1.0 m = small. No Sol weapons yet: mounts stay empty. |
 | 7 | Build-time budget: up to 2 s extra pause at system load is fine; 15 s total is too much. The nose glow may move to C# if GDScript is too slow (deviation to log when it happens). |
 | 8 | `Vector2` / `PackedVector2Array` are allowed in mesh-build space inside the generator (not world space). |
-| 9 | Nose glow triangulation: conforming Delaunay with `Geometry2D.triangulate_delaunay` (split outline edges until each one is present); strip stitching as fallback. |
+| 9 | Replaced by 10 (was: nose glow triangulation by conforming Delaunay). |
+| 10 | (user 2026-12-11) The nose glow is drawn by the ship shader, not built as triangles. No raised lip. `NoseGlow.pattern()` turns the genome into line segments (position, glow half width, lip size per end); `ship_colorize.gdshader` colours the nose surface where the same distance field as `zenith.py` is below 0. The segments travel as shader parameters on a per-nose material. Blender (`zenith.py`) keeps its raised glow. |
 
-Kernel operations as built (replace section 5 for Sol): superellipse shell sweep with a domed end (nose and engine), loft between cross-sections (halos), distance field + marching-triangle contours on the unrolled nose (glow), surface lookup by ray (thrusters, halo legs), flat outline to slab (block, weapon solid). No 2D outline booleans are needed.
+Kernel operations as built (replace section 5 for Sol): superellipse shell sweep with a domed end (nose and engine), loft between cross-sections (halos), surface lookup by ray (thrusters, halo legs), flat outline to slab (block, weapon solid). No 2D outline booleans are needed.
 
 Output names as built: `core_1-orb`, `appendage_1-nose`, `appendage_2-engine`, `appendage_3-thrusters`, `appendage_4-halos`, `structure_1-block`, `structure_2-weapon-faces`. Halos get one convex hitbox per side.
 
@@ -189,7 +190,7 @@ Axes: Blender (x, y, z) = Godot (x, z, -y). Blender +Y (nose) = Godot -Z (ship f
 |---|---|---|
 | Mesh writer (weld, angle normals, Blender to Godot axes) | `gameplay/shipgen/MeshWriter.gd` | Done |
 | Shell sweep (nose, engine) | `ShellSweep.gd`, `NoseMath.gd` | Matches Blender |
-| Nose glow | `NoseGlow.gd` | Outlines match; triangles 1.5–1.9× Blender (Steiner points); a few seeds keep 1–2 outline edges unrecovered (colour only) |
+| Nose glow | `NoseGlow.gd`, `ship_colorize.gdshader`, `FactionMaterial.for_mesh()` | Shader glow (decision 10), flat on the shell; at most 256 segments. `test/ShipGenGlowCheck.tscn`; visual `test/ShipGenTest.tscn` |
 | Shell lookup (ray, nearest point) | `ShellLookup.gd` | Ray test has an edge margin (Blender's is watertight) |
 | Zenith parts | `ZenithBuilder.gd` | All 7 parts match Blender on 17 dumps (`test/ShipGenCompareCheck.tscn`) |
 | Seed to genome | `ShipGenRng.gd` (PCG32, FNV-1a), `ZenithGenome.gd` | Same genome in two processes; 16 tries, then the base ship |
@@ -202,4 +203,4 @@ Builder contract (every class builder script): static `pick(tpl, seed, attempt)`
 `build_parts(p)` (`{}` when a check fails), `hardpoints(p)`, and constants `HITBOX`, `HARDPOINT_PART`.
 
 Open: seed from (galaxy, system, faction, class, version) instead of the variant seed (`variant_seed()` exists, not used; a genome not in the join list builds on the client main thread), build time
-(median about 1.5 s, slowest about 2.6 s, glow is most of it; on a worker thread since startup prewarm), glow triangle count, Axum stand-in template.
+(on a worker thread since startup prewarm), Axum stand-in template.

@@ -28,15 +28,12 @@ func _ready() -> void:
 		if ref_parts.has("core_1-orb"):
 			parts["core_1-orb"] = ZenithBuilder.core(p)
 		if ref_parts.has("appendage_1-nose"):
-			# The glow is checked by ShipGenGlowCheck (its triangles differ on purpose). Here: the shell
-			# alone, flared, against the reference nose's first points and faces (the glow comes after).
+			# The shell, flared, against the reference nose's first points and faces. The rest of the
+			# reference nose is Blender's glow geometry; the game draws the glow by shader.
 			var nose_shell := ShellSweep.build(p)
 			ShellSweep.flare(nose_shell, p)
 			parts["appendage_1-nose"] = nose_shell
 			ref_parts["appendage_1-nose"] = _head(ref_parts["appendage_1-nose"], nose_shell)
-			var whole := ZenithBuilder.nose(p)
-			print("%s  nose with glow: %d faces (reference %d)" % [file.get_basename(), whole.faces.size(),
-					ref.parts["appendage_1-nose"].faces.size()])
 		if ref_parts.has("appendage_2-engine"):
 			var shell := ZenithBuilder.engine_shell(p)
 			parts["appendage_2-engine"] = shell

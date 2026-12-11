@@ -1,6 +1,24 @@
 class_name FactionMaterial
 extends RefCounted
 
+## Pattern materials, one per (base material, mesh).
+static var _pattern_cache := {}
+
+
+## `base`, or for a mesh with a glow pattern (system-shipgen.md §12 decision 10) a copy that has it.
+static func for_mesh(base: ShaderMaterial, node: MeshInstance3D) -> ShaderMaterial:
+	if not node.has_meta("glow_pattern"):
+		return base
+	var key := [base, node.mesh]
+	if not _pattern_cache.has(key):
+		var m: ShaderMaterial = base.duplicate()
+		var pattern: Dictionary = node.get_meta("glow_pattern")
+		for name: String in pattern:
+			m.set_shader_parameter(name, pattern[name])
+		_pattern_cache[key] = m
+	return _pattern_cache[key]
+
+
 ## Builds the faction colour material (ship_colorize shader) for ships and stations.
 ## `scheme_override`: a colour scheme that replaces the faction one (ship class), or empty.
 ## `engine_strength`: engine glow strength (0 on stations).
