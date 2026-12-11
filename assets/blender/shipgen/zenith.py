@@ -75,9 +75,10 @@ ENGINE_DOME_ROWS = 16 # cuts along the rear curve
 ENGINE_AROUND = 64    # points around the engine shell (multiple of 4)
 ENGINE_TAIL = 1.2     # m the side ends reach forward past the core centre
 ENGINE_SQUARE = 3.0   # cross-section: 2 = oval, higher = boxier. The nose stays oval.
-# weapon faces: one solid through the pockets. Its flat front carries the mounts.
-WALL_FRONT = 0.0      # fore-aft place of the front face (0 = core centre)
-WALL_DEPTH = 3.0      # m the solid reaches back from there
+# front face: a sub shape just under the engine shell. Weapons mount on it. Only it passes through the core.
+WALL_FRONT = 0.0      # fore-aft place of the face (0 = core centre)
+FACE_DEPTH = 3.0      # m the sub shape reaches back from the face, to where it is hidden under the shell
+FACE = None           # set by engine_shell(): nose_shell then adds the sub shape
 # variance: engine style. The only shape choices on the engine are this and ENGINE_ROUND (pointiness).
 ENGINE_STYLE = "A"
 ENGINE_STYLES = {     # name: (mounts in the oval pocket, forked arms)
@@ -157,7 +158,7 @@ PRIMARY, SECONDARY, GLOW, ENGINE = (1,0,0,1), (0,1,0,1), (1,1,0,1), (0,0,1,1)
 PREVIEW = {PRIMARY: (0.07,0.033,0.014,1), SECONDARY: (0.74,0.41,0.036,1),
            GLOW: (1,0.75,0.03,1), ENGINE: (1,0.39,0.013,1)}
 
-DIR = "/Users/ryan/Projects/deep-march-shipgen/assets/blender/shipgen/"
+DIR = "/Users/ryan/Projects/deep-march-blender/assets/blender/shipgen/"
 
 
 def paint(obj, code):
@@ -545,7 +546,8 @@ def nose_shell():
         strip += [add((x, bend + (end - bend) * k / NOSE_FLARE_ROWS, z)) for k in range(NOSE_FLARE_ROWS + 1)]
         out.append(strip)
         x, z = ix, iz
-        front = min(end + NOSE_LIP_DEPTH, BODY_LENGTH)
+        # with a face (nose y = -engine y), the inside wall only shows forward of it
+        front = min(end + NOSE_LIP_DEPTH, BODY_LENGTH) if FACE is None else max(end, -FACE)
         bend = max(end, min(front, NOSE_FLARE_START))
         inn.append([add((x, front, z))] +
                    [add((x, bend + (end - bend) * k / NOSE_FLARE_ROWS, z)) for k in range(NOSE_FLARE_ROWS + 1)])
@@ -558,6 +560,12 @@ def nose_shell():
         faces.append((s0[-1], inn[i][-1], inn[j][-1], s1[-1]))      # back lip
         faces += [(inn[i][k + 1], inn[i][k], inn[j][k], inn[j][k + 1])   # short inside wall
                   for k in range(len(inn[i]) - 1)]
+    if FACE is not None:   # the sub shape: the face, and its skin half way into the shell wall, so no slit shows
+        ys = (-FACE, -FACE + NOSE_FLARE_START / 2, -FACE + NOSE_FLARE_START, -FACE + FACE_DEPTH)  # cuts follow the flare
+        rows = [[add(((r[0] + r[2]) / 2, y, (r[1] + r[3]) / 2)) for r in ring] for y in ys]
+        faces.append(tuple(rows[0]))
+        for a, b in zip(rows, rows[1:]):
+            faces += [(a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]) for i in range(n)]
     me = bpy.data.meshes.new("appendage_1-nose")
     me.from_pydata(verts, [], faces)
     me.update()
@@ -732,7 +740,7 @@ def engine_shell():
                 RIDGE=max(ENGINE_ROUND, 0) * ENGINE_RIDGE,
                 RIDGE_ROUND=max(ENGINE_ROUND, 0) * ENGINE_RIDGE_ROUND, NOSE_AROUND=ENGINE_AROUND, POINT_CURVE=(0.5,) * 3,
                 SECTION=ENGINE_SQUARE,
-                NOSE_LIP_DEPTH=ENGINE_TAIL + 1.7)   # inside wall reaches well into the weapon solid
+                FACE=WALL_FRONT)
     keep = {k: g[k] for k in swap}
     g.update(swap)
     try:
@@ -742,42 +750,6 @@ def engine_shell():
         g.update(keep)
     o.data.transform(Matrix(((0, 0, 1, 0), (0, -1, 0, 0), (1, 0, 0, 0), (0, 0, 0, 1))))   # a pure rotation
     o.name = o.data.name = "appendage_2-engine"
-    return o
-
-
-def weapon_faces():
-    """One solid: fills both pockets out to the shell and joins them through the core."""
-    if ENGINE_ARMS:
-        edge = arm_outline(SHELL_THICKNESS / 2)[::-1]      # bottom to top
-        keep = [p for p in edge if p[0] > 1.5]             # 1.5: hidden inside the core
-        right = [(1.5, keep[0][1])] + keep[::8] + [keep[-1], (1.5, keep[-1][1])]
-        return flat_walls(right)
-    a = ENGINE_HEIGHT / 2 - SHELL_THICKNESS / 2        # reach half way into the shell wall, so no slit shows
-    h = engine_width() / 2 - SHELL_THICKNESS / 2
-    n = ENGINE_SQUARE
-    start = math.sqrt(CORE_RADIUS ** 2 - 1.5 ** 2 - a ** 2) - 0.1              # hidden inside the core
-    z0 = a * (1 - (start / h) ** n) ** (1 / n)
-    right = [(start, -z0)]
-    for k in range(17):                                 # round the outer side, bottom to top
-        z = a * math.sin(math.pi * (k / 16 - 0.5)) * (1 - (start / h) ** n) ** (1 / n)
-        right.append((h * (1 - abs(z / a) ** n) ** (1 / n), z))
-    right.append((start, z0))
-    return flat_walls(right)
-
-
-def flat_walls(right):
-    """The right side outline (x, z), bottom to top, mirrored and pushed back into a solid."""
-    loop = right + [(-x, z) for x, z in right[::-1]]        # counter-clockwise seen from ahead
-    n = len(loop)
-    verts = [(x, y, z) for y in (WALL_FRONT, WALL_FRONT - WALL_DEPTH) for x, z in loop]
-    faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
-    faces += [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
-    me = bpy.data.meshes.new("structure_2-weapon-faces")
-    me.from_pydata(verts, [], faces)
-    me.update()
-    assert me.polygons[0].normal.y > 0.99 and me.polygons[1].normal.y < -0.99
-    o = bpy.data.objects.new(me.name, me)
-    bpy.context.scene.collection.objects.link(o)
     return o
 
 
@@ -1120,6 +1092,19 @@ def halos(shell):
     return o
 
 
+def halo_points(shell):
+    """Attach point for a halo on each side of an engine module: an empty on the outer surface, child of the engine."""
+    bvh = BVHTree.FromPolygons([v.co for v in shell.data.vertices], [p.vertices for p in shell.data.polygons])
+    hit = bvh.ray_cast(Vector((40, HALO_ONE_LEG_Y, 0)), Vector((-1, 0, 0)))[0]
+    assert hit, "no engine side at the halo attach point"
+    for side, sign in (("r", 1), ("l", -1)):
+        e = bpy.data.objects.new(f"AttachEmpty_halo_{side}_{ENGINE_STYLE}", None)
+        e.empty_display_type = 'ARROWS'
+        e.location = (sign * hit.x, HALO_ONE_LEG_Y, 0)   # the engine is symmetric left/right
+        e.parent = shell
+        bpy.context.scene.collection.objects.link(e)
+
+
 def random_decoration(rng):
     """One random pick of the decoration parameters, inside the class rules."""
     lines = rng.choice((0, 1, 2, 3, 4))
@@ -1157,10 +1142,10 @@ def build():
     globals()["MOUNTS"], globals()["ENGINE_ARMS"] = ENGINE_STYLES[ENGINE_STYLE]
     shell = engine_shell()
     paint(shell, PRIMARY)
+    halo_points(shell)
     thrusters(shell)
     halos(shell)
     paint(engine_block(), PRIMARY)
-    paint(weapon_faces(), PRIMARY)
 
 
 def render(name, view, wire=True, frame=None):

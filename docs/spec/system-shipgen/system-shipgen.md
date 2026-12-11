@@ -161,3 +161,20 @@ A research agent compared the options. Ranking:
 No open-source runtime generator makes crisp, faction-styled hard-surface ships. No maintained Godot 4 add-on does extrude with chamfer. We write both.
 
 Unverified in the research: whether Godot's convex hull output is the same on all platforms; whether Sloyd allows custom generators; the speed of GDScript per-vertex loops.
+
+## Kitbash attach points (user 2026-12-11, branch `feat/blender-ships`)
+
+Parts share one origin, as on the Axum ships. Halos are the exception, because engine sides differ in width and shape.
+
+- Each engine module carries two empties, children of the engine mesh: `AttachEmpty_halo_r_<engine>` and `AttachEmpty_halo_l_<engine>`.
+- Place: on the outer surface of the engine side, level with the core (z = 0), at y = `HALO_ONE_LEG_Y` (where a single halo leg joins). No rotation.
+- A halo part has its origin at the base of its leg. Left and right halos are separate meshes.
+- Built so far: the empties (`halo_points()` in `zenith.py`). Not built yet: separate halo parts, and placing them in `ShipFactory`.
+
+## Engine front face (user 2026-12-11, branch `feat/blender-ships`)
+
+- The engine shell keeps its lip: the curved cut-out stays `SHELL_GAP` clear of the core. The shell never touches the core.
+- Inside the shell, as part of the engine mesh, a sub shape carries a flat face at y = `WALL_FRONT` (the core centre). Weapons mount on it.
+- The sub shape sits just under the shell skin (half the wall thickness down), fills the cut-out and passes through the core, with no hole for it. It reaches `FACE_DEPTH` back, under the skin.
+- Nothing hidden is built: no shell inner wall behind the face, no back end on the sub shape.
+- The separate weapon solid (`structure_2-weapon-faces`) is removed.

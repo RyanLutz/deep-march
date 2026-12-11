@@ -6,7 +6,7 @@ Read this first. Then read the parts of `journal.md` you need (every step, with 
 
 | What | Where |
 |---|---|
-| Worktree, branch | `/Users/ryan/Projects/deep-march-shipgen`, `feat/shipgen` |
+| Worktree, branch | `/Users/ryan/Projects/deep-march-blender`, `feat/blender-ships` |
 | Template script (the source of truth) | `assets/blender/shipgen/zenith.py` |
 | Blender file | `assets/blender/shipgen/ship.blend` |
 | Journal and screens | `assets/blender/shipgen/journal.md`, `journal/` |
@@ -136,7 +136,7 @@ Everything is point math: no booleans, no Geometry Nodes, no modifiers.
 Run through the Blender MCP with `ship.blend` open:
 
 ```python
-D = "/Users/ryan/Projects/deep-march-shipgen/assets/blender/shipgen/"
+D = "/Users/ryan/Projects/deep-march-blender/assets/blender/shipgen/"
 assert bpy.data.filepath.endswith("shipgen/ship.blend")
 ns = {}; exec(open(D + "zenith.py").read(), ns)
 ns.update(DOT=0.7, CIRCLE=0.25, LINE_V=1, LINE_H=1, LINE_PAIR=0.65, PAIR_ANGLE=45)
