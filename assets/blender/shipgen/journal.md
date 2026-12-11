@@ -635,3 +635,93 @@ The 12 fixed layouts are removed.
 ![two per lobe](journal/40-two-per-lobe.png)
 
 Lesson: pick the *kind* first, then retry sizes. Picking both again on every failure made tight kinds (2 circles per lobe) almost never appear.
+
+## Ray halos
+
+User: "Now what I want to do for the spiky halo, let's now call it a ray halo." Drawing: blade counts, shifted and skewed target arcs, ray and arch profiles, three ways to attach.
+
+![user drawing](journal/41-user-drawing.jpg)
+
+User answers: horizontal in this class (maybe vertical in others). The glow stays on the arch. "Let's see what 5m looks like attached to the ship."
+
+One halo on each side of the engine, mirrored. Blade tips are spaced evenly by distance on the target arc, and every blade points at the centre dot.
+
+| Parameter | Template | Range |
+|---|---|---|
+| `HALO_BLADES` | 7 | 5, 7, 9 (odd on every Sol ship) |
+| `HALO_REACH` | 5 m from engine side | 5 is the maximum |
+| `HALO_ARCH` | 1.2 m radius (now 2.4) | up to about 2 (now 1.4 .. 2.4) |
+| `HALO_WIDE` | 1.0 | 0.7 narrow .. 1.3 wide |
+| `HALO_SHIFT` | 0 | -1 aft .. 1 forward |
+| `HALO_THICK` | 1.0 | 0.7 .. 1.4 (arch and blades together) |
+| `HALO_LEGS` | both | fore, rear, both |
+
+About 1050 triangles for both halos. Godot can copy it: swept cross-sections only, no booleans. Blade bases and legs sink into their neighbours. The leg length needs one ray against the engine shell, as the thrusters do.
+
+![top](journal/42-halo-top.png)
+![close](journal/42-halo-close.png)
+![game look](journal/42-halo-game.png)
+![variants](journal/43-halo-variants.png)
+
+### Bigger halos
+
+User: "The size is a little dainty. I'm thinking double the maximum and make the minimum thickness of everything about twice as thick on the xy plane."
+
+Reach 5 to 10 m. Arch radius, standoff, stub and shortest blade doubled too, so the shape keeps its proportions. Arch and blade widths doubled; heights unchanged. The ship is now 30 m wide. The halo moved 1 m aft and the arch is 2.4 m at most (2.0 on the flattest engine), so both legs land on the shell.
+
+![top](journal/44-halo-big-top.png)
+![game look](journal/44-halo-big-game.png)
+![variants](journal/45-halo-big-variants.png)
+
+### One leg or two
+
+User: "We can make a rule that only arch's under such and size can be double attached. Larger have to be single attached. Also, using the rear single attach the whole contraption needs to move forward and the fore single attach it needs to move backward."
+
+| Rule | Value |
+|---|---|
+| Two legs | arch radius 2.4 m or less (2.0 m on the flattest engine) |
+| Bigger arch, up to 3.5 m | one leg. Asking for two gives the rear one. |
+| Rear leg only | halo moves forward, leg joins the engine at y = -1.5 |
+| Fore leg only | halo moves aft, leg joins at the same spot |
+
+![one leg or two](journal/46-halo-legs.png)
+
+### Closer to the engine
+
+User: "Let's make distancen from engine side to arc center 1m. Distance from engine side to target arc, that's not really a variable is it?"
+
+No. The target arc is measured from the centre dot (7.2 m, fixed), and its distance from the engine follows: 1 + 7.2 = 8.2 m. `HALO_REACH` is gone, `HALO_TARGET` replaces it. The halo keeps its shape and sits 1.8 m closer.
+
+![closer](journal/47-halo-close-in.png)
+
+### Halo extremes
+
+| | Blades | Arc radius | Thickness | Target arc width | Legs |
+|---|---|---|---|---|---|
+| Minimum | 5 | 1.4 m | 0.7 | 0.7 | two |
+| Maximum | 9 | 3.5 m | 1.4 | 1.3 | rear only |
+
+![minimum](journal/48-halo-min.png)
+![maximum](journal/48-halo-max.png)
+
+### New halo numbers
+
+User gave the tables:
+
+| | Min | Base | Max |
+|---|---|---|---|
+| Arch and blade base width | 0.75 m | 1 m | 1.25 m |
+| Arch and blade base height | 0.25 m | 0.333 m | 0.416 m |
+| Arch radius | 1.5 m | 2.5 m | 3.5 m |
+| Target arc outward | 4 m | 6 m | 8 m |
+| Target arc front to rear | 10 m | 14 m | 18 m |
+
+Target arc outward is now a variance, and length is its own number (no more aspect factor). Two legs fit up to arch 2.5. One rule added: the arch is at least 1 m (the shortest blade) inside the target arc, so at target 4 the arch stops at 3.
+
+![min base max](journal/51-halo-min-base-max.png)
+
+### Weapon solid (user edit)
+
+User changed `structure_2-weapon-faces` by hand: "It is solid and moved forward and thicker on the back too." It is now one solid through the core, front face at the core centre, 3 m deep. The script builds it point for point (`WALL_FRONT`, `WALL_DEPTH`). Copy of the hand edit: `ship_step7_user_edit.blend`.
+
+![weapon solid](journal/49-weapon-solid.png)

@@ -75,8 +75,9 @@ ENGINE_DOME_ROWS = 16 # cuts along the rear curve
 ENGINE_AROUND = 64    # points around the engine shell (multiple of 4)
 ENGINE_TAIL = 1.2     # m the side ends reach forward past the core centre
 ENGINE_SQUARE = 3.0   # cross-section: 2 = oval, higher = boxier. The nose stays oval.
-# weapon faces: flat walls facing forward, one in the pocket on each side of the core
-MOUNT_BACK = 1.5      # m aft of the core centre
+# weapon faces: one solid through the pockets. Its flat front carries the mounts.
+WALL_FRONT = 0.0      # fore-aft place of the front face (0 = core centre)
+WALL_DEPTH = 3.0      # m the solid reaches back from there
 # variance: engine style. The only shape choices on the engine are this and ENGINE_ROUND (pointiness).
 ENGINE_STYLE = "A"
 ENGINE_STYLES = {     # name: (mounts in the oval pocket, forked arms)
@@ -128,6 +129,27 @@ THRUSTER_TALL = 1.1        # m glow and rim stay this far above or below the mid
 THRUSTER_RIDGE_CLEAR = 0.3 # m from the middle that side thrusters keep when there is a ridge
 GRILL_ONE = 0.36           # upright bars thicker than this come 1 per side
 GRILL_TWO = 0.27           # thicker than this: 2 per side. Thinner: 3.
+
+# ray halos: one flat halo on each side of the engine, mirrored. An arch around a centre dot, with blades.
+# Blade tips sit evenly (by distance) on a target arc, 0 deg = forward .. 180 = aft. Every blade points at the dot.
+HALO_BLADES = 7          # 5, 7 or 9 on this class. Odd on every Sol ship.
+HALO_TARGET = 6.0        # m from the centre dot out to the target arc. 4 .. 8
+HALO_LENGTH = 14.0       # m of the target arc, front to rear. 10 .. 18
+HALO_STANDOFF = 1.0      # m from the engine side to the centre dot
+HALO_ARCH = 2.5          # m radius of the arch. 1.5 .. 3.5, and a blade length less than HALO_TARGET
+HALO_ARCH_MAX = 3.5
+HALO_TWO_LEGS_MAX = 2.5  # a bigger arch gets one leg only. 0.4 less on the flattest engine.
+HALO_SHIFT = 0.0         # target arc moved -1 aft .. 0 .. 1 forward
+HALO_SHIFT_MAX = 0.4     # part of the fore-aft radius it moves at 1
+HALO_BLADE_MIN = 1.0     # m. Shortest blade.
+HALO_THICK = 1.0         # one number for arch and blade thickness. 0.75 .. 1.25
+HALO_LEGS = "both"       # "fore", "rear" or "both". "both" on a big arch becomes "rear".
+HALO_Y = -2.5            # fore-aft place of the centre dot with two legs
+HALO_ONE_LEG_Y = -1.5    # where a single leg joins the engine. The halo moves so its leg is here.
+HALO_ARCH_SIZE = (1.0, 1 / 3)   # width (flat in the halo's plane), height of the arch cross-section at thickness 1
+HALO_BLADE_SIZE = (1.0, 1 / 3)  # width, height of a blade at its base
+HALO_STUB = 0.7          # m an end without a leg reaches below the arch, tapering to a point
+HALO_ARC_CUTS = 24
 
 # face colour codes the game reads
 PRIMARY, SECONDARY, GLOW, ENGINE = (1,0,0,1), (0,1,0,1), (1,1,0,1), (0,0,1,1)
@@ -710,7 +732,7 @@ def engine_shell():
                 RIDGE=max(ENGINE_ROUND, 0) * ENGINE_RIDGE,
                 RIDGE_ROUND=max(ENGINE_ROUND, 0) * ENGINE_RIDGE_ROUND, NOSE_AROUND=ENGINE_AROUND, POINT_CURVE=(0.5,) * 3,
                 SECTION=ENGINE_SQUARE,
-                NOSE_LIP_DEPTH=ENGINE_TAIL + MOUNT_BACK + 0.2)   # inside wall must reach the weapon faces
+                NOSE_LIP_DEPTH=ENGINE_TAIL + 1.7)   # inside wall reaches well into the weapon solid
     keep = {k: g[k] for k in swap}
     g.update(swap)
     try:
@@ -724,7 +746,7 @@ def engine_shell():
 
 
 def weapon_faces():
-    """One flat wall per side, filling the pocket from inside the core out to the shell."""
+    """One solid: fills both pockets out to the shell and joins them through the core."""
     if ENGINE_ARMS:
         edge = arm_outline(SHELL_THICKNESS / 2)[::-1]      # bottom to top
         keep = [p for p in edge if p[0] > 1.5]             # 1.5: hidden inside the core
@@ -733,7 +755,7 @@ def weapon_faces():
     a = ENGINE_HEIGHT / 2 - SHELL_THICKNESS / 2        # reach half way into the shell wall, so no slit shows
     h = engine_width() / 2 - SHELL_THICKNESS / 2
     n = ENGINE_SQUARE
-    start = math.sqrt(CORE_RADIUS ** 2 - MOUNT_BACK ** 2 - a ** 2) - 0.1      # hidden inside the core
+    start = math.sqrt(CORE_RADIUS ** 2 - 1.5 ** 2 - a ** 2) - 0.1              # hidden inside the core
     z0 = a * (1 - (start / h) ** n) ** (1 / n)
     right = [(start, -z0)]
     for k in range(17):                                 # round the outer side, bottom to top
@@ -744,16 +766,16 @@ def weapon_faces():
 
 
 def flat_walls(right):
-    """The right wall outline (x, z), bottom to top, made into a wall on both sides, facing forward."""
-    verts, faces = [], []
-    for side in (1, -1):
-        loop = right if side == -1 else right[::-1]     # wind so both face forward (+Y)
-        faces.append(tuple(range(len(verts), len(verts) + len(loop))))
-        verts += [(side * x, -MOUNT_BACK, z) for x, z in loop]
+    """The right side outline (x, z), bottom to top, mirrored and pushed back into a solid."""
+    loop = right + [(-x, z) for x, z in right[::-1]]        # counter-clockwise seen from ahead
+    n = len(loop)
+    verts = [(x, y, z) for y in (WALL_FRONT, WALL_FRONT - WALL_DEPTH) for x, z in loop]
+    faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+    faces += [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
     me = bpy.data.meshes.new("structure_2-weapon-faces")
     me.from_pydata(verts, [], faces)
     me.update()
-    assert all(f.normal.y > 0.99 for f in me.polygons)
+    assert me.polygons[0].normal.y > 0.99 and me.polygons[1].normal.y < -0.99
     o = bpy.data.objects.new(me.name, me)
     bpy.context.scene.collection.objects.link(o)
     return o
@@ -974,6 +996,130 @@ def thrusters(shell):
     return o
 
 
+def halo_arch():
+    return min(HALO_ARCH, HALO_ARCH_MAX, HALO_TARGET - HALO_BLADE_MIN)
+
+
+def halo_legs():
+    """Two legs only fit a small arch. A flat engine is shorter, so its limit is lower."""
+    if HALO_LEGS == "both" and halo_arch() > HALO_TWO_LEGS_MAX + 0.4 * min(ENGINE_ROUND, 0) + 1e-6:
+        return "rear"
+    return HALO_LEGS
+
+
+def halo_y():
+    """Fore-aft place of the centre dot: a rear leg pushes the halo forward, a fore leg pulls it aft."""
+    return {"both": HALO_Y, "rear": HALO_ONE_LEG_Y + halo_arch(), "fore": HALO_ONE_LEG_Y - halo_arch()}[halo_legs()]
+
+
+def halo_tips():
+    """Blade tips as (forward, outward) from the centre dot."""
+    out, along = HALO_TARGET, HALO_LENGTH / 2
+    room = max(along - halo_arch() - HALO_BLADE_MIN, 0)
+    shift = HALO_SHIFT * min(HALO_SHIFT_MAX * along, room)
+    arc = [Vector((shift + along * math.cos(math.pi * i / 720), out * math.sin(math.pi * i / 720))) for i in range(721)]
+    run = [0.0]
+    for a, b in zip(arc, arc[1:]):
+        run.append(run[-1] + (b - a).length)
+    return [arc[min(bisect.bisect_left(run, run[-1] * k / (HALO_BLADES - 1) - 1e-9), 720)] for k in range(HALO_BLADES)]
+
+
+def halos(shell):
+    """Ray halos. Swept cross-sections only: the blade bases and legs just sink into their neighbours."""
+    assert HALO_BLADES % 2 == 1
+    bvh = BVHTree.FromPolygons([v.co for v in shell.data.vertices], [p.vertices for p in shell.data.polygons])
+    side = engine_width() / 2
+    dot_x = side + HALO_STANDOFF
+    attach, mid = halo_legs(), halo_y()
+    verts, faces, glows, sharp = [], [], [], set()
+
+    def foot(u):
+        """How far below the dot (toward the ship) a leg must go to sink into the shell."""
+        half = HALO_ARCH_SIZE[0] * HALO_THICK / 2
+        hits = [bvh.ray_cast(Vector((40, mid + u + k * half, 0)), Vector((-1, 0, 0)))[0] for k in (-1, 0, 1)]
+        assert all(hits), "halo leg misses the engine shell"
+        return dot_x - min(h.x for h in hits) + 0.25   # deep enough for both edges of the leg
+
+    def loft(rings, glow_edge=None, hard=()):
+        """rings: lists of (forward, outward, up), all the same length. Both halos come from this."""
+        n = len(rings[0])
+        for mirror in (1, -1):
+            first = len(verts)
+            for ring in rings:
+                verts.extend((mirror * (dot_x + v), mid + u, z) for u, v, z in ring)
+            mine = []
+            for i in range(len(rings) - 1):
+                a, b = first + i * n, first + (i + 1) * n
+                for k in range(n):
+                    j = (k + 1) % n
+                    mine.append(((a + k, a + j, b + j, b + k), glow_edge is not None and k == glow_edge[0] and i in glow_edge[1]))
+                for k in hard:
+                    sharp.add((a + k, b + k))
+            centre = sum((Vector(v) for v in verts[first:]), Vector()) / (len(verts) - first)
+            volume = 0.0
+            for f, _ in mine:
+                p = [Vector(verts[v]) - centre for v in f]
+                volume += p[0].dot(p[1].cross(p[2])) + p[0].dot(p[2].cross(p[3]))
+            for f, is_glow in mine:
+                faces.append(f[::-1] if volume < 0 else f)
+                glows.append(is_glow)
+
+    w, h = (v * HALO_THICK for v in HALO_ARCH_SIZE)
+    # arch cross-section (outward from the dot, up): sharp outer edge, rounded top and bottom, glow set into the inner face
+    profile = [(0.5, 0), (0.22, 0.38), (-0.18, 0.5), (-0.5, 0.42), (-0.41, 0.31),
+               (-0.41, -0.31), (-0.5, -0.42), (-0.18, -0.5), (0.22, -0.38)]
+    # path: (forward, outward) on the middle line, outward direction, size
+    path = []
+    legs = {1: attach in ("fore", "both"), -1: attach in ("rear", "both")}
+
+    def end(s):
+        u = s * halo_arch()
+        if legs[s]:
+            return [((u, -foot(u)), (s, 0), 1.0)]
+        return [((u - s * 0.24, -HALO_STUB), (s, 0), 0.0), ((u, -HALO_STUB / 2), (s, 0), 0.7)]
+    path += end(1)
+    arc_first = len(path)
+    for i in range(HALO_ARC_CUTS + 1):
+        t = math.pi * i / HALO_ARC_CUTS
+        d = (math.cos(t), math.sin(t))
+        path.append(((halo_arch() * d[0], halo_arch() * d[1]), d, 1.0))
+    path += end(-1)[::-1]
+    rings = [[(p[0] + d[0] * r * w * k, p[1] + d[1] * r * w * k, z * h * k) for r, z in profile] for p, d, k in path]
+    loft(rings, glow_edge=(4, range(arc_first, arc_first + HALO_ARC_CUTS)), hard=(0, 3, 4, 5, 6))
+
+    w, h = (v * HALO_THICK for v in HALO_BLADE_SIZE)
+    lens = [(0.5, 0), (0.28, 0.38), (0, 0.5), (-0.28, 0.38), (-0.5, 0), (-0.28, -0.38), (0, -0.5), (0.28, -0.38)]
+    for tip in halo_tips():
+        d = tip.normalized()
+        n = Vector((-d.y, d.x))
+        base = d * (halo_arch() - 0.18 * HALO_ARCH_SIZE[0] * HALO_THICK)   # where the arch is tallest: end stays hidden
+        loft([[(base.x + n.x * a * w, base.y + n.y * a * w, z * h) for a, z in lens],
+              [(tip.x, tip.y, 0)] * len(lens)], hard=(0, 4))
+
+    me = bpy.data.meshes.new("appendage_4-halos")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    for poly, is_glow in zip(me.polygons, glows):
+        poly.material_index = int(is_glow)
+    bm = bmesh.new(); bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    for f in bm.faces:
+        f.smooth = True
+    for a, b in sharp:
+        e = bm.edges.get((bm.verts[a], bm.verts[b]))
+        if e:
+            e.smooth = False
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    bm.to_mesh(me); bm.free()
+    colors = me.color_attributes.new("Attribute", 'FLOAT_COLOR', 'CORNER')
+    for poly in me.polygons:
+        for i in poly.loop_indices:
+            colors.data[i].color = GLOW if poly.material_index else PRIMARY
+    o = bpy.data.objects.new(me.name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
 def random_decoration(rng):
     """One random pick of the decoration parameters, inside the class rules."""
     lines = rng.choice((0, 1, 2, 3, 4))
@@ -1012,6 +1158,7 @@ def build():
     shell = engine_shell()
     paint(shell, PRIMARY)
     thrusters(shell)
+    halos(shell)
     paint(engine_block(), PRIMARY)
     paint(weapon_faces(), PRIMARY)
 
