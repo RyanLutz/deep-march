@@ -5,6 +5,7 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | Idea | Status | Summary |
 |---|---|---|
 | [Sol faction](faction-sol.md) | decided | Sun cult, tough slow ships, heat weapons |
+| [Null faction](faction-null.md) | raw | Rogue AI, nanite swarms, zombie ships, nanite clouds |
 | [Pirate presence](pirate-presence.md) | decided | Pirates warp into unsecured systems, with a cap |
 | [Player death and respawn](player-death.md) | decided | Respawn at friendly station, insurance, escort retreat |
 | [Friendly](friendly.md) | decided | What counts as a friendly station or location |
