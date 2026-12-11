@@ -4118,3 +4118,10 @@ Spec updated: no (tests only).
 - Result (live, one-berth station, leader 6 km out): starts 17.6 s apart → 1.9 s apart; leader docked at 47.5 s (was 55 s); all four docked at 61 s (was 107 s; first version 162 s). The far leg (6 km at about 200 m/s, 30 s) is limited by drag, not by the autopilot.
 - Risk: followers are not spaced during the ring and mouth phase, only inside the lane. They start only after the ship ahead is inside 400 m of its hold point.
 - Spec updated: yes (§3.2, §7.2, §11.1). Source: user, 2026-12-09.
+
+## 2026-12-11 — Blender ships: thrusters welded into the engine, lobe loops, bar shape
+- Branch feat/blender-ships. Models are Blender-only and not limited by Godot mesh generation.
+- Thrusters are part of the engine mesh (no separate object): shell faces near the rims are removed and the hole is filled with a surface that rises smoothly to each rim. Bars bend with the body along their length and are flat across. Each engine lobe has 2 more lengthwise loops.
+- Nose detail is baked to a 512 px normal map and glow mask; nose, engine and halos use fewer polygons.
+- Open: ShipFactory loading, halo parts, Godot shader for the baked maps.
+- Spec updated: yes (system-shipgen.md). Source: user, 2026-12-11.

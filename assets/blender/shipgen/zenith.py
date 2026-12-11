@@ -30,6 +30,7 @@ SECTION = 2.0         # cross-section of the shell being built. 2 = oval.
 PEAK = 0.0            # m of peak pulled out of the middle of the curve. Engine only.
 RIDGE = 0.0           # 0 = the curve closes to a point. More = to an upright line, this part of full height.
 RIDGE_ROUND = 0.0     # m the ends of that line are pulled forward, along a half circle
+LOBES = False         # True = add the 2 lobe edge loops to this shell (engine only)
 RING = None           # ready-made cross-section for a forked shell (see arm_ring). None = from SECTION.
 PLAIN = None          # (up, side) points the forked cross-section turns into toward the rear
 FILLED = None         # the forked cross-section with the notches bridged
@@ -109,7 +110,9 @@ BLOCK_ARC = 12        # cuts around the rounded front
 # Bars lie on the shell. Circles stick out, their face pointing straight back.
 THRUSTER_RISE = 0.06  # m the glow stands off the shell
 THRUSTER_DEPTH = 0.22 # m the rim stands behind the glow: how deep the glow sits
-THRUSTER_LIP = (0.07, 0.17, 0.45)  # m out from the glow edge: top of the wall, end of the flat rim, end of the slope
+THRUSTER_LIP = (0.07, 0.17)  # m out from the glow edge: top of the wall, end of the flat rim
+THRUSTER_BLEND = 0.6  # m past the rim over which the body curves up to meet it
+HOLE_CLEAR = 0.15     # m least room between a rim and the edge of the weld hole
 THRUSTER_STEP = 0.25  # m. Longest mesh edge along a bar.
 
 
@@ -480,6 +483,21 @@ def resample(pts, tol, step):
     return [pts[i] for i in sorted(keep)]
 
 
+def lobe_cuts(pts, lobes):
+    """Which segments of a half cross-section to split. pts: (side, up), top to bottom.
+    lobes: (first, tip, last) point numbers. One split above and one below each tip, at the sharpest bend."""
+    bend = [0.0] * len(pts)
+    for k in range(1, len(pts) - 1):
+        bend[k] = abs((pts[k] - pts[k - 1]).angle_signed(pts[k + 1] - pts[k], 0.0))
+    return sorted(max(range(a, b), key=lambda i: bend[i] + bend[i + 1])
+                  for first, tip, last in lobes for a, b in ((first, tip), (tip, last)))
+
+
+def spaced(count, cuts):
+    """count equal steps from 0 to 1, with the steps listed in cuts halved."""
+    return sorted([i / count for i in range(count + 1)] + [(i + 0.5) / count for i in cuts])
+
+
 def nose_shell():
     """Half ellipsoid + straight band, cut back to stay SHELL_GAP away from the core. No boolean:
     each lengthwise strip just stops where it would get too close."""
@@ -504,12 +522,20 @@ def nose_shell():
         length = [0.0]
         for a0, a1 in zip(dense, dense[1:]):
             length.append(length[-1] + (inner_edge(a1) - inner_edge(a0)).length)
-        quarter, k, m = [], 0, n // 4
-        for i in range(m + 1):
-            while k < 4000 and length[k] < length[-1] * i / m - 1e-9:
-                k += 1
-            quarter.append(dense[k])
-        quarter[-1] = math.pi / 2
+        m = n // 4
+
+        def at(spots):
+            angles = [dense[min(bisect.bisect_left(length, length[-1] * u - 1e-9), 4000)] for u in spots]
+            angles[-1] = math.pi / 2
+            return angles
+        quarter = at(spaced(m, ()))
+        if LOBES:       # top quarter only; the mirror below makes the one under the tip
+            def strays(i):      # how far the true curve gets from the flat face between loop i and the next
+                p = [Vector((r * section(q)[1], half_w * section(q)[0]))
+                     for q in at([(i + j / 8) / m for j in range(9)] + [1.0])[:-1]]
+                along = (p[-1] - p[0]).normalized()
+                return max(abs(along.cross(v - p[0])) for v in p)
+            quarter = at(spaced(m, (max(range(m), key=strays),)))
         half = quarter + [math.pi - q for q in quarter[-2::-1]]
         angles = half + [2 * math.pi - q for q in half[-2:0:-1]]
         ring = []
@@ -633,7 +659,7 @@ def arm_outline(inset=0.0, samples=720):
     return pts
 
 
-def arm_ring(n):
+def arm_ring(n, cuts=()):
     """The cross-section list nose_shell wants, for a forked engine. Mirrored left/right."""
     outer, inner = arm_outline(), arm_outline(SHELL_THICKNESS)
     keep = CORE_RADIUS + SHELL_GAP
@@ -646,22 +672,27 @@ def arm_ring(n):
     for k in range(1, len(inner)):
         length.append(length[-1] + math.dist((*inner[k], ends[k]), (*inner[k - 1], ends[k - 1])))
     half, right = n // 2, []
-    for i in range(half + 1):
-        k = min(bisect.bisect_left(length, length[-1] * i / half - 1e-9), len(inner) - 1)
+    for u in spaced(half, cuts):
+        k = min(bisect.bisect_left(length, length[-1] * u - 1e-9), len(inner) - 1)
         (ox, oz), (ix, iz) = outer[k], inner[k]
-        right.append((oz, ox, iz, ix, math.cos(math.pi * i / half), ends[k]))   # nose coordinates: up first
+        right.append((oz, ox, iz, ix, math.cos(math.pi * u), ends[k]))   # nose coordinates: up first
     return right + [(a, -b, c, -d, e, f) for a, b, c, d, e, f in right[-2:0:-1]]
+
+
+def arm_tips(pts):
+    """Point number of each arm's tip in a right half cross-section, top to bottom."""
+    angle = [math.degrees(math.atan2(p.y, p.x)) for p in pts]
+    arms = sorted((a for a, _, _ in ENGINE_ARMS), reverse=True)
+    mids = [90] + [(a + b) / 2 for a, b in zip(arms, arms[1:])] + [-90]
+    return [max((k for k in range(len(pts)) if lo <= angle[k] <= hi), key=lambda k: pts[k].length)
+            for hi, lo in zip(mids, mids[1:])]
 
 
 def filled_ring(ring):
     """ring with the notch between each pair of neighbouring arms bridged by a straight run."""
     half = len(ring) // 2
     pts = [Vector((r[1], r[0])) for r in ring[:half + 1]]       # right side, (side, up), top to bottom
-    angle = [math.degrees(math.atan2(p.y, p.x)) for p in pts]
-    arms = sorted((a for a, _, _ in ENGINE_ARMS), reverse=True)
-    mids = [90] + [(a + b) / 2 for a, b in zip(arms, arms[1:])] + [-90]
-    tips = [max((k for k in range(half + 1) if lo <= angle[k] <= hi), key=lambda k: pts[k].length)
-            for hi, lo in zip(mids, mids[1:])]
+    tips = arm_tips(pts)
     out = list(pts)
     for a, b in zip(tips, tips[1:]):
         hull = []
@@ -680,7 +711,7 @@ def filled_ring(ring):
     return right + [(a, -b) for a, b in right[-2:0:-1]]
 
 
-def plain_ring(n, half_w, half_h):
+def plain_ring(n, half_w, half_h, cuts=()):
     """n points around a plain oval (same oval as the unforked engine), in the order of arm_ring."""
     pts, length = [], [0.0]
     for k in range(2001):
@@ -689,7 +720,7 @@ def plain_ring(n, half_w, half_h):
         pts.append((half_h * math.copysign(abs(c) ** (2 / ENGINE_SQUARE), c), half_w * abs(s) ** (2 / ENGINE_SQUARE)))
         if k:
             length.append(length[-1] + math.dist(pts[-1], pts[-2]))
-    right = [pts[min(bisect.bisect_left(length, length[-1] * i / (n // 2) - 1e-9), 2000)] for i in range(n // 2 + 1)]
+    right = [pts[min(bisect.bisect_left(length, length[-1] * u - 1e-9), 2000)] for u in spaced(n // 2, cuts)]
     return right + [(a, -b) for a, b in right[-2:0:-1]]
 
 
@@ -736,16 +767,20 @@ def engine_shell():
     height, ring, plain, filled = ENGINE_HEIGHT, None, None, None
     if ENGINE_ARMS:
         mounts()                                  # checks they fit
-        ring = arm_ring(ARM_AROUND)
+        pts = [Vector((r[1], r[0])) for r in arm_ring(ARM_AROUND)[:ARM_AROUND // 2 + 1]]
+        tips = arm_tips(pts)
+        edges = [0] + [(a + b) // 2 for a, b in zip(tips, tips[1:])] + [len(pts) - 1]     # one lobe per arm
+        cuts = lobe_cuts(pts, list(zip(edges, tips, edges[1:])))
+        ring = arm_ring(ARM_AROUND, cuts)
         filled = filled_ring(ring)
-        plain = plain_ring(ARM_AROUND, engine_width() / 2, ENGINE_HEIGHT / 2)
+        plain = plain_ring(ARM_AROUND, engine_width() / 2, ENGINE_HEIGHT / 2, cuts)
         height = 2 * max(abs(p[0]) for p in ring)
     swap = dict(RING=ring, PLAIN=plain, FILLED=filled, CORE_SHOWING=CORE_RADIUS - height / 2, NOSE_RADIUS=engine_width() / 2,
                 BODY_LENGTH=ENGINE_BODY, NOSE_DOME_ROWS=ENGINE_DOME_ROWS, NOSE_TAIL=ENGINE_TAIL,
                 NOSE_POINT=0.0, POINT_DEPTH=(depth,) * 3, PEAK=max(ENGINE_ROUND, 0) * ENGINE_PEAK * half,
                 RIDGE=max(ENGINE_ROUND, 0) * ENGINE_RIDGE,
                 RIDGE_ROUND=max(ENGINE_ROUND, 0) * ENGINE_RIDGE_ROUND, NOSE_AROUND=ENGINE_AROUND, POINT_CURVE=(0.5,) * 3,
-                SECTION=ENGINE_SQUARE,
+                SECTION=ENGINE_SQUARE, LOBES=True,
                 FACE=WALL_FRONT)
     keep = {k: g[k] for k in swap}
     g.update(swap)
@@ -882,7 +917,7 @@ def random_thrusters(rng, style, pointiness):
 
 
 def thrusters(shell):
-    """The engines on the back of the engine shell. Separate mesh laid over the shell, no cutting."""
+    """The engines on the back of the engine shell, welded into it."""
     bvh = BVHTree.FromPolygons([v.co for v in shell.data.vertices], [p.vertices for p in shell.data.polygons])
 
     def shell_y(x, z):
@@ -902,8 +937,8 @@ def thrusters(shell):
         if min(a.x, b.x) > 0:
             shapes.append((shape[0], Vector((-a.x, a.y)), Vector((-b.x, b.y)), r))
 
-    wall, rim, edge = THRUSTER_LIP
-    verts, faces, glows = [], [], []
+    wall, rim = THRUSTER_LIP
+    verts, faces, glows, rims = [], [], [], []
     for kind, a, b, r in shapes:
         length = (b - a).length
         d = (b - a) / length if length else Vector((1, 0))
@@ -916,39 +951,49 @@ def thrusters(shell):
         loop += [(b, turn(n, -math.pi * k / cap)) for k in range(cap)]
         loop += [(b - d * (length * k / steps), -n) for k in range(steps)]
         loop += [(a, turn(-n, -math.pi * k / cap)) for k in range(cap)]
-        face = None
+        reach = r + rim
         if kind == "c":          # flat face, just behind the rearmost bit of shell under it
-            reach = r + rim
             face = min(shell_y(a.x + reach * i / 4 * math.cos(t / 8 * math.pi), a.y + reach * i / 4 * math.sin(t / 8 * math.pi))
                        for i in range(5) for t in range(16)) - THRUSTER_RISE
+            glow_at = lambda p: face
+        else:                    # bends with the shell along the bar, straight across it
+            def glow_at(p):
+                mid = a + d * (p - a).dot(d)
+                under = lambda t: shell_y(mid.x + n.x * t, mid.y + n.y * t)
+                y0, y1 = under(-reach), under(reach)
+                line = lambda t: y0 + (y1 - y0) * (t + reach) / (2 * reach)
+                back = min(0.0, min(under(reach * j / 4) - line(reach * j / 4) for j in range(-4, 5)))
+                return line((p - a).dot(n)) + back - THRUSTER_RISE
         # rings from the middle outward: (distance from the middle line, what it is)
-        rings = [(0, "glow"), (r * 0.55, "glow"), (r, "glow"), (r + wall, "rim"), (r + rim, "rim"),
-                 (r + (rim + edge) / 2, 0.5), (r + edge, 1.0)]
+        rings = [(r, "glow"), (r + wall, "rim"), (r + rim, "rim")]
+        if kind == "c":          # a bar's glow is only cut across, see below
+            rings[:0] = [(0, "glow"), (r * 0.55, "glow")]
+        glow_faces = sum(what == "glow" for _, what in rings) - 1
         first = len(verts)
+        edge = []                # outer rim: (point seen from behind, how far it stands off the shell)
         for anchor, out in loop:
             for dist, what in rings:
                 p = anchor + out * dist
-                under = shell_y(p.x, p.y)
-                glow_y = face if face is not None else under - THRUSTER_RISE
-                rim_y = glow_y - THRUSTER_DEPTH
-                if what == "glow":
-                    y = glow_y
-                elif what == "rim":
-                    y = rim_y
-                else:                       # slope down, ending just inside the shell
-                    y = rim_y + (under + 0.05 - rim_y) * what
+                y = glow_at(p) - (THRUSTER_DEPTH if what == "rim" else 0)
                 verts.append((p.x, y, p.y))
+            edge.append((p, shell_y(p.x, p.y) - y))
+        rims.append((a, b, r + rim, edge))
         m, mine = len(rings), []
         for i in range(len(loop)):
             j = (i + 1) % len(loop)
             for k in range(m - 1):
-                mine.append(((first + i * m + k, first + i * m + k + 1, first + j * m + k + 1, first + j * m + k), k < 2))
+                mine.append(((first + i * m + k, first + i * m + k + 1, first + j * m + k + 1, first + j * m + k), k < glow_faces))
+        if kind == "b":          # join each edge point to the one straight across from it, tip to tip
+            count, tip = len(loop), steps + cap // 2
+            for k in range(count // 2):
+                ids = dict.fromkeys(i % count for i in (tip - k - 1, tip - k, tip + k, tip + k + 1))
+                mine.append((tuple(first + i * m for i in ids), True))
         # all glow faces must look backward (-y); flip this shape if they do not
         facing = 0.0
         for f, is_glow in mine:
             if is_glow:
-                p0, p1, p2, p3 = (Vector(verts[v]) for v in f)
-                facing += (p2 - p0).cross(p3 - p1).y
+                pts = [Vector(verts[v]) for v in f]
+                facing += sum((p.cross(q) for p, q in zip(pts, pts[1:] + pts[:1])), Vector()).y
         for f, is_glow in mine:
             faces.append(f[::-1] if facing > 0 else f)
             glows.append(is_glow)
@@ -969,9 +1014,132 @@ def thrusters(shell):
     for poly in me.polygons:
         for i in poly.loop_indices:
             colors.data[i].color = ENGINE if poly.material_index else PRIMARY
-    o = bpy.data.objects.new(me.name, me)
-    bpy.context.scene.collection.objects.link(o)
-    return o
+    weld(shell, me, rims, shell_y)
+    bpy.data.meshes.remove(me)
+    return shell
+
+
+def weld(shell, part, rims, shell_y):
+    """Join the thrusters into the shell: cut one hole around them and fill it, from the hole edge to every rim,
+    with a surface that rises smoothly from the body to the rim. rims: (end a, end b, radius, rim points)."""
+    def gap(p, a, b, r):
+        """(distance from p to this rim, nearest spot on the rim), seen from behind."""
+        ab = b - a
+        t = max(0, min(1, (p - a).dot(ab) / ab.length_squared)) if ab.length else 0
+        mid = a + ab * t
+        v = p - mid
+        return v.length - r, mid + (v.normalized() if v.length > 1e-6 else Vector((0, 1))) * r
+
+    def lift(p):
+        """How far the body is pulled back at this spot."""
+        best = 0.0
+        for a, b, r, edge in rims:
+            d, q = gap(p, a, b, r)
+            u = max(d, 0) / THRUSTER_BLEND
+            if u >= 1:
+                continue
+            (p0, h0), (p1, h1) = sorted(edge, key=lambda e: (e[0] - q).length_squared)[:2]
+            w0, w1 = (p1 - q).length, (p0 - q).length
+            h = (h0 * w0 + h1 * w1) / (w0 + w1) if w0 + w1 > 1e-9 else h0
+            best = max(best, h * (1 - u * u * (3 - 2 * u)))
+        return best
+
+    flat = lambda co: Vector((co.x, co.z))
+    bm = bmesh.new(); bm.from_mesh(shell.data)
+    bm.normal_update()
+    outside = bm.faces.layers.bool["outside"]
+    under = set()          # faces right below a rim point go, however they face
+    tree = BVHTree.FromBMesh(bm)
+    bm.faces.ensure_lookup_table()
+    for _, _, _, edge in rims:
+        for p, _ in edge:
+            hit = tree.ray_cast(Vector((p.x, -40, p.y)), Vector((0, 1, 0)))[2]
+            if hit is not None:
+                under.add(bm.faces[hit])
+    gone = set()
+    for f in bm.faces:
+        mid = f.calc_center_median()
+        if not f[outside] or mid.y > 0:
+            continue
+        near = min(gap(flat(c), a, b, r)[0] for c in [v.co for v in f.verts] + [mid] for a, b, r, _ in rims)
+        # the hole edge must stay clear of every rim seen from behind, so close to a rim even steep faces go
+        if f in under or (near < THRUSTER_BLEND and f.normal.y < -0.15) or (near < HOLE_CLEAR and f.normal.y < 0.1):
+            gone.add(f)
+    hole = [e for e in {e for f in gone for e in f.edges} if any(f not in gone for f in e.link_faces)]
+    rim_verts = list({v for e in hole for v in e.verts})
+    inner = list({v for f in gone for v in f.verts if all(g in gone for g in v.link_faces)})
+    inner = [v.co.copy() for v in inner]
+    bmesh.ops.delete(bm, geom=list(gone), context='FACES')
+    hole = [e for e in hole if e.is_valid]
+
+    old = set(bm.edges)
+    bm.from_mesh(part)
+    outer = [e for e in bm.edges if e not in old and len(e.link_faces) == 1]
+    points = list({v for e in hole + outer for v in e.verts})
+    number = {v: i for i, v in enumerate(points)}
+    coords = [flat(v.co) for v in points]
+    edges = [(number[e.verts[0]], number[e.verts[1]]) for e in hole + outer]
+    border = [(coords[i], coords[j]) for i, j in edges[:len(hole)]]
+    outlines = [(coords[i], coords[j]) for i, j in edges[len(hole):]]
+
+    def within(p, loops):
+        inside = False
+        for a, b in loops:
+            if (a.y > p.y) != (b.y > p.y) and p.x < a.x + (b.x - a.x) * (p.y - a.y) / (b.y - a.y):
+                inside = not inside
+        return inside
+
+    def in_rim(p, spare=0.0):
+        return any(gap(p, a, b, r)[0] < spare for a, b, r, _ in rims)
+
+    # points inside the hole: two rows along the blend, then the old shell points, none crowding another
+    wanted = []
+    for a, b, r, edge in rims:
+        for step in (0.3, 0.65):
+            for p, _ in edge:
+                _, q = gap(p, a, b, r)
+                t = max(0, min(1, (q - a).dot(b - a) / (b - a).length_squared)) if (b - a).length else 0
+                mid = a + (b - a) * t
+                wanted.append(q + (q - mid).normalized() * THRUSTER_BLEND * step)
+    wanted += [flat(co) for co in inner]
+    extra = []
+    for p in wanted:
+        if within(p, border) and not in_rim(p, 0.1) and all((p - q).length > 0.17 for q in coords + extra):
+            extra.append(p)
+    out2d, _, tris, origin, _, _ = delaunay_2d_cdt(coords + extra, edges, [], 0, 1e-5)
+    made = {}
+
+    def vert(i):
+        if i not in made:
+            known = [k for k in origin[i] if k < len(points)]
+            if known:
+                made[i] = points[known[0]]
+            else:
+                p = out2d[i]
+                made[i] = bm.verts.new((p.x, shell_y(p.x, p.y) - lift(p), p.y))
+        return made[i]
+
+    color = bm.loops.layers.float_color["Attribute"]
+    outside = bm.faces.layers.bool["outside"]     # adding the part moved the layers
+    new = []
+    for tri in tris:
+        c = sum((out2d[i] for i in tri), Vector((0, 0))) / 3
+        if not within(c, border) or within(c, outlines):      # between the hole edge and the rims only
+            continue
+        p0, p1, p2 = (out2d[i] for i in tri)
+        if (p1 - p0).cross(p2 - p0) < 0:       # counter-clockwise in (x, z) looks backward
+            tri = tri[::-1]
+        f = bm.faces.new([vert(i) for i in tri])
+        f.smooth = True
+        f[outside] = True
+        for loop in f.loops:
+            loop[color] = PRIMARY
+        new.append(f)
+    for e in {e for f in new for e in f.edges}:
+        e.smooth = True
+    open_edges = sum(len(e.link_faces) != 2 for e in {e for f in new for e in f.edges} if e.is_valid)
+    bm.to_mesh(shell.data); bm.free()
+    shell["weld_open_edges"] = open_edges      # 0 = no gap anywhere in the joint
 
 
 def halo_arch():

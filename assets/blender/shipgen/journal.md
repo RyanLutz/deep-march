@@ -725,3 +725,102 @@ Target arc outward is now a variance, and length is its own number (no more aspe
 User changed `structure_2-weapon-faces` by hand: "It is solid and moved forward and thicker on the back too." It is now one solid through the core, front face at the core centre, 3 m deep. The script builds it point for point (`WALL_FRONT`, `WALL_DEPTH`). Copy of the hand edit: `ship_step7_user_edit.blend`.
 
 ![weapon solid](journal/49-weapon-solid.png)
+
+# Branch feat/blender-ships
+
+From here on the models are made in Blender only. Nothing is limited by what Godot can generate. The parts are loaded by `ShipFactory` as kitbash parts, like the Axum ship. Halos are the exception: they attach at empties on the engine, like weapon hardpoints. User plan: later, sheets of 100 to 200 variants of nose, engine and halo, from which the user picks the best 10 to 20 for the kit.
+
+## Halo attach points
+
+User: "the halos on the lobes of the engine modules. We can build attach points on the engine module the same way we do for weapon hardpoints." Decided: the attach point stays in the notch on forked engines. `halo_points(shell)` makes `AttachEmpty_halo_r_<style>` and `_l_<style>` (arrows), parented to the engine, on the side surface at `HALO_ONE_LEG_Y`.
+
+![front](journal/52-halo-points-front.png)
+![top](journal/52-halo-points-top.png)
+
+## Engine weapon face
+
+User drew a face that goes just below the lip, at the front of the engine, for weapons to mount to. First try was wrong: it filled the cut-out and removed the lip. User: "you got rid of the lip that is not supposed to intersect the core sphere, only the sub shape can intersect the core sphere." Fixed: the shell keeps its cut-out around the core. A separate sub shape, just under the skin, ends in a flat n-gon face and may pass through the core. User: "Yes. Perfect." All four engine styles built.
+
+Constants: `WALL_FRONT`, `FACE_DEPTH`, `FACE`. The inside wall is cut back to `max(end, -FACE)`, so the polygons behind the face are gone.
+
+![A](journal/53-face-A.png)
+![B](journal/53-face-B.png)
+![C](journal/53-face-C.png)
+![D](journal/53-face-D.png)
+
+## Nose infill
+
+Same sub shape on the nose, with the lip and flare kept. User: "Looks good!"
+
+![back](journal/54-nose-infill-back.png)
+![with core](journal/54-nose-infill-core.png)
+
+## Baked nose detail
+
+User asked what Blender can do that Godot cannot, with a clean mesh. Booleans without a remesh are bad (user agrees). Chosen: bake a normal map and a glow mask from the detailed nose onto a low nose. User: "1024 is fine. We aren't getting that close anyway. Maybe even 512." Done at 512.
+
+`bake_nose.py`: faces marked `outside` unroll to one polar disc (nose tip in the centre); all other faces go to a small corner square that is overwritten flat. Cycles selected-to-active. Files: `bake/nose_normal.png`, `bake/nose_glow.png`. Fixed dark specks on the curved lip (lip faces had degenerate UVs) with the explicit `outside` face attribute. User may want more baked detail maps later.
+
+## Polygon budget
+
+User: "I think the nose could be half as many polys." Shown pointy and flat. User: "The low poly looks just fine! Use it. Do the same for the engine too and the halos."
+
+| Part | Before | After |
+|---|---|---|
+| Nose (baked) | 1598 tris | 878 |
+| Engine A | 3198 | 1278 (forked about 2100) |
+| Halos | 1048 | 732 |
+
+Settings: `NOSE_AROUND` 32, `NOSE_FLARE_ROWS` 2, `ENGINE_AROUND` 40, `ARM_AROUND` 64, `ENGINE_DOME_ROWS` 10, `HALO_ARC_CUTS` 16, blade lens 6 points.
+
+![before](journal/55-ship-before.png)
+![after](journal/55-ship-after.png)
+
+## Thrusters stay geometry (2026-12-11)
+
+Detail shapes are a different story from the nose detail. User: "I still want them to protrude as part of the mesh because they are larger and I want to reshape some of them a bit." Four round variants shown from behind:
+
+![0](journal/56-thruster-round-0.png)
+![1](journal/56-thruster-round-1.png)
+![2](journal/56-thruster-round-2.png)
+![3](journal/56-thruster-round-3.png)
+
+## Bar thrusters: no bulge (2026-12-11)
+
+User: "For the bar type engines, I don't want there to be any bulge in the middle. I want that line to go straight from one side to the other. You could remove the length wise inner edge loops."
+
+First reading (wrong): I made each bar straight along its length. User: "Not quite what I meant. Length wise I still want them to bend around the body." Correct reading: along the bar it follows the shell; across the width the glow is a straight line from side to side. The glow has cuts across the bar only. At each station along the bar the cross line moves back until it clears the shell. Circles unchanged. Spec: "Bar thrusters are flat across".
+
+Wrong reading (straight end to end):
+![straight](journal/57-bars-straight.png)
+
+Right reading (bent along, flat across). Triangles: flat 2080 to 1712, grill 1872 to 1484, wide 744 to 574, forked 1984 to 1640:
+![bent](journal/58-bars-bent.png)
+
+## Meld tests, not used (2026-12-11)
+
+User: "is there anything we can do to make them better meld into the body?" Tried a longer soft slope (adds 40 to 70 percent more thruster triangles, small gain, hides neighbour glows unless clamped) and blended shading (almost no change, dark marks). Rejected both. The real fix is one mesh (next section).
+
+![tests](journal/59-meld-tests.png)
+
+## Lobe edge loops (2026-12-11)
+
+User: "the curve on the outside of the engine lobe is too sharp. Need a few more length wise edge loops along the lobes. Not many more though. Maybe 2 per lobe." Added one loop above and one below each lobe tip, where the flat face strays most from the true curve (first try picked the wrong spot and left the side tip pointed). Plain engine 1278 to 1422 tris, forked about 2100 to 2400. Spec: "Lobe edge loops".
+
+![lobes](journal/60-lobe-loops.png)
+
+## Thrusters welded into the engine (2026-12-11)
+
+User: "Yes. Additionally..." (lobes), then "Yes, build the weld for all thruster types and fix the kink."
+
+Test first on the wide bar: delete the shell faces under the thruster, bridge the hole to the rim, smooth. The seam is gone and the count dropped from 1996 to 1588 tris. A small kink at one end came from the smoothing.
+
+![test](journal/61-weld-test.png)
+
+Built into `zenith.py` (`weld()`): a thruster is now glow, wall and flat rim only. The shell faces within `THRUSTER_BLEND` (0.6 m) of any rim are removed (thrusters close together share one hole). The hole is filled with a constrained Delaunay triangulation seen from behind (the same call the nose glow uses). Every new point is placed at the shell height minus a lift that falls off smoothly from the rim height, so no smoothing pass is needed and the kink is gone. Hole edge stays `HOLE_CLEAR` (0.15 m) clear of every rim.
+
+Failures found on the way: sliver triangles on curved rim ends (fixed by testing against the real rim outline, not the circle); sharp-pointed engines whose rim passes the ridge top (fixed by clearing close faces whatever their angle). Check: `weld_open_edges` is stored on the shell. 200 random engines (all four styles, four pointiness values): 0 gaps.
+
+There is no separate thruster object any more. Spec: "Thrusters are welded into the engine". `ship.blend` holds the new engine (welded wide bar, lobe loops), halo empties and halos. Not yet done: `ShipFactory` loading, halos as separate left and right parts, Godot shader for the baked maps, weapon hardpoint empties on the new face.
+
+![all](journal/62-weld-all.png)

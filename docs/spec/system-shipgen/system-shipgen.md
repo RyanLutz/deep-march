@@ -190,3 +190,20 @@ The game nose is the plain shell with two images, instead of the decoration geom
 ## Polygon budget (user 2026-12-11)
 
 Detail lives in baked images, so meshes only hold the outline: nose 32 points around (`NOSE_AROUND`), engine 40 (`ENGINE_AROUND`, forked 64 `ARM_AROUND`), 10 cuts on the engine rear (`ENGINE_DOME_ROWS`), 2 in a flare, 16 on a halo arc, 6 points around a halo blade. Only the faces marked `outside` get room on the nose image.
+
+## Bar thrusters are flat across (user 2026-12-11)
+
+Along its length a bar bends around the body. Across its width it is straight from one side to the other, with no bulge in the middle: the glow has cuts across the bar only, none along it. At each point along the bar the straight cross line moves back until it clears the shell. Circles are unchanged.
+
+## Lobe edge loops (user 2026-12-11)
+
+The curve on the outside of each engine lobe has 2 more lengthwise edge loops than the rest of the shell spacing gives: one above the lobe tip and one below it, each at the sharpest bend on that side. A plain engine has 2 lobes (left and right sides). A forked engine has one lobe per arm on each side. The nose is unchanged.
+
+## Thrusters are welded into the engine (user 2026-12-11)
+
+Thrusters are part of the engine mesh. There is no separate thruster object, and this replaces the earlier "laid over the shell, no cutting" rule. No booleans and no remesh.
+
+- A thruster is its glow, wall and flat rim. It has no slope of its own.
+- The shell faces within `THRUSTER_BLEND` of any rim are removed. Thrusters close together share one hole.
+- The hole is filled with triangles from the hole edge to every rim. The surface rises smoothly from the body to the rim height over `THRUSTER_BLEND`.
+- The result has no gap: every edge of the joint joins two faces.
