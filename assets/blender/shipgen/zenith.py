@@ -23,10 +23,9 @@ SHELL_THICKNESS = 0.1
 SHELL_GAP = 0.1       # m between the shell and the core
 NOSE_FLARE = 0.3      # m the back ends bend outward at their tips
 NOSE_FLARE_START = 1.2  # y where the bend begins
-NOSE_FLARE_ROWS = 4   # cuts along the bent part
-NOSE_AROUND = 48      # points around the shell (multiple of 4)
+NOSE_FLARE_ROWS = 2   # cuts along the bent part
+NOSE_AROUND = 32      # points around the shell (multiple of 4)
 NOSE_DOME_ROWS = 8    # cuts along the curved front
-NOSE_LIP_DEPTH = 0.8  # m of inside wall behind the back lip. The rest is never seen, so it is not built.
 SECTION = 2.0         # cross-section of the shell being built. 2 = oval.
 PEAK = 0.0            # m of peak pulled out of the middle of the curve. Engine only.
 RIDGE = 0.0           # 0 = the curve closes to a point. More = to an upright line, this part of full height.
@@ -71,14 +70,15 @@ ENGINE_FLAT_DEPTH = 0.44   # depth of the curve at -1, as a part of half the wid
 ENGINE_PEAK = 0.55    # how far the peak at 1 reaches past the circle, as a part of half the width
 ENGINE_RIDGE = 0.6    # height of the vertical ridge at the peak (at 1), as a part of the engine height
 ENGINE_RIDGE_ROUND = 1.2  # m the top and bottom of the ridge sit forward of its middle (at 1): rounded side profile
-ENGINE_DOME_ROWS = 16 # cuts along the rear curve
-ENGINE_AROUND = 64    # points around the engine shell (multiple of 4)
+ENGINE_DOME_ROWS = 10 # cuts along the rear curve
+ENGINE_AROUND = 40    # points around the engine shell (multiple of 4)
 ENGINE_TAIL = 1.2     # m the side ends reach forward past the core centre
 ENGINE_SQUARE = 3.0   # cross-section: 2 = oval, higher = boxier. The nose stays oval.
-# front face: a sub shape just under the engine shell. Weapons mount on it. Only it passes through the core.
-WALL_FRONT = 0.0      # fore-aft place of the face (0 = core centre)
+# infill: a sub shape just under the nose and engine shells, ending in a flat face. Only it passes through the core.
+# On the engine, weapons mount on the face.
+WALL_FRONT = 0.0      # fore-aft place of the engine face (0 = core centre)
 FACE_DEPTH = 3.0      # m the sub shape reaches back from the face, to where it is hidden under the shell
-FACE = None           # set by engine_shell(): nose_shell then adds the sub shape
+FACE = 0.0            # nose_shell puts the face at y = -FACE. engine_shell() swaps it, then turns the shell round.
 # variance: engine style. The only shape choices on the engine are this and ENGINE_ROUND (pointiness).
 ENGINE_STYLE = "A"
 ENGINE_STYLES = {     # name: (mounts in the oval pocket, forked arms)
@@ -95,7 +95,7 @@ ENGINE_ARMS = ()      # set by ENGINE_STYLE
 ARM_BODY = (3.2, 1.45)  # half width, half height of the middle part the arms grow from
 ARM_ROOT = 1.2        # m half thickness of an arm where it starts
 ARM_FILLET = 0.6      # rounding of the notch between arms
-ARM_AROUND = 96       # points around a forked shell (multiple of 4)
+ARM_AROUND = 64       # points around a forked shell (multiple of 4)
 ARM_FADE = 0.75        # the arms melt into a plain oval by this part of the rear curve's depth
 ARM_NOTCH = 1.0       # the notch between arms thins out evenly and ends at this part of the depth (1 = the point)
 # block that joins the engine to the core
@@ -150,7 +150,7 @@ HALO_ONE_LEG_Y = -1.5    # where a single leg joins the engine. The halo moves s
 HALO_ARCH_SIZE = (1.0, 1 / 3)   # width (flat in the halo's plane), height of the arch cross-section at thickness 1
 HALO_BLADE_SIZE = (1.0, 1 / 3)  # width, height of a blade at its base
 HALO_STUB = 0.7          # m an end without a leg reaches below the arch, tapering to a point
-HALO_ARC_CUTS = 24
+HALO_ARC_CUTS = 16
 
 # face colour codes the game reads
 PRIMARY, SECONDARY, GLOW, ENGINE = (1,0,0,1), (0,1,0,1), (1,1,0,1), (0,0,1,1)
@@ -546,29 +546,35 @@ def nose_shell():
         strip += [add((x, bend + (end - bend) * k / NOSE_FLARE_ROWS, z)) for k in range(NOSE_FLARE_ROWS + 1)]
         out.append(strip)
         x, z = ix, iz
-        # with a face (nose y = -engine y), the inside wall only shows forward of it
-        front = min(end + NOSE_LIP_DEPTH, BODY_LENGTH) if FACE is None else max(end, -FACE)
+        front = max(end, -FACE)   # the inside wall only shows between the face and the lip
         bend = max(end, min(front, NOSE_FLARE_START))
         inn.append([add((x, front, z))] +
                    [add((x, bend + (end - bend) * k / NOSE_FLARE_ROWS, z)) for k in range(NOSE_FLARE_ROWS + 1)])
+    outside = set()   # faces that carry decoration (bake_nose.unroll)
     for i in range(n):
         j = (i + 1) % n
         s0, s1 = out[i], out[j]
+        first = len(faces)
         if not RIDGE:
             faces.append((tip, s0[0], s1[0]))
         faces += [(s0[k], s0[k + 1], s1[k + 1], s1[k]) for k in range(len(s0) - 1)]
+        outside.update(range(first, len(faces)))
         faces.append((s0[-1], inn[i][-1], inn[j][-1], s1[-1]))      # back lip
         faces += [(inn[i][k + 1], inn[i][k], inn[j][k], inn[j][k + 1])   # short inside wall
                   for k in range(len(inn[i]) - 1)]
-    if FACE is not None:   # the sub shape: the face, and its skin half way into the shell wall, so no slit shows
-        ys = (-FACE, -FACE + NOSE_FLARE_START / 2, -FACE + NOSE_FLARE_START, -FACE + FACE_DEPTH)  # cuts follow the flare
-        rows = [[add(((r[0] + r[2]) / 2, y, (r[1] + r[3]) / 2)) for r in ring] for y in ys]
-        faces.append(tuple(rows[0]))
-        for a, b in zip(rows, rows[1:]):
-            faces += [(a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]) for i in range(n)]
+    # the infill: the face, and its skin half way into the shell wall, so no slit shows
+    deep = min(-FACE + FACE_DEPTH, BODY_LENGTH)   # never past where the point starts
+    ys = (-FACE, -FACE + NOSE_FLARE_START, deep)  # the cut follows the flare
+    rows = [[add(((r[0] + r[2]) / 2, y, (r[1] + r[3]) / 2)) for r in ring] for y in ys]
+    faces.append(tuple(rows[0]))
+    for a, b in zip(rows, rows[1:]):
+        faces += [(a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]) for i in range(n)]
     me = bpy.data.meshes.new("appendage_1-nose")
     me.from_pydata(verts, [], faces)
     me.update()
+    mark = me.attributes.new("outside", 'BOOLEAN', 'FACE')
+    for i in outside:
+        mark.data[i].value = True
     bm = bmesh.new(); bm.from_mesh(me)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)   # strips that end before the flare
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -1060,13 +1066,13 @@ def halos(shell):
     loft(rings, glow_edge=(4, range(arc_first, arc_first + HALO_ARC_CUTS)), hard=(0, 3, 4, 5, 6))
 
     w, h = (v * HALO_THICK for v in HALO_BLADE_SIZE)
-    lens = [(0.5, 0), (0.28, 0.38), (0, 0.5), (-0.28, 0.38), (-0.5, 0), (-0.28, -0.38), (0, -0.5), (0.28, -0.38)]
+    lens = [(0.5, 0), (0.22, 0.46), (-0.22, 0.46), (-0.5, 0), (-0.22, -0.46), (0.22, -0.46)]
     for tip in halo_tips():
         d = tip.normalized()
         n = Vector((-d.y, d.x))
         base = d * (halo_arch() - 0.18 * HALO_ARCH_SIZE[0] * HALO_THICK)   # where the arch is tallest: end stays hidden
         loft([[(base.x + n.x * a * w, base.y + n.y * a * w, z * h) for a, z in lens],
-              [(tip.x, tip.y, 0)] * len(lens)], hard=(0, 4))
+              [(tip.x, tip.y, 0)] * len(lens)], hard=(0, 3))
 
     me = bpy.data.meshes.new("appendage_4-halos")
     me.from_pydata(verts, [], faces)

@@ -178,3 +178,15 @@ Parts share one origin, as on the Axum ships. Halos are the exception, because e
 - The sub shape sits just under the shell skin (half the wall thickness down), fills the cut-out and passes through the core, with no hole for it. It reaches `FACE_DEPTH` back, under the skin.
 - Nothing hidden is built: no shell inner wall behind the face, no back end on the sub shape.
 - The separate weapon solid (`structure_2-weapon-faces`) is removed.
+
+## Nose infill (user 2026-12-11)
+
+The nose gets the same sub shape as the engine: a flat face at the core centre, facing aft, in a shape just under the shell. The nose lip and its flare do not change and stay clear of the core. Only the sub shape passes through the core. It never reaches further than `BODY_LENGTH`, where the point starts. The nose has no inside wall forward of the face.
+
+## Baked nose detail (user 2026-12-11, test)
+
+The game nose is the plain shell with two images, instead of the decoration geometry. `assets/blender/shipgen/bake_nose.py` bakes the decorated nose (source only, never shown in the game) onto the plain shell: a tangent-space normal map and a glow mask. More detail maps may follow. The game shader does not read them yet.
+
+## Polygon budget (user 2026-12-11)
+
+Detail lives in baked images, so meshes only hold the outline: nose 32 points around (`NOSE_AROUND`), engine 40 (`ENGINE_AROUND`, forked 64 `ARM_AROUND`), 10 cuts on the engine rear (`ENGINE_DOME_ROWS`), 2 in a flare, 16 on a halo arc, 6 points around a halo blade. Only the faces marked `outside` get room on the nose image.
