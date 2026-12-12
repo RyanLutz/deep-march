@@ -75,6 +75,8 @@ signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)    
 signal request_market(station_key: String)                                             # [G→I] docked sender; system-economy.md §9.1
 signal request_trade(station_key: String, good: StringName, units: int, side: StringName) # [G→I] side = &"buy" | &"sell"
 signal request_repair(station_key: String, ship_ids: Array)                            # [G→I]
+signal request_repair_quote(station_key: String)                                       # [G→I] docked sender; system-economy.md §9.1
+signal repair_quote(station_key: String, ships: Array)                                 # [G owner] ships: {id, name, hull, hull_max, cost}
 signal wallet_changed(balance: int)                                                    # [G owner] EconomyService → owner; join and every change
 signal market_snapshot(station_key: String, rows: Array, tick_in_sec: float)           # [G owner] rows: {good, stock, capacity, supply, demand, buy_price, sell_price}
 signal cargo_changed(ship_id: int, cargo: Dictionary, used: float, capacity: float)    # [G owner]
@@ -178,6 +180,7 @@ signal undock_requested(peer_id: int, ship_ids: Array)                          
 signal market_requested(peer_id: int, station_key: String)                        # [I] RequestRouter → DockingService
 signal trade_requested(peer_id: int, station_key: String, good: StringName, units: int, side: StringName) # [I] RequestRouter → DockingService
 signal repair_requested(peer_id: int, station_key: String, ship_ids: Array)       # [I] RequestRouter → DockingService
+signal repair_quote_requested(peer_id: int, station_key: String)                  # [I] RequestRouter → DockingService
 signal station_economy_changed(station_key: String, role: StringName, lines: Array) # [I] Station → EconomyService (server)
 signal request_dock_goal(ship_id: int, goal: Dictionary)                          # [I] DockingService → AIPilot ({} = no goal)
 signal peer_ships_removed(peer_id: int)                                           # [I] Session (end of disconnect grace) → DockingService

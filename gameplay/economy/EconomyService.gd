@@ -246,6 +246,10 @@ func send_market(peer_id: int, key: String) -> void:
 	_to_owner(peer_id, &"market_snapshot", [key, r, _timer.time_left if _timer != null else 0.0], 32 + 40 * r.size())
 
 
+func send_repair_quote(peer_id: int, key: String, ships: Array) -> void:
+	_to_owner(peer_id, &"repair_quote", [key, ships], 32 + 48 * ships.size())
+
+
 func send_cargo(peer_id: int, ship_id: int, cargo: Dictionary, capacity: float) -> void:
 	_to_owner(peer_id, &"cargo_changed", [ship_id, cargo.duplicate(), Cargo.volume(cargo, ContentRegistry.goods), capacity],
 			24 + 8 * cargo.size())

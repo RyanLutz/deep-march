@@ -12,7 +12,7 @@ const ORDERS: Array[StringName] = [&"request_tactical_move", &"request_tactical_
 const FLEET: Array[StringName] = [&"request_tactical_set_stance", &"request_tactical_set_escort_stance",
 	&"request_tactical_add_to_escort", &"request_tactical_remove_from_escort"]
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
-const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair"]
+const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote"]
 
 
 func _ready() -> void:
@@ -98,7 +98,7 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 ## Dock check and ownership check, then one signal per bus; the DockingService that stores the ship
 ## answers (as undock_requested).
 func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
-	var kind := &"market" if sig == &"request_market" else (&"trade" if sig == &"request_trade" else &"repair")
+	var kind := &"market" if sig == &"request_market" else (&"trade" if sig == &"request_trade" else &"repair")   # a quote is a repair kind
 	if not _economy_args_ok(sig, args):   # client data: check shape before any use
 		Session.economy.send_result(rec.peer_id, kind, false, "bad_request")
 		_reject(rec.peer_id, sig, "bad arguments")
@@ -121,6 +121,7 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 	for bus: LocationEventBus in Session.buses:
 		match sig:
 			&"request_market": bus.market_requested.emit(rec.peer_id, key)
+			&"request_repair_quote": bus.repair_quote_requested.emit(rec.peer_id, key)
 			&"request_trade": bus.trade_requested.emit(rec.peer_id, key, StringName(args[1]), int(args[2]), StringName(args[3]))
 			_: bus.repair_requested.emit(rec.peer_id, key, ids)
 
@@ -131,7 +132,7 @@ static func _economy_args_ok(sig: StringName, args: Array) -> bool:
 	if args.is_empty() or not str_like.call(args[0]):
 		return false
 	match sig:
-		&"request_market":
+		&"request_market", &"request_repair_quote":
 			return args.size() == 1
 		&"request_trade":
 			return args.size() == 4 and str_like.call(args[1]) and args[2] is int and str_like.call(args[3])

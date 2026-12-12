@@ -15,6 +15,7 @@ var _results: Array = []   # [kind, ok, reason, info]
 var _wallets: Array = []
 var _cargos: Array = []    # [ship_id, cargo, used, capacity]
 var _snapshots: Array = [] # [key, rows, tick_in_sec]
+var _quotes: Array = []    # [key, ships]
 var _market_st: Station
 var _plain_st: Station
 var _rec: PlayerRecord
@@ -40,6 +41,7 @@ func _ready() -> void:
 	GameEventBus.wallet_changed.connect(func(b: int) -> void: _wallets.append(b))
 	GameEventBus.cargo_changed.connect(func(id: int, c: Dictionary, u: float, cap: float) -> void: _cargos.append([id, c, u, cap]))
 	GameEventBus.market_snapshot.connect(func(k: String, rows: Array, t: float) -> void: _snapshots.append([k, rows, t]))
+	GameEventBus.repair_quote.connect(func(k: String, ships: Array) -> void: _quotes.append([k, ships]))
 
 	_expect(_eco.balance(EconomyService.account_of(_rec.peer_id)) == 2000 and int(_eco.ledger.get(&"start", 0)) == 2000,
 			"the wallet of a new record starts at 2000, ledger `start` 2000")
@@ -60,6 +62,10 @@ func _ready() -> void:
 	# Not docked: refused by the router. Nothing changes.
 	await _trade(&"iron_ore", 1, &"buy")
 	_expect(_last_result() == [&"trade", false, "not_docked"], "not docked: %s" % [_last_result()])
+	_results.clear()
+	GameEventBus.request_repair_quote.emit(_key_a)
+	await _frames(1)
+	_expect(_last_result() == [&"repair", false, "not_docked"], "quote while not docked: not_docked")
 
 	await _dock(ship, _market_st)
 	_expect(_rec.docked_at == _key_a and _svc.state_of(id) == &"DOCKED", "the ship is docked at the market station")
@@ -128,6 +134,33 @@ func _ready() -> void:
 	await _frames(1)
 	_expect(_last_result() == [&"repair", false, "no_credits"] and stored["hull"] == hull_max / 2.0, "repair with a purse too small: no_credits, hull unchanged")
 	_eco.wallets[acct] = before
+	# Quote: the damaged ship is listed with its cost, a full-hull ship is not.
+	_quotes.clear()
+	GameEventBus.request_repair_quote.emit(_rec_key())
+	await _frames(1)
+	var q: Array = _quotes[-1][1] if not _quotes.is_empty() else []
+	_expect(_quotes.size() == 1 and _quotes[-1][0] == _key_a and q.size() == 1 and q[0]["id"] == id and q[0]["name"] == "Axum Fighter Mk.1"
+			and is_equal_approx(q[0]["hull"], hull_max / 2.0) and is_equal_approx(q[0]["hull_max"], hull_max) and q[0]["cost"] == cost,
+			"repair_quote lists the damaged ship with the cost (%s)" % [q])
+	# A second stored ship at full hull is omitted; an own id that is not stored is refused.
+	var twin: Dictionary = stored.duplicate(true)
+	twin["net_id"] = 999997
+	twin["hull"] = hull_max
+	_svc._stored[_key_a].append(twin)
+	_rec.owned[999997] = true
+	_rec.owned[999998] = true
+	_quotes.clear()
+	GameEventBus.request_repair_quote.emit(_rec_key())
+	await _frames(1)
+	_expect(_quotes[-1][1].size() == 1 and _quotes[-1][1][0]["id"] == id, "a full-hull ship is not in the quote")
+	_request_repair([id, 999998])
+	await _frames(1)
+	_expect(_last_result() == [&"repair", false, "not_stored"] and stored["hull"] == hull_max / 2.0 and _eco.balance(acct) == before,
+			"an own id that is not stored here: not_stored, all or nothing (%s)" % [_last_result()])
+	_svc._stored[_key_a].erase(twin)
+	_rec.owned.erase(999997)
+	_rec.owned.erase(999998)
+	_eco.wallets[acct] = before
 	_request_repair([id, 999999])
 	await _frames(1)
 	_expect(_last_result() == [&"repair", false, "not_owner"] and stored["hull"] == hull_max / 2.0 and _eco.balance(acct) == before, "a ship that is not the sender's: not_owner, all or nothing")
@@ -135,7 +168,8 @@ func _ready() -> void:
 	await _frames(1)
 	_expect(_last_result() == [&"repair", false, "bad_request"], "empty repair list: bad_request")
 	for bad: Array in [[&"request_trade", [_rec_key(), &"iron_ore", "5", &"buy"]], [&"request_trade", [_rec_key()]],
-			[&"request_repair", [_rec_key(), "x"]], [&"request_market", [42]]]:
+			[&"request_repair", [_rec_key(), "x"]], [&"request_market", [42]], [&"request_repair_quote", []],
+			[&"request_repair_quote", [_rec_key(), 1]]]:
 		_results.clear()
 		Session.router.server_route(_rec.peer_id, bad[0], bad[1])
 		await _frames(1)
@@ -144,6 +178,16 @@ func _ready() -> void:
 	await _frames(1)
 	_expect(_last_result()[1] == true and stored["hull"] == hull_max and _eco.balance(acct) == before - cost and cost > 0 and int(_eco.ledger.get(&"repair", 0)) == -cost,
 			"repair pays %d, hull is full again, ledger repair" % cost)
+	_expect(not _quotes.is_empty() and _quotes[-1][0] == _key_a and _quotes[-1][1].is_empty() and _wallets[-1] == before - cost,
+			"a repair sends an empty repair_quote and the new balance")
+
+	# Quote refusals: busy.
+	stored["undock"] = true
+	_results.clear()
+	GameEventBus.request_repair_quote.emit(_rec_key())
+	await _frames(1)
+	_expect(_last_result() == [&"repair", false, "busy"], "quote of an undocking ship: busy")
+	stored["undock"] = false
 
 	# Busy: a ship that waits to undock does not trade.
 	stored["undock"] = true
@@ -175,6 +219,14 @@ func _ready() -> void:
 	_request_repair([id])
 	await _frames(1)
 	_expect(_last_result() == [&"repair", false, "no_service"], "no working repair: no_service")
+	_results.clear()
+	GameEventBus.request_repair_quote.emit(_key_b)
+	await _frames(1)
+	_expect(_last_result() == [&"repair", false, "no_service"], "quote: no_service")
+	_results.clear()
+	GameEventBus.request_repair_quote.emit(_key_a)   # docked at B, not A
+	await _frames(1)
+	_expect(_last_result() == [&"repair", false, "not_docked"], "quote for another station: not_docked")
 	GameEventBus.request_market.emit(_key_b)
 	await _frames(1)
 	_expect(_last_result() == [&"market", false, "no_service"], "market request: no_service")

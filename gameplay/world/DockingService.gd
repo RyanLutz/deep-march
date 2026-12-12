@@ -51,6 +51,7 @@ func _ready() -> void:
 	_bus.market_requested.connect(_on_market_requested)
 	_bus.trade_requested.connect(_on_trade_requested)
 	_bus.repair_requested.connect(_on_repair_requested)
+	_bus.repair_quote_requested.connect(_on_repair_quote_requested)
 	_bus.request_tactical_stop.connect(_on_stop)
 	_bus.request_tactical_move.connect(func(ids: Array, _dest: Vector3, _mode: String) -> void: _on_stop(ids))
 	_bus.request_tactical_attack.connect(func(ids: Array, _target: int, _mode: String) -> void: _on_stop(ids))
@@ -343,31 +344,83 @@ func _on_trade_requested(peer_id: int, key: String, good: StringName, units: int
 
 
 func _on_repair_requested(peer_id: int, key: String, ship_ids: Array) -> void:
+	var mine := _peer_recs(key, peer_id)
+	if mine.is_empty():
+		return   # nothing of this peer is stored here (another instance, or not at this station)
 	var recs: Array = []
 	for raw in ship_ids:
 		var r := _stored_rec(key, int(raw))
-		if not r.is_empty() and int(r["owner_peer"]) == peer_id and r not in recs:
+		if r.is_empty() or int(r["owner_peer"]) != peer_id:
+			Session.economy.send_result(peer_id, &"repair", false, "not_stored")   # all or nothing
+			return
+		if r not in recs:
 			recs.append(r)
-	if recs.is_empty():
-		return   # nothing of this peer is stored here (another instance, or not at this station)
 	var eco := Session.economy
 	var why := _service_reason(key, &"repair", recs)
 	if why != "":
 		eco.send_result(peer_id, &"repair", false, why)
 		return
-	var cfg := ContentRegistry.get_economy_config()
-	var ships: Array = []
-	for r: Dictionary in recs:
-		var def := ContentRegistry.get_ship(r["class_id"])
-		ships.append({"hull": r["hull"], "hull_max": float(_factory.stats_of(r["class_id"], r["variant_id"]).get("hp", 0.0)),
-			"base_value": def.base_value if def != null else 0})
-	var total := Repair.total(ships, cfg)
+	var ships := _repair_inputs(recs)
+	var total := Repair.total(ships, ContentRegistry.get_economy_config())
 	if total > 0 and not eco.debit(EconomyService.account_of(peer_id), total, &"repair"):
 		eco.send_result(peer_id, &"repair", false, "no_credits", {"total": total})
 		return
 	for i in recs.size():
 		recs[i]["hull"] = ships[i]["hull_max"]
 	eco.send_result(peer_id, &"repair", true, "", {"total": total})
+	_send_repair_quote(peer_id, key, mine)
+
+
+func _on_repair_quote_requested(peer_id: int, key: String) -> void:
+	var mine := _peer_recs(key, peer_id)
+	if mine.is_empty():
+		return   # the peer has no ship stored here
+	var why := _service_reason(key, &"repair", mine)
+	if why != "":
+		Session.economy.send_result(peer_id, &"repair", false, why)
+		return
+	_send_repair_quote(peer_id, key, mine)
+
+
+## Stored records of `peer_id` at `key` in this instance: the controlled ship first, then by id.
+func _peer_recs(key: String, peer_id: int) -> Array:
+	var prec: PlayerRecord = Session.records.get(peer_id)
+	var first := prec.controlled_id if prec != null else -1
+	var out: Array = []
+	for r: Dictionary in _stored.get(key, []):
+		if int(r["owner_peer"]) == peer_id:
+			out.append(r)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ka := -1 if int(a["net_id"]) == first else int(a["net_id"])
+		var kb := -1 if int(b["net_id"]) == first else int(b["net_id"])
+		return ka < kb)
+	return out
+
+
+## [{hull, hull_max, base_value}] for Repair.total, in the order of `recs`.
+func _repair_inputs(recs: Array) -> Array:
+	var ships: Array = []
+	for r: Dictionary in recs:
+		var def := ContentRegistry.get_ship(r["class_id"])
+		ships.append({"hull": r["hull"], "hull_max": float(_factory.stats_of(r["class_id"], r["variant_id"]).get("hp", 0.0)),
+			"base_value": def.base_value if def != null else 0})
+	return ships
+
+
+## repair_quote (system-economy.md §9.2): the damaged ships among `recs` (already in display order).
+func _send_repair_quote(peer_id: int, key: String, recs: Array) -> void:
+	var cfg := ContentRegistry.get_economy_config()
+	var inputs := _repair_inputs(recs)
+	var out: Array = []
+	for i in recs.size():
+		var s: Dictionary = inputs[i]
+		var c := Repair.cost(float(s["hull"]), float(s["hull_max"]), int(s["base_value"]), cfg)
+		if float(s["hull"]) >= float(s["hull_max"]):
+			continue
+		var def := ContentRegistry.get_ship(recs[i]["class_id"])
+		out.append({"id": int(recs[i]["net_id"]), "name": def.display_name if def != null else String(recs[i]["class_id"]),
+			"hull": float(s["hull"]), "hull_max": float(s["hull_max"]), "cost": c})
+	Session.economy.send_repair_quote(peer_id, key, out)
 
 
 func _mark(rec: Dictionary) -> void:

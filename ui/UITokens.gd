@@ -188,7 +188,17 @@ const ECONOMY_REASON_TEXT := {
 	"no_market": "NO MARKET HERE", "bad_amount": "BAD AMOUNT", "no_stock": "NO STOCK",
 	"hold_full": "HOLD FULL", "no_credits": "NO CREDITS", "no_cargo": "NOTHING TO SELL",
 	"station_full": "STATION FULL", "no_service": "SERVICE NOT WORKING", "busy": "SHIP IS UNDOCKING",
+	"not_stored": "SHIP NOT STORED HERE",
 }
+const ECON_REPAIR_COLS := ["SHIP", "HULL", "COST"]
+const ECON_REPAIR_COL_WIDTHS := [220.0, 80.0, 100.0]   # UI px
+const ECON_BUTTON_REPAIR_ALL := "REPAIR ALL"
+const ECON_TEXT_HULL_PCT     := "%d%%"
+const ECON_TEXT_COST         := "%d CR"
+const ECON_TEXT_REPAIR_TOTAL := "TOTAL %d CR"
+const ECON_TEXT_NOTHING_TO_REPAIR := "NOTHING TO REPAIR"
+const ECON_TEXT_REPAIRED     := "REPAIRED %d SHIP(S) · %d CR"
+const ECON_TEXT_REPAIR_WAITING := "REPAIR BLOCKED WHILE UNDOCKING"
 # ─── Toasts (system-ui_design.md, Toasts) ───────────────────────────────────
 const TOAST_SEC          := 4.0
 const TOAST_COOLDOWN_SEC := 5.0

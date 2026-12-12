@@ -4164,3 +4164,11 @@ Spec updated: no (tests only).
 - Review fix (Opus): the amount field accepts no more digits than `max_trade_units` has.
 - Not done: a live trade in the running game (todo).
 - Spec updated: yes (economy §10, §14; system-ui_design station screen; system-docking §12.3).
+
+## 2026-12-12 — Economy E4 built (Sonnet subagent, Opus review)
+- REPAIR tab; see the build status row E4.
+- Spec gap closed (spec first): the client could not list ships to repair. New request `request_repair_quote`, instance signal `repair_quote_requested`, owner event `repair_quote`; a fresh quote follows each repair.
+- E2 open point closed: a repair that names a ship not stored at that station now gets `not_stored` (all or nothing) instead of no reply.
+- Judgment calls (accepted): ship name = `ShipDefinition.display_name` (two ships of one class show the same name); the result counts the ids sent; a refused quote shows its reason in the result line; new text `REPAIR BLOCKED WHILE UNDOCKING`.
+- Review: no code changes needed. Not done: a live repair in the running game (todo).
+- Spec updated: yes (economy §9.1, §9.2, §10, §14; signal catalog).

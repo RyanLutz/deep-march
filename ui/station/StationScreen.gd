@@ -21,6 +21,7 @@ var _hint: Label
 var _credits: Label
 var _hold: Label
 var _market: MarketTab
+var _repair: RepairTab
 var _balance: int = -1
 var _hold_used: float = -1.0
 var _hold_cap: float = 0.0
@@ -95,6 +96,8 @@ func _build() -> void:
 	foot.add_child(_hint)
 	_market = MarketTab.new()
 	_content.add_child(_market)
+	_repair = RepairTab.new()
+	_content.add_child(_repair)
 
 
 func _data_label(colour: Color) -> Label:
@@ -141,6 +144,7 @@ func _on_dock_state_changed(_ship_id: int, state: StringName, info: Dictionary) 
 		_refresh()
 		if not was_open:
 			_request_market()
+			_request_repair_quote()
 	_open = docked
 	_panel.visible = docked
 
@@ -168,11 +172,18 @@ func select_tab(id: StringName) -> void:
 	_refresh()
 	if id == &"market":
 		_request_market()
+	elif id == &"repair":
+		_request_repair_quote()
 
 
 func _request_market() -> void:
 	if _tabs.has(&"market"):
 		GameEventBus.request_market.emit(String(_info.get("station_key", "")))
+
+
+func _request_repair_quote() -> void:
+	if _tabs.has(&"repair"):
+		GameEventBus.request_repair_quote.emit(String(_info.get("station_key", "")))
 
 
 func _on_wallet(balance: int) -> void:
@@ -216,6 +227,7 @@ func _refresh() -> void:
 	_build_content()
 	var waiting: bool = _info.get("waiting", false)
 	_market.set_context(String(_info.get("station_key", "")), waiting)
+	_repair.set_context(String(_info.get("station_key", "")), waiting)
 	_undock.disabled = waiting
 	_hint.text = UITokens.DOCK_TEXT_UNDOCK_WAIT if waiting else UITokens.DOCK_TEXT_UNDOCK
 
@@ -234,11 +246,12 @@ func _build_tabs() -> void:
 
 func _build_content() -> void:
 	for c in _content.get_children():
-		if c != _market:
+		if c != _market and c != _repair:
 			_content.remove_child(c)
 			c.queue_free()
-	_market.visible = _tab == &"market"   # always in the tree: it must hear market_snapshot on any tab
-	if _tab == &"market":
+	_market.visible = _tab == &"market"   # always in the tree: they must hear their events on any tab
+	_repair.visible = _tab == &"repair"
+	if _tab == &"market" or _tab == &"repair":
 		return
 	if _tab == &"overview":
 		_add_line(UITokens.STATION_TEXT_SERVICES, UITokens.TEXT_MUTED)

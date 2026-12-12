@@ -154,8 +154,9 @@ User 2026-12-11. Idea: docs/ideas/economy.md.
 [x] Economy E2 (2026-12-12): EconomyService, wallet, tick, cargo + mass, router and DockingService wiring
 [ ] Economy: run HostedSessionTest with a trading client bot (spec §13), and send cargo_changed on peer join
 [x] Economy E3 (2026-12-12): station screen header + MARKET tab
-[ ] Economy: trade live in the running game (dock at sol_start/station_1, buy, sell, undock with cargo)
-[ ] Economy E4: REPAIR tab; E5: tuning
+[ ] Economy: trade and repair live in the running game (dock at sol_start/station_1, buy, sell, repair, undock with cargo)
+[x] Economy E4 (2026-12-12): REPAIR tab
+[ ] Economy E5: tuning pass in play (prices, targets, hold sizes, 2,000 starting credits; trader profit about 2,100 credits per hour)
 [x] Agent decisions A1–A5 of the economy spec confirmed 2026-12-12 (A1 became the supply and demand model: recipes on modules, price from coverage; A5: cargo pods later with salvage and player death)
 [ ] Cargo pods, wreck salvage and player death/insurance: one pickup entity (after the economy and quests)
 [ ] Quest spec (kill contract, haul goods): the main credit faucet, after E3
