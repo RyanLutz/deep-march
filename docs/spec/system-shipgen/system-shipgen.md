@@ -177,6 +177,10 @@ Parts share one origin, as on the Axum ships. Halos are the exception, because e
 - Collision: every kit nose, engine and halo has a top-level `<part>-hitbox-convcolonly`. It is the convex hull of the vertex farthest out in each of 96 directions (`kit_hulls.py`): at most 96 points. Engines 50 to 61 points, noses 43 to 56, halos 10 to 16 (a halo is flat, so its hull is a thin plate). The hull can be up to 0.44 m inside the shell. The core has no hull in the kit yet.
 - Ship folder: `<ship_folder>/<faction_name-ship_variant_name>/parts.blend` holds only the picked parts, copied from the kit by `assets/blender/shipgen/build_parts.py`. It runs by hand, never in the game: `Blender -b --factory-startup --python build_parts.py -- <ship folder>`. The folder holds `recipe.json` (`{"nose": "07", "engine": "C01", "halo": "F20", "core": true}`). Output: nose, engine, left and right halo and core, each with its hull. The halos are already moved onto the engine's empty for their mount, so the halo empties are removed and `ShipFactory` places nothing. The nose images `nose_<id>_normal.png` and `nose_<id>_glow.png` are copied beside `parts.blend`.
 
+## Kit ships in Godot (2026-12-12)
+
+First kit ship: class `content/ships/zenith/` (`ship.tres`, stats copied from the patrol corvette, placeholders), variant `zenith_sol_c01`, parts folder `sol-c01/` (nose 07, engine C01, halo F20, core). Checked with `test/ZenithKitTest.tscn`: parts load with vertex colours and tangents, five hulls become `CollisionShape3D_<category>`, the four hardpoints are found (type from `hardpoint_types`, muzzle faces -Z), five engine points are found from the engine glow. Baked images and the shader: see system-ship.md "Variant parts file and baked detail images". Not done: colour scheme for Sol, balance values, a rule for which parts go together.
+
 ## Engine front face (user 2026-12-11, branch `feat/blender-ships`)
 
 - The engine shell keeps its lip: the curved cut-out stays `SHELL_GAP` clear of the core. The shell never touches the core.

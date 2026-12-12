@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ShipDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ship_class = "zenith"
+display_name = "Zenith"
+class_type = "corvette"
+size_class = &"corvette"
+description = "Sol ship built from the kit (nose, engine, halo, core). Stats are placeholders copied from the patrol corvette."
+base_stats = {"hp": 350, "mass": 2000, "max_speed": 320, "linear_drag": 1.2, "angular_drag": 3, "alignment_drag_base": 0.3, "thruster_force": 18000, "torque_thrust_ratio": 0.28, "gyration_radius": 1.29, "max_torque": 6000, "power_capacity": 280, "power_regen": 55, "shield_max": 200, "shield_regen_rate": 14, "shield_regen_delay": 4, "shield_regen_power_draw": 20}
+variants = {"zenith_sol_c01": {"display_name": "Zenith", "faction_display_names": {"sol": "Zenith"}, "rarity": "common", "parts_file": "sol-c01/parts.blend", "parts": {"core": "core_1-orb", "nose": "nose_07", "engine": "engine_C01", "halo_l": "halo_L_F20", "halo_r": "halo_R_F20"}}}
+part_stats = {"core_1-orb": {"hp": 100, "mass": 300}, "nose_07": {"hp": 40, "mass": 100}, "engine_C01": {"thruster_force": 3000, "hp": 60, "mass": 400}, "halo_L_F20": {"shield_max": 20}, "halo_R_F20": {"shield_max": 20}}
+hardpoint_types = {"engine_hp_r1": "fixed", "engine_hp_r2": "fixed", "engine_hp_l1": "fixed", "engine_hp_l2": "fixed"}
+module_slots = [{"id": "slot_shield", "type": "shield", "size": "medium"}, {"id": "slot_engine", "type": "engine", "size": "medium"}, {"id": "slot_power", "type": "powerplant", "size": "medium"}, {"id": "slot_armor", "type": "armor", "size": "medium"}]
+default_loadout = {"weapons": {"engine_hp_r1": "autocannon_light", "engine_hp_r2": "autocannon_light", "engine_hp_l1": "autocannon_light", "engine_hp_l2": "autocannon_light"}, "fire_groups": {"engine_hp_r1": [1], "engine_hp_r2": [1], "engine_hp_l1": [1], "engine_hp_l2": [1]}, "modules": {"slot_shield": "shield_standard", "slot_engine": "engine_standard"}}
+assets = {}
+effects = {"explosion": {"id": "explosion", "scale": 1.5}, "shield_hit": "shield_ripple"}

@@ -856,3 +856,7 @@ User agreed on `<ship_folder>/<faction_name-ship_variant_name>/parts.blend` per 
 ## Kit split by faction, and two skills (user 2026-12-12)
 
 The kit moved to `kit/sol/` (older journal entries say `kit/`). The kit scripts have `FACTION = "sol"`; `build_parts.py` reads `faction` from `recipe.json`. Rebuilt the test ship after the move: works. Added two project skills in `.claude/skills/`: `shipbuilding` (the process, Blender MCP rules, conventions) and `faction-sol` (the look, the picked parts, open points). Per-variant data is a `recipe.json`, not a script. The faction skills point to the repo docs and do not copy them.
+
+## First kit ship in Godot (2026-12-12)
+
+`build_parts.py` now also copies the core normal map as `core_1-orb_normal.png`. Made `content/ships/zenith/` (`ship.tres`, placeholder stats) and `sol-c01/` (recipe, `parts.blend`, images). `ShipFactory`: a variant can have `parts_file`; images `<part>_normal.png` / `<part>_glow.png` beside the parts file become a per-part copy of the faction material. `ship_colorize.gdshader`: `detail_normal`, `detail_glow` (off at strength 0). The worktree needed `Godot --headless --import` and `dotnet build` once. `test/ZenithKitTest.tscn`: all five parts load, five hulls, four hardpoints facing -Z with type `fixed`, five engine points. Pictures (top, angle) show the halos in the notch, the nose glow lines and the core rays. The old axum ShipFactoryTest still passes. The colour is the default brown: Sol has no colour scheme yet. I could not judge the normal-map relief from the pictures.

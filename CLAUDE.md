@@ -33,6 +33,7 @@ graphify update .
 - `test/InstanceIsolationTest.tscn` — AI battle in one location while the player flies in another; checks isolation
 - `test/NetLagTest.tscn` — integrated server under artificial lag/loss (P5 exit run)
 - `test/LocationSeedCheck.tscn` — headless check that authored locations do not change seeded generation
+- `test/ZenithKitTest.tscn` — spawns the kit-built Zenith and prints parts, hulls, hardpoints, engine points; with `-- --out <folder>` (windowed) saves top, angle and rear pictures
 - `test/GuidedHitCheck.tscn` — headless check that a guided missile hits and damages a ship
 - `test/PhysicsOnlyCheck.tscn` — headless guard: fails on new ship-motion writes (position / rotation / velocity) past the reviewed per-file counts
 - `test/PhysicsMotionCheck.tscn` — runtime guard: wraps another test (`-- --target res://test/X.tscn [--max-sec N]`) and fails when a ship changes position, yaw or velocity by more than one physics step allows

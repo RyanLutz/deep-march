@@ -5,7 +5,7 @@
 The output <ship folder>/parts.blend holds the nose, engine, left and right halo and the core, all in the ship frame
 (+Y nose, +Z up, core centre at the origin), each with its `-hitbox-convcolonly` hull. The halos are already moved to
 the engine's attach empty for their mount, so the empties are removed. Hardpoint empties lose their `@<engine id>`.
-The kit is kit/<faction>/. The nose normal and glow images are copied next to parts.blend."""
+The kit is kit/<faction>/. Detail images sit beside parts.blend as `<part>_normal.png` and `<part>_glow.png`: the nose pair and the core normal map."""
 import bpy, json, os, sys, shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__)) + "/"
@@ -54,6 +54,8 @@ def build(folder):
 
     for kind in ("normal", "glow"):
         shutil.copy(f"{KIT}nose_{nose}_{kind}.png", folder)
+    if recipe.get("core", True) and os.path.exists(HERE + "bake/core_normal.png"):
+        shutil.copy(HERE + "bake/core_normal.png", folder + "core_1-orb_normal.png")   # <part>_normal.png beside parts.blend
     bpy.ops.wm.save_as_mainfile(filepath=folder + "parts.blend")
     print("BUILT", folder, sorted(names))
 

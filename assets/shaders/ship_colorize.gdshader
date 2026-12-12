@@ -18,6 +18,13 @@ uniform vec4 surface_secondary = vec4(0.5, 0.2, 0.0, 0.3);
 uniform vec2 rim_primary = vec2(0.0, 0.5);
 uniform vec2 rim_secondary = vec2(0.0, 0.5);
 
+// Baked detail for kit parts (system-shipgen.md §Baked nose detail). Off while the strengths are 0, so ships
+// without images look as before. The factory sets them per part from `<part>_normal.png` / `<part>_glow.png`.
+uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap, repeat_disable;
+uniform sampler2D detail_glow : source_color, filter_linear_mipmap, repeat_disable;
+uniform float detail_normal_strength = 0.0;
+uniform float detail_glow_strength = 0.0;
+
 void fragment() {
     vec3 k = step(vec3(0.5), COLOR.rgb);
     float glow = k.r * k.g * (1.0 - k.b);
@@ -25,8 +32,13 @@ void fragment() {
     float sec = k.g * (1.0 - k.r) * (1.0 - k.b);
     float prim = 1.0 - glow - engine - sec;
 
-    ALBEDO = color_primary.rgb * prim + color_secondary.rgb * sec
-           + glow_color.rgb * glow + engine_color.rgb * engine;
+    float mask = detail_glow_strength > 0.0 ? texture(detail_glow, UV).r : 0.0;
+    ALBEDO = mix(color_primary.rgb * prim + color_secondary.rgb * sec
+           + glow_color.rgb * glow + engine_color.rgb * engine, glow_color.rgb, mask);
+    if (detail_normal_strength > 0.0) {
+        NORMAL_MAP = texture(detail_normal, UV).rgb;
+        NORMAL_MAP_DEPTH = detail_normal_strength;
+    }
 
     vec4 surf = mix(surface_primary, surface_secondary, sec);
     vec2 rim = mix(rim_primary, rim_secondary, sec);
@@ -37,5 +49,5 @@ void fragment() {
     RIM = rim.x;
     RIM_TINT = rim.y;
 
-    EMISSION = glow_color.rgb * glow * glow_strength + engine_color.rgb * engine * engine_strength * engine_throttle;
+    EMISSION = glow_color.rgb * max(glow, mask * detail_glow_strength) * glow_strength + engine_color.rgb * engine * engine_strength * engine_throttle;
 }

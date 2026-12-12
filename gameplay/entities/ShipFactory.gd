@@ -72,7 +72,7 @@ func spawn_ship(
 	for child in ship_visual.get_children():
 		child.free()
 
-	var parts_path: String = _content_registry.get_asset_path(class_data, "parts")
+	var parts_path: String = _parts_path(class_data, variant_data)
 	if not parts_path.is_empty() and ResourceLoader.exists(parts_path):
 		_assemble_parts(ship, ship_visual, variant_data, parts_path)
 	else:
@@ -160,13 +160,21 @@ func build_visual(class_id: String, variant_id: String, faction: String) -> Node
 	var visual := Node3D.new()
 	visual.name = "ShipVisual"
 	root.add_child(visual)
-	var parts_path: String = _content_registry.get_asset_path(class_data, "parts")
+	var parts_path: String = _parts_path(class_data, class_data.variants[variant_id])
 	if not parts_path.is_empty() and ResourceLoader.exists(parts_path):
 		var tmp := RigidBody3D.new()   # receives the -colonly collision shapes; dropped
 		_assemble_parts(tmp, visual, class_data.variants[variant_id], parts_path)
 		tmp.free()
 	_apply_color_material(root, class_data, faction)
 	return root
+
+
+## A variant built from the kit has its own parts file (`parts_file`, relative to the class folder);
+## older ships use one file for the class (`assets.parts`).
+func _parts_path(class_data: ShipDefinition, variant_data: Dictionary) -> String:
+	if variant_data.has("parts_file"):
+		return "%s/%s" % [class_data.get_base_path(), variant_data["parts_file"]]
+	return _content_registry.get_asset_path(class_data, "parts")
 
 
 # ─── AI Component Attachment ────────────────────────────────────────────────
@@ -262,6 +270,7 @@ func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, variant_data: Dicti
 			continue
 		var part := part_node.duplicate()
 		ship_visual.add_child(part)
+		_find_detail_images(part, node_name, parts_path.get_base_dir())
 		_add_engine_points(part, category)
 
 		# Matching collision body: Blender "<part>-hitbox-convcolonly" imports as "<part>-hitbox"
@@ -305,6 +314,15 @@ func _extract_and_attach_collision(ship: RigidBody3D, col_node: Node, category: 
 
 	# Store part category on the shape for hit resolution
 	collision_shape.set_meta("part_category", category)
+
+
+## Baked images beside the parts file: `<part>_normal.png`, `<part>_glow.png`. Found images are kept on the part
+## as meta and used when the colour material is applied.
+func _find_detail_images(part: Node, node_name: String, dir: String) -> void:
+	for kind in ["normal", "glow"]:
+		var path := "%s/%s_%s.png" % [dir, node_name, kind]
+		if ResourceLoader.exists(path):
+			part.set_meta("detail_" + kind, load(path))
 
 
 # ─── Hardpoint Discovery ────────────────────────────────────────────────────
@@ -515,6 +533,22 @@ func _build_color_material(class_data: ShipDefinition, faction: String) -> Shade
 	return FactionMaterial.build(faction, class_data.color_scheme, bal.engine_glow_strength)
 
 
+## The shared material, or a copy carrying this part's baked images (parts that have none keep the shared one).
+func _with_detail(part: Node, material: Material) -> Material:
+	var normal: Texture2D = part.get_meta("detail_normal") if part.has_meta("detail_normal") else null
+	var glow: Texture2D = part.get_meta("detail_glow") if part.has_meta("detail_glow") else null
+	if normal == null and glow == null:
+		return material
+	var copy := material.duplicate() as ShaderMaterial
+	if normal != null:
+		copy.set_shader_parameter("detail_normal", normal)
+		copy.set_shader_parameter("detail_normal_strength", 1.0)
+	if glow != null:
+		copy.set_shader_parameter("detail_glow", glow)
+		copy.set_shader_parameter("detail_glow_strength", 1.0)
+	return copy
+
+
 func _apply_material_recursive(node: Node, material: Material) -> void:
 	if node is ShieldMesh:
 		return  # ShieldMesh manages its own shader; colorize must not override it
@@ -522,7 +556,7 @@ func _apply_material_recursive(node: Node, material: Material) -> void:
 		(node as EngineStreamer).color = material.get_shader_parameter("engine_color")
 		return  # own additive material; takes the faction engine colour
 	if node is MeshInstance3D:
-		(node as MeshInstance3D).material_override = material
+		(node as MeshInstance3D).material_override = _with_detail(node, material)
 	for child in node.get_children():
 		_apply_material_recursive(child, material)
 
