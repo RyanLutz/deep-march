@@ -4129,3 +4129,10 @@ Spec updated: no (tests only).
 - Built `ui/station/StationScreen.gd` as a window with one tab per service from the `docked` event; tab content is a placeholder until each system exists. `DockPanel` text box unchanged.
 - Next (agent recommendation, not yet decided): economy spec (credits, cargo, prices), then market and repair tabs, save game, simple generated quests (kill contract, haul goods).
 - Spec updated: yes (system-docking §12.3, system-ui_design)
+
+## 2026-12-11 — Economy spec
+- User answers: one currency (build to scale), cargo with volume limit and mass slowdown, 8 specific goods, base price with spread, server job about every 10 minutes, repair yes and fuel no, 2,000 starting credits.
+- Research (first pass, see `docs/ideas/economy.md`): static prices allow an infinite trade loop, so prices follow stock from the first version.
+- Spec written: `docs/spec/system-economy/system-economy.md`. Agent decisions awaiting user confirmation: A1 role target stock replaces the role price modifier; A2 cargo per ship, only the controlled docked ship trades; A3 stations have infinite credits; A4 wallet lives in `PlayerRecord`, lost at grace end; A5 cargo lost on destruction.
+- Not in the spec: the goods-moving economy job, AI trade, quests (main faucet), save game, ship purchase, loadout.
+- Spec updated: yes (new spec). Code: none.

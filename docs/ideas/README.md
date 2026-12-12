@@ -11,4 +11,4 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Friendly](friendly.md) | decided | What counts as a friendly station or location |
 | [Discovery](discovery.md) | raw | Locations and objects must be discovered |
 | [Multiplayer start systems](multiplayer-start-systems.md) | raw | Security level, random start system |
-| [Economy](economy.md) | decided | Credits, cargo (volume + mass), 8 goods, role prices, repair; tick and AI trade are raw |
+| [Economy](economy.md) | in spec | Credits, cargo (volume + mass), 8 goods, role prices, repair; tick and AI trade are raw |

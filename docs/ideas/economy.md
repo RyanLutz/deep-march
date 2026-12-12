@@ -1,6 +1,6 @@
 # Economy
 
-Status: decided (first pass, user 2026-12-11) for credits, cargo, prices, repair. Raw for the economy tick and AI trade. Not built. Next step: economy spec.
+Status: in spec (credits, cargo, goods, prices, market tick, repair: `docs/spec/system-economy/system-economy.md`, 2026-12-11). Raw: the economy job that moves goods between stations, AI trade. Not built.
 
 ## Decided (user, 2026-12-11)
 
