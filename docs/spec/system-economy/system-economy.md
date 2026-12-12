@@ -308,7 +308,7 @@ Scope tags as in `core_spec.md §5.1`: `[G→I]` client to server request, `[G o
 | `request_trade(station_key, good, units, side)` | `String, StringName, int, StringName` (`&"buy"` or `&"sell"`) | Same dock check. Emits `trade_requested(peer, station_key, good, units, side)` on every server bus; the service that stores the ship handles it (as `undock_requested`). |
 | `request_repair(station_key, ship_ids)` | `String, Array` | Same dock check, and `rec.owns` for every id. Emits `repair_requested(peer, station_key, ids)` the same way. |
 
-Instance signals (server): `trade_requested`, `repair_requested`, `station_economy_changed` `[I]`.
+Instance signals (server): `market_requested(peer, station_key)`, `trade_requested`, `repair_requested`, `station_economy_changed` `[I]`. `market_requested` (added in E2) is the same path as `trade_requested`: the router checks the dock, and the `DockingService` that stores the ship checks the service and answers with `wallet_changed`, `cargo_changed` and `market_snapshot` (or `economy_result` with the reason). A request from a peer whose ship is not docked here gets `economy_result` `not_docked` from the router.
 
 ### 9.2 Owner events (server → owning client)
 
@@ -321,7 +321,7 @@ Sent as `docked` is: `Session.to_peer(owner, Session.client_emit, [name, args], 
 | `cargo_changed` `[G owner]` | `ship_id: int, cargo: Dictionary, used: float, capacity: float`. |
 | `economy_result` `[G owner]` | `kind: StringName` (`trade`, `repair`, `market`), `ok: bool`, `reason: String`, `info: Dictionary` (`total`, `good`, `units`, `side`). |
 
-Reasons: `not_docked`, `not_owner`, `no_market`, `bad_amount`, `no_stock`, `hold_full`, `no_credits`, `no_cargo`, `station_full`, `no_service` (no working `market` / `repair`), `busy` (ship undocking).
+Reasons: `bad_request` (wrong argument shape or an empty repair list; the router checks it before anything else), `not_docked`, `not_owner`, `no_market`, `bad_amount`, `no_stock`, `hold_full`, `no_credits`, `no_cargo`, `station_full`, `no_service` (no working `market` / `repair`), `busy` (ship undocking).
 
 After a successful trade the server sends `economy_result`, `wallet_changed`, `cargo_changed` and a fresh `market_snapshot` for that station. The client never computes a price it acts on; the quote in the UI comes from the rows and is shown as an estimate for n units. The server price is final.
 
@@ -390,7 +390,7 @@ Changed: `StationRoleDefinition.gd` + 6 role files (`economy` targets), `Station
 | Phase | Scope | Acceptance |
 |---|---|---|
 | E1 (built 2026-12-12) | Data and pure core: `GoodDefinition`, 8 goods, `EconomyConfig`, role `economy` targets, module `production` lines, `Pricing` (flows, reference, quote), `Trade`, `Repair`, ContentRegistry | Data, Pricing, Trade, Repair checks PASS |
-| E2 | Server: `EconomyService` (wallets, markets, tick with lines and background trade, ledger), `Station.economy_lines` and `station_economy_changed`, `Ship.cargo` + mass, transfer record key, router and `DockingService` wiring, owner events | Tick, Arbitrage, CargoMass checks PASS; LocationWarpTest, DockingCheck PASS |
+| E2 (built 2026-12-12) | Server: `EconomyService` (wallets, markets, tick with lines and background trade, ledger), `Station.economy_lines` and `station_economy_changed`, `Ship.cargo` + mass, transfer record key, router and `DockingService` wiring, owner events | Tick, Arbitrage, CargoMass checks PASS; LocationWarpTest, DockingCheck PASS |
 | E3 | Station screen: header credits and hold, MARKET tab | UI checks PASS; live trade |
 | E4 | REPAIR tab | Repair live; checks PASS |
 | E5 | Tuning pass on the first values (prices, targets, hold sizes, 2,000 starting credits) with the ledger | User judges in play |

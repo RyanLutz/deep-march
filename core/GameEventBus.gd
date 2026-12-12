@@ -56,6 +56,14 @@ signal request_undock(ship_ids: Array)                                          
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)      # [G owner] server DockingService → owner of the ship
 signal toast_requested(id: StringName, tone: StringName, text: String, held: bool) # [G] client UI → ToastStack
 signal toast_cleared(id: StringName)                                              # [G] client UI → ToastStack
+# ─── Economy (system-economy.md §9) ────────────────────────────────────────────
+signal request_market(station_key: String)                                        # [G→I] docked player asks for the market rows
+signal request_trade(station_key: String, good: StringName, units: int, side: StringName) # [G→I] side = &"buy" | &"sell"
+signal request_repair(station_key: String, ship_ids: Array)                       # [G→I]
+signal wallet_changed(balance: int)                                               # [G owner] server EconomyService → owner; on join and every change
+signal market_snapshot(station_key: String, rows: Array, tick_in_sec: float)      # [G owner]
+signal cargo_changed(ship_id: int, cargo: Dictionary, used: float, capacity: float) # [G owner]
+signal economy_result(kind: StringName, ok: bool, reason: String, info: Dictionary) # [G owner]
 signal request_tactical_set_stance(ship_id: int, stance: int)                          # [G→I]
 signal request_tactical_set_escort_stance(stance: int)                                 # [G→I]
 signal request_tactical_add_to_escort(ship_id: int)                                    # [G→I]

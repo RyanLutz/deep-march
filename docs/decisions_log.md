@@ -4149,3 +4149,11 @@ Spec updated: no (tests only).
 - Choices inside the spec: good ids are Strings in dictionary keys (StringName and String keys are not always the same key); `Trade.execute` returns new values and does not change its inputs; `Pricing.reference_stock` (a function named `reference` clashes with `RefCounted.reference`); added the pure helper `Cargo` (volume and mass of a hold); unit price rounding uses a 1e-6 guard so 21.0000000002 does not round up a credit.
 - Note for tuning (E5): buying a whole stock in one request drives the price to the cap, so a full-stock buy costs far more than n × the first price. This is the intended price impact.
 - Spec updated: yes (§6.1 result shape, §12 files, §13 data check, §14 E1 built).
+
+## 2026-12-12 — Economy E2 built (Sonnet subagent, Opus review)
+- User asked for Sonnet to write E2 and Opus to review it. Built per `system-economy.md` E2; see the build status row E2.
+- Subagent judgment calls (accepted): extra instance signal `market_requested` (the service check lives in the instance; spec §9.1 updated); `wallet_changed` is sent before `economy_result` after a trade (no effect); `module_working` is still a stub, so `announce_economy` runs only on spawn (the S4 damage code must call it); the first local `wallet_changed` is sent before any UI exists, so E3 asks with `request_market`; `EconomyService.add_bus` also reads stations already in the instance (the bus enters the tree deferred).
+- Review fixes (Opus): the router now checks the argument shape of economy requests from clients (types, counts, at most 64 repair ids) and answers `bad_request` before any use; an empty repair list answers `bad_request` instead of no reply. Added to `EconomyServiceCheck`. Spec §9.2 reasons updated.
+- Open (todo): HostedSessionTest with a trading bot; `cargo_changed` on peer join; a repair id stored in another instance is ignored without a reply.
+- Tuning note for E5: a 20 vu trader between a mining station and a mill settles at about 350 credits per tick (about 2,100 per hour), because the producer outruns the trader; a 100 vu hold sees falling profit (127 to 102 per tick).
+- Spec updated: yes (§9.1 market_requested, §9.2 bad_request, §14 E2 built; signal catalog, core_spec §7, physics §2.1).

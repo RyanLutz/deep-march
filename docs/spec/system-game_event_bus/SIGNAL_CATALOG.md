@@ -72,6 +72,13 @@ signal request_tactical_stop(ship_ids: Array)                                   
 signal request_dock(station_key: String)                                               # [G→I] controlled ship + free escorts dock (autopilot)
 signal request_undock(ship_ids: Array)                                                 # [G→I] empty = the sender's controlled ship
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)           # [G owner] DockingService → owner (system-docking.md §8.3)
+signal request_market(station_key: String)                                             # [G→I] docked sender; system-economy.md §9.1
+signal request_trade(station_key: String, good: StringName, units: int, side: StringName) # [G→I] side = &"buy" | &"sell"
+signal request_repair(station_key: String, ship_ids: Array)                            # [G→I]
+signal wallet_changed(balance: int)                                                    # [G owner] EconomyService → owner; join and every change
+signal market_snapshot(station_key: String, rows: Array, tick_in_sec: float)           # [G owner] rows: {good, stock, capacity, supply, demand, buy_price, sell_price}
+signal cargo_changed(ship_id: int, cargo: Dictionary, used: float, capacity: float)    # [G owner]
+signal economy_result(kind: StringName, ok: bool, reason: String, info: Dictionary)    # [G owner] kind: trade / repair / market
 signal toast_requested(id: StringName, tone: StringName, text: String, held: bool)        # [G] client UI → ToastStack (system-ui_design.md, Toasts)
 signal toast_cleared(id: StringName)                                                   # [G] client UI → ToastStack
 signal request_tactical_set_stance(ship_id: int, stance: int)                          # [G→I]
@@ -168,6 +175,10 @@ signal location_boundary_warning(ship: Node, distance_outside: float)           
 # ─── Station / docking (system-docking.md §8.2) ────────────────────────────────
 signal dock_requested(peer_id: int, ship_ids: Array, station_key: String)         # [I] RequestRouter → DockingService
 signal undock_requested(peer_id: int, ship_ids: Array)                            # [I] RequestRouter → DockingService
+signal market_requested(peer_id: int, station_key: String)                        # [I] RequestRouter → DockingService
+signal trade_requested(peer_id: int, station_key: String, good: StringName, units: int, side: StringName) # [I] RequestRouter → DockingService
+signal repair_requested(peer_id: int, station_key: String, ship_ids: Array)       # [I] RequestRouter → DockingService
+signal station_economy_changed(station_key: String, role: StringName, lines: Array) # [I] Station → EconomyService (server)
 signal request_dock_goal(ship_id: int, goal: Dictionary)                          # [I] DockingService → AIPilot ({} = no goal)
 signal peer_ships_removed(peer_id: int)                                           # [I] Session (end of disconnect grace) → DockingService
 signal loadout_changed(ship: Node, slot_id: String, item_id: String)              # [I+M owner]

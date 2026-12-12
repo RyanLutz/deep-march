@@ -151,7 +151,8 @@ User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/sp
 User 2026-12-11. Idea: docs/ideas/economy.md.
 [x] Economy spec written 2026-12-11 (docs/spec/system-economy/system-economy.md)
 [x] Economy E1 (2026-12-12): data and pure core (goods, config, role targets, module lines, Pricing, Trade, Repair) + checks
-[ ] Economy E2: EconomyService, wallet, tick, cargo + mass, router and DockingService wiring
+[x] Economy E2 (2026-12-12): EconomyService, wallet, tick, cargo + mass, router and DockingService wiring
+[ ] Economy: run HostedSessionTest with a trading client bot (spec §13), and send cargo_changed on peer join
 [ ] Economy E3: station screen header + MARKET tab; E4: REPAIR tab; E5: tuning
 [x] Agent decisions A1–A5 of the economy spec confirmed 2026-12-12 (A1 became the supply and demand model: recipes on modules, price from coverage; A5: cargo pods later with salvage and player death)
 [ ] Cargo pods, wreck salvage and player death/insurance: one pickup entity (after the economy and quests)

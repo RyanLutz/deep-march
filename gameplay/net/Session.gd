@@ -23,6 +23,7 @@ var local_peer: int = 1
 var records: Dictionary = {}     # peer_id → PlayerRecord
 var buses: Array = []            # every live LocationEventBus (server view)
 var router: RequestRouter
+var economy: EconomyService   # server wallets and markets (system-economy.md)
 var snapshots: SnapshotServer
 var client_snapshots: SnapshotClient
 
@@ -54,6 +55,9 @@ func _ready() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	local_peer = multiplayer.get_unique_id()
 	dedicated = OS.get_cmdline_user_args().has("--server")
+	economy = EconomyService.new()
+	economy.name = "EconomyService"
+	add_child(economy)
 	if not dedicated:
 		_add_record(local_peer)
 
@@ -83,6 +87,8 @@ func _add_record(peer: int) -> PlayerRecord:
 	rec.setup(peer, _orchestrator)
 	add_child(rec)
 	records[peer] = rec
+	if mode != Mode.CLIENT:
+		economy.open_wallet(EconomyService.account_of(peer))
 	_perf.set_count("Net.peer_count", records.size())
 	return rec
 
@@ -91,6 +97,7 @@ func _clear_records() -> void:
 	for rec: PlayerRecord in records.values():
 		rec.queue_free()
 	records.clear()
+	economy.wallets.clear()
 	_latest.clear()
 	_last_rx_tick.clear()
 	_connected.clear()
@@ -234,6 +241,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 				if n != null:
 					n.queue_free()
 		records.erase(peer_id)
+		economy.close_wallet(EconomyService.account_of(peer_id))   # A4: the wallet goes with the record
 		_latest.erase(peer_id)
 		_last_rx_tick.erase(peer_id)
 		rec.queue_free()
@@ -480,6 +488,7 @@ func _on_bus_ready(bus: Node) -> void:
 	var b := bus as LocationEventBus
 	buses.append(b)
 	b.tree_exiting.connect(func() -> void: buses.erase(b), CONNECT_ONE_SHOT)
+	economy.add_bus(b)
 	snapshots.add_bus(b)   # first: replica spawns go out before the ownership messages
 	b.ship_spawned.connect(_on_ship_spawned.bind(b))
 	b.ship_destroyed.connect(_on_ship_destroyed)

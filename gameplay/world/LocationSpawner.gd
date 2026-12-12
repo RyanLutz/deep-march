@@ -120,6 +120,7 @@ static func _build_station(parent: Node3D, sdef: StationDefinition, at: Vector3,
 		return
 	st.station_key = key
 	st.role = role
+	st.announce_economy()   # server: EconomyService makes the market; a client has no listener
 
 
 static func _location_id(parent: Node) -> StringName:

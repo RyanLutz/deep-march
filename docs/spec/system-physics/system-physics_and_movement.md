@@ -103,6 +103,7 @@ forces and torque). Allowed exceptions, each a single write:
 |---|---|
 | Spawn state of a new body: position, heading and initial velocity, set once before the body enters the tree (`ShipFactory.spawn_ship(..., yaw, velocity)`; velocity only for the warp arrival exit speed **and the undock exit speed**, `system-stations/system-docking.md §9.2`) | `ShipFactory.spawn_ship`; callers in `LocationManager` (new game, starting escorts, peer join, warp arrival, through `ShipTransfer.rebuild`), `DockingService` (undock, through `ShipTransfer.rebuild`), `LocationSpawner` |
 | Y = 0 backstop | `SpaceBody.enforce_play_plane` |
+| `Ship.set_cargo` — mass only (and inertia from it); writes no position, rotation or velocity (`system-economy.md §4.7`) | `Ship.set_cargo` (not a motion write; not counted in `PhysicsOnlyCheck`) |
 | Client replicas copy the server's physics state (frozen bodies) | `SnapshotClient._drive_replicas`; `LocationManager.client_spawn` (spawn yaw) |
 | Visual stand-ins (not ships, own World3D) in the warp streak view | `WarpStreakView._update` |
 | Station entity (S2, 2026-12-02): the static body of a station is placed once when it is built, before it enters the tree. Spin of a station part rotates a visual node only. Neither is a ship or a physics body that moves | `Station.build` (counted in `PhysicsOnlyCheck`) |
