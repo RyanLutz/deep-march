@@ -27,6 +27,8 @@ public partial class ProjectileManager : Node3D
 	{
 		public Vector3 Position;
 		public Vector3 Velocity;
+		public Vector3 StartPosition;   // spawn point on the plane, for the drawn height
+		public float MuzzleHeight;      // drawn only: the simulation stays at Y = 0
 		public float Lifetime;
 		public float Damage;
 		public float ComponentDamageRatio;
@@ -38,6 +40,7 @@ public partial class ProjectileManager : Node3D
 	}
 
 	private DumbProjectile[] _dumbPool;
+	private float _convergeSlope = 0.035f;   // tan of the pitch a drawn shot falls at (weapons spec §5)
 	private int _activeDumbCount;
 	private bool _exhaustedWarned;
 	private int _reportedCount;   // this pool's share of ProjectileManager.dumb_active_count
@@ -91,6 +94,10 @@ public partial class ProjectileManager : Node3D
 		_contentRegistry = GetNode("/root/ContentRegistry");
 
 		_dumbPool = new DumbProjectile[DumbPoolCapacity];
+
+		var balance = GD.Load<Resource>("res://core/resources/default_balance.tres");
+		float pitch = (float)balance.Get("muzzle_converge_pitch_degrees");
+		_convergeSlope = Mathf.Tan(Mathf.DegToRad(Mathf.Max(pitch, 0.1f)));
 
 		_eventBus.Connect("request_spawn_dumb",
 			new Callable(this, MethodName.OnRequestSpawnDumb));
@@ -184,7 +191,15 @@ public partial class ProjectileManager : Node3D
 			if (!proj.Active)
 				continue;
 
-			var pos = new Vector3(proj.Position.X, 0.5f, proj.Position.Z);
+			// Drawn height falls in a line from the muzzle to the plane (visual only).
+			float drawn = 0f;
+			if (proj.MuzzleHeight != 0f)
+			{
+				float travelled = proj.Position.DistanceTo(proj.StartPosition);
+				drawn = proj.MuzzleHeight - Mathf.Sign(proj.MuzzleHeight) * travelled * _convergeSlope;
+				if (drawn * proj.MuzzleHeight < 0f) drawn = 0f;
+			}
+			var pos = new Vector3(proj.Position.X, 0.5f + drawn, proj.Position.Z);
 			var transform = new Transform3D(Basis.Identity, pos);
 			_projectileMultiMesh.SetInstanceTransform(meshIndex, transform);
 			meshIndex++;
@@ -376,6 +391,8 @@ public partial class ProjectileManager : Node3D
 
 			ref var proj = ref _dumbPool[i];
 			proj.Position = new Vector3(position.X, 0f, position.Z);
+			proj.StartPosition = proj.Position;
+			proj.MuzzleHeight = position.Y;
 			proj.Velocity = new Vector3(velocity.X, 0f, velocity.Z);
 			proj.Lifetime = (float)lifetime;
 			proj.Damage = weaponData.Damage;

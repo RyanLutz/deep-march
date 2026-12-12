@@ -17,6 +17,7 @@ default_passive_cooling = 15.0
 default_overheat_cooldown = 2.0
 default_hardpoint_hp = 50.0
 default_fire_arc_degrees = 5.0
+muzzle_converge_pitch_degrees = 2.0
 damaged_heat_multiplier = 1.3
 critical_heat_multiplier = 1.8
 damaged_fire_rate_multiplier = 0.7

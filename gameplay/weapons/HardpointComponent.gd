@@ -91,10 +91,6 @@ func get_aim_direction() -> Vector3:
 	# Hardpoint's base forward direction (baked into mesh)
 	var hardpoint_fwd := _base_forward()
 
-	# Fixed hardpoints don't track
-	if hardpoint_type == "fixed":
-		return hardpoint_fwd
-
 	# Need weapon model and muzzle for tracking
 	if _weapon_model == null or owner_ship == null:
 		return hardpoint_fwd
@@ -117,7 +113,7 @@ func get_aim_direction() -> Vector3:
 	if hardpoint_type == "full_turret":
 		return desired_dir
 
-	# Gimbal and partial_turret: clamp to fire arc
+	# Fixed (cant), gimbal and partial_turret: clamp to fire arc
 	var half_arc := deg_to_rad(fire_arc_degrees * 0.5)
 	var angle_off := hardpoint_fwd.angle_to(desired_dir)
 
@@ -128,9 +124,10 @@ func get_aim_direction() -> Vector3:
 	return hardpoint_fwd.slerp(desired_dir, half_arc / angle_off).normalized()
 
 
-## True for a gimbal or turret with a weapon: its model turns to the aim.
+## True for any hardpoint with a weapon: its model turns to the aim. A fixed one only
+## cants within its small arc (weapons spec §5, Fixed Cant).
 func turns() -> bool:
-	return hardpoint_type != "fixed" and _weapon_model != null
+	return _weapon_model != null
 
 
 func _base_forward() -> Vector3:

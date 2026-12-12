@@ -10,9 +10,10 @@ a dual heat/power resource model, and a high-performance projectile pipeline. Ev
 that controls how a weapon behaves — damage, fire rate, heat, power draw, guidance mode
 — lives in `.tres` Resource files. No weapon behavior is hardcoded.
 
-The system operates fully in 3D. All positions and velocities are `Vector3` with Y = 0
+The system operates fully in 3D. All simulated positions and velocities are `Vector3` with Y = 0
 enforced at all times. Projectiles inherit the firing ship's 3D velocity at spawn.
-Detection and trigger volumes use `Area3D`.
+Detection and trigger volumes use `Area3D`. One exception, for looks only: a shot is drawn
+from the real muzzle height (§5, Muzzle Height). The simulation stays on the plane.
 
 **Design Goals:**
 - Weapon archetypes feel meaningfully different to use
@@ -118,7 +119,7 @@ belongs in any Resource — the artist bakes it into the node's transform.
 
 | Type | Arc | Behavior |
 |---|---|---|
-| Fixed | 5° | Ship must aim. No rotation. |
+| Fixed | 4° (±2°) | Ship must aim. Cant only: the weapon turns up to ±2° toward the aim point. |
 | Gimbal | 25° | Auto-tracks aim point within arc. Compensates heading lag. |
 | Partial Turret | 120° | Cannot fire directly behind. |
 | Full Turret | 360° | Any direction. |
@@ -137,6 +138,41 @@ to `get_aim_direction()`, and turns the weapon model by it about the hardpoint's
 points to world up (rest basis kept from assembly). The model has no traverse speed limit yet (it
 snaps to the arc-clamped aim). Replicas take `aim_yaw` from the weapon-state message
 (system-netcode.md §5.1.3).
+
+### Fixed Cant (decided 2026-12-12, built)
+
+A `fixed` hardpoint gets a small cant: it turns the weapon model, and the shot direction, toward
+`input_aim_target`, clamped to half its arc (±2°). It uses the same yaw tracking as `gimbal`
+(`HardpointComponent.get_aim_direction`, `aim_yaw`, `turns()`). `fixed` no longer returns the base
+forward unchanged. The arc stays a literal in `ShipFactory`. Replicas get `aim_yaw` for fixed
+hardpoints too (system-netcode.md §5.1.3). Reason: the user likes how the Axum gimbal hardpoints
+look, and wants the same life in fixed weapons (idea: docs/ideas/weapon-height-and-cant.md).
+
+### Muzzle Height (decided 2026-12-12, built for dumb projectiles)
+
+Ship parts can carry hardpoints above or below the play plane (for example the four-lobe Sol engines,
+1.2 to 1.6 m). The muzzle may sit off the plane. The simulation does not.
+
+- **Simulation:** every projectile, beam and hitscan ray stays at Y = 0. Hit checks, guided
+  missiles, beams, snapshots and netcode do not change. `muzzle_pos.y = 0` in
+  `WeaponComponent` stays for the simulation.
+- **Visual:** the shot is drawn from the real muzzle height `h` (world Y of the `Muzzle` marker,
+  sent as `position.y` of the spawn request). Its drawn height falls in a straight line at
+  `muzzle_converge_pitch_degrees` (GameplayBalance, 2°) and stays 0 once it reaches the plane.
+  A muzzle 1.6 m high reaches the plane after 46 m. A shot that hits sooner is still above or
+  below the plane when it hits. This is accepted: it is only a look. Muzzle flash and beam start
+  use `h` with no change.
+- **Hits:** a hit is a plane hit. The impact effect is drawn at Y = 0 on the target.
+- **Signals:** no new argument. The spawn request's `position.y` carries `h` (it was always 0).
+  `ProjectileManager` draws from it and zeroes it for the simulation. Server and client both use
+  it, so the snapshot and the fire events do not change. Built for dumb projectiles. Guided
+  missiles have no pool visual yet (missile spec); hitscan and beams already draw from the muzzle.
+- **Missile fan (later, own spec):** a barrage leaves the launcher in a spread pattern, then turns
+  toward the target from a wide angle. Not part of this section.
+
+**Open (Claude, not decided):** should a shot ever hit by its real height (a shot from the upper lobe
+missing a thin ship)? This spec says no. It makes every hit fair. If the user wants real-height
+hits, then ProjectileManager, the guided pool, beams and snapshots all need a Y check.
 
 ### Fire Groups
 
@@ -561,7 +597,9 @@ each pool with `add_count` (each instance adds its share, N-07).
       held (`test/CombatRulesCheck.tscn`, D-1)
 - [x] A shield-only hit resets the shield regen delay (`test/CombatRulesCheck.tscn`, D-2)
 - [x] 1 s of beam deals `damage_per_second` × vs_hull within 5 % (`test/CombatRulesCheck.tscn`, D-3)
-- [ ] All projectile positions and velocities maintain Y = 0 at all times
+- [ ] All simulated projectile positions and velocities maintain Y = 0 at all times (drawn height is visual only, §5 Muzzle Height)
+- [ ] A fixed hardpoint turns up to ±2° toward the aim point
+- [ ] A shot from a hardpoint off the plane is drawn from the real muzzle height and reaches Y = 0 after `h / tan(2°)` metres
 - [ ] Projectiles inherit firing ship velocity at spawn
 - [ ] 200+ simultaneous dumb projectiles run within frame budget at 60 fps
 - [ ] All weapon stats are editable in the Godot Inspector without opening a script

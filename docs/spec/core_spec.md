@@ -28,6 +28,7 @@
 **This is the most important architectural constraint in the project. Every system must respect it.**
 
 - All ship and entity positions live at **Y = 0** in world space. No entity voluntarily leaves this plane.
+- **Exception (user, 2026-12-12):** a weapon muzzle may sit off the plane, and a shot may be *drawn* from the muzzle height. This is visual only. Simulated positions, velocities and hits stay at Y = 0. See system-weapons_and_projectiles.md §5 Muzzle Height.
 - All velocities are `Vector3` with the Y component always 0. Enforce this explicitly after every physics update.
 - All ship rotations use the **Y axis only (yaw)**. X and Z rotation are always 0.
 - Ship forward direction is **`-transform.basis.z`** — Godot's default 3D forward.

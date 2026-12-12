@@ -380,7 +380,7 @@ func _configure_hardpoints(ship: RigidBody3D, discovered: Array[Node3D],
 		# Set arc based on type
 		match component.hardpoint_type:
 			"fixed":
-				component.fire_arc_degrees = 5.0
+				component.fire_arc_degrees = 4.0   # cant, +-2 degrees
 			"gimbal":
 				component.fire_arc_degrees = 25.0
 			"partial_turret":

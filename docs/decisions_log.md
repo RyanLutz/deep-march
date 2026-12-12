@@ -4125,3 +4125,23 @@ Spec updated: no (tests only).
 - Nose detail is baked to a 512 px normal map and glow mask; nose, engine and halos use fewer polygons.
 - Open: ShipFactory loading, halo parts, Godot shader for the baked maps.
 - Spec updated: yes (system-shipgen.md). Source: user, 2026-12-11.
+
+---
+
+## 2026-12-12 — Weapon muzzle height and fixed cant (spec only)
+Agent:    Claude (Claude Code)
+System:   Weapons, core spec (play plane)
+- User decision: the Y = 0 rule may bend for weapons, for looks. Four-lobe Sol engine hardpoints sit 1.2 to 1.6 m off the plane. Fixed weapons get a 1 to 2 degree cant like the Axum gimbal hardpoints. Shots fly to the aim point within a limit. Missile fan pattern is a later spec.
+- Claude's design choice, to confirm: the simulation stays at Y = 0. Only the drawn shot, muzzle flash and beam start use the real height. The drawn height falls to 0 at the convergence distance (min `|h| / tan(2°)`). Reason: ProjectileManager, guided pool, beams, snapshots and netcode keep their Y = 0 assumption. Hits stay fair for upper and lower hardpoints.
+- Rejected for now: real-height shots (thin hulls missed, unequal hits, five systems to change).
+- Code: none yet (todo).
+- Spec updated: yes (core_spec §2, system-weapons_and_projectiles §1, §5, §17).
+
+## 2026-12-12 — Weapon muzzle height and fixed cant (built)
+Agent:    Claude (Claude Code)
+System:   Weapons
+- User approved the spec and asked to build it all. Built: `fixed` hardpoints cant ±2° (`HardpointComponent.turns()` true for every hardpoint with a weapon, `get_aim_direction` clamps fixed too, `ShipFactory` fixed arc 4°); dumb shots keep the muzzle height in `position.y` of the spawn request and `ProjectileManager` draws them falling to the plane at `muzzle_converge_pitch_degrees` (GameplayBalance, 2°); simulation stays at Y = 0.
+- Change from the spec text of the same day: no `muzzle_height` signal argument and no aim-distance convergence. The height rides in `position.y` (no signal or netcode change) and the drawn fall always uses the 2° limit. Reason: fewer moving parts, same look; the client replays the fire event with the same position.
+- Not built: guided missile visuals (missile spec), real-height hits (rejected).
+- Checks: test/FixedCantCheck.tscn (headless), test/MuzzleHeightCheck.tscn (windowed; headless renderer drops MultiMesh transforms), CombatRulesCheck and GuidedHitCheck still pass.
+- Spec updated: yes (weapons §5 Fixed Cant, Muzzle Height; core_spec §2).
