@@ -4172,3 +4172,14 @@ Spec updated: no (tests only).
 - Judgment calls (accepted): ship name = `ShipDefinition.display_name` (two ships of one class show the same name); the result counts the ids sent; a refused quote shows its reason in the result line; new text `REPAIR BLOCKED WHILE UNDOCKING`.
 - Review: no code changes needed. Not done: a live repair in the running game (todo).
 - Spec updated: yes (economy §9.1, §9.2, §10, §14; signal catalog).
+
+---
+
+## 2026-12-12 — Economy UI live fixes (first real-game run)
+Agent:    Claude (Claude Code)
+System:   Station screen, station generation, economy
+- The user saw no economy UI in the game. The first live run (`test/EconomyLiveTest.tscn`, real `Main.tscn`) found: the start station `sol_start/station_1#0` was a generated mining station with no `market` / `repair`; the header showed dashes (the join `wallet_changed` arrives before the UI exists, `cargo_changed` was sent only with a market request); HUD panels drew over the window.
+- Fixes: the first station at the start location takes world_config `start_station_role` (`trade_hub`); `trade_hub` now requires `repair`; the server sends wallet and cargo on dock; the station screen is on `STATION_CANVAS_LAYER` (6) with an opaque panel.
+- Rejected: `market` + `repair` required on every landing role. Small cores cannot fit them (StationGenerationCheck: mining, outpost, shipyard unmet).
+- Lesson: checks with fake data are not a live test. Run the real game before calling a UI done.
+- Spec updated: yes (system-docking.md §12.3, system-stations.md §13.7 and role table, system-economy.md §9.2 and §13).

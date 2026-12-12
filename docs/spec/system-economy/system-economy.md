@@ -317,7 +317,7 @@ Sent as `docked` is: `Session.to_peer(owner, Session.client_emit, [name, args], 
 
 | Signal | Arguments |
 |---|---|
-| `wallet_changed` `[G owner]` | `balance: int`. Sent on join and on every change. |
+| `wallet_changed` `[G owner]` | `balance: int`. Sent on join, when the controlled ship docks, and on every change. |
 | `market_snapshot` `[G owner]` | `station_key: String, rows: Array, tick_in_sec: float`. A row: `{ good, stock, capacity, supply, demand, buy_price, sell_price }` (`supply` and `demand` in units per tick; the prices are for **one** unit now). |
 | `cargo_changed` `[G owner]` | `ship_id: int, cargo: Dictionary, used: float, capacity: float`. |
 | `repair_quote` `[G owner]` | `station_key: String, ships: Array`. An entry: `{ id: int (net_id), name: String, hull: float, hull_max: float, cost: int }`, one per ship of the peer stored at that key in this instance with `hull < hull_max`, the controlled ship first, then by id. `name` is `ShipDefinition.display_name` (the class name; the variant name is not used). `cost` is `Repair.cost`. An empty list means nothing to repair. |
@@ -383,7 +383,7 @@ Changed: `StationRoleDefinition.gd` + 6 role files (`economy` targets), `Station
 | `test/EconomyArbitrageCheck.tscn` | Simulates a trader between a producer and a consumer for 24 ticks with a fixed hold: profit per tick falls as stock moves and stays below a bound. Also prints the ledger net. |
 | `test/CargoMassCheck.tscn` | `set_cargo` changes mass and inertia; acceleration with a full hold is lower; no position / velocity write (`PhysicsOnlyCheck` still passes). |
 | `test/EconomyRepairCheck.tscn` | Cost formula, all-or-nothing, shield free. |
-| `test/EconomyLiveTest.tscn` (movie mode, like `DockingLiveTest`) | Dock at `sol_start/station_1`, open the market, buy and sell, repair, undock with the cargo; credits and hold match on the client. |
+| `test/EconomyLiveTest.tscn` (movie mode, like `DockingLiveTest`) | Dock at `sol_start/station_1` (a trade hub with repair, system-stations.md §13.7), open the market, buy and sell, repair, undock with the cargo; credits and hold match on the client. |
 | `StationScreenCheck`, `DockingUICheck`, `UIStyleCheck` | Still pass. |
 | `HostedSessionTest` (extend) | A client bot trades; the host sees no change to its own wallet; both see the same market after the other trades. |
 

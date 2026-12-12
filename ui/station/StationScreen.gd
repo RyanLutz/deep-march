@@ -41,13 +41,18 @@ func _ready() -> void:
 
 func _build() -> void:
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", UITokens.panel_style(true))
+	var sb := UITokens.panel_style(true)
+	sb.bg_color = UITokens.SURFACE_OPAQUE   # the HUD must not show through (§12.3)
+	_panel.add_theme_stylebox_override("panel", sb)
 	_panel.custom_minimum_size = Vector2(UITokens.STATION_WINDOW_W, UITokens.STATION_WINDOW_H)
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var centre := CenterContainer.new()
 	centre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(centre)
+	var layer := CanvasLayer.new()   # above the HUD panels (§12.3)
+	layer.layer = UITokens.STATION_CANVAS_LAYER
+	add_child(layer)
+	layer.add_child(centre)
 	centre.add_child(_panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:

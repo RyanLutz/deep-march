@@ -136,6 +136,10 @@ static func plan_site(location_id: StringName, galaxy_seed: int, planet_type: St
 	var radii: Array[float] = []
 	for i in count:
 		var role: StationRoleDefinition = forced if forced != null else pick_role(rng, sorted_roles, planet_type, used)
+		if i == 0 and forced == null and entry.has("first_role"):   # the start station (§13.7 step 2)
+			var first := sorted_roles.filter(func(r: StationRoleDefinition) -> bool: return r.id == StringName(entry["first_role"]))
+			if not first.is_empty():
+				role = first[0]
 		if role == null:
 			break
 		used[role.id] = int(used.get(role.id, 0)) + 1

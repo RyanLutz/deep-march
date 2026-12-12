@@ -648,6 +648,8 @@ Colours and texts: `UITokens` (`DOCK_LANE`, `DOCK_RING`, `DOCK_OVER_LIMIT`, `DOC
 - Content: `OVERVIEW` lists the role and the services. `MARKET` is the `MarketTab` (system-economy.md §10). Every other tab shows `<NAME>` and `NOT AVAILABLE YET` until its system is built. Later systems replace one tab content each; the shell does not change.
 - Footer: an `UNDOCK` button and the hint `G  UNDOCK`. The button emits `request_undock([])`. `waiting: true`: the button is disabled and the text is `UNDOCK: WAITING FOR LANE`.
 - The window takes the mouse inside its panel. The `DockPanel` text box stays as it is.
+- The window is on its own `CanvasLayer` (`UITokens.STATION_CANVAS_LAYER`, 6: above the HUD and TacticalUI, below the map window) with an opaque panel (`SURFACE_OPAQUE`), so no HUD panel draws over it or shows through (live test 2026-12-12).
+- When the controlled ship docks, the server sends `wallet_changed` and `cargo_changed` right after `docked`, so the header is filled at a station with no `market` too.
 
 ### 12.4 Undock
 

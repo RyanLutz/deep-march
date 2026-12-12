@@ -637,6 +637,9 @@ func _dock_ship(e: Dictionary, ship: Ship, st: Station) -> void:
 	if prec != null and prec.controlled_id == id:
 		prec.docked_at = e["station_key"]
 	_msg(int(e["peer"]), id, &"docked", _docked_info(rec, st))
+	if prec != null and prec.controlled_id == id:   # §12.3: the station header shows credits and hold at once
+		Session.economy.send_wallet(int(e["peer"]))
+		Session.economy.send_cargo(int(e["peer"]), id, rec.get("cargo", {}), _hold_of(rec))
 	ship.queue_free()   # Session sends client_set_controlled(0); peers get client_despawn
 	_perf.end("Docking.transfer")
 

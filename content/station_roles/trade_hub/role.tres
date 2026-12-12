@@ -27,6 +27,9 @@ required = Array[Dictionary]([{
 }, {
 "function": &"refuel",
 "min": 1
+}, {
+"function": &"repair",
+"min": 1
 }])
 optional = Array[Dictionary]([{
 "function": &"structure",

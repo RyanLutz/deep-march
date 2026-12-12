@@ -712,7 +712,7 @@ First roles (the list grows):
 | `mining` | `ore_processing` ×2, `landing`, `storage` | Near asteroid belts. |
 | `manufacturing` | `manufacturing` ×2, `storage`, `landing`, `power` | Turns raw materials into parts and goods. |
 | `shipyard` | `construction` ×1–3, `landing` ×2+, `storage`, `repair` | Rare. Large core. Many docks. |
-| `trade_hub` | `market`, `landing` ×3+, `storage`, `refuel` | Near planets. |
+| `trade_hub` | `market`, `landing` ×3+, `storage`, `refuel`, `repair` | Near planets. |
 | `garrison` | `defense` ×3+, `landing`, `repair` | Military. |
 
 **Several stations per site.** A `station` spawn entry has `count_min` and `count_max` (default 1). The
@@ -726,7 +726,7 @@ station radius + a braking margin` (to be re-tuned when this is built; the golde
 
 **Generator** (server and client run the same code with the same seed, so both build the same station):
 1. Seed an RNG from `galaxy_seed + location id + the index of the first station of the entry`. This RNG is separate from the location generator's RNG. The role list and the module list are sorted by `id` before use, so the result does not depend on the folder order.
-2. Pick the role by `weight × planet_type_weights`. A `station` spawn entry with a `station_id` skips generation (an authored station); one with a `role` forces that role.
+2. Pick the role by `weight × planet_type_weights`. A `station` spawn entry with a `station_id` skips generation (an authored station); one with a `role` forces that role. At the start location (world_config `start_location_id`), the first station of the first entry takes the role `start_station_role` (world_config orchestrator, `trade_hub`): the player starts at a market and a repair bay (2026-12-12). The other stations there are drawn as usual.
 3. Pick a core from `core_choices` of the station faction; when the role has no core for that faction, use the `StationConfig.fallback_faction` kit (`independent`). Place it with `StationLayout`.
 4. For each `required` entry, pick a module of the station faction (or shared) that has the function, and place it: try the open sockets nearest to the core, in all four rotations, with `can_place`. If a requirement cannot be met within a try limit, it is reported as unmet and the generator carries on with the rest (the fill still runs; the kit has gaps for now).
 4a. A placement tries the open sockets nearest to the core first (ties broken by the RNG), all rotations, and every socket of the new module that faces the open socket. If no open socket works, the generator first places one `structure` module (spine or cross node) at the nearest open socket to open new sockets, then tries again (at most `StationConfig.generation_try_limit` tries per module).

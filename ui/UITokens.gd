@@ -89,6 +89,7 @@ const GALAXY_BRACKET_ARM      := 4.0     # Selected star: bracket arm length
 const GALAXY_LABEL_GAP        := 12.0    # Star name offset right of the star
 const GALAXY_RANGE_SEGMENTS   := 96      # Jump range circle segments (every other one drawn: dashes)
 const GALAXY_HINT_TEXT := "Left drag: pan.  Right drag: turn.  Wheel: zoom.  M / Esc: close."
+const STATION_CANVAS_LAYER := 6     # Station screen: covers the HUD (1) and TacticalUI (5); never open with the warp view
 const WARP_CANVAS_LAYER   := 6      # Warp view: covers the HUD (1) and TacticalUI (5); below the map window (7)
 
 # ─── Pips, selection and arrival banner (system-ui_design.md, Q6) ───────────
