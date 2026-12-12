@@ -137,6 +137,21 @@ const DOCK_TEXT_DOCKED    := "DOCKED  %s"
 const DOCK_TEXT_FLEET     := "FLEET DOCKED: %d"
 const DOCK_TEXT_UNDOCK    := "G  UNDOCK"
 const DOCK_TEXT_UNDOCK_WAIT := "UNDOCK: WAITING FOR LANE"
+
+# ─── Station screen (system-docking.md §12.3) ────────────────────────────────
+const STATION_WINDOW_W    := 720.0                                 # Window size, UI px
+const STATION_WINDOW_H    := 460.0
+const STATION_TAB_OVERVIEW := "OVERVIEW"
+const STATION_TEXT_SOON   := "NOT AVAILABLE YET"
+const STATION_TEXT_SERVICES := "SERVICES"
+const STATION_TEXT_NO_SERVICES := "NONE"
+const STATION_BUTTON_UNDOCK := "UNDOCK"
+## Service function id → tab name. An id not listed shows its own name in capitals.
+const STATION_SERVICE_NAMES := {
+	"repair": "REPAIR", "refuel": "REFUEL", "market": "MARKET", "storage": "STORAGE",
+	"construction": "SHIPYARD", "ore_processing": "ORE PROCESSING", "manufacturing": "MANUFACTURING",
+	"survey": "SURVEY",
+}
 ## Dock refusal / end reason (system-docking.md §7.1, §8.1, §8.3) -> header text.
 const DOCK_REASON_TEXT := {
 	"unknown_station": "UNKNOWN STATION", "too_far": "TOO FAR", "unknown_size_class": "UNKNOWN SHIP SIZE",

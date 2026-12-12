@@ -4123,3 +4123,9 @@ Spec updated: no (tests only).
 - Ideas live in `docs/ideas/` (one file per topic, index in README.md). `docs/plan/future_design.md` was split into it and removed.
 - Definitions of idea, spec and todo are in CLAUDE.md § Where Things Go.
 - Source: user, 2026-12-11. Spec updated: no (documentation only).
+
+## 2026-12-11 — Station screen shell (S8-D4)
+- Decision (user): build the station UI shell first; it is the base for quests, trade, ship buying and loadout.
+- Built `ui/station/StationScreen.gd` as a window with one tab per service from the `docked` event; tab content is a placeholder until each system exists. `DockPanel` text box unchanged.
+- Next (agent recommendation, not yet decided): economy spec (credits, cargo, prices), then market and repair tabs, save game, simple generated quests (kill contract, haul goods).
+- Spec updated: yes (system-docking §12.3, system-ui_design)
