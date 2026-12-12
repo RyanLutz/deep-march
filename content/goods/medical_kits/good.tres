@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GoodDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GoodDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"medical_kits"
+display_name = "Medical Kits"
+description = "Sealed supplies for crews and habitats."
+category = &"made"
+volume = 0.2
+mass = 0.3
+base_price = 120
+elasticity = 0.6

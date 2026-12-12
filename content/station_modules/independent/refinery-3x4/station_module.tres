@@ -47,3 +47,4 @@ berths = Array[ExtResource("3")]([])
 wreck_destroyed_chance = -1.0
 model = "res://content/station_modules/independent/refinery-3x4/refinery-3x4.glb"
 part = "independent_refinery"
+production = Array[Dictionary]([{"inputs": {"iron_ore": 4}, "outputs": {"steel_ingots": 2}, "cycles": 10}, {"inputs": {"scrap_metal": 4}, "outputs": {"steel_ingots": 2}, "cycles": 5}])

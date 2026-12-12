@@ -7,6 +7,7 @@ script = ExtResource("1")
 ship_class = "axum-fighter-1"
 display_name = "Axum Fighter Mk.1"
 class_type = "fighter"
+base_value = 1500
 size_class = &"fighter"
 description = "A nimble single-seat combat vessel. Low mass and high thrust-to-weight ratio make it responsive and dangerous at close range."
 base_stats = {"hp": 120, "mass": 600, "max_speed": 480, "linear_drag": 0.8, "angular_drag": 0.5, "alignment_drag_base": 0.2, "thruster_force": 120000, "torque_thrust_ratio": 0.38, "gyration_radius": 1.03, "max_torque": 4500, "power_capacity": 160, "power_regen": 40, "shield_max": 80, "shield_regen_rate": 10, "shield_regen_delay": 3, "shield_regen_power_draw": 14}

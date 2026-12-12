@@ -24,3 +24,6 @@ class_name StationRoleDefinition
 @export var defense_max: int = 0
 ## Most stations of this role in one site.
 @export var max_per_site: int = 1
+## Background-trade targets (system-economy.md §4.2). Each: {"good": StringName, "target": int}.
+## The market lists these goods plus every good that a line of the station makes or uses.
+@export var economy: Array[Dictionary] = []

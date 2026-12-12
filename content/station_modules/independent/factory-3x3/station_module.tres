@@ -47,3 +47,4 @@ berths = Array[ExtResource("3")]([])
 wreck_destroyed_chance = -1.0
 model = "res://content/station_modules/independent/factory-3x3/factory-3x3.glb"
 part = "independent_factory"
+production = Array[Dictionary]([{"inputs": {"steel_ingots": 2, "water_ice": 1}, "outputs": {"circuit_boards": 2}, "cycles": 6}, {"inputs": {"water_ice": 2, "circuit_boards": 1}, "outputs": {"medical_kits": 3}, "cycles": 4}, {"inputs": {"water_ice": 3, "iron_ore": 1}, "outputs": {"ration_packs": 6}, "cycles": 6}, {"inputs": {"steel_ingots": 3, "circuit_boards": 1}, "outputs": {"missile_warheads": 1}, "cycles": 4}])

@@ -4143,3 +4143,9 @@ Spec updated: no (tests only).
 - A5 stays "cargo lost on destruction". Cargo pods come later with wreck salvage and player death (one pickup entity).
 - Open: first line and target values are guesses (tune in E5); scrap metal has no producer until salvage exists; extraction is an input-free line until mining ships exist.
 - Spec updated: yes. Code: none.
+
+## 2026-12-12 — Economy E1 built (branch economy-basics)
+- Built the data and the pure rules of `system-economy.md` E1 (see the build status row E1). No server or UI.
+- Choices inside the spec: good ids are Strings in dictionary keys (StringName and String keys are not always the same key); `Trade.execute` returns new values and does not change its inputs; `Pricing.reference_stock` (a function named `reference` clashes with `RefCounted.reference`); added the pure helper `Cargo` (volume and mass of a hold); unit price rounding uses a 1e-6 guard so 21.0000000002 does not round up a credit.
+- Note for tuning (E5): buying a whole stock in one request drives the price to the cap, so a full-stock buy costs far more than n × the first price. This is the intended price impact.
+- Spec updated: yes (§6.1 result shape, §12 files, §13 data check, §14 E1 built).

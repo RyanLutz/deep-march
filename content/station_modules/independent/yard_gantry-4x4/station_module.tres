@@ -32,3 +32,4 @@ build_time = 480.0
 wreck_destroyed_chance = -1.0
 model = "res://content/station_modules/independent/yard_gantry-4x4/yard_gantry-4x4.glb"
 part = "independent_yard_gantry"
+production = Array[Dictionary]([{"inputs": {"steel_ingots": 3, "circuit_boards": 1}, "outputs": {}, "cycles": 2}])

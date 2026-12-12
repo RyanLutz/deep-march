@@ -228,7 +228,7 @@ Units are priced one at a time, and the stock moves after each unit:
 - Buy n: `Σ i = 0 … n−1` of the buy price at `stock − i`. Needs `n ≤ stock`.
 - Sell n: `Σ i = 0 … n−1` of the sell price at `stock + i`. Needs `stock + n ≤ capacity`.
 
-`Pricing.quote(good, stock, reference, side, n, cfg) -> { "total": int, "units": int }`. `units` is how many units fit; the caller checks it against `n`. `Pricing.flows(lines) -> { good id: { "demand": int, "supply": int } }` and `Pricing.reference(role_target, demand, cfg) -> int` are pure too.
+`Pricing.quote(good, stock, reference, side, n, cfg) -> { "total": int, "units": int }`. `units` is how many units fit; the caller checks it against `n`. `Pricing.market_goods(targets, lines) -> Array[String]`, `Pricing.flows(lines) -> { good id: { "demand": int, "supply": int } }` and `Pricing.reference_stock(role_target, demand, cfg) -> int` are pure too.
 
 ### 5.4 Why this holds
 
@@ -243,13 +243,13 @@ Units are priced one at a time, and the stock moves after each unit:
 
 ### 6.1 Trade (pure, `gameplay/economy/Trade.gd`)
 
-`Trade.execute(market, wallet, cargo, hold_capacity, good, side, n, cfg) -> Dictionary` works on plain data and returns `{ "ok": bool, "reason": String, "total": int, ... }` plus the changed values. It either changes everything or nothing. Checks in this order:
+`Trade.execute(market, balance, cargo, hold_capacity, good, side, n, goods, cfg) -> Dictionary` works on plain data (`market` = `{stock, targets, lines}`) and changes nothing in place. It returns `{ ok, reason, total, units, stock (new stock of the good), cargo (new), balance (new), ledger (&"trade_buy" / &"trade_sell") }`; the caller applies the new values. So it is all or nothing. Checks in this order:
 
 1. `n` in `1 … max_trade_units`. Else `bad_amount`.
 2. The good is on the market's list (§4.2). Else `no_market`.
 3. Buy: `n ≤ stock` (else `no_stock`); the hold has room: `used + n × volume ≤ capacity` (else `hold_full`); the wallet holds `total` (else `no_credits`).
 4. Sell: the cargo holds `n` (else `no_cargo`); `stock + n ≤ capacity` (else `station_full`).
-5. Apply: stock, cargo, wallet (`debit` with reason `trade_buy`, or `credit` with `trade_sell`).
+5. Result: new stock, cargo and balance, and the ledger reason. `EconomyService` applies them and books the ledger.
 
 ### 6.2 Where it runs
 
@@ -362,7 +362,7 @@ Rules: `UITokens`, `style_button`, `panel_style`; no own colours or font sizes (
 
 ## 12. Files
 
-New: `core/resources/GoodDefinition.gd`, `core/resources/EconomyConfig.gd`, `data/economy_config.tres`, `content/goods/<id>/good.tres` (8), `gameplay/economy/Pricing.gd`, `Trade.gd`, `Repair.gd`, `EconomyService.gd`, `ui/station/MarketTab.gd`, `ui/station/RepairTab.gd`.
+New: `core/resources/GoodDefinition.gd`, `core/resources/EconomyConfig.gd`, `data/economy_config.tres`, `content/goods/<id>/good.tres` (8), `gameplay/economy/Pricing.gd`, `Cargo.gd` (pure volume and mass of a hold), `Trade.gd`, `Repair.gd`, `EconomyService.gd`, `ui/station/MarketTab.gd`, `ui/station/RepairTab.gd`.
 
 Changed: `StationRoleDefinition.gd` + 6 role files (`economy` targets), `StationModuleDefinition.gd` + the module files in §4.2 (`production`), `Station.gd` (`economy_lines`), `ShipDefinition.gd` (`base_value`) + ship files, `ContentRegistry.gd` (`goods`, config), `Ship.gd` (`cargo`, `set_cargo`), `ShipFactory.gd` and the transfer record (`cargo`), `PlayerRecord.gd` (wallet key), `Session.gd` (owns `EconomyService`), `RequestRouter.gd`, `DockingService.gd`, `GameEventBus.gd`, `LocationEventBus.gd`, `ui/station/StationScreen.gd`, `ui/UITokens.gd`, `SIGNAL_CATALOG.md`, `core_spec.md §7`, physics spec §2.1, `docs/SYSTEMS.md`.
 
@@ -372,6 +372,7 @@ Changed: `StationRoleDefinition.gd` + 6 role files (`economy` targets), `Station
 
 | Check | What it proves |
 |---|---|
+| `test/EconomyDataCheck.tscn` (E1) | 8 goods, config, role targets, module lines load and name known goods; every good has a producer (scrap: salvage later) and a user. |
 | `test/EconomyPricingCheck.tscn` (headless) | Factor at ratio 0 / 1 / 1.5; clamps; buy ceil, sell floor; n-unit quote moves price each unit; buy-then-sell at one station loses at least the spread. |
 | `test/EconomyTradeCheck.tscn` | Each reason (`no_stock`, `hold_full`, `no_credits`, `no_cargo`, `station_full`, `bad_amount`, `no_market`) changes nothing; a good trade changes stock, cargo and wallet together; a round trip loses credits. |
 | `test/EconomyTickCheck.tscn` | A line runs only while its inputs and room allow; a missing input stops the output and the shortage reaches the next step of the chain; line order is fixed; background trade closes the gap; clamp; determinism; initial stock the same for the same key; a damaged module changes supply and demand and so the price. |
@@ -388,7 +389,7 @@ Changed: `StationRoleDefinition.gd` + 6 role files (`economy` targets), `Station
 
 | Phase | Scope | Acceptance |
 |---|---|---|
-| E1 | Data and pure core: `GoodDefinition`, 8 goods, `EconomyConfig`, role `economy` targets, module `production` lines, `Pricing` (flows, reference, quote), `Trade`, `Repair`, ContentRegistry | Pricing, Trade, Repair checks PASS |
+| E1 (built 2026-12-12) | Data and pure core: `GoodDefinition`, 8 goods, `EconomyConfig`, role `economy` targets, module `production` lines, `Pricing` (flows, reference, quote), `Trade`, `Repair`, ContentRegistry | Data, Pricing, Trade, Repair checks PASS |
 | E2 | Server: `EconomyService` (wallets, markets, tick with lines and background trade, ledger), `Station.economy_lines` and `station_economy_changed`, `Ship.cargo` + mass, transfer record key, router and `DockingService` wiring, owner events | Tick, Arbitrage, CargoMass checks PASS; LocationWarpTest, DockingCheck PASS |
 | E3 | Station screen: header credits and hold, MARKET tab | UI checks PASS; live trade |
 | E4 | REPAIR tab | Repair live; checks PASS |

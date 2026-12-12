@@ -47,3 +47,4 @@ berths = Array[ExtResource("3")]([])
 wreck_destroyed_chance = -1.0
 model = "res://content/station_modules/independent/ore_processor-2x2/ore_processor-2x2.glb"
 part = "independent_ore_processor"
+production = Array[Dictionary]([{"inputs": {}, "outputs": {"iron_ore": 10}, "cycles": 4}, {"inputs": {}, "outputs": {"water_ice": 6}, "cycles": 4}])

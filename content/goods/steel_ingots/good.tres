@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GoodDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GoodDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"steel_ingots"
+display_name = "Steel Ingots"
+description = "Refined metal for hulls and machines."
+category = &"processed"
+volume = 0.5
+mass = 4.0
+base_price = 60
+elasticity = 1.0

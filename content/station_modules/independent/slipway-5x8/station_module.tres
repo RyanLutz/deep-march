@@ -70,3 +70,4 @@ berths = Array[ExtResource("3")]([SubResource("b0")])
 wreck_destroyed_chance = -1.0
 model = "res://content/station_modules/independent/slipway-5x8/slipway-5x8.glb"
 part = "independent_slipway"
+production = Array[Dictionary]([{"inputs": {"steel_ingots": 3, "circuit_boards": 1}, "outputs": {}, "cycles": 3}])
