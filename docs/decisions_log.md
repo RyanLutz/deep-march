@@ -4136,3 +4136,10 @@ Spec updated: no (tests only).
 - Spec written: `docs/spec/system-economy/system-economy.md`. Agent decisions awaiting user confirmation: A1 role target stock replaces the role price modifier; A2 cargo per ship, only the controlled docked ship trades; A3 stations have infinite credits; A4 wallet lives in `PlayerRecord`, lost at grace end; A5 cargo lost on destruction.
 - Not in the spec: the goods-moving economy job, AI trade, quests (main faucet), save game, ship purchase, loadout.
 - Spec updated: yes (new spec). Code: none.
+
+## 2026-12-12 — Economy spec: supply and demand, decisions confirmed
+- User confirmed A1–A5 and asked for real supply and demand (A1 changed accordingly).
+- Spec changes (`system-economy.md`): production lines (inputs, outputs, cycles) on station modules, so a damaged module changes supply and price; role tables hold only background-trade targets; reference stock = max(target, demand × 6 ticks); per-good elasticity; tick order = lines, background trade, clamp; market rows carry supply and demand; new `station_economy_changed` instance signal and `Station.economy_lines`.
+- A5 stays "cargo lost on destruction". Cargo pods come later with wreck salvage and player death (one pickup entity).
+- Open: first line and target values are guesses (tune in E5); scrap metal has no producer until salvage exists; extraction is an input-free line until mining ships exist.
+- Spec updated: yes. Code: none.

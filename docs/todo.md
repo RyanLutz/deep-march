@@ -150,10 +150,11 @@ User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/sp
 ## Economy
 User 2026-12-11. Idea: docs/ideas/economy.md.
 [x] Economy spec written 2026-12-11 (docs/spec/system-economy/system-economy.md)
-[ ] Economy E1: data and pure core (goods, config, role economy, Pricing, Trade, Repair) + checks
+[ ] Economy E1: data and pure core (goods, config, role targets, module lines, Pricing, Trade, Repair) + checks
 [ ] Economy E2: EconomyService, wallet, tick, cargo + mass, router and DockingService wiring
 [ ] Economy E3: station screen header + MARKET tab; E4: REPAIR tab; E5: tuning
-[ ] Confirm agent decisions A1–A5 of the economy spec (role target stock instead of a price modifier, cargo per ship, infinite station credits, wallet lost at grace end, cargo lost on destruction)
+[x] Agent decisions A1–A5 of the economy spec confirmed 2026-12-12 (A1 became the supply and demand model: recipes on modules, price from coverage; A5: cargo pods later with salvage and player death)
+[ ] Cargo pods, wreck salvage and player death/insurance: one pickup entity (after the economy and quests)
 [ ] Quest spec (kill contract, haul goods): the main credit faucet, after E3
 [x] Decide the 8 goods with the user (2026-12-11, docs/ideas/economy.md); [ ] the user gets the images
 [x] Research economies in games and multiplayer games, first pass (2026-12-11, docs/ideas/economy.md § Research); deeper research only if the tick design needs it
