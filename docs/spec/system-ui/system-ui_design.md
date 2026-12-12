@@ -371,7 +371,7 @@ Child of `PilotHUD`. Text box at the top left, under the warp panel (`UITokens.D
 
 ### Station screen (`ui/station/StationScreen.gd`, system-docking.md §12.3)
 
-Child of `PilotHUD`. Centred window (`STATION_WINDOW_W` × `STATION_WINDOW_H`) while docked: header (name, role · key, fleet count), tab bar (`OVERVIEW` + one tab per service, `style_button` with `active`), content area, footer with `UNDOCK`. Tokens: `STATION_*`, `STATION_SERVICE_NAMES`.
+Child of `PilotHUD`. Centred window (`STATION_WINDOW_W` × `STATION_WINDOW_H`) while docked: header (name, role · key, fleet count), tab bar (`OVERVIEW` + one tab per service, `style_button` with `active`), content area, footer with `UNDOCK`. The header shows `CREDITS` (title row, right) and `HOLD` with the cargo mass (sub-title row, right). The `MARKET` tab is `ui/station/MarketTab.gd`: header row, one `style_button` row per good (selected row `active`), amount row (`1`, `10`, `MAX`, `style_field`, `BUY`, `SELL`), an estimate line and a result line. Tokens: `STATION_*`, `STATION_SERVICE_NAMES`, `ECON_*`, `ECONOMY_REASON_TEXT`.
 
 ## Toasts (user 2026-12-08)
 

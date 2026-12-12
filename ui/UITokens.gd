@@ -159,6 +159,36 @@ const DOCK_REASON_TEXT := {
 	"docked": "ALREADY DOCKED", "cancelled": "CANCELLED", "timeout": "TIMED OUT", "destroyed": "SHIP DESTROYED",
 	"lost": "SHIP LOST", "berth_lost": "BERTH LOST",
 }
+# ─── Economy (system-economy.md §10) ─────────────────────────────────────────
+const ECON_TEXT_CREDITS   := "CREDITS %s"
+const ECON_TEXT_HOLD      := "HOLD %s / %s VU"
+const ECON_TEXT_HOLD_MASS := "+%s MASS"
+const ECON_TEXT_NONE      := "—"
+const ECON_COLS := ["GOOD", "STOCK", "SUPPLY", "DEMAND", "BUY", "SELL", "HELD"]
+const ECON_COL_WIDTHS := [150.0, 60.0, 60.0, 60.0, 60.0, 60.0, 60.0]   # UI px
+const ECON_ROW_HEIGHT     := 22.0
+const ECON_FIELD_WIDTH    := 90.0
+const ECON_BUTTON_BUY     := "BUY"
+const ECON_BUTTON_SELL    := "SELL"
+const ECON_BUTTON_MAX     := "MAX"
+const ECON_TEXT_AMOUNT    := "AMOUNT"
+const ECON_TEXT_NO_ROWS   := "NO MARKET DATA"
+const ECON_TEXT_ESTIMATE  := "BUY %s CR · SELL %s CR (ESTIMATE)"
+const ECON_TEXT_BLOCKED   := "%s: %s"
+const ECON_TEXT_ENTER_AMOUNT := "ENTER AMOUNT"
+const ECON_TEXT_NOT_ENOUGH_HELD := "ONLY %d HELD"
+const ECON_TEXT_NOT_ENOUGH_STOCK := "ONLY %d IN STOCK"
+const ECON_TEXT_BOUGHT    := "BOUGHT %d %s · %s CR"
+const ECON_TEXT_SOLD      := "SOLD %d %s · %s CR"
+const ECON_TEXT_PENDING   := "WORKING"
+const ECON_TEXT_WAITING   := "TRADE BLOCKED WHILE UNDOCKING"
+## Economy refusal reason (system-economy.md §9.2) -> text.
+const ECONOMY_REASON_TEXT := {
+	"bad_request": "BAD REQUEST", "not_docked": "NOT DOCKED", "not_owner": "NOT YOUR SHIP",
+	"no_market": "NO MARKET HERE", "bad_amount": "BAD AMOUNT", "no_stock": "NO STOCK",
+	"hold_full": "HOLD FULL", "no_credits": "NO CREDITS", "no_cargo": "NOTHING TO SELL",
+	"station_full": "STATION FULL", "no_service": "SERVICE NOT WORKING", "busy": "SHIP IS UNDOCKING",
+}
 # ─── Toasts (system-ui_design.md, Toasts) ───────────────────────────────────
 const TOAST_SEC          := 4.0
 const TOAST_COOLDOWN_SEC := 5.0

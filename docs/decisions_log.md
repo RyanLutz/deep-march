@@ -4157,3 +4157,10 @@ Spec updated: no (tests only).
 - Open (todo): HostedSessionTest with a trading bot; `cargo_changed` on peer join; a repair id stored in another instance is ignored without a reply.
 - Tuning note for E5: a 20 vu trader between a mining station and a mill settles at about 350 credits per tick (about 2,100 per hour), because the producer outruns the trader; a 100 vu hold sees falling profit (127 to 102 per tick).
 - Spec updated: yes (§9.1 market_requested, §9.2 bad_request, §14 E2 built; signal catalog, core_spec §7, physics §2.1).
+
+## 2026-12-12 — Economy E3 built (Sonnet subagent, Opus review)
+- MARKET tab and economy header in the station screen; see the build status row E3.
+- Subagent judgment calls (accepted): result shown in a status line under the buttons, not a toast (the toast stack is hidden behind the centred window); estimate = units × one-unit price, labelled ESTIMATE (rows carry no reference stock; the server price is final); MAX is a mode, so BUY and SELL each send their own maximum; extra disabled reasons (STATION FULL, ONLY n HELD, ONLY n IN STOCK, ENTER AMOUNT, pending / waiting); the MarketTab node stays in the tree on every tab so it hears the first market_snapshot.
+- Review fix (Opus): the amount field accepts no more digits than `max_trade_units` has.
+- Not done: a live trade in the running game (todo).
+- Spec updated: yes (economy §10, §14; system-ui_design station screen; system-docking §12.3).

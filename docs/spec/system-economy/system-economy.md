@@ -340,7 +340,7 @@ The owner sees `cargo_changed` while the ship is in the world too (after undock 
 Rules: `UITokens`, `style_button`, `panel_style`; no own colours or font sizes (`test/UIStyleCheck.tscn`).
 
 - **Header (all tabs):** `CREDITS <n>` on the right of the title. `HOLD <used> / <capacity> VU` and the mass added.
-- **MARKET tab:** a table. Columns: GOOD, STOCK, SUPPLY and DEMAND (units per tick, `+n` / `−n`), BUY, SELL, HELD. One row per good of the role. The player selects a row and an amount (1, 10, MAX buttons and a field) and presses BUY or SELL. The line below shows the estimated total and the reason a button is disabled (`HOLD FULL`, `NO CREDITS`, `NO STOCK`). Rows refresh from `market_snapshot` after each result.
+- **MARKET tab:** a table. Columns: GOOD, STOCK, SUPPLY and DEMAND (units per tick, `+n` / `−n`), BUY, SELL, HELD. One row per good of the role. The player selects a row and an amount (1, 10, MAX buttons and a field) and presses BUY or SELL. The line below shows the estimated total and the reason a button is disabled (`HOLD FULL`, `NO CREDITS`, `NO STOCK`). `MAX` = the largest amount that fits: buy `min(stock, hold room / volume, credits / one-unit buy price)`, sell `min(held, station room)`. In `MAX` mode the field is empty and each button uses its own maximum. The line below shows `BUY <n × buy price> CR · SELL <n × sell price> CR (ESTIMATE)` (units × the one-unit price of the row, not a full `Pricing.quote`), and for a disabled side `BUY: <reason>` / `SELL: <reason>` (`NO STOCK`, `HOLD FULL`, `NO CREDITS`, `NOTHING TO SELL`, `STATION FULL`, `ONLY n HELD`, `ONLY n IN STOCK`). Rows refresh from `market_snapshot` of the current station only. A trade result (`BOUGHT 10 IRON ORE · 215 CR`, or the reason text) shows in a status label under the estimate, not a toast. Both buttons stay disabled while a request is pending (until `economy_result` of kind `trade`) and while `waiting`. The screen sends `request_market` once when it opens docked and again when MARKET is selected. Texts: `UITokens.ECON_*`, `ECONOMY_REASON_TEXT`.
 - **REPAIR tab:** one row per own ship stored here with missing hull: name, HULL %, COST. `REPAIR ALL` pays the sum. Empty list: `NOTHING TO REPAIR`.
 - The `UNDOCK` button stays in the footer. Trade and repair requests are blocked while `waiting`.
 - Goods icons: optional per good (`GoodDefinition.icon`); a text row works without them.
@@ -391,7 +391,7 @@ Changed: `StationRoleDefinition.gd` + 6 role files (`economy` targets), `Station
 |---|---|---|
 | E1 (built 2026-12-12) | Data and pure core: `GoodDefinition`, 8 goods, `EconomyConfig`, role `economy` targets, module `production` lines, `Pricing` (flows, reference, quote), `Trade`, `Repair`, ContentRegistry | Data, Pricing, Trade, Repair checks PASS |
 | E2 (built 2026-12-12) | Server: `EconomyService` (wallets, markets, tick with lines and background trade, ledger), `Station.economy_lines` and `station_economy_changed`, `Ship.cargo` + mass, transfer record key, router and `DockingService` wiring, owner events | Tick, Arbitrage, CargoMass checks PASS; LocationWarpTest, DockingCheck PASS |
-| E3 | Station screen: header credits and hold, MARKET tab | UI checks PASS; live trade |
+| E3 (built 2026-12-12) | Station screen: header credits and hold, MARKET tab | UI checks PASS; live trade |
 | E4 | REPAIR tab | Repair live; checks PASS |
 | E5 | Tuning pass on the first values (prices, targets, hold sizes, 2,000 starting credits) with the ledger | User judges in play |
 

@@ -18,6 +18,13 @@ var _bar: HBoxContainer
 var _content: VBoxContainer
 var _undock: Button
 var _hint: Label
+var _credits: Label
+var _hold: Label
+var _market: MarketTab
+var _balance: int = -1
+var _hold_used: float = -1.0
+var _hold_cap: float = 0.0
+var _cargo_mass: float = 0.0
 
 
 func _ready() -> void:
@@ -26,6 +33,9 @@ func _ready() -> void:
 	_build()
 	_panel.visible = false
 	GameEventBus.dock_state_changed.connect(_on_dock_state_changed)
+	GameEventBus.wallet_changed.connect(_on_wallet)
+	GameEventBus.cargo_changed.connect(_on_cargo)
+	_update_economy_header()
 
 
 func _build() -> void:
@@ -46,12 +56,22 @@ func _build() -> void:
 	root.add_theme_constant_override("separation", UITokens.SPACE_MD)
 	margin.add_child(root)
 
+	var title_row := HBoxContainer.new()
+	root.add_child(title_row)
 	_title = Label.new()
 	_title.add_theme_color_override("font_color", UITokens.TEXT_PRIMARY)
 	UITokens.apply_font_label_weight(_title, UITokens.SIZE_TITLE, UITokens.WEIGHT_BOLD)
-	root.add_child(_title)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_row.add_child(_title)
+	_credits = _data_label(UITokens.TEXT_PRIMARY)
+	title_row.add_child(_credits)
+	var sub_row := HBoxContainer.new()
+	root.add_child(sub_row)
 	_sub = _data_label(UITokens.TEXT_SECONDARY)
-	root.add_child(_sub)
+	_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_row.add_child(_sub)
+	_hold = _data_label(UITokens.TEXT_SECONDARY)
+	sub_row.add_child(_hold)
 	_fleet = _data_label(UITokens.TEXT_SECONDARY)
 	root.add_child(_fleet)
 
@@ -73,6 +93,8 @@ func _build() -> void:
 	foot.add_child(_undock)
 	_hint = _data_label(UITokens.TEXT_MUTED)
 	foot.add_child(_hint)
+	_market = MarketTab.new()
+	_content.add_child(_market)
 
 
 func _data_label(colour: Color) -> Label:
@@ -99,7 +121,8 @@ func current_tab() -> StringName:
 func content_lines() -> Array[String]:
 	var out: Array[String] = []
 	for c in _content.get_children():
-		out.append((c as Label).text)
+		if c is Label:
+			out.append((c as Label).text)
 	return out
 
 
@@ -116,6 +139,8 @@ func _on_dock_state_changed(_ship_id: int, state: StringName, info: Dictionary) 
 		if not was_open or not _tabs.has(_tab):
 			_tab = &"overview"
 		_refresh()
+		if not was_open:
+			_request_market()
 	_open = docked
 	_panel.visible = docked
 
@@ -141,6 +166,42 @@ func select_tab(id: StringName) -> void:
 		return
 	_tab = id
 	_refresh()
+	if id == &"market":
+		_request_market()
+
+
+func _request_market() -> void:
+	if _tabs.has(&"market"):
+		GameEventBus.request_market.emit(String(_info.get("station_key", "")))
+
+
+func _on_wallet(balance: int) -> void:
+	_balance = balance
+	_update_economy_header()
+
+
+func _on_cargo(_ship_id: int, cargo: Dictionary, used: float, capacity: float) -> void:
+	_hold_used = used
+	_hold_cap = capacity
+	_cargo_mass = Cargo.mass(cargo, ContentRegistry.goods)
+	_update_economy_header()
+
+
+func _update_economy_header() -> void:
+	_credits.text = UITokens.ECON_TEXT_CREDITS % (str(_balance) if _balance >= 0 else UITokens.ECON_TEXT_NONE)
+	if _hold_used < 0.0:
+		_hold.text = UITokens.ECON_TEXT_HOLD % [UITokens.ECON_TEXT_NONE, UITokens.ECON_TEXT_NONE]
+	else:
+		_hold.text = UITokens.ECON_TEXT_HOLD % [_fmt(_hold_used), _fmt(_hold_cap)] \
+				+ "  " + UITokens.ECON_TEXT_HOLD_MASS % _fmt(_cargo_mass)
+
+
+static func _fmt(v: float) -> String:
+	return str(snappedf(v, 0.1))
+
+
+func header_text() -> String:
+	return _credits.text + " | " + _hold.text
 
 
 # ─── Text ────────────────────────────────────────────────────────────────────
@@ -154,6 +215,7 @@ func _refresh() -> void:
 	_build_tabs()
 	_build_content()
 	var waiting: bool = _info.get("waiting", false)
+	_market.set_context(String(_info.get("station_key", "")), waiting)
 	_undock.disabled = waiting
 	_hint.text = UITokens.DOCK_TEXT_UNDOCK_WAIT if waiting else UITokens.DOCK_TEXT_UNDOCK
 
@@ -172,8 +234,12 @@ func _build_tabs() -> void:
 
 func _build_content() -> void:
 	for c in _content.get_children():
-		_content.remove_child(c)
-		c.queue_free()
+		if c != _market:
+			_content.remove_child(c)
+			c.queue_free()
+	_market.visible = _tab == &"market"   # always in the tree: it must hear market_snapshot on any tab
+	if _tab == &"market":
+		return
 	if _tab == &"overview":
 		_add_line(UITokens.STATION_TEXT_SERVICES, UITokens.TEXT_MUTED)
 		var names: Array[String] = []
