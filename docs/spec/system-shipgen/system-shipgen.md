@@ -166,10 +166,16 @@ Unverified in the research: whether Godot's convex hull output is the same on al
 
 Parts share one origin, as on the Axum ships. Halos are the exception, because engine sides differ in width and shape.
 
-- Each engine module carries two empties, children of the engine mesh: `AttachEmpty_halo_r_<engine>` and `AttachEmpty_halo_l_<engine>`.
-- Place: on the outer surface of the engine side, level with the core (z = 0), at y = `HALO_ONE_LEG_Y` (where a single halo leg joins). No rotation.
+- Each engine module carries six halo empties, children of the engine mesh: `AttachEmpty_halo_<r|l>_<mount>_<engine id>`, for the mounts `forward` (y = -1), `middle` (y = -2.5) and `back` (y = -4). Each sits on the outer surface of the engine side at z = 0 (the body, in the notch on a forked engine). No rotation. A halo part picks the empty named by its own `mount`.
 - A halo part has its origin at the base of its leg. Left and right halos are separate meshes.
-- Built so far: the empties (`halo_points()` in `zenith.py`). Not built yet: separate halo parts, and placing them in `ShipFactory`.
+- Halo parts are built (`assets/blender/shipgen/kit_halos.py`, `kit/<faction>/kit_halos.blend`): `halo_L_<id>` and `halo_R_<id>`, origin at the attach point, arch centre `HALO_STANDOFF` (1 m) outward from it, the leg sunk `HALO_LEG_SINK` deeper (hidden in the engine). A part carries `mount_y` (forward -1, middle -2.5, back -4): where its empty sits on the engine. The factory places a halo on the empty that has its mount. Not built yet: placing halos in `ShipFactory`.
+- The 1 m is measured from the engine body at z = 0, level with the core, not from lobe tips. On a forked engine (C, D) the arch tucks into the notch between the lobes. On A and B nothing changes.
+
+## Kit hardpoints and hulls (user 2026-12-12, branch `feat/blender-ships`)
+
+- Weapon hardpoints: the engine carries one empty per mount, mirrored left and right, at the face (y = `WALL_FRONT`) on the mount centre. No rotation: the muzzle faces the nose. Name `HardpointEmpty_engine_hp_<r|l><n>_<small|medium>@<engine id>`; mount size up to 1.0 m is `small`, larger is `medium`. Blender object names are global, so the kit adds `@<engine id>`. The script that builds a ship's `parts.blend` removes it, which gives the hardpoint id `engine_hp_<r|l><n>`.
+- Collision: every kit nose, engine and halo has a top-level `<part>-hitbox-convcolonly`. It is the convex hull of the vertex farthest out in each of 96 directions (`kit_hulls.py`): at most 96 points. Engines 50 to 61 points, noses 43 to 56, halos 10 to 16 (a halo is flat, so its hull is a thin plate). The hull can be up to 0.44 m inside the shell. The core has no hull in the kit yet.
+- Ship folder: `<ship_folder>/<faction_name-ship_variant_name>/parts.blend` holds only the picked parts, copied from the kit by `assets/blender/shipgen/build_parts.py`. It runs by hand, never in the game: `Blender -b --factory-startup --python build_parts.py -- <ship folder>`. The folder holds `recipe.json` (`{"nose": "07", "engine": "C01", "halo": "F20", "core": true}`). Output: nose, engine, left and right halo and core, each with its hull. The halos are already moved onto the engine's empty for their mount, so the halo empties are removed and `ShipFactory` places nothing. The nose images `nose_<id>_normal.png` and `nose_<id>_glow.png` are copied beside `parts.blend`.
 
 ## Engine front face (user 2026-12-11, branch `feat/blender-ships`)
 

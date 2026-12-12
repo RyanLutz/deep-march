@@ -154,6 +154,7 @@ HALO_ARCH_SIZE = (1.0, 1 / 3)   # width (flat in the halo's plane), height of th
 HALO_BLADE_SIZE = (1.0, 1 / 3)  # width, height of a blade at its base
 HALO_STUB = 0.7          # m an end without a leg reaches below the arch, tapering to a point
 HALO_ARC_CUTS = 16
+HALO_LEG_SINK = 1.0      # m a leg reaches deeper than the engine side it joins, in a halo part (hidden inside the engine)
 
 # face colour codes the game reads
 PRIMARY, SECONDARY, GLOW, ENGINE = (1,0,0,1), (0,1,0,1), (1,1,0,1), (0,0,1,1)
@@ -297,7 +298,7 @@ def shapes():
 def glow(obj):
     """Draw the pattern as one shape on the unrolled nose, trace its outlines (glow edge and lip steps),
     triangulate between them, and stand each point off the body. Shapes that meet merge with rounded corners."""
-    parts = shapes()
+    parts = [part for part in shapes() if part]      # a line that falls wholly inside the circle has no points
     if not parts:
         return
     trees = []
@@ -1170,21 +1171,25 @@ def halo_tips():
     return [arc[min(bisect.bisect_left(run, run[-1] * k / (HALO_BLADES - 1) - 1e-9), 720)] for k in range(HALO_BLADES)]
 
 
-def halos(shell):
-    """Ray halos. Swept cross-sections only: the blade bases and legs just sink into their neighbours."""
+def halos(shell=None):
+    """Ray halos. Swept cross-sections only: the blade bases and legs just sink into their neighbours.
+    With no shell this is a halo part in its own frame: the origin is the attach point on the engine side
+    (set HALO_Y and HALO_ONE_LEG_Y to 0 first), the arch centre is HALO_STANDOFF outward, the legs sink HALO_LEG_SINK deeper."""
     assert HALO_BLADES % 2 == 1
-    bvh = BVHTree.FromPolygons([v.co for v in shell.data.vertices], [p.vertices for p in shell.data.polygons])
-    side = engine_width() / 2
+    bvh = BVHTree.FromPolygons([v.co for v in shell.data.vertices], [p.vertices for p in shell.data.polygons]) if shell else None
+    side = engine_width() / 2 if shell else 0.0
     dot_x = side + HALO_STANDOFF
     attach, mid = halo_legs(), halo_y()
     verts, faces, glows, sharp = [], [], [], set()
 
     def foot(u):
         """How far below the dot (toward the ship) a leg must go to sink into the shell."""
+        if not bvh:
+            return HALO_STANDOFF + 0.25 + HALO_LEG_SINK
         half = HALO_ARCH_SIZE[0] * HALO_THICK / 2
         hits = [bvh.ray_cast(Vector((40, mid + u + k * half, 0)), Vector((-1, 0, 0)))[0] for k in (-1, 0, 1)]
-        assert all(hits), "halo leg misses the engine shell"
-        return dot_x - min(h.x for h in hits) + 0.25   # deep enough for both edges of the leg
+        xs = [h.x for h in hits if h]       # a leg past the end of the shell hangs free
+        return max(dot_x - min(xs) + 0.25, 0.0) if xs else 0.0   # deep enough for both edges of the leg
 
     def loft(rings, glow_edge=None, hard=()):
         """rings: lists of (forward, outward, up), all the same length. Both halos come from this."""

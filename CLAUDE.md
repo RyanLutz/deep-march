@@ -134,6 +134,7 @@ After confirmation: implement, update the spec, append to `docs/decisions_log.md
 | `docs/spec/core_spec.md` | Architecture rules, data format policy, PerformanceMonitor contract |
 | `docs/decisions_log.md` | Full history — append only, never edit existing entries |
 | `docs/SYSTEMS.md` | System lookup: build step → spec file, PerformanceMonitor metrics |
+| `.claude/skills/shipbuilding/`, `.claude/skills/faction-<name>/` | Building a ship or ship parts in Blender: load the `shipbuilding` skill, then the faction skill (`faction-sol`). Files in `assets/blender/shipgen/` |
 | `docs/spec/system-game_event_bus/SIGNAL_CATALOG.md` | Complete signal list |
 | `docs/spec/system-*/system-*.md` | Per-system specs (authoritative for each system) |
 

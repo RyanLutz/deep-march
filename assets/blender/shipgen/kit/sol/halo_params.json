@@ -1,0 +1,90 @@
+{
+ "F20": {
+  "mount": "forward",
+  "mount_y": -1.0,
+  "HALO_ARCH": 3.46,
+  "HALO_BLADES": 5,
+  "HALO_TARGET": 7.8,
+  "HALO_LENGTH": 13.2,
+  "HALO_THICK": 1.22,
+  "HALO_SHIFT": -0.11,
+  "HALO_LEGS": "rear"
+ },
+ "F05": {
+  "mount": "forward",
+  "mount_y": -1.0,
+  "HALO_ARCH": 1.8,
+  "HALO_BLADES": 7,
+  "HALO_TARGET": 5.1,
+  "HALO_LENGTH": 15.6,
+  "HALO_THICK": 0.9,
+  "HALO_SHIFT": 0.59,
+  "HALO_LEGS": "fore"
+ },
+ "M16": {
+  "mount": "middle",
+  "mount_y": -2.5,
+  "HALO_ARCH": 3.13,
+  "HALO_BLADES": 5,
+  "HALO_TARGET": 6.2,
+  "HALO_LENGTH": 16.2,
+  "HALO_THICK": 1.21,
+  "HALO_SHIFT": 0.27,
+  "HALO_LEGS": "both"
+ },
+ "B05": {
+  "mount": "back",
+  "mount_y": -4.0,
+  "HALO_ARCH": 1.8,
+  "HALO_BLADES": 7,
+  "HALO_TARGET": 5.1,
+  "HALO_LENGTH": 15.6,
+  "HALO_THICK": 0.9,
+  "HALO_SHIFT": 0.59,
+  "HALO_LEGS": "fore"
+ },
+ "M17": {
+  "mount": "middle",
+  "mount_y": -2.5,
+  "HALO_ARCH": 3.12,
+  "HALO_BLADES": 9,
+  "HALO_TARGET": 7.9,
+  "HALO_LENGTH": 13.2,
+  "HALO_THICK": 0.85,
+  "HALO_SHIFT": -0.14,
+  "HALO_LEGS": "both"
+ },
+ "B12": {
+  "mount": "back",
+  "mount_y": -4.0,
+  "HALO_ARCH": 1.54,
+  "HALO_BLADES": 7,
+  "HALO_TARGET": 4.6,
+  "HALO_LENGTH": 17.1,
+  "HALO_THICK": 0.93,
+  "HALO_SHIFT": 0.25,
+  "HALO_LEGS": "both"
+ },
+ "F06": {
+  "mount": "forward",
+  "mount_y": -1.0,
+  "HALO_ARCH": 3.01,
+  "HALO_BLADES": 7,
+  "HALO_TARGET": 5.1,
+  "HALO_LENGTH": 14.6,
+  "HALO_THICK": 1.19,
+  "HALO_SHIFT": 0.57,
+  "HALO_LEGS": "fore"
+ },
+ "B02": {
+  "mount": "back",
+  "mount_y": -4.0,
+  "HALO_ARCH": 2.51,
+  "HALO_BLADES": 5,
+  "HALO_TARGET": 6.5,
+  "HALO_LENGTH": 15.8,
+  "HALO_THICK": 1.12,
+  "HALO_SHIFT": 0.93,
+  "HALO_LEGS": "rear"
+ }
+}

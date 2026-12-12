@@ -834,3 +834,25 @@ User: "details for the core that we can bake into a normal map". First, a pictur
 User: "On the exposed surfaces, do a sort of sun rays motif." Made `core_rays.py`: rays along lines of longitude, fanning from the top and bottom poles, long and short in turn, 24 per pole. Output `bake/core_normal.png`. First version had thin rays; widened the gaps and raised the relief (`FILL` 0.72, `HEIGHT` 0.06 m, `EDGE` 0.05 m).
 
 ![rays](journal/63-core-rays.png)
+
+## Kit: noses and engines picked and saved (user 2026-12-11)
+
+Nose sheet of 30 (high front angle, base engine and halos): user kept 1, 2, 3, 7, 8, 10, 11, 13, 16, 17, 18, 19, 21, 22, 23, 28. Baked with `kit_noses.py` (uses `bake_nose.py`): `kit/kit_noses.blend` (16 plain noses, 878 triangles each, UV unrolled) and `kit/nose_NN_normal.png`, `kit/nose_NN_glow.png`. Settings and seeds: `kit/nose_params.json`.
+
+Engine sheets (rear angle, base nose and halos): four of 16, one per engine style A to D (random ENGINE_ROUND and thrusters). User kept A02 A03 A05 A08 A13 A14, B04 B08 B10, C01 C02 C03 C15 C16, D05 D06 D09 D11, then asked for more style A engines with a really long bar across the back: sheet L of 16, user kept L03 and L13. The bar is already at the length limit: `THRUSTER_REACH` 0.8 of the half width allows about 6.6 m of 10. User then dropped A05 and asked for one more B: Claude chose B15 (four thin upright strips each side, unlike the other Bs). Result: 20 engines. `kit_engines.py` builds them (shell with thrusters welded in, plus the halo attach empties as children, named `AttachEmpty_halo_<side>_<id>`): `kit/kit_engines.blend`, settings in `kit/engine_params.json`.
+
+Found a weld gap on D11: the upper bar left 8 open edges, and a shorter or thicker bar did not help. Only moving the bar 0.2 m toward the middle closed it. Recorded in `kit/engine_params.json`. The cause is not found: weld_check passed 200 random engines, so such gaps are rare. All 20 kit engines now have 0 open edges.
+
+## Kit: halos built as parts (user 2026-12-11)
+
+User: on the four-lobe ship the halo sits too far out; tuck it so the arc is almost under the lobe. First try (arc edge at the lobe tip) buried the arc: too much. Rule set by the user: the arch centre is 1 m from the shell. Measured from the engine body at z = 0 (the notch between lobes), not from lobe tips. Three sheets of 20 arcs (forward, middle, back mount; top view, 10 degrees toward the front). User kept F20, F05, M16, B05; Claude added M17, B12, F06, B02 (larger ones, varied legs and blade counts). `kit_halos.py` builds 8 halos as left and right parts, `kit/kit_halos.blend`, settings `kit/halo_params.json`. Placement was checked on engines C01 and A02 (top view). `zenith.py`: `halos()` with no shell builds the part frame; `HALO_LEG_SINK`; a leg past the end of the shell no longer asserts (hangs free).
+
+## Kit: halo empties, hardpoints and hulls (user 2026-12-12)
+
+User agreed on `<ship_folder>/<faction_name-ship_variant_name>/parts.blend` per ship, simple collision per part. `kit_engines.py` now puts six halo empties on each engine (`AttachEmpty_halo_<side>_<forward|middle|back>_<id>`, at y -1, -2.5, -4 on the body at z = 0) and the weapon hardpoint empties on the face (`HardpointEmpty_engine_hp_<side><n>_<size>@<id>`). New `kit_hulls.py` makes `<part>-hitbox-convcolonly` for each part: hull of the farthest vertex in 96 directions. First try (hull of all vertices) gave 500 to 1500 points; dissolve and decimate did not reduce it, so the 96-direction sampling replaced them. Engines 50 to 61 points, noses 43 to 56, halos 10 to 16. All three kit files saved as scene files (a library write gives an empty scene). Not done: core hull, `ShipFactory` loading, the shader, the build script for a ship's `parts.blend`.
+
+`build_parts.py` written and run on a test ship (nose 07, engine C01, halo F20, core): 14 objects (nose, engine, two halos, core, four hardpoints, five hulls), halos on the engine's notch, hardpoints without `@id`. Top and side pictures looked right. The core hull is made at build time from `core_1-orb` in `ship.blend`. Because the halos are placed in the file, `ShipFactory` only needs the node names.
+
+## Kit split by faction, and two skills (user 2026-12-12)
+
+The kit moved to `kit/sol/` (older journal entries say `kit/`). The kit scripts have `FACTION = "sol"`; `build_parts.py` reads `faction` from `recipe.json`. Rebuilt the test ship after the move: works. Added two project skills in `.claude/skills/`: `shipbuilding` (the process, Blender MCP rules, conventions) and `faction-sol` (the look, the picked parts, open points). Per-variant data is a `recipe.json`, not a script. The faction skills point to the repo docs and do not copy them.

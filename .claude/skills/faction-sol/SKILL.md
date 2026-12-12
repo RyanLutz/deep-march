@@ -1,0 +1,34 @@
+---
+name: faction-sol
+description: Sol faction ship look and rules for All Space (round fusion core, nose with glow decorations, engine styles A to D, ray halos). Load with the shipbuilding skill whenever you design, pick or build a Sol part or ship.
+---
+
+# Sol faction
+
+First class: **Zenith** (the spec calls the Sol test class "Luminary"). Kit: `assets/blender/shipgen/kit/sol/`. Full numbers and ranges: `parameters.md` in this folder and `docs/spec/system-shipgen/system-shipgen.md`. This skill is the short version of the look.
+
+## The look
+
+- A round fusion core, radius 3 m, visible at the centre. No variance in a class.
+- A rounded nose in front, an engine block each side and behind, a flat ray halo on each side.
+- Soft, round hull shapes. Hard edges only where glow meets primary colour, and the sharp edges of halo cross-sections.
+- Glow sits only on primary parts: a raised rim in primary, flat glow in the middle. Engine glow is in the thrusters.
+- Colours by vertex colour: primary (1,0,0), secondary (0,1,0), glow (1,1,0), engine glow (0,0,1). Core is secondary.
+- The core carries a sun-ray relief (`core_rays.py`, `bake/core_normal.png`): wedges along longitudes from both poles, long and short in turn.
+
+## Parts and their rules
+
+- **Nose:** `NOSE_POINT` round to pointed, `BODY_LENGTH` 2.6 to 4.5. Decoration is any mix of one dot, one circle and 1 to 4 lines, centred on the nose point. Any variant with lines has the vertical one. No lines inside the circle. 16 picked noses, ids 01 to 28, images baked (`nose_NN_normal.png`, `nose_NN_glow.png`).
+- **Engine:** four styles. A one 1.5 m mount per side, B two mounts (1.5 and 1.0), C forked even (two lobes each side), D forked uneven. `ENGINE_ROUND` flat to ridged. Thrusters are circles and bars, mirrored, no overlap, same size or smaller going outward, welded into the shell with no gap. A bar is at most 0.8 of the half width. 20 picked engines (A02 A03 A08 A13 A14, B04 B08 B10 B15, C01 C02 C03 C15 C16, D05 D06 D09 D11, L03 L13 (long bar, style A)).
+- **Halo:** one flat halo per side, mirrored, level with the core. Blade count is always odd (5, 7, 9). The arch centre is 1 m from the engine body at z = 0, so on a forked engine the arch tucks into the notch between the lobes. Arch radius 1.5 to 3.5, legs "both" only up to arch radius 2.5. Glow strip on the inner face. 8 picked halos: F20, F05, F06 (forward mount), M16, M17 (middle), B05, B12, B02 (back).
+- **Weapons:** mounted on the flat engine face at the core centre.
+
+## Using the kit
+
+A ship variant is a `recipe.json` with `"faction": "sol"` and one pick from each list. Any nose with any engine with any halo is allowed. Always look at the picture of a new combination. Known risk: a halo at the back mount can hang free past the engine end when its legs point fore.
+
+## Open for Sol
+
+- A faction rule for which parts go together (for example by class).
+- Colour schemes and the Godot shader that reads the baked maps.
+- More classes beyond Zenith.
