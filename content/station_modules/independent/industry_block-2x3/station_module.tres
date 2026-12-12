@@ -42,3 +42,4 @@ build_time = 180.0
 wreck_destroyed_chance = -1.0
 model = "res://content/station_modules/independent/industry_block-2x3/industry_block-2x3.glb"
 part = "independent_industry_block"
+production = Array[Dictionary]([{"inputs": {"iron_ore": 4}, "outputs": {"steel_ingots": 2}, "cycles": 3}, {"inputs": {"steel_ingots": 2, "water_ice": 1}, "outputs": {"circuit_boards": 2}, "cycles": 2}])

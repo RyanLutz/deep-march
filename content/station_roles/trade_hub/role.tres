@@ -27,6 +27,9 @@ required = Array[Dictionary]([{
 }, {
 "function": &"refuel",
 "min": 1
+}, {
+"function": &"repair",
+"min": 1
 }])
 optional = Array[Dictionary]([{
 "function": &"structure",
@@ -49,3 +52,4 @@ fill_max = 0.9
 defense_min = 0
 defense_max = 2
 max_per_site = 1
+economy = Array[Dictionary]([{"good": &"iron_ore", "target": 100}, {"good": &"water_ice", "target": 100}, {"good": &"steel_ingots", "target": 100}, {"good": &"circuit_boards", "target": 100}, {"good": &"medical_kits", "target": 100}, {"good": &"missile_warheads", "target": 50}, {"good": &"ration_packs", "target": 100}, {"good": &"scrap_metal", "target": 100}])

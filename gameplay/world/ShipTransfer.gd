@@ -25,6 +25,7 @@ static func capture(ship: Ship, lead: Ship) -> Dictionary:
 		"hull": ship.hull_hp,
 		"shield": ship.shield_hp,
 		"power": ship.power_current,
+		"cargo": ship.cargo.duplicate(),   # system-economy.md §4.4; a record without the key = empty hold
 		"heat": heat,
 		"loadout": _loadout_of(ship),
 		"ai_profile": ai.profile.id if ai and ai.profile and ai.profile.id != "" else "default",
@@ -53,6 +54,7 @@ static func rebuild(factory: ShipFactory, r: Dictionary, parent: Node, pos: Vect
 	ship.hull_hp = r["hull"]
 	ship.shield_hp = r["shield"]
 	ship.power_current = r["power"]
+	ship.set_cargo(r.get("cargo", {}))
 	if r["enemy"]:
 		ship.add_to_group("enemies")
 	if r["fleet"]:

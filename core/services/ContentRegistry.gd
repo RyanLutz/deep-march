@@ -14,7 +14,9 @@ var location_kinds: Dictionary = {}   # kind id (folder) -> LocationKind (system
 var station_modules: Dictionary = {}  # id -> StationModuleDefinition (system-stations.md §6.1)
 var stations: Dictionary = {}         # id -> StationDefinition (system-stations.md §6.2)
 var station_roles: Dictionary = {}    # id -> StationRoleDefinition (system-stations.md §13.7)
+var goods: Dictionary = {}            # id -> GoodDefinition (system-economy.md §4.1)
 var _station_config: StationConfig
+var _economy_config: EconomyConfig
 var _factions: Dictionary = {}   # id -> FactionData
 var _ai_profiles: Dictionary = {} # id -> AIProfile
 var _damage_types: Dictionary = {} # archetype -> DamageTypeData
@@ -42,18 +44,20 @@ func _ready() -> void:
 				station_modules[String(def.id)] = def
 	_scan_content_directory("res://content/stations", stations, "station.tres")
 	_scan_content_directory("res://content/station_roles", station_roles, "role.tres")
+	_scan_content_directory("res://content/goods", goods, "good.tres")
 	_scan_data_directory("res://data/factions", _factions)
 	_scan_data_directory("res://data/ai_profiles", _ai_profiles)
 	_scan_data_directory("res://data/damage_types", _damage_types)
 
 	_perf.end("ContentRegistry.load")
 	_warn_size_classes()
+	_warn_economy()
 
-	print("[ContentRegistry] Loaded: %d ships, %d weapons, %d modules, %d effect atoms, %d effect composites, %d factions, %d AI profiles, %d damage types, %d station modules, %d stations, %d station roles" % [
+	print("[ContentRegistry] Loaded: %d ships, %d weapons, %d modules, %d effect atoms, %d effect composites, %d factions, %d AI profiles, %d damage types, %d station modules, %d stations, %d station roles, %d goods" % [
 		ships.size(), weapons.size(), modules.size(),
 		effect_atoms.size(), effect_composites.size(),
 		_factions.size(), _ai_profiles.size(), _damage_types.size(),
-		station_modules.size(), stations.size(), station_roles.size()
+		station_modules.size(), stations.size(), station_roles.size(), goods.size()
 	])
 
 
@@ -64,6 +68,20 @@ func _warn_size_classes() -> void:
 		var sc: StringName = (ships[id] as ShipDefinition).size_class
 		if sc == &"" or not order.has(sc):
 			push_warning("ContentRegistry: ship '%s' has size_class '%s' (not in ship_size_order); it cannot dock" % [id, sc])
+
+
+## Role targets and module lines that name an unknown good are ignored by the economy (system-economy.md §11).
+func _warn_economy() -> void:
+	for r: StationRoleDefinition in station_roles.values():
+		for e: Dictionary in r.economy:
+			if not goods.has(String(e.get("good", ""))):
+				push_warning("ContentRegistry: role '%s' names unknown good '%s'" % [r.id, e.get("good", "")])
+	for m: StationModuleDefinition in station_modules.values():
+		for line: Dictionary in m.production:
+			for side in ["inputs", "outputs"]:
+				for g in (line.get(side, {}) as Dictionary):
+					if not goods.has(String(g)):
+						push_warning("ContentRegistry: module '%s' line names unknown good '%s'" % [m.id, g])
 
 
 func _scan_content_directory(base_path: String, target: Dictionary, filename: String) -> void:
@@ -138,6 +156,7 @@ func get_all_ids(category: String) -> Array:
 		"station_modules": return station_modules.keys()
 		"stations": return stations.keys()
 		"station_roles": return station_roles.keys()
+		"goods": return goods.keys()
 		_:
 			return []
 
@@ -165,6 +184,16 @@ func get_station(id: StringName) -> StationDefinition:
 
 func get_station_role(id: StringName) -> StationRoleDefinition:
 	return station_roles.get(String(id), null)
+
+
+func get_good(id: StringName) -> GoodDefinition:
+	return goods.get(String(id), null)
+
+
+func get_economy_config() -> EconomyConfig:
+	if _economy_config == null:
+		_economy_config = load("res://data/economy_config.tres")
+	return _economy_config
 
 
 func get_station_config() -> StationConfig:

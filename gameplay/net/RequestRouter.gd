@@ -11,6 +11,8 @@ const ORDERS: Array[StringName] = [&"request_tactical_move", &"request_tactical_
 	&"request_tactical_mine", &"request_tactical_dock", &"request_tactical_stop"]
 const FLEET: Array[StringName] = [&"request_tactical_set_stance", &"request_tactical_set_escort_stance",
 	&"request_tactical_add_to_escort", &"request_tactical_remove_from_escort"]
+## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
+const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote"]
 
 
 func _ready() -> void:
@@ -19,6 +21,7 @@ func _ready() -> void:
 	sigs.append_array(FLEET)
 	sigs.append(&"request_dock")
 	sigs.append(&"request_undock")
+	sigs.append_array(ECONOMY)
 	sigs.append(&"request_warp")
 	sigs.append(&"request_warp_retarget")
 	for sig: StringName in sigs:
@@ -55,6 +58,9 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		for bus: LocationEventBus in Session.buses:
 			bus.undock_requested.emit(peer_id, undock_ids)
 		return
+	if sig in ECONOMY:
+		_economy_request(rec, sig, args)
+		return
 	if sig == &"request_warp":
 		if rec.docked_at != "":   # a docked ship cannot warp (system-docking.md §8.1)
 			Session.to_peer(peer_id, Session.client_emit, [&"warp_request_rejected", ["docked"]], true, 16)
@@ -87,6 +93,57 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 			emit_server(sig, ids, args.slice(1))
 			if sig == &"request_tactical_move":
 				_group(rec, ids)
+
+
+## Dock check and ownership check, then one signal per bus; the DockingService that stores the ship
+## answers (as undock_requested).
+func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
+	var kind := &"market" if sig == &"request_market" else (&"trade" if sig == &"request_trade" else &"repair")   # a quote is a repair kind
+	if not _economy_args_ok(sig, args):   # client data: check shape before any use
+		Session.economy.send_result(rec.peer_id, kind, false, "bad_request")
+		_reject(rec.peer_id, sig, "bad arguments")
+		return
+	var key := String(args[0])
+	if rec.docked_at == "" or rec.docked_at != key:
+		Session.economy.send_result(rec.peer_id, kind, false, "not_docked")
+		return
+	var ids: Array = []
+	if sig == &"request_repair":
+		ids = (args[1] as Array).duplicate()
+		if ids.is_empty():
+			Session.economy.send_result(rec.peer_id, kind, false, "bad_request")
+			return
+		for id in ids:
+			if not rec.owns(int(id)):
+				Session.economy.send_result(rec.peer_id, kind, false, "not_owner")
+				_reject(rec.peer_id, sig, "not owner of ship %d" % int(id))
+				return
+	for bus: LocationEventBus in Session.buses:
+		match sig:
+			&"request_market": bus.market_requested.emit(rec.peer_id, key)
+			&"request_repair_quote": bus.repair_quote_requested.emit(rec.peer_id, key)
+			&"request_trade": bus.trade_requested.emit(rec.peer_id, key, StringName(args[1]), int(args[2]), StringName(args[3]))
+			_: bus.repair_requested.emit(rec.peer_id, key, ids)
+
+
+## Argument shape of an economy request (system-economy.md §9.1). Values are checked later by the rules.
+static func _economy_args_ok(sig: StringName, args: Array) -> bool:
+	var str_like := func(v: Variant) -> bool: return v is String or v is StringName
+	if args.is_empty() or not str_like.call(args[0]):
+		return false
+	match sig:
+		&"request_market", &"request_repair_quote":
+			return args.size() == 1
+		&"request_trade":
+			return args.size() == 4 and str_like.call(args[1]) and args[2] is int and str_like.call(args[3])
+		&"request_repair":
+			if args.size() != 2 or not args[1] is Array or (args[1] as Array).size() > 64:
+				return false
+			for id in args[1]:
+				if not id is int:
+					return false
+			return true
+	return false
 
 
 ## Dock key (system-docking.md §8.1): the controlled ship, then the escort-queue members of the same

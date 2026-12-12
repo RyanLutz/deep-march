@@ -643,11 +643,13 @@ Colours and texts: `UITokens` (`DOCK_LANE`, `DOCK_RING`, `DOCK_OVER_LIMIT`, `DOC
 
 `ui/station/StationScreen.gd` (child of `PilotHUD`, next to `DockPanel`) shows a centred window while a `docked` event for the controlled ship is the latest state, and hides it on any other state (user 2026-12-11: this is the shell for quests, trade, ship and loadout screens):
 
-- Header: `station_name`, sub-title: role and station key. `FLEET DOCKED: <n>` when `fleet_docked > 0`.
+- Header: `station_name` with `CREDITS <n>` on the right, sub-title: role and station key with `HOLD <used> / <capacity> VU` and the added cargo mass on the right (dashes until the first `wallet_changed` / `cargo_changed`). `FLEET DOCKED: <n>` when `fleet_docked > 0`.
 - Tab bar: `OVERVIEW` first, then one tab per entry of `services` except `landing` (the berth is the landing service). Tab names come from `UITokens.STATION_SERVICE_NAMES` (function id → text; an unknown id shows its id in capitals).
-- Content: `OVERVIEW` lists the role and the services. Every other tab shows `<NAME>` and `NOT AVAILABLE YET` until its system is built. Later systems replace one tab content each; the shell does not change.
+- Content: `OVERVIEW` lists the role and the services. `MARKET` is the `MarketTab` (system-economy.md §10). Every other tab shows `<NAME>` and `NOT AVAILABLE YET` until its system is built. Later systems replace one tab content each; the shell does not change.
 - Footer: an `UNDOCK` button and the hint `G  UNDOCK`. The button emits `request_undock([])`. `waiting: true`: the button is disabled and the text is `UNDOCK: WAITING FOR LANE`.
 - The window takes the mouse inside its panel. The `DockPanel` text box stays as it is.
+- The window is on its own `CanvasLayer` (`UITokens.STATION_CANVAS_LAYER`, 6: above the HUD and TacticalUI, below the map window) with an opaque panel (`SURFACE_OPAQUE`), so no HUD panel draws over it or shows through (live test 2026-12-12).
+- When the controlled ship docks, the server sends `wallet_changed` and `cargo_changed` right after `docked`, so the header is filled at a station with no `market` too.
 
 ### 12.4 Undock
 

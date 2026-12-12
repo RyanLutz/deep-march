@@ -40,3 +40,4 @@ fill_max = 0.4
 defense_min = 0
 defense_max = 1
 max_per_site = 2
+economy = Array[Dictionary]([{"good": &"ration_packs", "target": 40}, {"good": &"medical_kits", "target": 20}, {"good": &"iron_ore", "target": 60}, {"good": &"water_ice", "target": 60}])

@@ -228,7 +228,7 @@ Units are priced one at a time, and the stock moves after each unit:
 - Buy n: `Σ i = 0 … n−1` of the buy price at `stock − i`. Needs `n ≤ stock`.
 - Sell n: `Σ i = 0 … n−1` of the sell price at `stock + i`. Needs `stock + n ≤ capacity`.
 
-`Pricing.quote(good, stock, reference, side, n, cfg) -> { "total": int, "units": int }`. `units` is how many units fit; the caller checks it against `n`. `Pricing.flows(lines) -> { good id: { "demand": int, "supply": int } }` and `Pricing.reference(role_target, demand, cfg) -> int` are pure too.
+`Pricing.quote(good, stock, reference, side, n, cfg) -> { "total": int, "units": int }`. `units` is how many units fit; the caller checks it against `n`. `Pricing.market_goods(targets, lines) -> Array[String]`, `Pricing.flows(lines) -> { good id: { "demand": int, "supply": int } }` and `Pricing.reference_stock(role_target, demand, cfg) -> int` are pure too.
 
 ### 5.4 Why this holds
 
@@ -243,13 +243,13 @@ Units are priced one at a time, and the stock moves after each unit:
 
 ### 6.1 Trade (pure, `gameplay/economy/Trade.gd`)
 
-`Trade.execute(market, wallet, cargo, hold_capacity, good, side, n, cfg) -> Dictionary` works on plain data and returns `{ "ok": bool, "reason": String, "total": int, ... }` plus the changed values. It either changes everything or nothing. Checks in this order:
+`Trade.execute(market, balance, cargo, hold_capacity, good, side, n, goods, cfg) -> Dictionary` works on plain data (`market` = `{stock, targets, lines}`) and changes nothing in place. It returns `{ ok, reason, total, units, stock (new stock of the good), cargo (new), balance (new), ledger (&"trade_buy" / &"trade_sell") }`; the caller applies the new values. So it is all or nothing. Checks in this order:
 
 1. `n` in `1 … max_trade_units`. Else `bad_amount`.
 2. The good is on the market's list (§4.2). Else `no_market`.
 3. Buy: `n ≤ stock` (else `no_stock`); the hold has room: `used + n × volume ≤ capacity` (else `hold_full`); the wallet holds `total` (else `no_credits`).
 4. Sell: the cargo holds `n` (else `no_cargo`); `stock + n ≤ capacity` (else `station_full`).
-5. Apply: stock, cargo, wallet (`debit` with reason `trade_buy`, or `credit` with `trade_sell`).
+5. Result: new stock, cargo and balance, and the ledger reason. `EconomyService` applies them and books the ledger.
 
 ### 6.2 Where it runs
 
@@ -307,8 +307,9 @@ Scope tags as in `core_spec.md §5.1`: `[G→I]` client to server request, `[G o
 | `request_market(station_key)` | `String` | Needs `rec.docked_at == station_key`. Else `economy_result` with `not_docked`. Replies with `market_snapshot`. |
 | `request_trade(station_key, good, units, side)` | `String, StringName, int, StringName` (`&"buy"` or `&"sell"`) | Same dock check. Emits `trade_requested(peer, station_key, good, units, side)` on every server bus; the service that stores the ship handles it (as `undock_requested`). |
 | `request_repair(station_key, ship_ids)` | `String, Array` | Same dock check, and `rec.owns` for every id. Emits `repair_requested(peer, station_key, ids)` the same way. |
+| `request_repair_quote(station_key)` | `String` | Same shape check (one `String`) and dock check as `request_market`. Emits `repair_quote_requested(peer, station_key)` on every server bus. Replies with `repair_quote` (E4: the client does not know the hull of its stored ships). |
 
-Instance signals (server): `trade_requested`, `repair_requested`, `station_economy_changed` `[I]`.
+Instance signals (server): `market_requested(peer, station_key)`, `trade_requested`, `repair_requested`, `repair_quote_requested(peer, station_key)`, `station_economy_changed` `[I]`. `market_requested` (added in E2) is the same path as `trade_requested`: the router checks the dock, and the `DockingService` that stores the ship checks the service and answers with `wallet_changed`, `cargo_changed` and `market_snapshot` (or `economy_result` with the reason). A request from a peer whose ship is not docked here gets `economy_result` `not_docked` from the router.
 
 ### 9.2 Owner events (server → owning client)
 
@@ -316,12 +317,15 @@ Sent as `docked` is: `Session.to_peer(owner, Session.client_emit, [name, args], 
 
 | Signal | Arguments |
 |---|---|
-| `wallet_changed` `[G owner]` | `balance: int`. Sent on join and on every change. |
+| `wallet_changed` `[G owner]` | `balance: int`. Sent on join, when the controlled ship docks, and on every change. |
 | `market_snapshot` `[G owner]` | `station_key: String, rows: Array, tick_in_sec: float`. A row: `{ good, stock, capacity, supply, demand, buy_price, sell_price }` (`supply` and `demand` in units per tick; the prices are for **one** unit now). |
 | `cargo_changed` `[G owner]` | `ship_id: int, cargo: Dictionary, used: float, capacity: float`. |
+| `repair_quote` `[G owner]` | `station_key: String, ships: Array`. An entry: `{ id: int (net_id), name: String, hull: float, hull_max: float, cost: int }`, one per ship of the peer stored at that key in this instance with `hull < hull_max`, the controlled ship first, then by id. `name` is `ShipDefinition.display_name` (the class name; the variant name is not used). `cost` is `Repair.cost`. An empty list means nothing to repair. |
 | `economy_result` `[G owner]` | `kind: StringName` (`trade`, `repair`, `market`), `ok: bool`, `reason: String`, `info: Dictionary` (`total`, `good`, `units`, `side`). |
 
-Reasons: `not_docked`, `not_owner`, `no_market`, `bad_amount`, `no_stock`, `hold_full`, `no_credits`, `no_cargo`, `station_full`, `no_service` (no working `market` / `repair`), `busy` (ship undocking).
+Reasons: `bad_request` (wrong argument shape or an empty repair list; the router checks it before anything else), `not_docked`, `not_owner`, `no_market`, `bad_amount`, `no_stock`, `hold_full`, `no_credits`, `no_cargo`, `station_full`, `no_service` (no working `market` / `repair`), `busy` (ship undocking), `not_stored` (a repair request names an own ship that is not stored at this station while another ship of the peer is; all or nothing).
+
+`request_repair_quote` is answered by the `DockingService` that stores ships of the peer at that key (no reply from an instance that stores none). It checks `busy` and `no_service` (`repair`) as a repair does; a refusal is `economy_result(&"repair", false, reason)`. After a successful `request_repair` the server sends `economy_result`, `wallet_changed` (the debit sends it) and a fresh `repair_quote` (empty when all are repaired). A `request_repair` where the instance stores no ship of the peer at that key gets no reply from that instance; the dock check of the router means some instance stores one, so the peer is answered by it (`not_stored` or the result).
 
 After a successful trade the server sends `economy_result`, `wallet_changed`, `cargo_changed` and a fresh `market_snapshot` for that station. The client never computes a price it acts on; the quote in the UI comes from the rows and is shown as an estimate for n units. The server price is final.
 
@@ -340,8 +344,8 @@ The owner sees `cargo_changed` while the ship is in the world too (after undock 
 Rules: `UITokens`, `style_button`, `panel_style`; no own colours or font sizes (`test/UIStyleCheck.tscn`).
 
 - **Header (all tabs):** `CREDITS <n>` on the right of the title. `HOLD <used> / <capacity> VU` and the mass added.
-- **MARKET tab:** a table. Columns: GOOD, STOCK, SUPPLY and DEMAND (units per tick, `+n` / `−n`), BUY, SELL, HELD. One row per good of the role. The player selects a row and an amount (1, 10, MAX buttons and a field) and presses BUY or SELL. The line below shows the estimated total and the reason a button is disabled (`HOLD FULL`, `NO CREDITS`, `NO STOCK`). Rows refresh from `market_snapshot` after each result.
-- **REPAIR tab:** one row per own ship stored here with missing hull: name, HULL %, COST. `REPAIR ALL` pays the sum. Empty list: `NOTHING TO REPAIR`.
+- **MARKET tab:** a table. Columns: GOOD, STOCK, SUPPLY and DEMAND (units per tick, `+n` / `−n`), BUY, SELL, HELD. One row per good of the role. The player selects a row and an amount (1, 10, MAX buttons and a field) and presses BUY or SELL. The line below shows the estimated total and the reason a button is disabled (`HOLD FULL`, `NO CREDITS`, `NO STOCK`). `MAX` = the largest amount that fits: buy `min(stock, hold room / volume, credits / one-unit buy price)`, sell `min(held, station room)`. In `MAX` mode the field is empty and each button uses its own maximum. The line below shows `BUY <n × buy price> CR · SELL <n × sell price> CR (ESTIMATE)` (units × the one-unit price of the row, not a full `Pricing.quote`), and for a disabled side `BUY: <reason>` / `SELL: <reason>` (`NO STOCK`, `HOLD FULL`, `NO CREDITS`, `NOTHING TO SELL`, `STATION FULL`, `ONLY n HELD`, `ONLY n IN STOCK`). Rows refresh from `market_snapshot` of the current station only. A trade result (`BOUGHT 10 IRON ORE · 215 CR`, or the reason text) shows in a status label under the estimate, not a toast. Both buttons stay disabled while a request is pending (until `economy_result` of kind `trade`) and while `waiting`. The screen sends `request_market` once when it opens docked and again when MARKET is selected. Texts: `UITokens.ECON_*`, `ECONOMY_REASON_TEXT`.
+- **REPAIR tab:** one row per own ship stored here with missing hull: name, HULL % (whole percent of `hull / hull_max`), COST (`<n> CR`). Rows come from `repair_quote` of the current station only (a quote for another key is ignored; the state is cleared on a station change). Footer: `TOTAL <sum> CR` and `REPAIR ALL` (sends `request_repair(station_key, all listed ids)`). `REPAIR ALL` is disabled with a reason line for: empty list (`NOTHING TO REPAIR`, shown in place of the table), not enough credits (`NO CREDITS`, from the last `wallet_changed`), request pending (until `economy_result` of kind `repair`), and `waiting`. Result line: `REPAIRED <n> SHIP(S) · <total> CR` or the reason text. The screen sends `request_repair_quote` when it opens docked with the `repair` service and when REPAIR is selected. A persistent node of the screen (as MARKET), so it hears events on any tab. Texts: `UITokens.ECON_*`.
 - The `UNDOCK` button stays in the footer. Trade and repair requests are blocked while `waiting`.
 - Goods icons: optional per good (`GoodDefinition.icon`); a text row works without them.
 
@@ -362,7 +366,7 @@ Rules: `UITokens`, `style_button`, `panel_style`; no own colours or font sizes (
 
 ## 12. Files
 
-New: `core/resources/GoodDefinition.gd`, `core/resources/EconomyConfig.gd`, `data/economy_config.tres`, `content/goods/<id>/good.tres` (8), `gameplay/economy/Pricing.gd`, `Trade.gd`, `Repair.gd`, `EconomyService.gd`, `ui/station/MarketTab.gd`, `ui/station/RepairTab.gd`.
+New: `core/resources/GoodDefinition.gd`, `core/resources/EconomyConfig.gd`, `data/economy_config.tres`, `content/goods/<id>/good.tres` (8), `gameplay/economy/Pricing.gd`, `Cargo.gd` (pure volume and mass of a hold), `Trade.gd`, `Repair.gd`, `EconomyService.gd`, `ui/station/MarketTab.gd`, `ui/station/RepairTab.gd`.
 
 Changed: `StationRoleDefinition.gd` + 6 role files (`economy` targets), `StationModuleDefinition.gd` + the module files in §4.2 (`production`), `Station.gd` (`economy_lines`), `ShipDefinition.gd` (`base_value`) + ship files, `ContentRegistry.gd` (`goods`, config), `Ship.gd` (`cargo`, `set_cargo`), `ShipFactory.gd` and the transfer record (`cargo`), `PlayerRecord.gd` (wallet key), `Session.gd` (owns `EconomyService`), `RequestRouter.gd`, `DockingService.gd`, `GameEventBus.gd`, `LocationEventBus.gd`, `ui/station/StationScreen.gd`, `ui/UITokens.gd`, `SIGNAL_CATALOG.md`, `core_spec.md §7`, physics spec §2.1, `docs/SYSTEMS.md`.
 
@@ -372,13 +376,14 @@ Changed: `StationRoleDefinition.gd` + 6 role files (`economy` targets), `Station
 
 | Check | What it proves |
 |---|---|
+| `test/EconomyDataCheck.tscn` (E1) | 8 goods, config, role targets, module lines load and name known goods; every good has a producer (scrap: salvage later) and a user. |
 | `test/EconomyPricingCheck.tscn` (headless) | Factor at ratio 0 / 1 / 1.5; clamps; buy ceil, sell floor; n-unit quote moves price each unit; buy-then-sell at one station loses at least the spread. |
 | `test/EconomyTradeCheck.tscn` | Each reason (`no_stock`, `hold_full`, `no_credits`, `no_cargo`, `station_full`, `bad_amount`, `no_market`) changes nothing; a good trade changes stock, cargo and wallet together; a round trip loses credits. |
 | `test/EconomyTickCheck.tscn` | A line runs only while its inputs and room allow; a missing input stops the output and the shortage reaches the next step of the chain; line order is fixed; background trade closes the gap; clamp; determinism; initial stock the same for the same key; a damaged module changes supply and demand and so the price. |
 | `test/EconomyArbitrageCheck.tscn` | Simulates a trader between a producer and a consumer for 24 ticks with a fixed hold: profit per tick falls as stock moves and stays below a bound. Also prints the ledger net. |
 | `test/CargoMassCheck.tscn` | `set_cargo` changes mass and inertia; acceleration with a full hold is lower; no position / velocity write (`PhysicsOnlyCheck` still passes). |
 | `test/EconomyRepairCheck.tscn` | Cost formula, all-or-nothing, shield free. |
-| `test/EconomyLiveTest.tscn` (movie mode, like `DockingLiveTest`) | Dock at `sol_start/station_1`, open the market, buy and sell, repair, undock with the cargo; credits and hold match on the client. |
+| `test/EconomyLiveTest.tscn` (movie mode, like `DockingLiveTest`) | Dock at `sol_start/station_1` (a trade hub with repair, system-stations.md §13.7), open the market, buy and sell, repair, undock with the cargo; credits and hold match on the client. |
 | `StationScreenCheck`, `DockingUICheck`, `UIStyleCheck` | Still pass. |
 | `HostedSessionTest` (extend) | A client bot trades; the host sees no change to its own wallet; both see the same market after the other trades. |
 
@@ -388,10 +393,10 @@ Changed: `StationRoleDefinition.gd` + 6 role files (`economy` targets), `Station
 
 | Phase | Scope | Acceptance |
 |---|---|---|
-| E1 | Data and pure core: `GoodDefinition`, 8 goods, `EconomyConfig`, role `economy` targets, module `production` lines, `Pricing` (flows, reference, quote), `Trade`, `Repair`, ContentRegistry | Pricing, Trade, Repair checks PASS |
-| E2 | Server: `EconomyService` (wallets, markets, tick with lines and background trade, ledger), `Station.economy_lines` and `station_economy_changed`, `Ship.cargo` + mass, transfer record key, router and `DockingService` wiring, owner events | Tick, Arbitrage, CargoMass checks PASS; LocationWarpTest, DockingCheck PASS |
-| E3 | Station screen: header credits and hold, MARKET tab | UI checks PASS; live trade |
-| E4 | REPAIR tab | Repair live; checks PASS |
+| E1 (built 2026-12-12) | Data and pure core: `GoodDefinition`, 8 goods, `EconomyConfig`, role `economy` targets, module `production` lines, `Pricing` (flows, reference, quote), `Trade`, `Repair`, ContentRegistry | Data, Pricing, Trade, Repair checks PASS |
+| E2 (built 2026-12-12) | Server: `EconomyService` (wallets, markets, tick with lines and background trade, ledger), `Station.economy_lines` and `station_economy_changed`, `Ship.cargo` + mass, transfer record key, router and `DockingService` wiring, owner events | Tick, Arbitrage, CargoMass checks PASS; LocationWarpTest, DockingCheck PASS |
+| E3 (built 2026-12-12) | Station screen: header credits and hold, MARKET tab | UI checks PASS; live trade |
+| E4 (built 2026-12-12) | REPAIR tab, `request_repair_quote` / `repair_quote`, `not_stored` | RepairTabCheck, EconomyServiceCheck PASS; screenshot checked |
 | E5 | Tuning pass on the first values (prices, targets, hold sizes, 2,000 starting credits) with the ledger | User judges in play |
 
 After E5: the quest spec (kill contract, haul goods; main faucet), the save game, AI traders and mining ships (design interview first), cargo pods with salvage and player death.

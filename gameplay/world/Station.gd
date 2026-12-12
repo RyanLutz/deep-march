@@ -174,6 +174,27 @@ func module_working(_index: int) -> bool:
 	return true
 
 
+## Production lines of the working modules (system-economy.md §9.3), in module then line order:
+## {"module": index, "inputs": {good: units}, "outputs": {good: units}, "cycles": int}. A module that
+## does not work offers none.
+func economy_lines() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in layout.modules.size():
+		if not module_working(i):
+			continue
+		for line: Dictionary in (layout.modules[i]["def"] as StationModuleDefinition).production:
+			out.append({"module": i, "inputs": (line.get("inputs", {}) as Dictionary).duplicate(),
+				"outputs": (line.get("outputs", {}) as Dictionary).duplicate(), "cycles": int(line.get("cycles", 0))})
+	return out
+
+
+## Tells the instance bus the current lines. Call on spawn and whenever a module's working state
+## changes (the S4 damage hook calls it; module_working is a stub until then).
+func announce_economy() -> void:
+	if station_key != "" and is_inside_tree():
+		LocationEventBus.of(self).station_economy_changed.emit(station_key, role, economy_lines())
+
+
 ## Service functions of the working modules: the union of their functions, kept only when listed in
 ## `shown`, sorted (system-docking.md §8.3).
 func services(shown: Array[StringName]) -> Array[StringName]:

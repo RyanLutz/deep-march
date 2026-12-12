@@ -48,6 +48,10 @@ func _ready() -> void:
 	add_child(_factory)
 	_bus.dock_requested.connect(_on_dock_requested)
 	_bus.undock_requested.connect(_on_undock_requested)
+	_bus.market_requested.connect(_on_market_requested)
+	_bus.trade_requested.connect(_on_trade_requested)
+	_bus.repair_requested.connect(_on_repair_requested)
+	_bus.repair_quote_requested.connect(_on_repair_quote_requested)
 	_bus.request_tactical_stop.connect(_on_stop)
 	_bus.request_tactical_move.connect(func(ids: Array, _dest: Vector3, _mode: String) -> void: _on_stop(ids))
 	_bus.request_tactical_attack.connect(func(ids: Array, _target: int, _mode: String) -> void: _on_stop(ids))
@@ -273,6 +277,152 @@ func _on_undock_requested(_peer_id: int, ship_ids: Array) -> void:
 	_perf.end("Docking.request")
 
 
+# ─── Economy requests (system-economy.md §6.2, §8, §9) ───────────────────────
+
+## The stored record of ship `id` at `key` in this instance, {} when there is none.
+func _stored_rec(key: String, id: int) -> Dictionary:
+	for rec: Dictionary in _stored.get(key, []):
+		if int(rec["net_id"]) == id:
+			return rec
+	return {}
+
+
+## Service check shared by market, trade and repair: "" when the station has a working `function`.
+func _service_reason(key: String, function: StringName, recs: Array) -> String:
+	for rec: Dictionary in recs:
+		if rec.get("undock", false):
+			return "busy"
+	var st := _station(key)
+	if st == null or not st.services(_cfg.service_functions).has(function):
+		return "no_service"
+	if function == &"market" and not Session.economy.markets.has(key):
+		Session.economy.set_station(key, st.role, st.economy_lines())
+	return ""
+
+
+func _hold_of(rec: Dictionary) -> float:
+	return float(_factory.stats_of(rec["class_id"], rec["variant_id"]).get("cargo_volume", 0.0))
+
+
+func _on_market_requested(peer_id: int, key: String) -> void:
+	var prec: PlayerRecord = Session.records.get(peer_id)
+	var rec := _stored_rec(key, prec.controlled_id) if prec != null else {}
+	if rec.is_empty():
+		return   # the ship is not stored in this instance
+	var eco := Session.economy
+	var why := _service_reason(key, &"market", [rec])
+	if why != "":
+		eco.send_result(peer_id, &"market", false, why)
+		return
+	eco.send_wallet(peer_id)
+	eco.send_cargo(peer_id, int(rec["net_id"]), rec.get("cargo", {}), _hold_of(rec))
+	eco.send_market(peer_id, key)
+
+
+func _on_trade_requested(peer_id: int, key: String, good: StringName, units: int, side: StringName) -> void:
+	var prec: PlayerRecord = Session.records.get(peer_id)
+	var rec := _stored_rec(key, prec.controlled_id) if prec != null else {}
+	if rec.is_empty():
+		return
+	var eco := Session.economy
+	var info := {"good": good, "units": units, "side": side, "total": 0}
+	var why := _service_reason(key, &"market", [rec])
+	if why != "":
+		eco.send_result(peer_id, &"trade", false, why, info)
+		return
+	var cap := _hold_of(rec)
+	var res := eco.execute_trade(key, EconomyService.account_of(peer_id), rec.get("cargo", {}), cap,
+			String(good), side, units)
+	info["total"] = int(res["total"])
+	eco.send_result(peer_id, &"trade", bool(res["ok"]), String(res["reason"]), info)
+	if not res["ok"]:
+		return
+	rec["cargo"] = res["cargo"]
+	eco.send_wallet(peer_id)
+	eco.send_cargo(peer_id, int(rec["net_id"]), rec["cargo"], cap)
+	eco.send_market(peer_id, key)
+
+
+func _on_repair_requested(peer_id: int, key: String, ship_ids: Array) -> void:
+	var mine := _peer_recs(key, peer_id)
+	if mine.is_empty():
+		return   # nothing of this peer is stored here (another instance, or not at this station)
+	var recs: Array = []
+	for raw in ship_ids:
+		var r := _stored_rec(key, int(raw))
+		if r.is_empty() or int(r["owner_peer"]) != peer_id:
+			Session.economy.send_result(peer_id, &"repair", false, "not_stored")   # all or nothing
+			return
+		if r not in recs:
+			recs.append(r)
+	var eco := Session.economy
+	var why := _service_reason(key, &"repair", recs)
+	if why != "":
+		eco.send_result(peer_id, &"repair", false, why)
+		return
+	var ships := _repair_inputs(recs)
+	var total := Repair.total(ships, ContentRegistry.get_economy_config())
+	if total > 0 and not eco.debit(EconomyService.account_of(peer_id), total, &"repair"):
+		eco.send_result(peer_id, &"repair", false, "no_credits", {"total": total})
+		return
+	for i in recs.size():
+		recs[i]["hull"] = ships[i]["hull_max"]
+	eco.send_result(peer_id, &"repair", true, "", {"total": total})
+	_send_repair_quote(peer_id, key, mine)
+
+
+func _on_repair_quote_requested(peer_id: int, key: String) -> void:
+	var mine := _peer_recs(key, peer_id)
+	if mine.is_empty():
+		return   # the peer has no ship stored here
+	var why := _service_reason(key, &"repair", mine)
+	if why != "":
+		Session.economy.send_result(peer_id, &"repair", false, why)
+		return
+	_send_repair_quote(peer_id, key, mine)
+
+
+## Stored records of `peer_id` at `key` in this instance: the controlled ship first, then by id.
+func _peer_recs(key: String, peer_id: int) -> Array:
+	var prec: PlayerRecord = Session.records.get(peer_id)
+	var first := prec.controlled_id if prec != null else -1
+	var out: Array = []
+	for r: Dictionary in _stored.get(key, []):
+		if int(r["owner_peer"]) == peer_id:
+			out.append(r)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ka := -1 if int(a["net_id"]) == first else int(a["net_id"])
+		var kb := -1 if int(b["net_id"]) == first else int(b["net_id"])
+		return ka < kb)
+	return out
+
+
+## [{hull, hull_max, base_value}] for Repair.total, in the order of `recs`.
+func _repair_inputs(recs: Array) -> Array:
+	var ships: Array = []
+	for r: Dictionary in recs:
+		var def := ContentRegistry.get_ship(r["class_id"])
+		ships.append({"hull": r["hull"], "hull_max": float(_factory.stats_of(r["class_id"], r["variant_id"]).get("hp", 0.0)),
+			"base_value": def.base_value if def != null else 0})
+	return ships
+
+
+## repair_quote (system-economy.md §9.2): the damaged ships among `recs` (already in display order).
+func _send_repair_quote(peer_id: int, key: String, recs: Array) -> void:
+	var cfg := ContentRegistry.get_economy_config()
+	var inputs := _repair_inputs(recs)
+	var out: Array = []
+	for i in recs.size():
+		var s: Dictionary = inputs[i]
+		var c := Repair.cost(float(s["hull"]), float(s["hull_max"]), int(s["base_value"]), cfg)
+		if float(s["hull"]) >= float(s["hull_max"]):
+			continue
+		var def := ContentRegistry.get_ship(recs[i]["class_id"])
+		out.append({"id": int(recs[i]["net_id"]), "name": def.display_name if def != null else String(recs[i]["class_id"]),
+			"hull": float(s["hull"]), "hull_max": float(s["hull_max"]), "cost": c})
+	Session.economy.send_repair_quote(peer_id, key, out)
+
+
 func _mark(rec: Dictionary) -> void:
 	if not rec.get("undock", false):
 		rec["undock"] = true
@@ -487,6 +637,9 @@ func _dock_ship(e: Dictionary, ship: Ship, st: Station) -> void:
 	if prec != null and prec.controlled_id == id:
 		prec.docked_at = e["station_key"]
 	_msg(int(e["peer"]), id, &"docked", _docked_info(rec, st))
+	if prec != null and prec.controlled_id == id:   # §12.3: the station header shows credits and hold at once
+		Session.economy.send_wallet(int(e["peer"]))
+		Session.economy.send_cargo(int(e["peer"]), id, rec.get("cargo", {}), _hold_of(rec))
 	ship.queue_free()   # Session sends client_set_controlled(0); peers get client_despawn
 	_perf.end("Docking.transfer")
 
@@ -518,6 +671,7 @@ func _spawn_undocked(rec: Dictionary, st: Station) -> void:
 	var prec: PlayerRecord = Session.records.get(peer)
 	if prec != null and prec.docked_at == key and rec["is_player"]:
 		prec.docked_at = ""
+	Session.economy.send_cargo(peer, id, ship.cargo, ship.cargo_volume)   # §9.4: the hold shows in the world too
 	# The ship enters the tree deferred and its AIPilot connects in its own _ready: push the goal
 	# when the ship is ready.
 	# The point is a little past the clear distance: the ship brakes to it, so it passes the clear test.

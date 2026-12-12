@@ -4143,3 +4143,43 @@ Spec updated: no (tests only).
 - A5 stays "cargo lost on destruction". Cargo pods come later with wreck salvage and player death (one pickup entity).
 - Open: first line and target values are guesses (tune in E5); scrap metal has no producer until salvage exists; extraction is an input-free line until mining ships exist.
 - Spec updated: yes. Code: none.
+
+## 2026-12-12 — Economy E1 built (branch economy-basics)
+- Built the data and the pure rules of `system-economy.md` E1 (see the build status row E1). No server or UI.
+- Choices inside the spec: good ids are Strings in dictionary keys (StringName and String keys are not always the same key); `Trade.execute` returns new values and does not change its inputs; `Pricing.reference_stock` (a function named `reference` clashes with `RefCounted.reference`); added the pure helper `Cargo` (volume and mass of a hold); unit price rounding uses a 1e-6 guard so 21.0000000002 does not round up a credit.
+- Note for tuning (E5): buying a whole stock in one request drives the price to the cap, so a full-stock buy costs far more than n × the first price. This is the intended price impact.
+- Spec updated: yes (§6.1 result shape, §12 files, §13 data check, §14 E1 built).
+
+## 2026-12-12 — Economy E2 built (Sonnet subagent, Opus review)
+- User asked for Sonnet to write E2 and Opus to review it. Built per `system-economy.md` E2; see the build status row E2.
+- Subagent judgment calls (accepted): extra instance signal `market_requested` (the service check lives in the instance; spec §9.1 updated); `wallet_changed` is sent before `economy_result` after a trade (no effect); `module_working` is still a stub, so `announce_economy` runs only on spawn (the S4 damage code must call it); the first local `wallet_changed` is sent before any UI exists, so E3 asks with `request_market`; `EconomyService.add_bus` also reads stations already in the instance (the bus enters the tree deferred).
+- Review fixes (Opus): the router now checks the argument shape of economy requests from clients (types, counts, at most 64 repair ids) and answers `bad_request` before any use; an empty repair list answers `bad_request` instead of no reply. Added to `EconomyServiceCheck`. Spec §9.2 reasons updated.
+- Open (todo): HostedSessionTest with a trading bot; `cargo_changed` on peer join; a repair id stored in another instance is ignored without a reply.
+- Tuning note for E5: a 20 vu trader between a mining station and a mill settles at about 350 credits per tick (about 2,100 per hour), because the producer outruns the trader; a 100 vu hold sees falling profit (127 to 102 per tick).
+- Spec updated: yes (§9.1 market_requested, §9.2 bad_request, §14 E2 built; signal catalog, core_spec §7, physics §2.1).
+
+## 2026-12-12 — Economy E3 built (Sonnet subagent, Opus review)
+- MARKET tab and economy header in the station screen; see the build status row E3.
+- Subagent judgment calls (accepted): result shown in a status line under the buttons, not a toast (the toast stack is hidden behind the centred window); estimate = units × one-unit price, labelled ESTIMATE (rows carry no reference stock; the server price is final); MAX is a mode, so BUY and SELL each send their own maximum; extra disabled reasons (STATION FULL, ONLY n HELD, ONLY n IN STOCK, ENTER AMOUNT, pending / waiting); the MarketTab node stays in the tree on every tab so it hears the first market_snapshot.
+- Review fix (Opus): the amount field accepts no more digits than `max_trade_units` has.
+- Not done: a live trade in the running game (todo).
+- Spec updated: yes (economy §10, §14; system-ui_design station screen; system-docking §12.3).
+
+## 2026-12-12 — Economy E4 built (Sonnet subagent, Opus review)
+- REPAIR tab; see the build status row E4.
+- Spec gap closed (spec first): the client could not list ships to repair. New request `request_repair_quote`, instance signal `repair_quote_requested`, owner event `repair_quote`; a fresh quote follows each repair.
+- E2 open point closed: a repair that names a ship not stored at that station now gets `not_stored` (all or nothing) instead of no reply.
+- Judgment calls (accepted): ship name = `ShipDefinition.display_name` (two ships of one class show the same name); the result counts the ids sent; a refused quote shows its reason in the result line; new text `REPAIR BLOCKED WHILE UNDOCKING`.
+- Review: no code changes needed. Not done: a live repair in the running game (todo).
+- Spec updated: yes (economy §9.1, §9.2, §10, §14; signal catalog).
+
+---
+
+## 2026-12-12 — Economy UI live fixes (first real-game run)
+Agent:    Claude (Claude Code)
+System:   Station screen, station generation, economy
+- The user saw no economy UI in the game. The first live run (`test/EconomyLiveTest.tscn`, real `Main.tscn`) found: the start station `sol_start/station_1#0` was a generated mining station with no `market` / `repair`; the header showed dashes (the join `wallet_changed` arrives before the UI exists, `cargo_changed` was sent only with a market request); HUD panels drew over the window.
+- Fixes: the first station at the start location takes world_config `start_station_role` (`trade_hub`); `trade_hub` now requires `repair`; the server sends wallet and cargo on dock; the station screen is on `STATION_CANVAS_LAYER` (6) with an opaque panel.
+- Rejected: `market` + `repair` required on every landing role. Small cores cannot fit them (StationGenerationCheck: mining, outpost, shipyard unmet).
+- Lesson: checks with fake data are not a live test. Run the real game before calling a UI done.
+- Spec updated: yes (system-docking.md §12.3, system-stations.md §13.7 and role table, system-economy.md §9.2 and §13).

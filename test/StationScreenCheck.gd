@@ -28,7 +28,15 @@ func _ready() -> void:
 	_expect(screen.content_lines() == [UITokens.STATION_TEXT_SERVICES, "MARKET, REPAIR, ODD THING"], "overview content (%s)" % [screen.content_lines()])
 
 	screen.select_tab(&"market")
-	_expect(screen.current_tab() == &"market" and screen.content_lines() == ["MARKET", UITokens.STATION_TEXT_SOON], "market tab: placeholder")
+	_expect(screen.current_tab() == &"market" and screen.content_lines().is_empty(), "market tab: MarketTab, no placeholder")
+	var quotes: Array = []
+	GameEventBus.request_repair_quote.connect(func(k: String) -> void: quotes.append(k))
+	screen.select_tab(&"repair")
+	_expect(screen.content_lines().is_empty() and screen._repair.visible and not screen._market.visible, "repair tab: RepairTab, no placeholder")
+	_expect(quotes == ["test#1"], "selecting REPAIR requests a quote (%s)" % [quotes])
+	screen.select_tab(&"odd_thing")
+	_expect(screen.content_lines() == ["ODD THING", UITokens.STATION_TEXT_SOON] and not screen._repair.visible, "third tab: placeholder")
+	screen.select_tab(&"market")
 	screen.select_tab(&"nothing")
 	_expect(screen.current_tab() == &"market", "unknown tab ignored")
 	var again := docked.duplicate()
