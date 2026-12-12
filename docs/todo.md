@@ -146,3 +146,11 @@ User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/sp
 [ ] Ship identification: pips at far range (size by class), class icons at detailed radar range, class name on hover, variant details by ship scan
 [ ] Ship capture: design interview (hard, not at game start; captured variant keeps its seed)
 [ ] Codex of seen variants: design interview
+
+## Economy
+User 2026-12-11. Idea: docs/ideas/economy.md.
+[ ] Economy spec (credits, cargo with volume and mass, 8 goods, role prices, repair), then market and repair tabs on the station screen
+[ ] Decide the 8 goods with the user; the user gets the images
+[ ] Research economies in games and multiplayer games (stability with many players, sinks and sources)
+[ ] Economy tick (server job, about every 10 minutes) and AI large scale trade: design interview, idea first
+[ ] Check the 2,000 starting credits when prices exist
