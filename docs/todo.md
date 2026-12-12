@@ -150,7 +150,7 @@ User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/sp
 ## Economy
 User 2026-12-11. Idea: docs/ideas/economy.md.
 [ ] Economy spec (credits, cargo with volume and mass, 8 goods, role prices, repair), then market and repair tabs on the station screen
-[ ] Decide the 8 goods with the user; the user gets the images
-[ ] Research economies in games and multiplayer games (stability with many players, sinks and sources)
+[x] Decide the 8 goods with the user (2026-12-11, docs/ideas/economy.md); [ ] the user gets the images
+[x] Research economies in games and multiplayer games, first pass (2026-12-11, docs/ideas/economy.md § Research); deeper research only if the tick design needs it
 [ ] Economy tick (server job, about every 10 minutes) and AI large scale trade: design interview, idea first
 [ ] Check the 2,000 starting credits when prices exist
