@@ -4123,3 +4123,23 @@ Spec updated: no (tests only).
 - Ideas live in `docs/ideas/` (one file per topic, index in README.md). `docs/plan/future_design.md` was split into it and removed.
 - Definitions of idea, spec and todo are in CLAUDE.md § Where Things Go.
 - Source: user, 2026-12-11. Spec updated: no (documentation only).
+
+## 2026-12-11 — Station screen shell (S8-D4)
+- Decision (user): build the station UI shell first; it is the base for quests, trade, ship buying and loadout.
+- Built `ui/station/StationScreen.gd` as a window with one tab per service from the `docked` event; tab content is a placeholder until each system exists. `DockPanel` text box unchanged.
+- Next (agent recommendation, not yet decided): economy spec (credits, cargo, prices), then market and repair tabs, save game, simple generated quests (kill contract, haul goods).
+- Spec updated: yes (system-docking §12.3, system-ui_design)
+
+## 2026-12-11 — Economy spec
+- User answers: one currency (build to scale), cargo with volume limit and mass slowdown, 8 specific goods, base price with spread, server job about every 10 minutes, repair yes and fuel no, 2,000 starting credits.
+- Research (first pass, see `docs/ideas/economy.md`): static prices allow an infinite trade loop, so prices follow stock from the first version.
+- Spec written: `docs/spec/system-economy/system-economy.md`. Agent decisions awaiting user confirmation: A1 role target stock replaces the role price modifier; A2 cargo per ship, only the controlled docked ship trades; A3 stations have infinite credits; A4 wallet lives in `PlayerRecord`, lost at grace end; A5 cargo lost on destruction.
+- Not in the spec: the goods-moving economy job, AI trade, quests (main faucet), save game, ship purchase, loadout.
+- Spec updated: yes (new spec). Code: none.
+
+## 2026-12-12 — Economy spec: supply and demand, decisions confirmed
+- User confirmed A1–A5 and asked for real supply and demand (A1 changed accordingly).
+- Spec changes (`system-economy.md`): production lines (inputs, outputs, cycles) on station modules, so a damaged module changes supply and price; role tables hold only background-trade targets; reference stock = max(target, demand × 6 ticks); per-good elasticity; tick order = lines, background trade, clamp; market rows carry supply and demand; new `station_economy_changed` instance signal and `Station.economy_lines`.
+- A5 stays "cargo lost on destruction". Cargo pods come later with wreck salvage and player death (one pickup entity).
+- Open: first line and target values are guesses (tune in E5); scrap metal has no producer until salvage exists; extraction is an input-free line until mining ships exist.
+- Spec updated: yes. Code: none.

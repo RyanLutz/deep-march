@@ -639,16 +639,15 @@ lines) and `player_ship_changed`. It reads the local ship's position and
 Colours and texts: `UITokens` (`DOCK_LANE`, `DOCK_RING`, `DOCK_OVER_LIMIT`, `DOCK_REASON_TEXT`).
 `WARP_REASON_TEXT` gets `docked`.
 
-### 12.3 Services screen (docked)
+### 12.3 Station screen (docked)
 
-The same `DockPanel` shows a centred panel while `PlayerState.docked_at != ""`:
+`ui/station/StationScreen.gd` (child of `PilotHUD`, next to `DockPanel`) shows a centred window while a `docked` event for the controlled ship is the latest state, and hides it on any other state (user 2026-12-11: this is the shell for quests, trade, ship and loadout screens):
 
-- Title: `station_name`, sub-title: role and station key.
-- List: one row per entry of `services` (UITokens names, e.g. `REPAIR`, `REFUEL`, `MARKET`).
-  First iteration: rows are text only.
-- `FLEET DOCKED: <n>` when `fleet_docked > 0`.
-- An `UNDOCK` button and the hint `G  UNDOCK`. The button emits `request_undock([])`.
-- `waiting: true`: `UNDOCK: WAITING FOR LANE`.
+- Header: `station_name`, sub-title: role and station key. `FLEET DOCKED: <n>` when `fleet_docked > 0`.
+- Tab bar: `OVERVIEW` first, then one tab per entry of `services` except `landing` (the berth is the landing service). Tab names come from `UITokens.STATION_SERVICE_NAMES` (function id → text; an unknown id shows its id in capitals).
+- Content: `OVERVIEW` lists the role and the services. Every other tab shows `<NAME>` and `NOT AVAILABLE YET` until its system is built. Later systems replace one tab content each; the shell does not change.
+- Footer: an `UNDOCK` button and the hint `G  UNDOCK`. The button emits `request_undock([])`. `waiting: true`: the button is disabled and the text is `UNDOCK: WAITING FOR LANE`.
+- The window takes the mouse inside its panel. The `DockPanel` text box stays as it is.
 
 ### 12.4 Undock
 

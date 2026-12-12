@@ -146,3 +146,17 @@ User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/sp
 [ ] Ship identification: pips at far range (size by class), class icons at detailed radar range, class name on hover, variant details by ship scan
 [ ] Ship capture: design interview (hard, not at game start; captured variant keeps its seed)
 [ ] Codex of seen variants: design interview
+
+## Economy
+User 2026-12-11. Idea: docs/ideas/economy.md.
+[x] Economy spec written 2026-12-11 (docs/spec/system-economy/system-economy.md)
+[ ] Economy E1: data and pure core (goods, config, role targets, module lines, Pricing, Trade, Repair) + checks
+[ ] Economy E2: EconomyService, wallet, tick, cargo + mass, router and DockingService wiring
+[ ] Economy E3: station screen header + MARKET tab; E4: REPAIR tab; E5: tuning
+[x] Agent decisions A1–A5 of the economy spec confirmed 2026-12-12 (A1 became the supply and demand model: recipes on modules, price from coverage; A5: cargo pods later with salvage and player death)
+[ ] Cargo pods, wreck salvage and player death/insurance: one pickup entity (after the economy and quests)
+[ ] Quest spec (kill contract, haul goods): the main credit faucet, after E3
+[x] Decide the 8 goods with the user (2026-12-11, docs/ideas/economy.md); [ ] the user gets the images
+[x] Research economies in games and multiplayer games, first pass (2026-12-11, docs/ideas/economy.md § Research); deeper research only if the tick design needs it
+[ ] Economy tick (server job, about every 10 minutes) and AI large scale trade: design interview, idea first
+[ ] Check the 2,000 starting credits when prices exist
