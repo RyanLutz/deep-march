@@ -860,3 +860,9 @@ The kit moved to `kit/sol/` (older journal entries say `kit/`). The kit scripts 
 ## First kit ship in Godot (2026-12-12)
 
 `build_parts.py` now also copies the core normal map as `core_1-orb_normal.png`. Made `content/ships/zenith/` (`ship.tres`, placeholder stats) and `sol-c01/` (recipe, `parts.blend`, images). `ShipFactory`: a variant can have `parts_file`; images `<part>_normal.png` / `<part>_glow.png` beside the parts file become a per-part copy of the faction material. `ship_colorize.gdshader`: `detail_normal`, `detail_glow` (off at strength 0). The worktree needed `Godot --headless --import` and `dotnet build` once. `test/ZenithKitTest.tscn`: all five parts load, five hulls, four hardpoints facing -Z with type `fixed`, five engine points. Pictures (top, angle) show the halos in the notch, the nose glow lines and the core rays. The old axum ShipFactoryTest still passes. The colour is the default brown: Sol has no colour scheme yet. I could not judge the normal-map relief from the pictures.
+
+## Engine motifs (user 2026-12-12)
+
+User: "it needs a little something more", art deco, then "How about a different one for each variant?" and "Ok do it" to shared files, one mix per engine. Six mixes (spec "Engine motifs"), 512 px, 16 to 77 KB each. One UV layout for all engines, seen from above (`kit_engines.motif_uv`); maps from `kit_motifs.py`; `ship.tres` points at the shared map with `detail_normals`. The first try stretched the pattern on the engine sides, so only up-facing faces keep it. `zenith_sol_c01` uses mix 4. Checked in Godot with `ZenithKitTest`. Weak points: the ziggurat steps (mixes 1, 2) read faintly, and long bar thrusters cut through some patterns.
+
+![All 20 engines](journal/engine_motifs_all20.png)

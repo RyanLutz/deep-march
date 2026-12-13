@@ -4145,3 +4145,11 @@ System:   Weapons
 - Not built: guided missile visuals (missile spec), real-height hits (rejected).
 - Checks: test/FixedCantCheck.tscn (headless), test/MuzzleHeightCheck.tscn (windowed; headless renderer drops MultiMesh transforms), CombatRulesCheck and GuidedHitCheck still pass.
 - Spec updated: yes (weapons §5 Fixed Cant, Muzzle Height; core_spec §2).
+
+## 2026-12-12 — Engine motif normal maps (built)
+Agent:    Claude (Claude Code)
+System:   Ships
+- User asked for an art deco normal map on the engines, a different one per variant, with shared files. Built: six 512 px maps in `content/ships/zenith/shared/` (`kit_motifs.py`), one view-from-above UV layout on all 20 kit engines, variant key `detail_normals` in `ShipFactory`. `zenith_sol_c01` uses mix 4.
+- Only faces that point up show the motif (the sides stretched it).
+- Checks: test/ZenithKitTest.tscn (engine has UVs and tangents; pictures).
+- Spec updated: yes (system-ship "Variant parts file and baked detail images"; system-shipgen "Engine motifs").

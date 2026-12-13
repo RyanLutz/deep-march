@@ -41,6 +41,22 @@ def attach(ns, shell, name):
     return out
 
 
+MOTIF_X, MOTIF_Y = (-5.5, 5.5), (-11.5, 1.5)   # area of the engine motif maps (kit_motifs.py)
+
+
+def motif_uv(shell):
+    """One UV layout for every engine: seen from above. Faces that point forward or aft (weapon face, thrusters),
+    sideways or down sit in a flat corner of the map, because the view from above stretches them."""
+    me = shell.data
+    uv = me.uv_layers.get("UVMap") or me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        k = 0.01 if abs(poly.normal.y) > 0.7 or poly.normal.z < 0.35 else 1.0
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            uv.data[li].uv = (k * (co.x - MOTIF_X[0]) / (MOTIF_X[1] - MOTIF_X[0]),
+                              k * (co.y - MOTIF_Y[0]) / (MOTIF_Y[1] - MOTIF_Y[0]))
+
+
 def run(ns):
     report = {}
     for name, p in PICKS.items():
@@ -50,6 +66,7 @@ def run(ns):
         before = set(bpy.data.objects)
         shell = ns["engine_shell"](); ns["paint"](shell, ns["PRIMARY"]); ns["thrusters"](shell)
         shell.name = shell.data.name = f"engine_{name}"
+        motif_uv(shell)
         points = attach(ns, shell, name)
         import kit_hulls; h = kit_hulls.hull(shell)
         report[name] = {"tris": sum(len(q.vertices) - 2 for q in shell.data.polygons), "open": shell["weld_open_edges"],

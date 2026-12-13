@@ -224,3 +224,19 @@ The exposed parts of the core carry a sun-ray relief, baked into a tangent-space
 - Rays are wedges along lines of longitude. They fan from the top pole and from the bottom pole and point at the equator.
 - Long and short rays alternate (`RAYS` = 24 per pole). The bottom set sits one ray over, so the tips interlock at the equator. The pattern is mirrored left/right and front/back.
 - The relief is made in `core_rays.py` from a height field (no high-poly bake). The covered parts of the core are baked too, because it costs nothing.
+
+## Engine motifs (user 2026-12-12)
+
+The engine carries an art deco relief in a normal map. There are six shared 512 x 512 maps, one per mix. Each kit engine has one mix (`motif` in `engine_params.json`).
+
+| Mix | Centre | Side lobes |
+|---|---|---|
+| 1 | Ziggurat steps | Fluting |
+| 2 | Ziggurat steps | Portholes and bands |
+| 3 | Diamond chain | Fluting |
+| 4 | Nested arches | Fluting |
+| 5 | Scallop scales | Portholes and bands |
+| 6 | Nested arches | Diamond chain |
+
+- All engines use one UV layout, a view from above: x -5.5 .. 5.5, y -11.5 .. 1.5. So any map fits any engine. Only faces that point mostly up show the motif. All other faces get a flat corner of the map.
+- `kit_motifs.py` makes the maps from height fields, in `content/ships/zenith/shared/`.
