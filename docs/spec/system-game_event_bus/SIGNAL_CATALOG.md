@@ -72,6 +72,8 @@ signal request_tactical_stop(ship_ids: Array)                                   
 signal request_dock(station_key: String)                                               # [G→I] controlled ship + free escorts dock (autopilot)
 signal request_undock(ship_ids: Array)                                                 # [G→I] empty = the sender's controlled ship
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)           # [G owner] DockingService → owner (system-docking.md §8.3)
+signal station_overview_requested(view_rect: Rect2)                                    # [G] client: StationScreen → GameCamera (system-docking.md §12.3)
+signal station_window_toggled(open: bool)                                              # [G] client: StationScreen → GameCamera; no pan/zoom while open
 signal request_market(station_key: String)                                             # [G→I] docked sender; system-economy.md §9.1
 signal request_trade(station_key: String, good: StringName, units: int, side: StringName) # [G→I] side = &"buy" | &"sell"
 signal request_repair(station_key: String, ship_ids: Array)                            # [G→I]

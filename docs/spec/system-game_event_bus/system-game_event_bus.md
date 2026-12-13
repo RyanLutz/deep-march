@@ -99,6 +99,8 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `request_dock` | G→I | `station_key`; the controlled ship and its free escorts dock by autopilot; `RequestRouter._request_dock` (D3: `DockPanel`, key G) |
 | `request_undock` | G→I | `ship_ids` (empty = the controlled ship); `RequestRouter` → `undock_requested` on every instance bus (D3/D4: `DockPanel`) |
 | `dock_state_changed` | G (owner) | `ship_id, state, info`; server `DockingService` → owner of the ship only (`system-docking.md §8.3`) |
+| `station_overview_requested` | G | `view_rect: Rect2` (screen px); client `StationScreen` → `GameCamera` (`system-docking.md §12.3`) |
+| `station_window_toggled` | G | `open: bool`; client `StationScreen` → `GameCamera`: no pan or zoom while a module window is open |
 | `request_market` | G→I | `station_key`; docked sender only; `RequestRouter` → `market_requested` (`system-economy.md §9.1`) |
 | `request_trade` | G→I | `station_key, good, units, side` (`&"buy"` / `&"sell"`); docked sender only; `RequestRouter` → `trade_requested` |
 | `request_repair` | G→I | `station_key, ship_ids`; docked sender, owns every id; `RequestRouter` → `repair_requested` |
