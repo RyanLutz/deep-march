@@ -239,4 +239,5 @@ The engine carries an art deco relief in a normal map. There are six shared 512 
 | 6 | Nested arches | Diamond chain |
 
 - All engines use one UV layout, a view from above: x -5.5 .. 5.5, y -11.5 .. 1.5. So any map fits any engine. Only faces that point mostly up show the motif. All other faces get a flat corner of the map.
+- `build_parts.py` writes the engine's map into the variant in `ship.tres` (`detail_normals`).
 - `kit_motifs.py` makes the maps from height fields, in `content/ships/zenith/shared/`.

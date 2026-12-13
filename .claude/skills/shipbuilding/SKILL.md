@@ -18,7 +18,7 @@ Work in the worktree `/Users/ryan/Projects/deep-march-blender`, folder `assets/b
 
 ## Kit conventions
 
-- Engine motifs: six shared normal maps in `content/ships/zenith/shared/` (`kit_motifs.py`). The engine's `motif` number in `engine_params.json` picks the map. Set it in `ship.tres` as `detail_normals.engine` for the variant.
+- Engine motifs: six shared normal maps in `content/ships/zenith/shared/` (`kit_motifs.py`). The engine's `motif` number in `engine_params.json` picks the map. `build_parts.py` writes it into the variant in `ship.tres` (`detail_normals`). Add the variant first, then build.
 - Axes: +Y nose, +Z up, core centre at the origin, 1 unit = 1 m. Engine and nose share the ship origin.
 - Halo parts: origin at the attach point, arch centre 1 m from the body at z = 0 (not from lobe tips), property `mount` (forward y -1, middle -2.5, back -4). Engine has six halo empties for the three mounts.
 - Blender object names are global: a kit hardpoint carries `@<engine id>`; `build_parts.py` strips it.

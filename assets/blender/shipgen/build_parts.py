@@ -5,8 +5,9 @@
 The output <ship folder>/parts.blend holds the nose, engine, left and right halo and the core, all in the ship frame
 (+Y nose, +Z up, core centre at the origin), each with its `-hitbox-convcolonly` hull. The halos are already moved to
 the engine's attach empty for their mount, so the empties are removed. Hardpoint empties lose their `@<engine id>`.
-The kit is kit/<faction>/. Detail images sit beside parts.blend as `<part>_normal.png` and `<part>_glow.png`: the nose pair and the core normal map."""
-import bpy, json, os, sys, shutil
+The kit is kit/<faction>/. Detail images sit beside parts.blend as `<part>_normal.png` and `<part>_glow.png`: the nose pair and the core normal map. The engine's motif map is shared (../shared/); the script writes it as
+`detail_normals` into the variant of ../ship.tres whose `parts_file` is this folder."""
+import bpy, json, os, re, sys, shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__)) + "/"
 HULL = "-hitbox-convcolonly"
@@ -20,6 +21,20 @@ def append(blend, wanted):
     for o in got.values():
         bpy.context.scene.collection.objects.link(o)
     return got
+
+
+def set_motif(folder, motif):
+    """Point the variant that loads this folder at its engine's shared motif map."""
+    folder = os.path.abspath(folder)
+    tres = os.path.dirname(folder) + "/ship.tres"
+    line = f'"detail_normals": {{"engine": "shared/engine_motif_{motif}_normal.png"}}, '
+    key = f'"parts_file": "{os.path.basename(folder)}/parts.blend", '
+    text = open(tres).read() if os.path.exists(tres) else ""
+    if key not in text:
+        print("ADD TO THE VARIANT IN ship.tres:", line)   # no variant for this folder yet
+        return
+    text = re.sub(re.escape(key) + r'("detail_normals": \{[^}]*\}, )?', lambda m: key + line, text)
+    open(tres, "w").write(text)
 
 
 def build(folder):
@@ -56,6 +71,7 @@ def build(folder):
         shutil.copy(f"{KIT}nose_{nose}_{kind}.png", folder)
     if recipe.get("core", True) and os.path.exists(HERE + "bake/core_normal.png"):
         shutil.copy(HERE + "bake/core_normal.png", folder + "core_1-orb_normal.png")   # <part>_normal.png beside parts.blend
+    set_motif(folder, json.load(open(KIT + "engine_params.json"))[eng]["motif"])
     bpy.ops.wm.save_as_mainfile(filepath=folder + "parts.blend")
     print("BUILT", folder, sorted(names))
 
