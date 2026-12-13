@@ -168,8 +168,9 @@ User 2026-12-11. Idea: docs/ideas/economy.md.
 ## Station view
 User 2026-12-12. Idea: docs/ideas/station-map.md. Spec: docs/spec/system-stations/system-docking.md §12.3, system-camera.md §Station View.
 [x] Station view spec (2026-12-12)
-[ ] SV1: camera station view (enter blend, pan, zoom, limits, overview, exit blend) + PlayerState refuses Tactical while docked
-[ ] SV2: module outline shader, picking (cursor to station cell), hover name
-[ ] SV3: overview column (directory, status, UNDOCK) and module window (INFO + service tabs); flight HUD hidden while docked
-[ ] SV4: live test in Main.tscn with screenshots (dock, hover, overview F, module window, market buy, back, undock)
+[x] SV1: camera station view (enter blend, pan, zoom, limits, overview, exit blend) + PlayerState refuses Tactical while docked
+[x] SV2: module outline shader, picking (cursor to station cell), hover name
+[x] SV3: overview column (directory, status, UNDOCK) and module window (INFO + service tabs); flight HUD hidden while docked
+[x] SV4: live test in Main.tscn with screenshots (dock, hover, overview F, module window, market buy, back, undock)
+[ ] Station view play test by the user (pan feel, zoom limits, outline look, column width)
 [ ] Personnel per module (contracts, crew): after the quest spec

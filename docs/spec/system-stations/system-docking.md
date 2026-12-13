@@ -663,7 +663,8 @@ is an overlay material on the module meshes (`material_overlay`, client only); c
 module whose placed cells hold that cell is hit.
 
 **Overview mode (`ui/station/StationScreen.gd`).** HUD-style panels, not a window: the world shows
-around them. The flight HUD (`PilotHUD`, `DockPanel` text) is hidden while docked.
+around them. The flight HUD (`PilotHUD`, `DockPanel` text), the escort queue panel and the session
+panel (F2) are hidden while docked, so nothing covers the station (live test 2026-12-12).
 - Left column, top: mode tag `DOCKED`, station name, role and key.
 - Left column, middle: DIRECTORY. `OVERVIEW  F` button first, then one row per clickable module in
   module order: module name and its service functions (`UITokens.STATION_SERVICE_NAMES`). Hover outlines

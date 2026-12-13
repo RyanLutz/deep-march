@@ -15,6 +15,7 @@ var _current_stance: int = 1  # DEFENSIVE
 var _event_bus: Node
 var _has_ships := false
 var _map_open := false   # the full-screen map window covers the HUD (system-galaxy_map.md §4.1)
+var _docked := false     # the station view replaces the flight HUD (system-docking.md §12.3)
 
 
 func _ready() -> void:
@@ -26,9 +27,13 @@ func _ready() -> void:
 	if _event_bus:
 		_event_bus.escort_queue_changed.connect(_on_escort_queue_changed)
 		_event_bus.escort_stance_changed.connect(_on_escort_stance_changed)
+		_event_bus.dock_state_changed.connect(func(_id: int, state: StringName, info: Dictionary) -> void:
+			if info.get("controlled", false):
+				_docked = state == &"docked"
+				visible = _has_ships and not _map_open and not _docked)
 		_event_bus.system_map_toggled.connect(func(open: bool) -> void:
 			_map_open = open
-			visible = _has_ships and not _map_open)
+			visible = _has_ships and not _map_open and not _docked)
 
 
 func _build_ui() -> void:
@@ -83,7 +88,7 @@ func _on_stance_button_pressed(stance: int) -> void:
 
 func _on_escort_queue_changed(ship_ids: Array) -> void:
 	_has_ships = not ship_ids.is_empty()
-	visible = _has_ships and not _map_open
+	visible = _has_ships and not _map_open and not _docked
 
 	# Rebuild ship list
 	for child in _ship_list.get_children():

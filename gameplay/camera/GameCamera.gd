@@ -51,6 +51,19 @@ class_name GameCamera
 ## instant (feature_spec-pilot_galaxy_transition.md §10, §12).
 @export var galaxy_entry_height: float = 500000.0
 
+# ─── Station View ─────────────────────────────────────────────────────────────
+@export_group("Station View")
+## Seconds to turn to straight down on dock, and back on undock (system-camera.md §Station View).
+@export var station_view_blend_sec: float = 1.0
+## Closest zoom over a docked station (camera Y).
+@export var station_view_height_min: float = 60.0
+## Farthest zoom over a docked station. Raised to the overview height when that is higher.
+@export var station_view_height_max: float = 3000.0
+## The look point stays within the station radius plus this margin (m).
+@export var station_view_pan_margin_m: float = 300.0
+## Overview: the circle of station radius × this factor fits the free screen area.
+@export var station_view_fit_margin: float = 1.15
+
 # ─── Runtime State ────────────────────────────────────────────────────────────
 var _follow_target: Node3D = null
 var _spring_velocity: Vector3 = Vector3.ZERO
@@ -99,6 +112,16 @@ var _container_drag_damping: float = 4.0
 
 var _event_bus: Node = null
 var _player_state: Node = null
+
+# Station view (system-camera.md §Station View).
+var _sv_active: bool = false
+var _sv_input: bool = true            # false while a module window is open
+var _sv_weight: float = 0.0           # 0 = height tilt curve, 1 = straight down (eased)
+var _sv_look: Vector3 = Vector3.ZERO  # play-plane point at screen centre
+var _sv_look_target: Vector3 = Vector3.ZERO
+var _sv_centre: Vector3 = Vector3.ZERO
+var _sv_radius: float = 0.0
+var _sv_saved_height: float = 0.0     # station view height while the galaxy map is open
 var _galaxy_container: GalaxyContainer = null
 
 # Procedural field (camera-aligned backdrop)
@@ -140,6 +163,9 @@ func _ready() -> void:
 			_event_bus.game_mode_changed.connect(_on_game_mode_changed)
 			_event_bus.shown_location_changed.connect(_on_shown_location_changed)
 			_event_bus.galaxy_select_requested.connect(_on_galaxy_select_requested)
+			_event_bus.dock_state_changed.connect(_on_dock_state_changed)
+			_event_bus.station_overview_requested.connect(_on_station_overview_requested)
+			_event_bus.station_window_toggled.connect(func(open: bool) -> void: _sv_input = not open)
 
 	_galaxy_container = get_node_or_null("../GalaxyContainer")
 	_create_procedural_field()
@@ -314,7 +340,7 @@ func set_zoom_limits(min_h: float, max_h: float) -> void:
 
 
 func _on_player_ship_changed(ship: Node) -> void:
-	if _tactical_mode:
+	if _sv_active or _tactical_mode:
 		# Don't re-follow during tactical — just remember for when we exit
 		_saved_pilot_target = ship as Node3D
 		return
@@ -384,6 +410,8 @@ func _enter_tactical() -> void:
 
 func _exit_tactical() -> void:
 	_tactical_mode = false
+	if _sv_active:
+		return   # a dock that completes in Tactical: the station view keeps the camera
 	set_zoom_limits(zoom_height_min, zoom_height_max_pilot)
 	_target_height = _height_for("pilot")
 
@@ -400,6 +428,8 @@ func _exit_tactical() -> void:
 # ─── Galaxy Map Mode ───────────────────────────────────────────────────────────
 
 func _enter_galaxy_map() -> void:
+	if _sv_active:
+		_sv_saved_height = _target_height
 	# The map always returns to Pilot (PlayerState: M from the map requests "pilot").
 	_tactical_mode = false
 	_saved_pilot_target = null
@@ -441,6 +471,13 @@ func _exit_galaxy_map() -> void:
 
 	_set_backdrop_shown(true)
 
+	if _sv_active:
+		# Back to the station view pose it left (system-camera.md §Station View).
+		_current_height = _sv_saved_height
+		_target_height = _sv_saved_height
+		set_zoom_limits(station_view_height_min, maxf(_height_max, _sv_saved_height))
+		_update_celestial_pass()
+		return
 	# Back over the ship at the stored pilot zoom in this frame (snap, no spring across the jump).
 	set_zoom_limits(zoom_height_min, zoom_height_max_pilot)
 	_current_height = _height_for("pilot")
@@ -707,8 +744,7 @@ func _compute_desired_position() -> Vector3:
 			raw_offset = raw_offset.normalized() * cursor_blend_cap
 		look_point = ship_pos + raw_offset
 
-	var tilt_angle := _get_tilt_for_height()
-	var depth_back: float = _current_height * tan(deg_to_rad(90.0 - tilt_angle))
+	var depth_back: float = _depth_back(_current_height, _tilt())
 
 	return Vector3(
 		look_point.x,
@@ -735,12 +771,16 @@ func _get_tilt_for_height() -> float:
 	return lerpf(angle_at_min_height, angle_at_max_height, pow(clampf(t, 0.0, 1.0), angle_curve))
 
 
+## Tilt with the station view blend: the height curve at weight 0, straight down at weight 1.
+func _tilt() -> float:
+	return lerpf(_get_tilt_for_height(), 90.0, smoothstep(0.0, 1.0, _sv_weight))
+
+
 func _update_orientation() -> void:
 	# Fixed orientation - no rotation based on target or mouse
 	# Camera tilt: 45° (angled) at zoom_in to 90° (top-down) at zoom_out
 	# In Godot, negative X rotation looks downward
-	var tilt_angle := _get_tilt_for_height()
-	rotation_degrees = Vector3(-tilt_angle, 0, 0)
+	rotation_degrees = Vector3(-_tilt(), 0, 0)
 
 
 # ─── Tactical Pan ────────────────────────────────────────────────────────────
@@ -792,6 +832,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_galaxy_map_input(event)
 		return
 
+	if _sv_active and not _sv_input:
+		return
 	if event is InputEventMouseButton and event.pressed:
 		match event.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
@@ -824,6 +866,8 @@ func _camera_update(delta: float) -> void:
 		release()
 
 	_update_zoom(delta)
+	if not _sv_active and _sv_weight > 0.0:   # undock: turn back to the height curve
+		_sv_weight = maxf(_sv_weight - delta / maxf(station_view_blend_sec, 0.001), 0.0)
 
 	_update_procedural_field()
 
@@ -836,6 +880,8 @@ func _camera_update(delta: float) -> void:
 			if mouse_pos != _last_hover_pos:
 				_last_hover_pos = mouse_pos
 				_update_galaxy_hover(mouse_pos)
+	elif _sv_active:
+		_station_view_process(delta)
 	elif _tactical_mode:
 		# Free-pan: move position directly, no spring follow
 		var pan_delta := _compute_pan_velocity(delta)
@@ -853,3 +899,100 @@ func _camera_update(delta: float) -> void:
 		_update_orientation()
 
 	_update_celestial_pass()
+
+
+# ─── Station View (system-camera.md §Station View) ───────────────────────────
+
+## Horizontal distance from the look point back to the camera at this height and tilt.
+static func _depth_back(height: float, tilt_deg: float) -> float:
+	return height * tan(deg_to_rad(90.0 - tilt_deg))
+
+
+## Height and look point that fit a circle (`centre`, `radius`) into `rect` of a `screen` (px), looking
+## straight down with vertical field of view `fov_deg`. Returns {"height", "look"}.
+static func overview_fit(centre: Vector3, radius: float, rect: Rect2, screen: Vector2, fov_deg: float) -> Dictionary:
+	var t := tan(deg_to_rad(fov_deg * 0.5))
+	var aspect := screen.x / maxf(screen.y, 1.0)
+	var fh := maxf(rect.size.y / maxf(screen.y, 1.0), 0.01)
+	var fw := maxf(rect.size.x / maxf(screen.x, 1.0), 0.01)
+	var h := maxf(radius / (fh * t), radius / (fw * aspect * t))
+	var world_h := 2.0 * h * t
+	var world_w := world_h * aspect
+	var c := rect.get_center()
+	var off := Vector3((c.x / screen.x - 0.5) * world_w, 0.0, (c.y / screen.y - 0.5) * world_h)
+	return {"height": h, "look": Vector3(centre.x, 0.0, centre.z) - off}
+
+
+## A look point clamped to the circle (`centre`, `limit`) on the play plane.
+static func clamp_look(look: Vector3, centre: Vector3, limit: float) -> Vector3:
+	var d := Vector3(look.x - centre.x, 0.0, look.z - centre.z)
+	if d.length() > limit:
+		d = d.normalized() * limit
+	return Vector3(centre.x + d.x, 0.0, centre.z + d.z)
+
+
+func _on_dock_state_changed(_ship_id: int, state: StringName, info: Dictionary) -> void:
+	if not info.get("controlled", false):
+		return
+	if state == &"docked":
+		if not _sv_active:
+			_enter_station_view(String(info.get("station_key", "")))
+	elif _sv_active:
+		_exit_station_view()
+
+
+func _enter_station_view(key: String) -> void:
+	var st: Station = null
+	for s in EntityRegistry.of(self).query(&"station"):
+		if s is Station and (s as Station).station_key == key:
+			st = s
+	if st == null:
+		push_warning("[GameCamera] station view: station '%s' not in the shown instance" % key)
+		return
+	_sv_centre = st.nav_center()
+	_sv_radius = st.nav_radius
+	# The point the camera looks at now (screen centre) stays at screen centre.
+	var look := Vector3(global_position.x, 0.0, global_position.z - _depth_back(_current_height, _tilt()))
+	_sv_look = look
+	_sv_look_target = clamp_look(look, _sv_centre, _sv_radius + station_view_pan_margin_m)
+	_saved_pilot_target = null
+	release()
+	_sv_active = true
+	_sv_input = true
+	var full := overview_fit(_sv_centre, _sv_radius * station_view_fit_margin,
+			Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size), get_viewport().get_visible_rect().size, fov)
+	set_zoom_limits(station_view_height_min, maxf(station_view_height_max, float(full["height"])))
+	_target_height = clampf(_target_height, _height_min, _height_max)
+
+
+func _exit_station_view() -> void:
+	_sv_active = false
+	var mode := "tactical" if _tactical_mode else "pilot"
+	set_zoom_limits(zoom_height_min, zoom_height_max if _tactical_mode else zoom_height_max_pilot)
+	_target_height = _height_for(mode)
+	var target := _saved_pilot_target
+	if target == null or not is_instance_valid(target):
+		target = _player_state.active_ship if _player_state else null
+	_saved_pilot_target = null
+	if target != null and not _tactical_mode:
+		follow(target)   # the spring carries the camera back to the ship; the tilt turns back in _camera_update
+
+
+func _on_station_overview_requested(view_rect: Rect2) -> void:
+	if not _sv_active:
+		return
+	var fit := overview_fit(_sv_centre, _sv_radius * station_view_fit_margin, view_rect,
+			get_viewport().get_visible_rect().size, fov)
+	set_zoom_limits(station_view_height_min, maxf(_height_max, float(fit["height"])))
+	_target_height = clampf(float(fit["height"]), _height_min, _height_max)
+	_sv_look_target = fit["look"]
+
+
+func _station_view_process(delta: float) -> void:
+	_sv_weight = minf(_sv_weight + delta / maxf(station_view_blend_sec, 0.001), 1.0)
+	if _sv_input:
+		_sv_look_target += _compute_pan_velocity(delta)
+	_sv_look_target = clamp_look(_sv_look_target, _sv_centre, _sv_radius + station_view_pan_margin_m)
+	_sv_look = _sv_look.lerp(_sv_look_target, 1.0 - exp(-zoom_smoothing * delta))
+	global_position = Vector3(_sv_look.x, _current_height, _sv_look.z + _depth_back(_current_height, _tilt()))
+	_update_orientation()

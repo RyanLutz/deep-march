@@ -8,6 +8,9 @@ var _fail: int = 0
 
 
 func _ready() -> void:
+	var holder := Node3D.new()
+	add_child(holder)
+	preload("res://test/StationScreenCheck.gd").build_station(holder, &"trade_hub", "s#1")   # a real station: tabs open in module windows
 	var screen := StationScreen.new()
 	add_child(screen)
 	var markets: Array = []
@@ -19,7 +22,7 @@ func _ready() -> void:
 	GameEventBus.dock_state_changed.emit(1, &"docked", info)
 	_expect(markets == ["s#1"], "opening docked requests the market once (%s)" % [markets])
 	_expect(screen.header_text() == "CREDITS — | HOLD — / — VU", "header: dashes before events (%s)" % screen.header_text())
-	screen.select_tab(&"market")
+	screen.open_service(&"market")
 	_expect(markets.size() == 2, "selecting MARKET requests again")
 	var tab: MarketTab = screen._market
 

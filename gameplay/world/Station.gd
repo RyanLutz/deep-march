@@ -106,6 +106,20 @@ func module_transform(index: int) -> Transform3D:
 	return _module_xforms[index]
 
 
+## Index of the module whose placed cells hold the play-plane point `world` (global), or -1
+## (station view picking, system-docking.md §12.3).
+func module_at(world: Vector3) -> int:
+	var unit: float = ContentRegistry.get_station_config().grid_unit
+	var local := to_local(Vector3(world.x, 0.0, world.z)) if is_inside_tree() else world - position
+	var cell := Vector3i(floori(local.x / unit), 0, floori(local.z / unit))
+	for i in layout.modules.size():
+		var m: Dictionary = layout.modules[i]
+		for c in StationLayout.placed_cells(m["def"], m["cell"], m["rotation"]):
+			if c.x == cell.x and c.z == cell.z:
+				return i
+	return -1
+
+
 ## One entry per landing berth of every module, in module order then berth order (system-docking.md
 ## §3.4). The index in this array is the berth index used by docking. Computed once, then cached.
 ## Keys: module, berth, def, rank, entry, hold, exit, out, mouth, reachable.
