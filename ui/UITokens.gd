@@ -147,6 +147,26 @@ const STATION_TEXT_SOON   := "NOT AVAILABLE YET"
 const STATION_TEXT_SERVICES := "SERVICES"
 const STATION_TEXT_NO_SERVICES := "NONE"
 const STATION_BUTTON_UNDOCK := "UNDOCK"
+# Station view (system-docking.md §12.3).
+const STATION_COLUMN_W     := 230.0                 # Left column of the overview mode, UI px
+const STATION_OUTLINE_IDLE := ACCENT_DIM            # Faint outline of every clickable module
+const STATION_OUTLINE_HOVER := ACCENT               # Bright outline of the hovered module
+const STATION_OUTLINE_PX   := 3.0                   # Outline width, render px
+const STATION_OUTLINE_HOVER_PX := 7.0               # Hovered module outline width, render px
+const STATION_HOVER_OFFSET := Vector2(14.0, 10.0)   # Hover name offset from the cursor, UI px
+const STATION_MODE_TAG     := "DOCKED"
+const STATION_TEXT_DIRECTORY := "DIRECTORY"
+const STATION_BUTTON_OVERVIEW := "OVERVIEW  F"
+const STATION_BUTTON_BACK  := "BACK  ESC"
+const STATION_TAB_INFO     := "INFO"
+const STATION_INFO_ROLE    := "ROLE  %s"
+const STATION_INFO_CONDITION := "CONDITION  %s"
+const STATION_INFO_WORKING := "WORKING"
+const STATION_INFO_NOT_WORKING := "NOT WORKING"
+const STATION_INFO_FUNCTIONS := "FUNCTIONS  %s"
+const STATION_INFO_PRODUCTION := "PRODUCTION"
+const STATION_INFO_LINE    := "%s  →  %s"           # inputs → outputs per cycle
+const STATION_INFO_PERSONNEL := "PERSONNEL  NONE YET"
 ## Service function id → tab name. An id not listed shows its own name in capitals.
 const STATION_SERVICE_NAMES := {
 	"repair": "REPAIR", "refuel": "REFUEL", "market": "MARKET", "storage": "STORAGE",

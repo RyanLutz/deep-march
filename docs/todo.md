@@ -154,7 +154,7 @@ User 2026-12-11. Idea: docs/ideas/economy.md.
 [x] Economy E2 (2026-12-12): EconomyService, wallet, tick, cargo + mass, router and DockingService wiring
 [ ] Economy: run HostedSessionTest with a trading client bot (spec §13), and send cargo_changed on peer join
 [x] Economy E3 (2026-12-12): station screen header + MARKET tab
-[ ] Economy: trade and repair live in the running game (dock at sol_start/station_1, buy, sell, repair, undock with cargo)
+[x] Economy: trade live in the running game (2026-12-12, EconomyLiveTest); [ ] repair of a damaged ship live
 [x] Economy E4 (2026-12-12): REPAIR tab
 [ ] Economy E5: tuning pass in play (prices, targets, hold sizes, 2,000 starting credits; trader profit about 2,100 credits per hour)
 [x] Agent decisions A1–A5 of the economy spec confirmed 2026-12-12 (A1 became the supply and demand model: recipes on modules, price from coverage; A5: cargo pods later with salvage and player death)
@@ -164,3 +164,13 @@ User 2026-12-11. Idea: docs/ideas/economy.md.
 [x] Research economies in games and multiplayer games, first pass (2026-12-11, docs/ideas/economy.md § Research); deeper research only if the tick design needs it
 [ ] Economy tick (server job, about every 10 minutes) and AI large scale trade: design interview, idea first
 [ ] Check the 2,000 starting credits when prices exist
+
+## Station view
+User 2026-12-12. Idea: docs/ideas/station-map.md. Spec: docs/spec/system-stations/system-docking.md §12.3, system-camera.md §Station View.
+[x] Station view spec (2026-12-12)
+[x] SV1: camera station view (enter blend, pan, zoom, limits, overview, exit blend) + PlayerState refuses Tactical while docked
+[x] SV2: module outline shader, picking (cursor to station cell), hover name
+[x] SV3: overview column (directory, status, UNDOCK) and module window (INFO + service tabs); flight HUD hidden while docked
+[x] SV4: live test in Main.tscn with screenshots (dock, hover, overview F, module window, market buy, back, undock)
+[ ] Station view play test by the user (pan feel, zoom limits, outline look, column width)
+[ ] Personnel per module (contracts, crew): after the quest spec

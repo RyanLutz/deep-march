@@ -8,6 +8,9 @@ var _fail: int = 0
 
 
 func _ready() -> void:
+	var holder := Node3D.new()
+	add_child(holder)
+	preload("res://test/StationScreenCheck.gd").build_station(holder, &"trade_hub", "s#1")   # a real station: tabs open in module windows
 	var screen := StationScreen.new()
 	add_child(screen)
 	var quotes: Array = []
@@ -18,7 +21,7 @@ func _ready() -> void:
 			"services": [&"landing", &"market", &"repair"], "fleet_docked": 0, "waiting": false}
 	GameEventBus.dock_state_changed.emit(1, &"docked", info)
 	_expect(quotes == ["s#1"], "opening docked requests a quote (%s)" % [quotes])
-	screen.select_tab(&"repair")
+	screen.open_service(&"repair")
 	_expect(quotes.size() == 2, "selecting REPAIR requests a quote again")
 	var tab: RepairTab = screen._repair
 	_expect(tab.row_texts().is_empty() and tab.empty_text() == "NOTHING TO REPAIR" and tab.repair_disabled(), "no quote yet: NOTHING TO REPAIR, disabled")

@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 		1:
 			if since > 3.0 and _screen != null:
 				_step = 2
-				_screen.select_tab(&"market")
+				_screen.open_service(&"market")
 		2:
 			if since > 5.0:
 				_step = 3
@@ -75,8 +75,9 @@ func _process(delta: float) -> void:
 				_step = 4
 				_report("after buy")
 				_shot("3_bought")
-				if _screen != null and _screen.tabs().has(&"repair"):
-					_screen.select_tab(&"repair")
+				if _screen != null:
+					_screen.close_module()
+					_screen.open_service(&"repair")
 		4:
 			if since > 9.0:
 				_step = 5

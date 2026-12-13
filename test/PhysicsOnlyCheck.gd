@@ -48,6 +48,7 @@ const ALLOWED: Dictionary = {
 	"res://ui/galactic_map/GalaxyContainer.gd": 9,
 	"res://ui/galactic_map/GalaxyStar.gd": 3,
 	"res://ui/local_map/LocalMapView.gd": 1,           # DOCK button position (UI)
+	"res://ui/station/StationScreen.gd": 1,            # hover name label position (UI)
 	"res://ui/tactical/ContextMenu.gd": 1,
 }
 

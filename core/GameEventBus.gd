@@ -53,6 +53,8 @@ signal request_tactical_stop(ship_ids: Array)                                   
 # ─── Docking (system-docking.md §8) ────────────────────────────────────────────
 signal request_dock(station_key: String)                                          # [G→I] controlled ship + escorts dock (autopilot)
 signal request_undock(ship_ids: Array)                                            # [G→I] empty = the sender's controlled ship
+signal station_overview_requested(view_rect: Rect2)                                # [G] client: StationScreen → GameCamera (system-docking.md §12.3)
+signal station_window_toggled(open: bool)                                          # [G] client: StationScreen → GameCamera; no pan/zoom while open
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)      # [G owner] server DockingService → owner of the ship
 signal toast_requested(id: StringName, tone: StringName, text: String, held: bool) # [G] client UI → ToastStack
 signal toast_cleared(id: StringName)                                              # [G] client UI → ToastStack

@@ -56,6 +56,7 @@ There is no camera Resource. The tunables are `@export` properties on `GameCamer
 - **Pilot** — `smoothing_speed` (7, spring stiffness), `cursor_blend_max` (0.55), `cursor_blend_cap` (900 m), `zoom_height_max_pilot` (500), `default_zoom_height_pilot` (200)
 - **Tactical** — `pan_speed` (800, scales with height), `edge_scroll_margin` (20 px), `default_zoom_height_tactical` (900)
 - **Galaxy Map** — `galaxy_entry_height` (500 000)
+- **Station View** — `station_view_blend_sec` (1.0), `station_view_height_min` (60), `station_view_height_max` (3 000), `station_view_pan_margin_m` (300), `station_view_fit_margin` (1.15); see §Station View
 - **Scene Backdrop** — `backdrop_near` (10), `backdrop_far` (2 000 000)
 
 ---
@@ -176,6 +177,9 @@ system map window 7 (`MAP_CANVAS_LAYER`).
 | `player_ship_changed` | listens (`GameEventBus`) | Call `follow(ship)` — smoothly retargets to the new player ship |
 | `game_mode_changed` | listens | Enter / leave Tactical and the galaxy map; zoom per mode |
 | `shown_location_changed` | listens | Hold radius of the new location, snap on the next follow, point the celestial viewport at the shown world |
+| `dock_state_changed` | listens | Enter / leave the station view (controlled ship only) |
+| `station_overview_requested` | listens | Station view: move to the station overview |
+| `station_window_toggled` | listens | Station view: pan and zoom input off while a module window is open |
 | `galactic_map_toggled` | emits | When the galaxy map opens / closes (no listener yet) |
 | `warp_destination_selected` | emits | Galaxy-map jump confirm (second click on a reachable star) → SystemMap |
 
@@ -264,3 +268,29 @@ circle nearest the ship, and the camera moves along the circle as the ship moves
 go off-screen. When the ship comes back inside `radius`, normal follow resumes with the usual
 smoothing. The HUD edge arrow (system-locations §6) points to the ship. Radius comes from the
 active location; no camera-side tunable is needed.
+
+## Station View (revision 2026-12-12, system-docking.md §12.3)
+
+While the controlled ship is docked the camera is in **station view**: detached from any ship,
+straight down (90°), free pan and zoom over the station. It takes precedence over Pilot and Tactical
+(Tactical is refused while docked).
+
+- **Enter:** a `dock_state_changed` with `docked` for the controlled ship. The station is found by
+  `station_key` in the shown instance's registry. The look point is the play-plane point the camera
+  looks at (the screen centre), not the station centre. Over `station_view_blend_sec` (smoothstep) the
+  tilt turns to 90° and the camera moves over that look point; the height is kept, clamped to the limits.
+- **Pan:** `WASD` and edge scroll, as Tactical (`pan_speed`, `edge_scroll_margin`, scaled by height).
+  The look point stays within `nav_radius + station_view_pan_margin_m` of the station centre.
+- **Zoom:** wheel, `zoom_step_fraction` per tick, between `station_view_height_min` and
+  `max(station_view_height_max, overview height)`.
+- **Overview:** `station_overview_requested(view_rect)` sets the target look point and height so the
+  circle `nav_radius × station_view_fit_margin` around the station centre fits `view_rect` (screen px),
+  centred in it. The look point and height move there with `zoom_smoothing` (no snap).
+- **Input off** while `station_window_toggled(true)` (a module window is open).
+- **Galaxy map** opened while docked returns to the station view pose it left.
+- **Exit:** any other dock state for the controlled ship (undocking). The camera follows the new
+  ship with the spring; the tilt turns back from 90° to the height curve over `station_view_blend_sec`;
+  the height returns to the stored Pilot height (Tactical height if Tactical).
+- **Tunables (`@export` group Station View):** `station_view_blend_sec` (1.0), `station_view_height_min`
+  (60), `station_view_height_max` (3000), `station_view_pan_margin_m` (300), `station_view_fit_margin` (1.15).
+- Only the camera moves; no ship is written (physics-only rule).

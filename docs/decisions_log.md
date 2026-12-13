@@ -4183,3 +4183,13 @@ System:   Station screen, station generation, economy
 - Rejected: `market` + `repair` required on every landing role. Small cores cannot fit them (StationGenerationCheck: mining, outpost, shipyard unmet).
 - Lesson: checks with fake data are not a live test. Run the real game before calling a UI done.
 - Spec updated: yes (system-docking.md §12.3, system-stations.md §13.7 and role table, system-economy.md §9.2 and §13).
+
+---
+
+## 2026-12-12 — Station view (interactive station map)
+Agent:    Claude (Claude Code)
+System:   Station screen, GameCamera, PlayerState, PilotHUD
+- User decisions (idea docs/ideas/station-map.md): docked = the real station seen from straight above in the game world, not a map window. The camera turns down over the point it looked at (it does not centre); free WASD / edge pan (the Tactical controls) and wheel zoom inside config limits; F / OVERVIEW fits the whole station; undock blends back. Directory sidebar in HUD style (not an opaque bar). Click a module: full-screen module window with the global parts (credits, hold, undock) and the module's own content. Material outline, not flat quads. Two modules with the same service show the same station-wide market; personnel will be per module. Esc in overview does nothing.
+- Judgment calls: clickable = a service function or production lines; INFO tab first in every module window; overview fit uses the screen right of the column (`station_overview_requested(view_rect)`); escort queue and session panel hidden while docked (they covered the station and took clicks: live test); Tactical refused while docked.
+- Live findings fixed: the HUD panels at the top right took clicks on modules under them.
+- Spec updated: yes (system-docking.md §12.1, §12.3; system-camera.md §Station View, §3, §5; system-ui_design.md; signal catalog).

@@ -612,6 +612,8 @@ move. `FleetCommand.right_click_dispatch` already wraps it.
 | `dock` | G | free (own ship, Pilot mode, no cinematic, system map closed) | `request_dock(nearest_key)`: the autopilot docks the ship |
 | `dock` | G | requested / approaching | `request_tactical_stop([own id])`: cancel |
 | `dock` | G | docked | `request_undock([])` |
+| `station_overview` | F | docked, no module window open | Camera to the station overview (§12.3) |
+| `ui_cancel` | Esc | docked, module window open | Close the module window (§12.3) |
 | thrust / strafe keys | W A S D … | requested / approaching / undocking | N-20 takeover: the procedure is interrupted (§11.3) |
 
 There is no manual docking mode in this iteration. The key map is fixed in `project.godot`; a
@@ -639,17 +641,65 @@ lines) and `player_ship_changed`. It reads the local ship's position and
 Colours and texts: `UITokens` (`DOCK_LANE`, `DOCK_RING`, `DOCK_OVER_LIMIT`, `DOCK_REASON_TEXT`).
 `WARP_REASON_TEXT` gets `docked`.
 
-### 12.3 Station screen (docked)
+### 12.3 Station view (docked)
 
-`ui/station/StationScreen.gd` (child of `PilotHUD`, next to `DockPanel`) shows a centred window while a `docked` event for the controlled ship is the latest state, and hides it on any other state (user 2026-12-11: this is the shell for quests, trade, ship and loadout screens):
+User decisions 2026-12-12 (idea `docs/ideas/station-map.md`): when the controlled ship docks, the player
+sees the real station from straight above, in the game world, not a window. Modules with a function are
+outlined and can be clicked like stores. A click opens a full-screen module window. All client UI; the
+server does not change.
 
-- Header: `station_name` with `CREDITS <n>` on the right, sub-title: role and station key with `HOLD <used> / <capacity> VU` and the added cargo mass on the right (dashes until the first `wallet_changed` / `cargo_changed`). `FLEET DOCKED: <n>` when `fleet_docked > 0`.
-- Tab bar: `OVERVIEW` first, then one tab per entry of `services` except `landing` (the berth is the landing service). Tab names come from `UITokens.STATION_SERVICE_NAMES` (function id → text; an unknown id shows its id in capitals).
-- Content: `OVERVIEW` lists the role and the services. `MARKET` is the `MarketTab` (system-economy.md §10). Every other tab shows `<NAME>` and `NOT AVAILABLE YET` until its system is built. Later systems replace one tab content each; the shell does not change.
-- Footer: an `UNDOCK` button and the hint `G  UNDOCK`. The button emits `request_undock([])`. `waiting: true`: the button is disabled and the text is `UNDOCK: WAITING FOR LANE`.
-- The window takes the mouse inside its panel. The `DockPanel` text box stays as it is.
-- The window is on its own `CanvasLayer` (`UITokens.STATION_CANVAS_LAYER`, 6: above the HUD and TacticalUI, below the map window) with an opaque panel (`SURFACE_OPAQUE`), so no HUD panel draws over it or shows through (live test 2026-12-12).
-- When the controlled ship docks, the server sends `wallet_changed` and `cargo_changed` right after `docked`, so the header is filled at a station with no `market` too.
+**Camera (`system-camera.md` §Station View).** On `docked` the camera turns smoothly to straight down
+over the point it was looking at (it does not centre on the station). The player pans (`WASD`, edge
+scroll: the Tactical controls) and zooms (wheel) freely inside limits set in the camera config. `F` or
+the OVERVIEW button moves the camera smoothly to the station centre, zoomed out so the whole station
+fits the free screen area. On undock the camera turns back and follows the ship.
+
+**Clickable modules.** A module is clickable when one of its functions is in
+`StationConfig.service_functions` or when it has production lines. Other modules (structure, power, ...)
+have no outline and no click. Every clickable module has a faint outline; the module under the mouse
+(or under a hovered directory row) has a bright outline and its name next to the cursor. The outline
+is an overlay material on the module meshes (`material_overlay`, client only); colours come from
+`UITokens`. Picking: the cursor point on the play plane (y = 0) is turned into a station cell; the
+module whose placed cells hold that cell is hit.
+
+**Overview mode (`ui/station/StationScreen.gd`).** HUD-style panels, not a window: the world shows
+around them. The flight HUD (`PilotHUD`, `DockPanel` text), the escort queue panel and the session
+panel (F2) are hidden while docked, so nothing covers the station (live test 2026-12-12).
+- Left column, top: mode tag `DOCKED`, station name, role and key.
+- Left column, middle: DIRECTORY. `OVERVIEW  F` button first, then one row per clickable module in
+  module order: module name and its service functions (`UITokens.STATION_SERVICE_NAMES`). Hover outlines
+  the module; click opens its window. Two modules with the same name get ` 2`, ` 3`.
+- Left column, bottom: `CREDITS <n>`, `HOLD <used> / <capacity> VU` and the added mass (dashes until the
+  first `wallet_changed` / `cargo_changed`), `FLEET DOCKED: <n>` when `fleet_docked > 0`, and the
+  `UNDOCK` button with the hint `G  UNDOCK`. `waiting: true`: the button is disabled and the text is
+  `UNDOCK: WAITING FOR LANE`.
+- The panels take the mouse; the rest of the screen goes to the world view.
+
+**Module window.** A click on a module or its row opens a full-screen window (opaque, `SURFACE_OPAQUE`)
+over the world view:
+- Header: module name, station name; `CREDITS` and `HOLD` on the right (the global parts).
+- Tab bar: `INFO` first, then one tab per service function of this module, except `landing`.
+- `INFO`: role, condition (`WORKING`, or `NOT WORKING` when `Station.module_working` is false), functions,
+  production lines of this module (`<inputs> → <outputs>` per cycle), and `PERSONNEL: NONE YET`
+  (people per module come later: contracts, crew).
+- Service tabs are station-wide: `MARKET` is the `MarketTab` and `REPAIR` the `RepairTab`
+  (system-economy.md §10), the same content from any module with that function. Other services show
+  `<NAME>` and `NOT AVAILABLE YET`.
+- Footer: `BACK  ESC` and `UNDOCK`. `Esc` or BACK closes the window; the camera stays where it was.
+  While a window is open the camera takes no pan or zoom input.
+- In overview mode `Esc` does nothing; undock is only `G` or the button.
+
+**Layers and modes.** The station view UI is on its own `CanvasLayer` (`UITokens.STATION_CANVAS_LAYER`,
+6: above the HUD and TacticalUI, below the map window). While docked, `toggle_mode` (Tab) does not
+enter Tactical (`PlayerState` refuses it, as in a cinematic); a dock that completes in Tactical returns
+to Pilot. The map window (M) still opens on top and returns to the station view.
+
+**Server.** When the controlled ship docks, the server sends `wallet_changed` and `cargo_changed` right
+after `docked`, so the credits and hold show at a station with no `market` too.
+
+**Signals (client, `GameEventBus`):** `station_overview_requested(view_rect: Rect2)` (UI → camera: fit the
+station into this screen rect) and `station_window_toggled(open: bool)` (UI → camera: input off while a
+module window is open).
 
 ### 12.4 Undock
 
