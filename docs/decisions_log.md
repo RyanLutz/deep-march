@@ -4220,3 +4220,13 @@ System:   Weapons
 - Not built: guided missile visuals (missile spec), real-height hits (rejected).
 - Checks: test/FixedCantCheck.tscn (headless), test/MuzzleHeightCheck.tscn (windowed; headless renderer drops MultiMesh transforms), CombatRulesCheck and GuidedHitCheck still pass.
 - Spec updated: yes (weapons §5 Fixed Cant, Muzzle Height; core_spec §2).
+
+## 2026-12-13 — Undock from the bay, lane direction, formation heading lock (built)
+Agent:    Claude (Claude Code)
+System:   Docking, Fleet command
+- Undock: the ship was rebuilt at the berth exit (= lane entry, ~150 m out) and seemed to appear from nothing. Now it is rebuilt at the hold point inside the bay and flies out with thrust. Hold clearance check moved to the hold point.
+- Lane direction (user): a lane runs IN or OUT, never both. It changes direction only while empty; both sides waiting = alternate; a batch is the ships waiting at the change, newer ships join only while the other side is empty. OUT lanes launch one ship after another (`undock_spacing_m`, 150 m). New `StationConfig.undock_spacing_m`.
+- Wait column moved one `procession_spacing_m` to the side of the lane axis, so leaving ships do not fly through waiting arrivals (my addition, for the same collision goal).
+- Formation (user): slots turn with a formation heading, not the player's nose. The heading changes to the travel direction only after `formation_reform_distance_m` (GameplayBalance, 100 m) from the anchor. Turning in place no longer swings the escorts.
+- Checks: DockingCheck PASS (new lane direction case), DockingFlightCheck PASS (4 ships out in order, 30.1 s), EconomyServiceCheck, DockingUICheck, GroupMoveCheck PASS (new heading case). StationViewLiveTest times out at step 0 on HEAD too (old). PhysicsOnlyCheck fails on StarField.gd only (old, file not touched).
+- Spec updated: yes (system-docking §3.2, §4.4, §7.2 rule 5, §7.5 new, §9.2, §9.4; system-fleet_command formation heading).

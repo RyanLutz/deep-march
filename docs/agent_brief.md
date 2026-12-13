@@ -248,6 +248,7 @@ If a task feels architectural — it changes how systems relate, introduces a ne
 ## Key Files
 
 | File | Purpose |
+| S8-L | Undock from the bay (spawn at hold point, fly out), one-way lanes (IN / OUT batches, `undock_spacing_m`), wait column beside the lane axis; formation heading changes only after 100 m of travel | Implemented — DockingCheck, DockingFlightCheck, EconomyServiceCheck, DockingUICheck, GroupMoveCheck PASS; StationViewLiveTest old timeout; see decisions_log 2026-12-13 |
 |---|---|
 | `docs/spec/core_spec.md` | Philosophy, architecture, cross-cutting rules |
 | `docs/agent_brief.md` | This file — build status, protocols, deviation handling |

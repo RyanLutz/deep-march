@@ -59,6 +59,8 @@ class_name GameplayBalance
 # ─── Fleet / Formation ───────────────────────────────────────────────────────
 @export_group("Fleet / Formation")
 @export var formation_tick_interval: float = 0.25
+## The formation heading changes only after the player ship travels this far (system-fleet_command.md, formation heading).
+@export var formation_reform_distance_m: float = 100.0
 ## Tactical: a left press becomes a drag-select past this many pixels (UI units; R1b B-32).
 @export var tactical_drag_threshold_px: float = 8.0
 

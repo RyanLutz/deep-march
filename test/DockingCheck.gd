@@ -52,6 +52,7 @@ func _ready() -> void:
 	await _check_single_lane()
 	await _check_procession()
 	await _check_exit_blocked()
+	await _check_lane_direction()
 	await _check_peer_removed()
 	await _check_destroyed_timeout_cancel()
 	_finish()
@@ -367,7 +368,7 @@ func _check_dock_and_undock(st: Station, label: String) -> void:
 	GameEventBus.request_warp.emit(&"sol_start/planet_1")
 	_expect(_rejects == ["docked"], "%s: a warp request while docked is refused: docked" % label)
 
-	# Undock through the router. Spawn state only: the exit, nose out along the lane, exit speed.
+	# Undock through the router. Spawn state only: the hold point, nose out along the lane, exit speed.
 	_goals.clear()
 	GameEventBus.request_undock.emit([])
 	await _frames(2)
@@ -380,7 +381,7 @@ func _check_dock_and_undock(st: Station, label: String) -> void:
 		_expect(ship2.linear_velocity.length() <= _cfg.undock_exit_speed + 0.01 and ship2.linear_velocity.normalized().dot(out) > 0.99,
 				"%s: exit speed %.1f m/s (limit %.1f) along the lane" % [label, ship2.linear_velocity.length(), _cfg.undock_exit_speed])
 		_expect(ship2.hull_hp == 71.0 and ship2.shield_hp >= 13.0 and ship2.owner_peer == Session.local_peer, "%s: hull, shield and owner are restored (%.1f, %.1f, %d)" % [label, ship2.hull_hp, ship2.shield_hp, ship2.owner_peer])
-		_expect(ship2.global_position.distance_to(b["exit"]) < 5.0, "%s: spawned at the berth exit" % label)
+		_expect(ship2.global_position.distance_to(b["hold"]) < 5.0, "%s: spawned inside the bay at the hold point" % label)
 		_expect(_svc.lane_holder(st.station_key, want) == id, "%s: the undocked ship holds the lane" % label)
 		_expect(rec.docked_at == "", "%s: docked_at is cleared" % label)
 		var leave: Array = _goals.filter(func(g: Array) -> bool: return g[0] == id and g[1].get("mode", "") == "leave")
@@ -495,9 +496,10 @@ func _check_procession() -> void:
 	for g in _goals:
 		if g[0] == idf and g[1].get("mode", "") == "wait":
 			goal = g
-	var expected: Vector3 = b["mouth"] + (b["out"] as Vector3) * _cfg.procession_spacing_m
-	_expect(not goal.is_empty() and (goal[1]["point"] as Vector3).distance_to(expected) < 0.01 and (goal[1]["facing"] as Vector3).distance_to(-(b["out"] as Vector3)) < 0.001,
-			"the follower's wait point is one spacing outside the lane mouth, facing the station")
+	var bo: Vector3 = b["out"]
+	var expected: Vector3 = b["mouth"] + (bo + bo.cross(Vector3.UP)) * _cfg.procession_spacing_m
+	_expect(not goal.is_empty() and (goal[1]["point"] as Vector3).distance_to(expected) < 0.01 and (goal[1]["facing"] as Vector3).distance_to(-bo) < 0.001,
+			"the follower's wait point is one spacing outside the lane mouth and one to the side, facing the station")
 	# The leader stops: the follower is cancelled too (the fleet follows its leader).
 	_goals.clear()
 	_bus.request_tactical_stop.emit([idl])
@@ -523,13 +525,13 @@ func _check_exit_blocked() -> void:
 	_place(ship, b["hold"])
 	await _frames(2)
 	_expect(_svc.state_of(sid) == &"DOCKED", "exit-blocked test: the ship is docked")
-	var blocker := _fighter(b["exit"])
+	var blocker := _fighter(b["hold"])
 	await _frames(2)
 	_events.clear()
 	_bus.undock_requested.emit(Session.local_peer, [sid])
 	await _frames(15)
 	_expect(_svc.state_of(sid) == &"DOCKED" and EntityRegistry.of(self).get_entity(sid) == null,
-			"no spawn while a ship sits at the exit")
+			"no spawn while a ship sits at the hold point")
 	var w := _last(sid, &"docked")
 	_expect(not w.is_empty() and w[2]["waiting"] == true, "the owner is told it waits: waiting true")
 	blocker.queue_free()
@@ -540,6 +542,63 @@ func _check_exit_blocked() -> void:
 		_place(out_ship, (b["exit"] as Vector3) + (b["out"] as Vector3) * (_cfg.undock_clear_m + 5.0))
 		await _frames(2)
 		await _free_ships([out_ship])
+
+
+# ─── Lane direction (§7.5) ───────────────────────────────────────────────────
+
+## One lane, both ways: arrivals first, then the leaving ship, then a newer arrival before a newer
+## leaving ship (batches alternate; a lane never carries ships both ways).
+func _check_lane_direction() -> void:
+	var rank := _cfg.ship_size_order.find(&"fighter")
+	var start := _axis_start(_pad, rank)
+	var reg := EntityRegistry.of(self)
+	var a := _fighter(start)
+	var ida := a.net_id
+	await _frames(2)
+	var berth := DockingService.choose_berth(_view(_pad), rank, _pos_of(a))
+	var b: Dictionary = _pad.landing_berths()[berth]
+	var hold: Vector3 = b["hold"]
+	var away: Vector3 = (b["exit"] as Vector3) + (b["out"] as Vector3) * (_cfg.undock_clear_m + 5.0)
+	_request([a], _pad)
+	_place(a, hold)
+	await _frames(2)
+	_expect(_svc.state_of(ida) == &"DOCKED", "lane direction: A is docked")
+	var bs := _fighter(start)
+	var idb := bs.net_id
+	await _frames(2)
+	_request([bs], _pad)
+	_bus.undock_requested.emit(Session.local_peer, [ida])
+	await _frames(1)
+	_expect(_svc.state_of(idb) == &"APPROACHING" and _svc.state_of(ida) == &"DOCKED",
+			"lane IN: the arrival B goes first, A waits to leave (%s, %s)" % [_svc.state_of(idb), _svc.state_of(ida)])
+	_place(bs, hold)
+	await _frames(2)
+	_expect(_svc.state_of(idb) == &"DOCKED" and _svc.state_of(ida) == &"UNDOCKING",
+			"lane empty: it turns OUT and A spawns (%s, %s)" % [_svc.state_of(idb), _svc.state_of(ida)])
+	var cs := _fighter(start)
+	var idc := cs.net_id
+	await _frames(2)
+	_request([cs], _pad)
+	_bus.undock_requested.emit(Session.local_peer, [idb])
+	await _frames(2)
+	_expect(_svc.state_of(idc) == &"REQUESTED" and _svc.state_of(idb) == &"DOCKED",
+			"lane OUT: the arrival C waits; B (newer than the batch) waits too (%s, %s)" % [_svc.state_of(idc), _svc.state_of(idb)])
+	var a2 := reg.get_entity(ida) as Ship
+	if a2 != null:
+		_place(a2, away)
+	await _frames(2)
+	_expect(_svc.state_of(ida) == &"FREE" and _svc.state_of(idc) == &"APPROACHING" and _svc.state_of(idb) == &"DOCKED",
+			"A clear: the lane turns IN for C before B leaves (%s, %s)" % [_svc.state_of(idc), _svc.state_of(idb)])
+	_place(cs, hold)
+	await _frames(2)
+	_expect(_svc.state_of(idc) == &"DOCKED" and _svc.state_of(idb) == &"UNDOCKING",
+			"C docked: the lane turns OUT and B leaves (%s, %s)" % [_svc.state_of(idc), _svc.state_of(idb)])
+	var b2 := reg.get_entity(idb) as Ship
+	if b2 != null:
+		_place(b2, away)
+	await _frames(2)
+	_cleanup_stored(_pad.station_key)
+	await _free_ships([a2, b2])
 
 
 # ─── Peer removal, stored count ──────────────────────────────────────────────

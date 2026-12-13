@@ -70,8 +70,10 @@ class_name StationConfig
 @export var dock_ring_step_deg: float = 20.0
 ## Spawn speed of an undocked ship along the lane, out (capped by the ship's top speed).
 @export var undock_exit_speed: float = 10.0
-## No other ship may be this close to the exit point at the undock spawn.
+## No other ship may be this close to the hold point at the undock spawn.
 @export var undock_exit_clearance_m: float = 40.0
+## In an OUT lane, the next ship spawns when the ship before it is this far from the hold point (system-docking.md §7.5).
+@export var undock_spacing_m: float = 150.0
 ## The undocked ship releases the lane at this distance from the exit point ...
 @export var undock_clear_m: float = 300.0
 ## ... or after this time.

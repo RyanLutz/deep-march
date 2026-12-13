@@ -24,8 +24,8 @@
     "semantic_hash": ""
   },
   ".vscode/settings.json": {
-    "mtime": 1797130224.4057305,
-    "seen": 1797134186.124495,
+    "mtime": 1797135028.603933,
+    "seen": 1797169525.069389,
     "ast_hash": "da8cb47c526c39c3b1192fa76863b693",
     "semantic_hash": ""
   },
@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "gameplay/weapons/ProjectileManager.cs": {
-    "mtime": 1797130224.485197,
-    "seen": 1797134186.1245031,
-    "ast_hash": "800bdf555e17e3e4f1e62f69ea4c8e10",
+    "mtime": 1797135029.087254,
+    "seen": 1797169525.0694022,
+    "ast_hash": "656a8a35e439d76a42e84e9d6d373ebf",
     "semantic_hash": ""
   },
   "opencode.json": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797134179.5448554,
-    "seen": 1797134186.124526,
-    "ast_hash": "c99ca6db5423e1cb61e119bb5ef98eef",
+    "mtime": 1797135028.735231,
+    "seen": 1797169525.069412,
+    "ast_hash": "0f8b35023990f79fd028a96412fb0f32",
     "semantic_hash": ""
   },
   "addons/godot_ai/README.md": {
@@ -162,15 +162,15 @@
     "semantic_hash": ""
   },
   "docs/SYSTEMS.md": {
-    "mtime": 1797130224.4561963,
-    "seen": 1797134186.124543,
+    "mtime": 1797135028.6144397,
+    "seen": 1797169525.069419,
     "ast_hash": "b8d20c0c15d02e7961949a6a5f69d1fa",
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1797134175.5446305,
-    "seen": 1797134186.124544,
-    "ast_hash": "6e4ea3bde38482272ee54c1f92de471e",
+    "mtime": 1797169523.6177723,
+    "seen": 1797169525.06942,
+    "ast_hash": "97ee2ad3e3aef834a6f8580c2d7950e7",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1797134175.546175,
-    "seen": 1797134186.124547,
-    "ast_hash": "b8995a8a4800c7f37280c3305acdfdf9",
+    "mtime": 1797169523.5846913,
+    "seen": 1797169525.069421,
+    "ast_hash": "80eed0facde7b6bc164e4ffddfc4c77e",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "docs/spec/core_spec.md": {
-    "mtime": 1797130224.465782,
-    "seen": 1797134186.124607,
-    "ast_hash": "c3537cad4262f73806b9a2f832bc0c81",
+    "mtime": 1797135029.0856164,
+    "seen": 1797169525.0694442,
+    "ast_hash": "1306f7f029faffe8798b169a8db392c5",
     "semantic_hash": ""
   },
   "docs/spec/feature_spec-pilot_galaxy_transition.md": {
@@ -318,8 +318,8 @@
     "semantic_hash": ""
   },
   "docs/spec/system-camera/system-camera.md": {
-    "mtime": 1797132062.3821971,
-    "seen": 1797134186.124613,
+    "mtime": 1797135028.6179192,
+    "seen": 1797169525.0694468,
     "ast_hash": "06fed51644315bde87a53863a3c67ce8",
     "semantic_hash": ""
   },
@@ -330,14 +330,14 @@
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/SIGNAL_CATALOG.md": {
-    "mtime": 1797132062.3829563,
-    "seen": 1797134186.1246169,
+    "mtime": 1797135028.6185215,
+    "seen": 1797169525.069448,
     "ast_hash": "37afc0724009f65996274ed01df77562",
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/system-game_event_bus.md": {
-    "mtime": 1797132062.383741,
-    "seen": 1797134186.124619,
+    "mtime": 1797135028.618824,
+    "seen": 1797169525.069449,
     "ast_hash": "f737b4254ad1f8f5dee469da9bace742",
     "semantic_hash": ""
   },
@@ -348,15 +348,15 @@
     "semantic_hash": ""
   },
   "docs/spec/system-physics/system-physics_and_movement.md": {
-    "mtime": 1797130224.4703376,
-    "seen": 1797134186.124633,
+    "mtime": 1797135028.6191103,
+    "seen": 1797169525.0694551,
     "ast_hash": "39b46e366095330ebf11a35c505f9275",
     "semantic_hash": ""
   },
   "docs/spec/system-ship/system-ship.md": {
-    "mtime": 1797130224.4712381,
-    "seen": 1797134186.1246378,
-    "ast_hash": "33062a9f0dbc9c64147d5575932e2a27",
+    "mtime": 1797135029.0858638,
+    "seen": 1797169525.0694559,
+    "ast_hash": "8cbf4c349648c4d9b29ede5fd04348a5",
     "semantic_hash": ""
   },
   "docs/spec/system-solar_system/system-solar_system.md": {
@@ -366,14 +366,14 @@
     "semantic_hash": ""
   },
   "docs/spec/system-tactical_mode/system-fleet_command.md": {
-    "mtime": 1796410853.4338691,
-    "seen": 1796441657.718494,
-    "ast_hash": "b482e0d2cb97b538eb019aaa71e2edf5",
+    "mtime": 1797169128.2702646,
+    "seen": 1797169525.069459,
+    "ast_hash": "c38344a76cde72a9ad33401138ee8446",
     "semantic_hash": ""
   },
   "docs/spec/system-ui/system-ui_design.md": {
-    "mtime": 1797132072.4887955,
-    "seen": 1797134186.1246452,
+    "mtime": 1797135028.6208491,
+    "seen": 1797169525.06946,
     "ast_hash": "fc8caff5628bf2d0f562f57532456962",
     "semantic_hash": ""
   },
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-weapons/system-weapons_and_projectiles.md": {
-    "mtime": 1797130224.4759014,
-    "seen": 1797134186.124651,
-    "ast_hash": "03a3f0755e60894ff7873a8d31e39995",
+    "mtime": 1797135029.0864918,
+    "seen": 1797169525.069462,
+    "ast_hash": "9db53ff80aaccd1bfabc61d9cec7a224",
     "semantic_hash": ""
   },
   "docs/star_system_tuning_guide.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1797134175.5455618,
-    "seen": 1797134186.124654,
-    "ast_hash": "d9015d45094a1277ea8826a02c770dbd",
+    "mtime": 1797135029.0866418,
+    "seen": 1797169525.069464,
+    "ast_hash": "5ec3a9b8ded8de89670919af7a7abe3f",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -516,8 +516,8 @@
     "semantic_hash": ""
   },
   "docs/plan/pre_merge_polish.md": {
-    "mtime": 1797130224.4653974,
-    "seen": 1797134186.1245718,
+    "mtime": 1797135028.6174777,
+    "seen": 1797169525.069431,
     "ast_hash": "ed9820dca8a36e5d6178d5c8c1d1eb9c",
     "semantic_hash": ""
   },
@@ -600,8 +600,8 @@
     "semantic_hash": ""
   },
   "docs/spec/system-stations/system-stations.md": {
-    "mtime": 1797130224.4742558,
-    "seen": 1797134186.1246421,
+    "mtime": 1797135028.6204453,
+    "seen": 1797169525.069459,
     "ast_hash": "fdd7c4545477f23fc7ce5c76e043c53a",
     "semantic_hash": ""
   },
@@ -612,9 +612,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-stations/system-docking.md": {
-    "mtime": 1797133408.0488648,
-    "seen": 1797134186.124641,
-    "ast_hash": "70420b6656e2706f7ded75b34a4c946c",
+    "mtime": 1797169128.269958,
+    "seen": 1797169525.069458,
+    "ast_hash": "48d3e2a31904fced02056cedc0a6e276",
     "semantic_hash": ""
   },
   "Deep March.csproj": {
@@ -684,75 +684,1059 @@
     "semantic_hash": ""
   },
   "docs/ideas/README.md": {
-    "mtime": 1797130232.1163962,
-    "seen": 1797134186.1245499,
+    "mtime": 1797135028.6160557,
+    "seen": 1797169525.069422,
     "ast_hash": "b8bd42775a05964f9b5afc89b917d7d2",
     "semantic_hash": ""
   },
   "docs/ideas/discovery.md": {
-    "mtime": 1797130224.4618976,
-    "seen": 1797134186.124552,
+    "mtime": 1797135028.6162422,
+    "seen": 1797169525.0694232,
     "ast_hash": "07b59908961c37625905f021cab1ce81",
     "semantic_hash": ""
   },
   "docs/ideas/faction-null.md": {
-    "mtime": 1797130224.4628098,
-    "seen": 1797134186.124555,
+    "mtime": 1797135028.6163929,
+    "seen": 1797169525.0694242,
     "ast_hash": "dc95e2d66b4f4d084d7b7be150033a70",
     "semantic_hash": ""
   },
   "docs/ideas/faction-sol.md": {
-    "mtime": 1797130224.463339,
-    "seen": 1797134186.124557,
+    "mtime": 1797135028.6164672,
+    "seen": 1797169525.0694249,
     "ast_hash": "0d5f88dde13b76938505fe66b67db828",
     "semantic_hash": ""
   },
   "docs/ideas/friendly.md": {
-    "mtime": 1797130224.4635139,
-    "seen": 1797134186.124558,
+    "mtime": 1797135028.6165214,
+    "seen": 1797169525.0694249,
     "ast_hash": "a8dc0ce3e2b327502ceda00b9491571b",
     "semantic_hash": ""
   },
   "docs/ideas/multiplayer-start-systems.md": {
-    "mtime": 1797130224.4636824,
-    "seen": 1797134186.1245599,
+    "mtime": 1797135028.616584,
+    "seen": 1797169525.0694258,
     "ast_hash": "2bcca87f3490eecd4f03f32aee49fff4",
     "semantic_hash": ""
   },
   "docs/ideas/pirate-presence.md": {
-    "mtime": 1797130224.4638686,
-    "seen": 1797134186.124564,
+    "mtime": 1797135028.6168387,
+    "seen": 1797169525.069427,
     "ast_hash": "1501f80b7ff6b555d78074f55f81c86c",
     "semantic_hash": ""
   },
   "docs/ideas/player-death.md": {
-    "mtime": 1797130224.4646468,
-    "seen": 1797134186.124565,
+    "mtime": 1797135028.6169086,
+    "seen": 1797169525.069427,
     "ast_hash": "63c868b1028d9a8bb58c54f1f676e31e",
     "semantic_hash": ""
   },
   "docs/ideas/economy.md": {
-    "mtime": 1797130224.462383,
-    "seen": 1797134186.124554,
+    "mtime": 1797135028.61631,
+    "seen": 1797169525.0694232,
     "ast_hash": "a45f60168f46fd9df5a707cc9e50580a",
     "semantic_hash": ""
   },
   "docs/spec/system-economy/system-economy.md": {
-    "mtime": 1797130224.4666443,
-    "seen": 1797134186.124614,
+    "mtime": 1797135028.61823,
+    "seen": 1797169525.0694468,
     "ast_hash": "263751293c2b8d9ac74f65d3c41f984a",
     "semantic_hash": ""
   },
   "docs/ideas/on-foot-station.md": {
-    "mtime": 1797130231.8544252,
-    "seen": 1797134186.124562,
+    "mtime": 1797135028.6167755,
+    "seen": 1797169525.0694258,
     "ast_hash": "2440c56c7dfcabb18f7f54c305c5e39a",
     "semantic_hash": ""
   },
   "docs/ideas/station-map.md": {
-    "mtime": 1797130231.869375,
-    "seen": 1797134186.124566,
+    "mtime": 1797135028.617085,
+    "seen": 1797169525.069428,
     "ast_hash": "24000a9cb2dcf35a884b69f12cd95eb0",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/bake_nose.py": {
+    "mtime": 1797135028.7364,
+    "seen": 1797169525.0693939,
+    "ast_hash": "01fc1cd16ac4473956c8a25035f43972",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/build_parts.py": {
+    "mtime": 1797135028.736574,
+    "seen": 1797169525.0693948,
+    "ast_hash": "04b2702e9c64714a46e0d0ba258d2d1d",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/core_rays.py": {
+    "mtime": 1797135028.7366378,
+    "seen": 1797169525.0693948,
+    "ast_hash": "c51ce8a7e9d3626e9b429d904dd54384",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/engine_params.json": {
+    "mtime": 1797135029.0491028,
+    "seen": 1797169525.069396,
+    "ast_hash": "0619fd753cccb9f4d93fd404de0d99c7",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/halo_params.json": {
+    "mtime": 1797135029.0492077,
+    "seen": 1797169525.069397,
+    "ast_hash": "511a2c5e59354dc76d1f3737c95a9deb",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_params.json": {
+    "mtime": 1797135029.0738928,
+    "seen": 1797169525.069397,
+    "ast_hash": "9e73ac20cf8b82fe2c6d2906b3093b46",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit_engines.py": {
+    "mtime": 1797135029.0739596,
+    "seen": 1797169525.069398,
+    "ast_hash": "5d007d60574b11fff89bb428aa083930",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit_halos.py": {
+    "mtime": 1797135029.0740256,
+    "seen": 1797169525.069398,
+    "ast_hash": "4a2ba47cf485f7ca1e410c2493f522c9",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit_hulls.py": {
+    "mtime": 1797135029.0740821,
+    "seen": 1797169525.069399,
+    "ast_hash": "572f4b61d32794613a637387d6c50e92",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit_noses.py": {
+    "mtime": 1797135029.074138,
+    "seen": 1797169525.069399,
+    "ast_hash": "f5930df77382b29f5f8522bd73eb875d",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/weld_check.py": {
+    "mtime": 1797135029.0759764,
+    "seen": 1797169525.0694,
+    "ast_hash": "073a8eeaa8c95651e30792c68cfa0195",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/zenith.py": {
+    "mtime": 1797135029.0761356,
+    "seen": 1797169525.0694,
+    "ast_hash": "a135fb6fb49ee32f67a8b9edcc61973e",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/sol-c01/recipe.json": {
+    "mtime": 1797135029.0839136,
+    "seen": 1797169525.069401,
+    "ast_hash": "65f840063df314c9aa8c43b393162281",
+    "semantic_hash": ""
+  },
+  ".claude/skills/faction-sol/SKILL.md": {
+    "mtime": 1797135028.7333126,
+    "seen": 1797169525.069408,
+    "ast_hash": "abbaa3de87b6958b895c636765bab045",
+    "semantic_hash": ""
+  },
+  ".claude/skills/faction-sol/parameters.md": {
+    "mtime": 1797135028.734743,
+    "seen": 1797169525.0694091,
+    "ast_hash": "07b926f1260ea9df5251876f96dcc092",
+    "semantic_hash": ""
+  },
+  ".claude/skills/shipbuilding/SKILL.md": {
+    "mtime": 1797135028.7350242,
+    "seen": 1797169525.0694091,
+    "ast_hash": "5d5b596b09da001c70cbb1b659d58d57",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal.md": {
+    "mtime": 1797135028.7369456,
+    "seen": 1797169525.0694149,
+    "ast_hash": "bdf12b987d6270f25669996b0c789688",
+    "semantic_hash": ""
+  },
+  "docs/ideas/weapon-height-and-cant.md": {
+    "mtime": 1797135029.085376,
+    "seen": 1797169525.069428,
+    "ast_hash": "b3ee7dcb33326f15786f989691a4a586",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-shipgen/system-shipgen.md": {
+    "mtime": 1797135029.0861096,
+    "seen": 1797169525.0694568,
+    "ast_hash": "9eb81ea004bb96ec7d634d5d988bedd8",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/bake/core_normal.png": {
+    "mtime": 1797135028.7356584,
+    "seen": 1797169525.069472,
+    "ast_hash": "c8c30c07b8647226ae817886806488fc",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/bake/nose_glow.png": {
+    "mtime": 1797135028.7357671,
+    "seen": 1797169525.069473,
+    "ast_hash": "da47f60140c72122f48b5883032e630f",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/bake/nose_normal.png": {
+    "mtime": 1797135028.736323,
+    "seen": 1797169525.069473,
+    "ast_hash": "8c6763e049e69ada7e2438f7e82c65e7",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/01-core-gold.png": {
+    "mtime": 1797135028.738866,
+    "seen": 1797169525.069474,
+    "ast_hash": "5d1db6521f2de68fc3aad06d754d5cd6",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/01-core.png": {
+    "mtime": 1797135028.7417197,
+    "seen": 1797169525.069474,
+    "ast_hash": "3d363c89bcb7e5378133812794582c99",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/02-nose.png": {
+    "mtime": 1797135028.748253,
+    "seen": 1797169525.0694752,
+    "ast_hash": "8b56395abba259c58e78372b7304b968",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/03-nose.png": {
+    "mtime": 1797135028.7526934,
+    "seen": 1797169525.0694752,
+    "ast_hash": "a5c1bb21f496a549553bb4cf66dfefdb",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/04-shell.png": {
+    "mtime": 1797135028.7547069,
+    "seen": 1797169525.0694761,
+    "ast_hash": "0005b1f4815f955c1477829328ed41d5",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/05-shell.png": {
+    "mtime": 1797135028.7602234,
+    "seen": 1797169525.0694761,
+    "ast_hash": "e9ab5c163913cfd49f3a4351717b51ec",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/06-tail.png": {
+    "mtime": 1797135028.7624114,
+    "seen": 1797169525.069477,
+    "ast_hash": "aadfcc681ce28c682635a7f4bba009ec",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/06-wire.png": {
+    "mtime": 1797135028.7674398,
+    "seen": 1797169525.069477,
+    "ast_hash": "1d4b0dfc29d72b364fcd1f3ca81b7dcd",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/07-infill.png": {
+    "mtime": 1797135028.7733703,
+    "seen": 1797169525.0694778,
+    "ast_hash": "c6f3f3432968020d7917cb31ea33691c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/08-infill.png": {
+    "mtime": 1797135028.7797852,
+    "seen": 1797169525.0694778,
+    "ast_hash": "9e5e996f822becb619b53b0115da7bb9",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/09-nose-variants-side.png": {
+    "mtime": 1797135028.7865856,
+    "seen": 1797169525.069479,
+    "ast_hash": "3ea6069be5a8e62fe8793d9aa3c2dddc",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/09-nose-variants-top.png": {
+    "mtime": 1797135028.7910416,
+    "seen": 1797169525.069479,
+    "ast_hash": "787b661ca205711f293db5ac2b6bbf03",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/10-nose-variants-side.png": {
+    "mtime": 1797135028.798184,
+    "seen": 1797169525.06948,
+    "ast_hash": "b9014c27f4a54aef3347b22092565007",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/10-nose-variants-top.png": {
+    "mtime": 1797135028.8018847,
+    "seen": 1797169525.069481,
+    "ast_hash": "c9c185d1005ddb0c6641db02dbee78da",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/11-band.png": {
+    "mtime": 1797135028.8086314,
+    "seen": 1797169525.069481,
+    "ast_hash": "58292d6b69cbfcb7d0fe12760f75f237",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/12-band.png": {
+    "mtime": 1797135028.8176212,
+    "seen": 1797169525.069482,
+    "ast_hash": "eeb63365696191f3e70e90cab7ffcddc",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/12-section.png": {
+    "mtime": 1797135028.8178422,
+    "seen": 1797169525.069482,
+    "ast_hash": "040890a8cf1d1d1910183848a26e5e3e",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/13-game-look.png": {
+    "mtime": 1797135028.823735,
+    "seen": 1797169525.069483,
+    "ast_hash": "e67b86fc18911d199e8be11c0123c6e1",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/14-fewer-polys.png": {
+    "mtime": 1797135028.8281512,
+    "seen": 1797169525.069483,
+    "ast_hash": "96df88f37bfc1f3566343cbb6663bbd5",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/15-lowpoly.png": {
+    "mtime": 1797135028.837576,
+    "seen": 1797169525.069484,
+    "ast_hash": "81b4e5be6f5d0aacbb07b86cecbc805b",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/16-flare.png": {
+    "mtime": 1797135028.844227,
+    "seen": 1797169525.069484,
+    "ast_hash": "2368e8fc6b33399ae9a32927cba58ed1",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/17-ring-variants.png": {
+    "mtime": 1797135028.8481853,
+    "seen": 1797169525.069485,
+    "ast_hash": "243e38ab5a5f6727a5c9192b1e45e9e8",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/17-ring.png": {
+    "mtime": 1797135028.8525016,
+    "seen": 1797169525.069485,
+    "ast_hash": "98b864d96775a9c3242c5367d6cb423c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/18-tip-sizes.png": {
+    "mtime": 1797135028.8563738,
+    "seen": 1797169525.069487,
+    "ast_hash": "4ba9a4d91e19f5c5ea61da796e12554c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/18-tip.png": {
+    "mtime": 1797135028.8599718,
+    "seen": 1797169525.069488,
+    "ast_hash": "695ac09bdbee6f789b8399ce2776639c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/19-tip-max.png": {
+    "mtime": 1797135028.8667085,
+    "seen": 1797169525.069488,
+    "ast_hash": "7e8ddd846f82fd4c67e039dc31042e53",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/20-tip-pointed.png": {
+    "mtime": 1797135028.8717527,
+    "seen": 1797169525.069489,
+    "ast_hash": "36df63b09faaae9bf1699ab058f77538",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/21-tip-limit.png": {
+    "mtime": 1797135028.878599,
+    "seen": 1797169525.069489,
+    "ast_hash": "56390339396fb32961d509fec40ada05",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/22-pattern.png": {
+    "mtime": 1797135028.883055,
+    "seen": 1797169525.06949,
+    "ast_hash": "232f757bee6a552841c9339f516f2d88",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/22-wire.png": {
+    "mtime": 1797135028.8874698,
+    "seen": 1797169525.06949,
+    "ast_hash": "9f1c505b3f4015fb81ec8da92aa0ac8e",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/23-random-blunt.png": {
+    "mtime": 1797135028.8920164,
+    "seen": 1797169525.069491,
+    "ast_hash": "310465c30498913204450cd8be774f95",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/23-random-pointy.png": {
+    "mtime": 1797135028.8985193,
+    "seen": 1797169525.069491,
+    "ast_hash": "7a2536be6068e976958809b2a75e21b4",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/23-wire.png": {
+    "mtime": 1797135028.9001427,
+    "seen": 1797169525.0694919,
+    "ast_hash": "8a6283623cad71a112a5ce77d3ad0a6e",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/25-fixes.png": {
+    "mtime": 1797135028.904573,
+    "seen": 1797169525.0694919,
+    "ast_hash": "1fa6e40144c73dac1fbbefd201d8417a",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/26-engine-block.png": {
+    "mtime": 1797135028.908705,
+    "seen": 1797169525.069493,
+    "ast_hash": "ca9c27983b32a46f8c62de91e7dba6e2",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/26-engine.png": {
+    "mtime": 1797135028.9123974,
+    "seen": 1797169525.069493,
+    "ast_hash": "1db767533e9864fc1361ce3656e49d80",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/27-mounts.png": {
+    "mtime": 1797135028.9184043,
+    "seen": 1797169525.069494,
+    "ast_hash": "0948c9c917cdfdfc55cc31ad82c4bf3c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/28-mount-variants.png": {
+    "mtime": 1797135028.9221354,
+    "seen": 1797169525.069494,
+    "ast_hash": "a1ac11bba552acd3449310dba7ddfd63",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/28-user-drawing.jpg": {
+    "mtime": 1797135028.9262073,
+    "seen": 1797169525.069495,
+    "ast_hash": "2350f840fe0f5547b980b1d86c18f8e4",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/29-rear-curve.png": {
+    "mtime": 1797135028.929379,
+    "seen": 1797169525.069495,
+    "ast_hash": "17e85a86ac4703f791c9120bbde69948",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/30-peak-back.png": {
+    "mtime": 1797135028.933354,
+    "seen": 1797169525.0694962,
+    "ast_hash": "48a73433cba8c0f0d61aae0fabab635e",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/30-rear-peak.png": {
+    "mtime": 1797135028.9370892,
+    "seen": 1797169525.0694962,
+    "ast_hash": "3306a22c7e070666396b11ce587b9bc6",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/31-full-side.png": {
+    "mtime": 1797135028.9413643,
+    "seen": 1797169525.069497,
+    "ast_hash": "68229bb15bec03fad8f556eb94685429",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/31-ridge.png": {
+    "mtime": 1797135028.943605,
+    "seen": 1797169525.069497,
+    "ast_hash": "d0c5d6e1a63fb081bfcb2f09a2fe0243",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/32-ridge-round.png": {
+    "mtime": 1797135028.9453835,
+    "seen": 1797169525.069498,
+    "ast_hash": "3c12db292ed99f0c718a31498b0b5490",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/33-fork-angles.png": {
+    "mtime": 1797135028.9469318,
+    "seen": 1797169525.069498,
+    "ast_hash": "303cb007d08d9dabc935c46c935a93fa",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/33-fork-front.png": {
+    "mtime": 1797135028.947942,
+    "seen": 1797169525.0694988,
+    "ast_hash": "daf99dd0978cf3acd398a6fa9d50674f",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/33-fork-rears.png": {
+    "mtime": 1797135028.9496539,
+    "seen": 1797169525.0694988,
+    "ast_hash": "7a37e794fbf1c0dbb4a25e78cdbcbb74",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/33-user-drawing.jpg": {
+    "mtime": 1797135028.953482,
+    "seen": 1797169525.0695,
+    "ast_hash": "d47afb72cb0f9e3b9f1745f61e06ee99",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/34-fade-rears.png": {
+    "mtime": 1797135028.9550784,
+    "seen": 1797169525.0695,
+    "ast_hash": "0fd59010a96972a85d2fe0ebfccf192e",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/34-fade.png": {
+    "mtime": 1797135028.9565184,
+    "seen": 1797169525.069501,
+    "ast_hash": "3384d3ee23addae35d032801ea909bfa",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/35-fade75-rears.png": {
+    "mtime": 1797135028.957941,
+    "seen": 1797169525.0695019,
+    "ast_hash": "c83f376031e7cee1b72ffdd84b596412",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/35-fade75.png": {
+    "mtime": 1797135028.9597385,
+    "seen": 1797169525.0695019,
+    "ast_hash": "4ee95de9db2d271867ea822b8c331782",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/36-swoop-rears.png": {
+    "mtime": 1797135028.9615247,
+    "seen": 1797169525.069503,
+    "ast_hash": "2e85092dd50d65b746384c2e42778747",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/36-swoop.png": {
+    "mtime": 1797135028.9629931,
+    "seen": 1797169525.069503,
+    "ast_hash": "cf157510a74881455ed978a79c321c0a",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/36-user-markup.jpg": {
+    "mtime": 1797135028.9674544,
+    "seen": 1797169525.069504,
+    "ast_hash": "d8f609786305a23c5f28806126bcd74a",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/37-engine-all.png": {
+    "mtime": 1797135028.9698846,
+    "seen": 1797169525.069504,
+    "ast_hash": "e664d0a61090d16841a0e4d9ed6c75c0",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/38-base-top.png": {
+    "mtime": 1797135028.97031,
+    "seen": 1797169525.069505,
+    "ast_hash": "94de6b8dfcada48a8a24b69aaecb22fd",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/38-engine-close.png": {
+    "mtime": 1797135028.9707522,
+    "seen": 1797169525.069505,
+    "ast_hash": "d32d23801842426fe320e72052a2217b",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/38-flare-close.png": {
+    "mtime": 1797135028.9711843,
+    "seen": 1797169525.069506,
+    "ast_hash": "4c66319c0b4b51c2bcb379ed42206c06",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/39-bar-and-circle.png": {
+    "mtime": 1797135028.9754956,
+    "seen": 1797169525.069506,
+    "ast_hash": "848f15d7e894bcac4b9575623089d7c1",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/39-thrusters.png": {
+    "mtime": 1797135028.97744,
+    "seen": 1797169525.0695071,
+    "ast_hash": "dc8940e6c08a6f53344cd81321814100",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/39-user-drawing.jpg": {
+    "mtime": 1797135028.9782844,
+    "seen": 1797169525.0695071,
+    "ast_hash": "de3024022130f7a1de2fc89fd9652aa1",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/40-random-thrusters.png": {
+    "mtime": 1797135028.9828317,
+    "seen": 1797169525.069508,
+    "ast_hash": "a35a83fdf396176b0085ad99685aae5b",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/40-two-per-lobe.png": {
+    "mtime": 1797135028.9835079,
+    "seen": 1797169525.069508,
+    "ast_hash": "bf56451a4936d23d66198251c4d70a02",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/41-user-drawing.jpg": {
+    "mtime": 1797135028.9853494,
+    "seen": 1797169525.069509,
+    "ast_hash": "163f465d7310d41edccbd2ba651c25c0",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/42-halo-angle.png": {
+    "mtime": 1797135028.9863067,
+    "seen": 1797169525.06951,
+    "ast_hash": "743ddbe0332638cc41d62402dcb54a5f",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/42-halo-close.png": {
+    "mtime": 1797135028.9888895,
+    "seen": 1797169525.06951,
+    "ast_hash": "05a1d048f9d3fdcfebf35c5e83995fbb",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/42-halo-game.png": {
+    "mtime": 1797135028.9897156,
+    "seen": 1797169525.069511,
+    "ast_hash": "7d293a7c8225d18418f8288343159b29",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/42-halo-top.png": {
+    "mtime": 1797135028.9907663,
+    "seen": 1797169525.069511,
+    "ast_hash": "b1a7065aefbcac6a6b92fbc7652a5174",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/43-halo-variants.png": {
+    "mtime": 1797135028.9924207,
+    "seen": 1797169525.069512,
+    "ast_hash": "f0dda03f912156d11aca0c774ae0b71e",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/44-halo-big-angle.png": {
+    "mtime": 1797135028.9935267,
+    "seen": 1797169525.069512,
+    "ast_hash": "74917e94840f9491a2d0758eaeb7cd97",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/44-halo-big-game.png": {
+    "mtime": 1797135028.9941964,
+    "seen": 1797169525.0695128,
+    "ast_hash": "d514b295c75118415f3ad7293e681d7c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/44-halo-big-top.png": {
+    "mtime": 1797135028.9957879,
+    "seen": 1797169525.0695128,
+    "ast_hash": "87b2c31d4ca52d2e599e8bd4a2bd8774",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/45-halo-big-variants.png": {
+    "mtime": 1797135028.9976232,
+    "seen": 1797169525.069514,
+    "ast_hash": "6f15af51a81b0ad8d4c808f45d3b46d4",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/46-halo-legs.png": {
+    "mtime": 1797135028.9990158,
+    "seen": 1797169525.069514,
+    "ast_hash": "a095feca089f92bfa7554681e2088d3a",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/47-halo-close-in.png": {
+    "mtime": 1797135029.0013993,
+    "seen": 1797169525.069515,
+    "ast_hash": "6b09f55db66baa1d1e60ce4ee08ff431",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/48-halo-max.png": {
+    "mtime": 1797135029.0017307,
+    "seen": 1797169525.069515,
+    "ast_hash": "ff3cd50dbe7ca20423779ed5ad1eebf0",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/48-halo-min.png": {
+    "mtime": 1797135029.003348,
+    "seen": 1797169525.069516,
+    "ast_hash": "d4a95269610c0917dbafb5eb45fa4fa5",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/49-new-halo-game.png": {
+    "mtime": 1797135029.0039577,
+    "seen": 1797169525.069516,
+    "ast_hash": "874dfd30e1e06a5dcddbce90eea4c2d0",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/49-new-halo-top.png": {
+    "mtime": 1797135029.0051718,
+    "seen": 1797169525.0695171,
+    "ast_hash": "596543fec7e13e2ef5c0e2c65c6ba1b2",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/49-weapon-solid.png": {
+    "mtime": 1797135029.0061493,
+    "seen": 1797169525.0695171,
+    "ast_hash": "a17ebe0b1983b1993ebced278254bad0",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/50-halo-max.png": {
+    "mtime": 1797135029.0064225,
+    "seen": 1797169525.069518,
+    "ast_hash": "15d0accc26e9a688332330aab03995f1",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/50-halo-min.png": {
+    "mtime": 1797135029.0066516,
+    "seen": 1797169525.069518,
+    "ast_hash": "d8c1501af05ef1094e5ad66cde97b32e",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/51-halo-min-base-max.png": {
+    "mtime": 1797135029.0081432,
+    "seen": 1797169525.069519,
+    "ast_hash": "3f168ae8e69e1aaee81c19312213af22",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/52-halo-points-front.png": {
+    "mtime": 1797135029.0090523,
+    "seen": 1797169525.069519,
+    "ast_hash": "e46001bd869e85a4b5440a121e8a34bc",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/52-halo-points-top.png": {
+    "mtime": 1797135029.0100596,
+    "seen": 1797169525.0695198,
+    "ast_hash": "c912293c69ac8d9c7b1677f21c775d16",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/53-face-A.png": {
+    "mtime": 1797135029.0109663,
+    "seen": 1797169525.0695198,
+    "ast_hash": "c4b1913fa76ee6a59cb59c32313ffe70",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/53-face-B.png": {
+    "mtime": 1797135029.0126302,
+    "seen": 1797169525.069521,
+    "ast_hash": "80794c943de56c2e9d5928f66d5c571b",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/53-face-C.png": {
+    "mtime": 1797135029.0147989,
+    "seen": 1797169525.069522,
+    "ast_hash": "c7d0c3eab68ad3fd1ac9e85c4d6042f6",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/53-face-D.png": {
+    "mtime": 1797135029.016352,
+    "seen": 1797169525.069522,
+    "ast_hash": "3e75b1464521d5411d9bba6c956116d9",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/54-nose-infill-back.png": {
+    "mtime": 1797135029.0176961,
+    "seen": 1797169525.0695229,
+    "ast_hash": "b4379f5362c84e0642d32eeabdbf5211",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/54-nose-infill-core.png": {
+    "mtime": 1797135029.0203094,
+    "seen": 1797169525.0695229,
+    "ast_hash": "8a3a2c91ca0b3b3bdb729f6908882647",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/55-ship-after.png": {
+    "mtime": 1797135029.021292,
+    "seen": 1797169525.069524,
+    "ast_hash": "43b6e631206b896277a8bccdd9a40197",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/55-ship-before.png": {
+    "mtime": 1797135029.0223863,
+    "seen": 1797169525.069524,
+    "ast_hash": "501b4fbc5ba3e4254647024f2fb6ed28",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/56-thruster-round-0.png": {
+    "mtime": 1797135029.0231347,
+    "seen": 1797169525.069525,
+    "ast_hash": "28c24adc502d3ba3a10bcc6847e1cd1a",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/56-thruster-round-1.png": {
+    "mtime": 1797135029.0238934,
+    "seen": 1797169525.069525,
+    "ast_hash": "1f3b545a4e826c344d529b6344d15ddd",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/56-thruster-round-2.png": {
+    "mtime": 1797135029.024607,
+    "seen": 1797169525.069526,
+    "ast_hash": "1144cf7af7e09aa6923364aebb00d4db",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/56-thruster-round-3.png": {
+    "mtime": 1797135029.0253775,
+    "seen": 1797169525.069526,
+    "ast_hash": "152164b8d1501674e05a21d2829bfbf2",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/57-bars-straight.png": {
+    "mtime": 1797135029.029341,
+    "seen": 1797169525.0695271,
+    "ast_hash": "2f6cda97607aa4af8669112596a1156c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/58-bars-bent.png": {
+    "mtime": 1797135029.0305924,
+    "seen": 1797169525.0695271,
+    "ast_hash": "b31eaa01ae9e33a91e4b338990cc2851",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/59-meld-tests.png": {
+    "mtime": 1797135029.0327916,
+    "seen": 1797169525.069528,
+    "ast_hash": "8cb2a87608b94454d4f390c1778025f4",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/60-lobe-loops.png": {
+    "mtime": 1797135029.0363398,
+    "seen": 1797169525.069528,
+    "ast_hash": "149357ea8c4868d5c7caff735fc07bda",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/61-weld-test.png": {
+    "mtime": 1797135029.0393884,
+    "seen": 1797169525.069529,
+    "ast_hash": "21fb25526365337fc122c07828a91a16",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/62-weld-all.png": {
+    "mtime": 1797135029.0418599,
+    "seen": 1797169525.069529,
+    "ast_hash": "9627f01e7883ec1a25258e3d769bd1bd",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/63-core-covered.png": {
+    "mtime": 1797135029.044025,
+    "seen": 1797169525.06953,
+    "ast_hash": "a3b472b698d077fa2c32572e7d5ec034",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/63-core-rays.png": {
+    "mtime": 1797135029.0487094,
+    "seen": 1797169525.06953,
+    "ast_hash": "d3c260ddbeb3e932d9e76b82da04faf4",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_01_glow.png": {
+    "mtime": 1797135029.0660927,
+    "seen": 1797169525.069531,
+    "ast_hash": "95bcdbf2280aabbcf6947df0edcdc6e8",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_01_normal.png": {
+    "mtime": 1797135029.0663397,
+    "seen": 1797169525.069531,
+    "ast_hash": "2d58ceb125dbcd27a8df556fee2e4496",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_02_glow.png": {
+    "mtime": 1797135029.0664675,
+    "seen": 1797169525.069532,
+    "ast_hash": "4077c2fabff15cfd38324440a87ee62c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_02_normal.png": {
+    "mtime": 1797135029.0666583,
+    "seen": 1797169525.0695329,
+    "ast_hash": "951d5a8ef95a871b375d81d2f1b1f4aa",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_03_glow.png": {
+    "mtime": 1797135029.0667503,
+    "seen": 1797169525.0695329,
+    "ast_hash": "071ab076bd49a67ebc0584618024442e",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_03_normal.png": {
+    "mtime": 1797135029.066918,
+    "seen": 1797169525.069534,
+    "ast_hash": "7464e12dc3edad2318750a4eb1ad5f13",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_07_glow.png": {
+    "mtime": 1797135029.06702,
+    "seen": 1797169525.069534,
+    "ast_hash": "27a5c2af7ac3b605f4aac6a7c42d6c56",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_07_normal.png": {
+    "mtime": 1797135029.067181,
+    "seen": 1797169525.069535,
+    "ast_hash": "7622ce904f77ac74c5056ed492e5bb25",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_08_glow.png": {
+    "mtime": 1797135029.0672646,
+    "seen": 1797169525.069535,
+    "ast_hash": "6bac5b7750825f39bc4a7c473be10473",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_08_normal.png": {
+    "mtime": 1797135029.0675085,
+    "seen": 1797169525.069536,
+    "ast_hash": "d07b2166fe62553b39c331c585f49671",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_10_glow.png": {
+    "mtime": 1797135029.0676093,
+    "seen": 1797169525.069536,
+    "ast_hash": "5e51bf400ac1a8bd1ba4a540cdacfa27",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_10_normal.png": {
+    "mtime": 1797135029.0677705,
+    "seen": 1797169525.069537,
+    "ast_hash": "c0fb1bf41f133947d33aaed667fdbb91",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_11_glow.png": {
+    "mtime": 1797135029.0678515,
+    "seen": 1797169525.069537,
+    "ast_hash": "45f3b9bc55b09bc3cf3547a299a0e911",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_11_normal.png": {
+    "mtime": 1797135029.0680473,
+    "seen": 1797169525.069538,
+    "ast_hash": "8b7b4972980da2f1252422640f15bca8",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_13_glow.png": {
+    "mtime": 1797135029.0681283,
+    "seen": 1797169525.069538,
+    "ast_hash": "b06d61a3ee584574433acfa28d09516d",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_13_normal.png": {
+    "mtime": 1797135029.0695632,
+    "seen": 1797169525.069539,
+    "ast_hash": "4dcb4ba14e3e57948b6bb85824d9445a",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_16_glow.png": {
+    "mtime": 1797135029.0700793,
+    "seen": 1797169525.069539,
+    "ast_hash": "7b36b0d374a8d5555d4f1b32a9c8b572",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_16_normal.png": {
+    "mtime": 1797135029.0702472,
+    "seen": 1797169525.06954,
+    "ast_hash": "93ecc5e15b44b5c2fb7916775bacf2f2",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_17_glow.png": {
+    "mtime": 1797135029.0703442,
+    "seen": 1797169525.06954,
+    "ast_hash": "0c63843078216318ccef89333cf8c848",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_17_normal.png": {
+    "mtime": 1797135029.070564,
+    "seen": 1797169525.0695412,
+    "ast_hash": "616604386cd8143a12ef510ba641a68c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_18_glow.png": {
+    "mtime": 1797135029.0706677,
+    "seen": 1797169525.069542,
+    "ast_hash": "a7ff40611762582263cdfce9cb054c03",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_18_normal.png": {
+    "mtime": 1797135029.0709329,
+    "seen": 1797169525.069542,
+    "ast_hash": "9e4627eb67259ac4df19282474e085a6",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_19_glow.png": {
+    "mtime": 1797135029.071008,
+    "seen": 1797169525.069543,
+    "ast_hash": "fb493aeb4edaffa2abe0695972507fce",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_19_normal.png": {
+    "mtime": 1797135029.071183,
+    "seen": 1797169525.069543,
+    "ast_hash": "140fa3a770b5e8141786c70ec1b91175",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_21_glow.png": {
+    "mtime": 1797135029.0712564,
+    "seen": 1797169525.0695438,
+    "ast_hash": "086564dc7feb4dc444727d86911b7099",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_21_normal.png": {
+    "mtime": 1797135029.0713954,
+    "seen": 1797169525.0695438,
+    "ast_hash": "e3756ff92c6788df85f0a2c886ce6294",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_22_glow.png": {
+    "mtime": 1797135029.0714636,
+    "seen": 1797169525.069545,
+    "ast_hash": "f7c84c4f93c2b955ca6fd5fb6c938f1c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_22_normal.png": {
+    "mtime": 1797135029.0728753,
+    "seen": 1797169525.069545,
+    "ast_hash": "44a29c389f3db8c563fbec08008c1c37",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_23_glow.png": {
+    "mtime": 1797135029.0730634,
+    "seen": 1797169525.069546,
+    "ast_hash": "c571718307db421d85c6eeac091ecae4",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_23_normal.png": {
+    "mtime": 1797135029.0732439,
+    "seen": 1797169525.069546,
+    "ast_hash": "838d996133a40b2c7c40687a34829244",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_28_glow.png": {
+    "mtime": 1797135029.0735652,
+    "seen": 1797169525.069547,
+    "ast_hash": "cad928a4ec1ce01db7e8a712c67f9276",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/kit/sol/nose_28_normal.png": {
+    "mtime": 1797135029.0737503,
+    "seen": 1797169525.069547,
+    "ast_hash": "eb57ec5227a465b19b116f2c69365357",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/sol-c01/core_1-orb_normal.png": {
+    "mtime": 1797135029.0788264,
+    "seen": 1797169525.06955,
+    "ast_hash": "c8c30c07b8647226ae817886806488fc",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/sol-c01/nose_07_glow.png": {
+    "mtime": 1797135029.0792212,
+    "seen": 1797169525.06955,
+    "ast_hash": "27a5c2af7ac3b605f4aac6a7c42d6c56",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/sol-c01/nose_07_normal.png": {
+    "mtime": 1797135029.0795922,
+    "seen": 1797169525.069551,
+    "ast_hash": "7622ce904f77ac74c5056ed492e5bb25",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

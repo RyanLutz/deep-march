@@ -5,7 +5,7 @@ extends Node
 ## A ship asks to dock, gets a landing berth, and flies in by autopilot. This node decides every
 ## end of the procedure (dock, clear, cancel). It never moves a ship: it pushes goals on the
 ## instance bus (`request_dock_goal`), stores a record when the ship holds, and rebuilds the ship
-## at the berth exit through ShipTransfer.rebuild (spawn state, physics spec §2.1).
+## at the berth hold point through ShipTransfer.rebuild (spawn state, physics spec §2.1).
 ## It works only through its instance bus. The three direct server touches have precedent in
 ## LocationManager: Session.record_of_ship, Session.to_peer and PlayerRecord.docked_at.
 
@@ -28,6 +28,13 @@ var _seq: int = 0
 var _dock_n: int = 0
 ## Stored records that wait to undock (the same Dictionary objects as in _stored).
 var _marked: Array[Dictionary] = []
+## "<station key>/<berth index>" -> {"dir": &"in" | &"out", "cap": int} (system-docking.md §7.5).
+var _lane_dir: Dictionary = {}
+## Next undock mark number (stored in the record as "mark_n").
+var _mark_seq: int = 0
+## Per pass: lane key -> lowest order number that waits to go in / out (§7.5).
+var _want_in: Dictionary = {}
+var _want_out: Dictionary = {}
 
 var _stations: Dictionary = {}   # station key -> Station (cache)
 
@@ -427,6 +434,8 @@ func _mark(rec: Dictionary) -> void:
 	if not rec.get("undock", false):
 		rec["undock"] = true
 		rec["waiting"] = false
+		_mark_seq += 1
+		rec["mark_n"] = _mark_seq
 		_marked.append(rec)
 
 
@@ -440,12 +449,14 @@ func _physics_process(_delta: float) -> void:
 	_perf.begin("Docking.update")
 	_drop_and_timeout()
 	_hold_tests()
+	_lane_dirs()
 	_grants()
 	_undock_spawns()
 	_clear_tests()
 	_refresh_goals()
 	_perf.end("Docking.update")
 	if _entries.is_empty() and _marked.is_empty():
+		_lane_dir.clear()   # every lane is empty and nobody waits: no direction (§7.5)
 		set_physics_process(false)
 
 
@@ -491,7 +502,8 @@ func _grants() -> void:
 	waiting.sort_custom(_before)
 	for e: Dictionary in waiting:
 		if e["state"] != REQUESTED or _lane_busy(_lane_key(e["station_key"], int(e["berth"]))) \
-				or not _predecessor_in_lane(e):
+				or not _predecessor_in_lane(e) \
+				or not _lane_allows(_lane_key(e["station_key"], int(e["berth"])), &"in", int(e["seq"])):
 			continue
 		var ship := _ship(int(e["id"]))
 		var st := _station(e["station_key"])
@@ -512,6 +524,71 @@ func _grants() -> void:
 		_msg(int(e["peer"]), int(e["id"]), &"approaching", _route_info(e, st, b))
 		if _at_hold(ship, b):   # a ship that is already at the hold point docks at once
 			_dock_ship(e, ship, st)
+
+
+## Step 3a: lane directions (system-docking.md §7.5). A lane carries ships one way at a time and
+## changes direction only while it is empty and its batch is done.
+func _lane_dirs() -> void:
+	_want_in.clear()
+	_want_out.clear()
+	for e: Dictionary in _entries.values():
+		if e["state"] != REQUESTED:
+			continue
+		var ship := _ship(int(e["id"]))
+		var st := _station(e["station_key"])
+		if ship == null or st == null or not ship.is_inside_tree() or ship.global_position.distance_to(
+				st.landing_berths()[int(e["berth"])]["mouth"]) > _cfg.lane_call_distance_m:
+			continue
+		_want_min(_want_in, _lane_key(e["station_key"], int(e["berth"])), int(e["seq"]))
+	for rec: Dictionary in _marked:
+		_want_min(_want_out, _lane_key(rec["station_key"], int(rec["berth"])), int(rec["mark_n"]))
+	var keys: Dictionary = _lane_dir.duplicate()
+	keys.merge(_want_in)
+	keys.merge(_want_out)
+	for key: String in keys:
+		if _lanes.has(key):
+			continue   # not empty: the direction stays
+		var cur: Dictionary = _lane_dir.get(key, {})
+		if not cur.is_empty():
+			var mine: Dictionary = _want_in if cur["dir"] == &"in" else _want_out
+			if mine.has(key) and int(mine[key]) <= int(cur["cap"]):
+				continue   # the batch still has ships waiting
+		var wi := _want_in.has(key)
+		var wo := _want_out.has(key)
+		var dir := &""
+		if wi and wo:
+			dir = &"out" if cur.get("dir", &"out") == &"in" else &"in"
+		elif wi:
+			dir = &"in"
+		elif wo:
+			dir = &"out"
+		if dir == &"":
+			_lane_dir.erase(key)
+		else:
+			_lane_dir[key] = {"dir": dir, "cap": _seq if dir == &"in" else _mark_seq}
+
+
+static func _want_min(want: Dictionary, key: String, n: int) -> void:
+	want[key] = mini(int(want.get(key, n)), n)
+
+
+## A ship with order number n may use the lane in direction dir: the lane runs that way, and the
+## ship is in the batch or nobody waits on the other side (§7.5).
+func _lane_allows(key: String, dir: StringName, n: int) -> bool:
+	var d: Dictionary = _lane_dir.get(key, {})
+	if d.get("dir", &"") != dir:
+		return false
+	return n <= int(d["cap"]) or not (_want_out if dir == &"in" else _want_in).has(key)
+
+
+## OUT lane: room for the next ship when the newest ship that spawned is undock_spacing_m from the hold.
+func _out_room(key: String, hold: Vector3) -> bool:
+	var holder := int(_lanes.get(key, 0))
+	if holder == 0:
+		return true
+	var ship := _ship(holder)
+	return (_entries.get(holder, {}) as Dictionary).get("state", &"") == UNDOCKING and ship != null \
+			and _pos(ship).distance_to(hold) >= _cfg.undock_spacing_m
 
 
 ## Rule 1 of §7.2: a lane is busy while it has a holder that is not an approaching ship inside the
@@ -542,7 +619,8 @@ static func _before(a: Dictionary, b: Dictionary) -> bool:
 	return int(a["seq"]) < int(b["seq"]) or (int(a["seq"]) == int(b["seq"]) and int(a["index"]) < int(b["index"]))
 
 
-## Step 4: marked records leave in (seq, dock order) when their lane is free and the exit is clear.
+## Step 4: marked records leave in (seq, dock order) when their lane runs OUT with room and the hold
+## point is clear (§7.5). The ship is built inside the bay and flies out down the lane.
 func _undock_spawns() -> void:
 	if _marked.is_empty():
 		return
@@ -558,7 +636,8 @@ func _undock_spawns() -> void:
 		if ok:
 			var key := _lane_key(rec["station_key"], int(rec["berth"]))
 			var b: Dictionary = st.landing_berths()[int(rec["berth"])]
-			ok = (released or not _lanes.has(key)) and not _ship_near(b["exit"], _cfg.undock_exit_clearance_m)
+			ok = (released or (_lane_allows(key, &"out", int(rec["mark_n"])) and _out_room(key, b["hold"]))) \
+					and not _ship_near(b["hold"], _cfg.undock_exit_clearance_m)
 		if not ok:
 			blocked[seq] = true
 			if not rec.get("waiting", false):   # tell the owner once that the ship waits
@@ -598,7 +677,8 @@ func _refresh_goals() -> void:
 				continue
 			var anchor: Dictionary = st.landing_berths()[int(e["anchor"])]
 			var out: Vector3 = anchor["out"]
-			var wait_point: Vector3 = anchor["mouth"] + out * _cfg.procession_spacing_m * (k + 1)
+			# One spacing to the side of the lane axis: leaving ships fly out along the axis (§4.4, §7.5).
+			var wait_point: Vector3 = anchor["mouth"] + (out * (k + 1) + out.cross(Vector3.UP)) * _cfg.procession_spacing_m
 			var ahead := k + (1 if _lanes.has(_lane_key(e["station_key"], int(e["berth"]))) else 0)
 			var moved: bool = wait_point != e["wait_point"]
 			if not moved and ahead == int(e["ahead"]):
@@ -652,7 +732,7 @@ func _spawn_undocked(rec: Dictionary, st: Station) -> void:
 	var out: Vector3 = b["out"]
 	var yaw := atan2(-out.x, -out.z)
 	var speed := minf(_cfg.undock_exit_speed, _factory.top_speed(rec["class_id"], rec["variant_id"]))
-	var ship := ShipTransfer.rebuild(_factory, rec, get_parent(), b["exit"], yaw, out * speed)
+	var ship := ShipTransfer.rebuild(_factory, rec, get_parent(), b["hold"], yaw, out * speed)
 	(_stored[key] as Array).erase(rec)
 	_marked.erase(rec)
 	_perf.add_count("Docking.stored_count", -1)

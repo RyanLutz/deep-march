@@ -85,7 +85,8 @@ world save, interiors, a docking animation.
 | `dock_ring_step_deg` | `float` | 20 | Angle between two waypoints of the docking ring (§4.5) |
 | `procession_spacing_m` | `float` | 150 | Distance between two wait points of a column |
 | `undock_exit_speed` | `float` | 10 | Spawn speed of an undocked ship along the lane, out (capped by the ship's top speed) |
-| `undock_exit_clearance_m` | `float` | 40 | No other ship may be this close to the exit point at the undock spawn |
+| `undock_exit_clearance_m` | `float` | 40 | No other ship may be this close to the hold point at the undock spawn |
+| `undock_spacing_m` | `float` | 150 | In an OUT lane, the next ship spawns when the ship before it is this far from the hold point (§7.5) |
 | `undock_clear_m` | `float` | 300 | The undocked ship releases the lane at this distance from the exit point |
 | `undock_timeout_sec` | `float` | 30 | ... or after this time |
 
@@ -196,7 +197,9 @@ Pure helper: `DockingService.choose_berth(berths: Array, rank: int, from: Vector
 - The **anchor** of a procession is the berth of its first accepted ship.
 - Column of anchor berth B = every ship in state `REQUESTED` whose procession anchor is B, sorted
   by (`seq`, index in procession).
-- Wait point of the ship at rank k (0 = first) = `B.mouth + B.out × procession_spacing_m × (k + 1)`.
+- Wait point of the ship at rank k (0 = first) = `B.mouth + (B.out × (k + 1) + B.out × UP) × procession_spacing_m`.
+  The column stands one spacing to the side of the lane axis, so leaving ships fly out past it
+  (user 2026-12-13, §7.5).
 - Facing at the wait point = `−B.out` (toward the station).
 - The column is recomputed on every state change at B. A ship gets a new goal only when its wait
   point changes.
@@ -353,6 +356,9 @@ A lane has at most one holder, except for the follow rule below (user 2026-12-09
 
 Two ships that ask for the same lane: both get it in turn, by rule 4.
 
+5. The lane direction is `IN` (§7.5), and the ship is in the current batch or no ship waits to
+   leave.
+
 ### 7.3 Hold test (dock)
 
 Per physics frame for each `APPROACHING` ship:
@@ -378,6 +384,27 @@ There is no snap and no write: the ship flew there.
 | Flight of AI-flown ships | `AIPilot` (dock goal, §11) | Physics frame |
 | Command apply for the player ship | `Session` (§11.3 rule) | Physics frame |
 | HUD | `DockPanel` (client) | `_process` |
+
+### 7.5 Lane direction (user 2026-12-13)
+
+A lane carries ships one way at a time. Arriving and leaving ships never meet in a lane.
+
+- Each lane has a direction: `IN` (arriving ships), `OUT` (leaving ships), or none (empty and
+  nobody waits). Store: `_lane_dir[lane_key] = {"dir": &"in" | &"out", "cap": int}`.
+- **Waiting in:** a `REQUESTED` entry for this lane within `lane_call_distance_m` of the mouth.
+  **Waiting out:** a stored record of this berth marked `undock` that has not spawned.
+- The direction changes only while the lane is empty (no holder). Then:
+  - both sides wait: the other direction than the last one;
+  - one side waits: that side;
+  - nobody waits: the lane has no direction.
+- **Batch:** at the change, `cap` = the newest order number of that side (`_seq` for `IN`, the
+  mark counter for `OUT`). A ship with a newer number joins the batch only while the other
+  side has nobody waiting. So one side cannot hold the lane forever.
+- `IN`: grants follow §7.2 (followers enter while the ship ahead is near the hold point).
+- `OUT`: the next marked ship spawns at the hold point when the last spawned ship is at least
+  `undock_spacing_m` from the hold point and nothing is within `undock_exit_clearance_m` of it
+  (§9.2). A whole fleet leaves one after another.
+- `release_all` (core destroyed) ignores the direction; the hold clearance still applies.
 
 ---
 
@@ -467,14 +494,16 @@ docked with a leader leave with it.
 
 ### 9.2 Spawn (the only body write, spawn state)
 
-When a marked record's berth lane is free and `registry.query_radius(&"ship", exit,
-undock_exit_clearance_m)` is empty (`Docking.transfer`):
+When a marked record's berth lane is `OUT` with room for it (§7.5) and
+`registry.query_radius(&"ship", hold, undock_exit_clearance_m)` is empty (`Docking.transfer`).
+The ship is built inside the bay at the hold point and flies out down the lane with thrust (user
+2026-12-13: it was built at the exit, at the lane end, and seemed to appear from nothing):
 
 ```gdscript
 var b: Dictionary = station.landing_berths()[rec["berth"]]
 var yaw := atan2(-b.out.x, -b.out.z)                      # nose out along the lane
 var speed := minf(cfg.undock_exit_speed, _factory.top_speed(rec["class_id"], rec["variant_id"]))
-var ship := ShipTransfer.rebuild(_factory, rec, get_parent(), b.exit, yaw, b.out * speed)
+var ship := ShipTransfer.rebuild(_factory, rec, get_parent(), b.hold, yaw, b.out * speed)
 ```
 
 - Same `net_id`. `Session._on_ship_spawned` gives it back to the owner, sets it controlled when
@@ -483,8 +512,9 @@ var ship := ShipTransfer.rebuild(_factory, rec, get_parent(), b.exit, yaw, b.out
 - Lane holder = the ship. State `UNDOCKING`.
 - The `leave` goal (§11.1) is pushed in `ship.ready` (the ship enters the tree deferred; the
   `AIPilot` connects to the bus in its own `_ready`).
-- Spacing: the next ship waits for the lane (`undock_clear_m`) and for a clear exit. Escorts
-  with other berths spawn at their own exits, in order.
+- Spacing: the next ship in the same `OUT` lane waits for `undock_spacing_m` (§7.5) and a clear
+  hold point. Escorts with other berths spawn in their own bays, in order. The lane holder is
+  the newest ship that spawned; the entry still ends at `undock_clear_m` from the exit.
 
 ### 9.3 Docked player view
 
@@ -500,7 +530,8 @@ var ship := ShipTransfer.rebuild(_factory, rec, get_parent(), b.exit, yaw, b.out
 
 ### 9.4 Exit blocked
 
-- Exit occupied (a ship within `undock_exit_clearance_m`) or lane held: the record waits. The
+- Hold point occupied (a ship within `undock_exit_clearance_m`), lane `IN`, or the ship before
+  it still within `undock_spacing_m`: the record waits. The
   owner gets `docked` with `waiting: true`. The check runs every pass.
 - A ship parked at an exit blocks it. In this iteration nothing moves it. A lane holder times out
   (§5); a parked ship outside any entry does not. See risk R5.

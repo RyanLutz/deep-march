@@ -164,7 +164,9 @@ The rules apply to idle fleet ships too (R1b, user decision 2026-11-28; before R
 
 `FormationController` holds no persistent slot assignments. On each formation tick (Pilot mode, and Tactical mode while the player ship has a move order — F4; approximately every 0.25 seconds), it reads the current escort queue, looks up each member's slot from its queue position, computes the slot destination in world space, and emits `request_formation_destination` for each member not currently away on orders.
 
-Slot destinations are derived each tick: the player ship's world position plus the slot's offset rotated by the player ship's current yaw.
+Slot destinations are derived each tick: the player ship's world position plus the slot's offset rotated by the **formation heading**.
+
+**Formation heading (user 2026-12-13):** the heading changes only when the player ship travels. The controller keeps an anchor point. When the player ship is more than `formation_reform_distance_m` (`GameplayBalance`, default 100 m) from the anchor, the heading becomes the direction from the anchor to the ship, and the anchor moves to the ship. When the player turns in place, the slots do not turn, and the escorts do not cross each other. The first tick (and the first tick after a skipped tick: warp, no ship, Tactical without a move order) sets the anchor at the ship and the heading to the ship's yaw. The escorts also face the formation heading.
 
 **Slot frame (F4 fix):** the offset is rotated by the player ship's yaw as a basis (`+X` right,
 `+Z` behind, as §3 says), the same frame `WarpFormUp` uses. Before F4 the tick used
@@ -570,7 +572,7 @@ Counters sampled on relevant signals:
 ### Formation
 
 - [ ] In Pilot mode, queue members not away on orders receive a `request_formation_destination` signal each formation tick.
-- [ ] Slot destination is the player ship's position plus the slot's offset rotated by the player ship's yaw.
+- [ ] Slot destination is the player ship's position plus the slot's offset rotated by the formation heading; the heading changes only after `formation_reform_distance_m` of travel.
 - [ ] In Tactical mode, the formation tick runs only while the player ship has a move order (F4).
 - [ ] A queue member that receives a tactical order is marked away on orders; its slot is reserved but empty.
 - [ ] When a queue member's order completes or is stopped, it returns to the same slot on the next formation tick.
