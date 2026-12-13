@@ -12,3 +12,5 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Discovery](discovery.md) | raw | Locations and objects must be discovered |
 | [Multiplayer start systems](multiplayer-start-systems.md) | raw | Security level, random start system |
 | [Economy](economy.md) | in spec | Credits, cargo (volume + mass), 8 goods, role prices, repair; tick and AI trade are raw |
+| [Interactive station map](station-map.md) | raw | Top-down station view on landing, click a module to open its window, people give contracts or crew |
+| [On-foot station gameplay](on-foot-station.md) | raw | Walk the station as a person, fight in a hostile takeover; not core now |
