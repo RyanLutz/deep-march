@@ -281,12 +281,11 @@ func _fire_guided(should_fire: bool) -> void:
 # ─── Projectile Spawning ─────────────────────────────────────────────────────
 
 func _spawn_dumb_projectile() -> void:
-	var muzzle_pos: Vector3 = get_muzzle_pos()
+	var muzzle_pos: Vector3 = get_muzzle_pos()   # Y = muzzle height: the pool only draws from it (§5)
 	var aim_dir: Vector3 = hardpoint.get_aim_direction()
 	var inherited_vel: Vector3 = hardpoint.owner_ship.linear_velocity
 
-	# Zero Y components
-	muzzle_pos.y = 0.0
+	# Zero Y components of the motion
 	aim_dir.y = 0.0
 	aim_dir = aim_dir.normalized()
 	inherited_vel.y = 0.0

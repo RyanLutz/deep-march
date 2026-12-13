@@ -1,6 +1,11 @@
 ## Weapons System
 [ ] Weapon builder and test tool: build, test and tune weapons and weapon effects (user, 2026-12-02)
-[ ] Allow weapon mussel to exist outside of 2D plane
+[ ] Weapon muzzle off the play plane, for looks only (user, 2026-12-12; docs/ideas/weapon-height-and-cant.md). Ships stay on Y = 0
+[x] Spec: core_spec Y = 0 exception and weapons spec §5 (Fixed Cant, Muzzle Height) written 2026-12-12. Open: real-height hits (no, per spec)
+[x] Muzzle height built for dumb projectiles (2026-12-12): spawn `position.y` carries h, ProjectileManager draws it falling at 2°. Beams and muzzle flash already used the real muzzle. Guided missile visuals: with the missile spec. Checked with test/MuzzleHeightCheck.tscn (windowed)
+[x] Fixed cant built (test/FixedCantCheck.tscn): ±2° yaw tracking for `fixed` hardpoints (HardpointComponent, ShipFactory arc 4°, replica aim_yaw). Axum gimbal hardpoints (donut) already track within 25°
+[ ] Check what assumes Y = 0 for shots: WeaponComponent muzzle_pos.y (lines 289, 311, 363), ProjectileManager, guided pool, beams, snapshots
+[ ] Missile barrage fan-out pattern: own spec, later
 [ ] Develop the weapon system further: torpedo / dumb rocket area damage with falloff and explosion effect (spec review D-11, 2026-11-28)
 [ ] Hardpoint and part damage: hits damage the hardpoint they strike (states, destroyed hardpoints, component_damage_ratio); today all hits are hull hits (spec review D-4)
 [ ] Guided weapon content and guidance modes track_cursor / click_lock (spec review D-10)

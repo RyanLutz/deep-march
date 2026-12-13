@@ -1,0 +1,226 @@
+# System Spec — Parametric Ship and Station Generator
+
+Status: concept, not built (2026-12-09). Viability test on branch `feat/shipgen`. Section 10 lists the open points.
+
+## 1. Purpose
+
+Generate unique ships and stations when a system loads. Each faction has hand-written templates. A template holds the faction's style rules. A seed picks 10 to 30 parameter values inside the template's ranges. The generator then builds the mesh from those values.
+
+The goal: thousands of modelling decisions become tens of parameters.
+
+Terms:
+
+- **Class:** named and authored by hand, per faction (example: Sol "Luminary"). Holds a template ship and the parameter ranges the generator uses.
+- **Variant:** the ship the generator builds from one class for one system. Unique per system. Same meaning as `system-ship.md` §1, but generated from class parameters instead of a combination of parts. If this test is accepted, update `system-ship.md` §1.
+
+Out of scope here: fleet mix, identification, capture, codex. Those are in `docs/spec/system-ship/system-faction_fleets.md` and `docs/spec/system-sensors/system-ship_identification.md` on `feat/sol-faction`.
+
+**Test scope:** one class of one faction, Sol "Luminary". Ships only. Stations come after the ship test passes.
+
+## 2. Decisions (user, 2026-12-09)
+
+| # | Decision |
+|---|---|
+| 1 | Build and test on branch `feat/shipgen`, inside this repo. No separate Godot project. |
+| 2 | Zenith (`content/ships/sol/zenith/`) is not the prototype. Its edges are soft and its shapes are guesses. |
+| 3 | Use the geometry nodes concept for variation (section 6). The user is still learning geometry nodes. |
+| 4 | Each variant is unique per system. Variant seed = (galaxy seed, system id, faction, class id). Ships of one variant look the same, apart from small Tier 3 variation. |
+| 5 | Scope: if the test is viable, this is how all ships and stations of all factions are built. Sol is only the test faction. |
+| 6 | This is a viability test. It must not break the current game: no changes to existing systems or content until the user accepts the result. |
+| 7 | Classes are named and authored by hand, per faction. Each class has a template ship and the parameters the generator uses. New classes are not generated. |
+| 8 | Variants do not need to show class or role by shape. Radar, icons and hover text show the class. Only a ship scan shows the variant. The limit on variant range is faction style, not identification. |
+| 9 | This branch tests variant generation only, with one class: Sol "Luminary". |
+
+## 3. Three layers
+
+1. **Genome.** 10 to 30 numbers for one variant. Examples: hull length, nose sharpness, halo radius, spike count, arm sweep, engine width. The variant seed picks the values inside the class ranges.
+2. **Class template.** Written by hand, one per class. Holds the template ship, the faction style rules, the parameter ranges, the links between parameters, and the slots (hardpoints, engines, colour zones). Classes of one faction share style rules and signature parts.
+3. **Builder kernel.** Shared code. Builds meshes from a small set of operations (section 5). Output matches hand-made ships, so the rest of the game sees no difference (section 7).
+
+Genome decides. Template sets the look. Kernel draws.
+
+**Signature parts.** A few parts per faction stay hand-made in Blender (cockpits, emblem pieces, weapon housings). The template places them by name. Every shipped game with good results uses hand-made parts under rules (No Man's Sky, Spore, Stellaris). Pure generation gives a kitbash-noise look (research, section 11).
+
+**Parameter tiers.** The seed picks values in this order:
+
+| Tier | Kind | Examples | Count |
+|---|---|---|---|
+| 1. Silhouette | Discrete choices | Archetype, blade count, ring yes/no, symmetry mode, engine layout | 3 to 6 |
+| 2. Proportion | Continuous, tight ranges | Length-to-width ratio, taper, blade sweep, dome radius | Most |
+| 3. Surface | Free | Greeble density, groove pattern, panel splits | Most |
+
+Tier 1 makes the variants of one class look new from system to system. Tiers 2 and 3 add more difference. All variants must still keep the class's faction style.
+
+## 4. How to build a template
+
+1. **Hero first.** Make one ship by hand to final quality. It must look right before it gets any parameters. Source: user model, or a sketch with top, side and front views that agree.
+2. **Split by operation.** Write each part as one operation. Example: "core = revolved dome", "halo = partial revolve of a diamond section, plus spikes", "blade = extruded side outline with chamfer".
+3. **Find the parameters.** For each part, find the 3 to 6 numbers that change its silhouette. Record each range and each link (example: halo radius = 1.3 to 1.6 × core radius).
+4. **Add slots.** Hardpoints, engine faces and colour zones attach to parts. They move when the parameters change.
+5. **Sweep one parameter at a time.** Render minimum, middle, maximum. Narrow any range that breaks the style.
+6. **Then random seeds.** Render 25 seeds from the top, at gameplay zoom. If they look too similar, the ranges are too narrow or the parameters change only small details.
+7. **Validate.** Every system gets a variant, so the generator cannot use a fixed list of good seeds. Narrow the ranges until almost every seed is good. Add checks (for example, minimum feature width after offsets). If a check fails, re-roll with the next seed; the re-roll is deterministic, so all clients get the same result.
+
+Authoring tool: a `@tool` preview scene that rebuilds on each edit and shows a grid of 25 seeds. The artist tunes a style, not one ship.
+
+First template: **Luminary** (`content/ships/sol/luminary/`, approved by the user). First test: rebuild Luminary with kernel operations only, then compare it to the hand model.
+
+## 5. Kernel operations (no 3D booleans)
+
+3D booleans are slow, can fail, and gave Zenith soft, wavy edges. Axum parts are already modelled without booleans. Sol shapes use these operations:
+
+| Operation | Use | Sol example |
+|---|---|---|
+| 2D outline operations | Union, clip and inset of outlines, then make 3D from the result. Godot: `Geometry2D.merge_polygons`, `clip_polygons`, `offset_polygon`, `triangulate_polygon`. | Blade side outline with the C cutout around the sphere. Inset rims, glow grooves. |
+| Extrude with chamfer | Outline to solid with crisp edges. | Blade, cradle arms. |
+| Partial revolve | Profile swept around an axis, over an angle range. | Domes, engine ring, halo, crescent. A weapon notch is a gap in the sweep, not a cut. |
+| Loft between sections | Smooth hull between cross-sections. | Crescent body. |
+| Mirror | Port/starboard symmetry. | Everything. |
+| Overlap placement | Closed meshes pass through each other. The renderer does not need them joined. Hidden inner faces cost some triangles. | Sphere through blade. Spikes into the halo ring. |
+
+Sharp edges by construction: each flat face and each chamfer gets its own normals. No auto-smooth on shapes that are not smooth.
+
+The game camera is top-down. The top outline is what the player sees most. 2D outline work is therefore the main tool.
+
+Geometry2D rules (Godot wraps Clipper2):
+
+- Chamfers come from inward offsets with `JOIN_MITER`. Do not use `JOIN_ROUND`. It is soft, and it became much slower in 4.3 (Godot issue #97964). A miter past the limit falls back to a square join.
+- Godot removes collinear vertices. Do not rely on them for edge loops.
+- Godot uses the EvenOdd fill rule.
+- An inward offset can split a narrow feature or delete it. The template must clamp parameters so the offsets keep each feature.
+- Overlapping coplanar faces flicker (z-fighting). Offset them by a small epsilon in the template.
+
+## 6. Geometry nodes concepts to use
+
+Geometry nodes do not run in Godot. The kernel copies their ideas, not their code.
+
+| Concept | Meaning | Kernel form |
+|---|---|---|
+| Node graph | A model is a chain of operations, not a list of vertices. | A template is an ordered list of operations with inputs. Data, not code. |
+| Fields | A value computed per element, from position or index. | A parameter can be a Godot `Curve` instead of one number. Example: spike length as a function of angle around the halo. `Curve` is a Resource, so it goes in `.tres`. |
+| Curve to Mesh | Sweep a profile along a path. | Loft and partial revolve. |
+| Instance on Points | Copy a part onto points spread along a curve or surface, aligned to it. | Spikes, vents, fins, greebles. Parameters: count, spacing, jitter, scale curve. |
+| Random Value (seed, ID) | A random number per element, always the same for the same seed. | Per-element variation from `RandomNumberGenerator` seeded with ship seed + element index. |
+| Named attributes | Data carried through every operation. | Colour zone codes (primary, secondary, glow, engine) stay on faces through all operations. |
+
+No tool translates a Geometry Nodes graph to Godot code. NodeToPython only outputs Blender Python. Houdini Engine for Godot (HEGo) needs a paid Houdini Engine licence at runtime, so it is only an option for offline authoring and baking.
+
+Learning path for the user: build the Luminary halo in Blender geometry nodes. Curve Circle, Curve to Mesh with a diamond profile, Instance on Points for spikes, Random Value for spike length. Each node maps to one kernel operation above.
+
+## 7. Output contract
+
+The generated ship must match a hand-made ship (`assets/blender/README.md`, `system-ship.md`):
+
+- Parts as top-level meshes: `core_*`, `engine_*`, `appendage_*`.
+- Face colour codes: primary (1,0,0), secondary (0,1,0), glow (1,1,0), engine (0,0,1). Each connected engine island = one plume.
+- Hardpoint markers with the `HardpointEmpty_<part>_<location>_<size>` meaning. Identity rotation fires forward.
+- Hitbox per part: one convex shape per generated part, built from the part's parametric profile, not from the final mesh. The server's hitbox is authoritative. Client hitboxes are for prediction and effects only.
+- Faction materials from `data/factions/<faction>.tres`.
+
+## 8. Where it runs
+
+- **Blender:** hand-model hero ships. Learn geometry nodes. Not shipped with the game.
+- **Godot:** the kernel. Recommended to build it directly in Godot (`ArrayMesh` / `SurfaceTool`, GDScript), so there is no port later. Mesh generation in Godot is CPU only. Build once at system load, then cache. Cost not yet measured. The heavy 2D operations are native code. If the time per vertex in GDScript is too high, move only the measured hot loops to C#. That move needs a deviation, because `core_spec.md` allows C# only in `ProjectileManager`.
+- **Do not use at runtime:** Godot CSG nodes (Manifold booleans, which hold the main thread), SDF meshing, straight-skeleton bevels. Manifold CSG is acceptable offline, for pre-cut module variants.
+- **Test scene:** `test/ShipGenTest.tscn` shows seeds side by side. Final check: fly a generated ship in `test/ShipFactoryTest.tscn`.
+
+## 9. Fit with the game
+
+- **Multiplayer:** server sends template id + seed. Each client builds the same mesh. Same pattern as `StationGenerator.gd`.
+- **Determinism:**
+  - Use our own integer PRNG, seeded from (template id, seed, template version). Do not use `RandomNumberGenerator`: its docs say its stream can change between Godot versions. `StationGenerator.gd` has the same risk.
+  - Use our own trig (a table or a polynomial). `sin`, `cos` and `pow` can differ in the last bit between macOS, Windows and Linux. `+ - × ÷ sqrt` are the same on all of them.
+  - Round 2D inputs and 3D outputs to a fixed grid.
+  - Test: hash the generated mesh on each platform and compare the hashes.
+- **Stats first:** role and stats pick the genome. Hardpoints and engines sit in template slots, so gameplay values stay authored. Mass and hull points can scale with generated volume.
+- **Stations:** the module grid layout already exists (`StationGenerator.gd`). The generator makes variants of each module mesh. Layout code does not change.
+- **Rejected for this pipeline:** AI text-to-3D tools (Meshy, Hunyuan3D, TRELLIS.2). Offline only, not reliable for exact hard-surface parts, no colour codes or hardpoints. Concept art use only.
+
+## 10. Open points
+
+1. Variant range: variants must look new across systems, not only differ in numbers, and keep the faction style. Tier 1 needs enough discrete choices that two systems seldom share a silhouette.
+2. Template format: `.tres` operation list, or GDScript per template with parameters in `.tres`?
+3. Build cost and cache: measure on Luminary.
+4. Volume to mass and hull points: formula and limits.
+5. Risk: many numbers change but ships look the same ("10,000 bowls of oatmeal"). Parameters must change the silhouette.
+6. Risk: generated ships are only as good as the template. Template edges must be crisp by default.
+7. Which parts stay hand-made signature parts, per faction?
+8. Can the server and clients use the same convex hull code and get the same result? Not verified for Godot.
+
+## 11. Research summary (2026-12-09)
+
+A research agent compared the options. Ranking:
+
+1. Custom 2D-profile kernel plus hand-made signature parts per faction. **Chosen direction.**
+2. The same kernel without signature parts, if art time is short.
+3. Manifold CSG, offline only, for pre-cut module variants.
+4. Houdini HDA through HEGo, offline only, if Houdini is already owned.
+5. AI generators (TRELLIS.2, Hunyuan3D, Meshy, Rodin, Sloyd), for concept reference only. They make dense meshes with no parameters, and sharp edges come out rounded.
+6. Rejected for runtime: SDF + dual contouring, straight-skeleton bevels, translated Geometry Nodes.
+
+No open-source runtime generator makes crisp, faction-styled hard-surface ships. No maintained Godot 4 add-on does extrude with chamfer. We write both.
+
+Unverified in the research: whether Godot's convex hull output is the same on all platforms; whether Sloyd allows custom generators; the speed of GDScript per-vertex loops.
+
+## Kitbash attach points (user 2026-12-11, branch `feat/blender-ships`)
+
+Parts share one origin, as on the Axum ships. Halos are the exception, because engine sides differ in width and shape.
+
+- Each engine module carries six halo empties, children of the engine mesh: `AttachEmpty_halo_<r|l>_<mount>_<engine id>`, for the mounts `forward` (y = -1), `middle` (y = -2.5) and `back` (y = -4). Each sits on the outer surface of the engine side at z = 0 (the body, in the notch on a forked engine). No rotation. A halo part picks the empty named by its own `mount`.
+- A halo part has its origin at the base of its leg. Left and right halos are separate meshes.
+- Halo parts are built (`assets/blender/shipgen/kit_halos.py`, `kit/<faction>/kit_halos.blend`): `halo_L_<id>` and `halo_R_<id>`, origin at the attach point, arch centre `HALO_STANDOFF` (1 m) outward from it, the leg sunk `HALO_LEG_SINK` deeper (hidden in the engine). A part carries `mount_y` (forward -1, middle -2.5, back -4): where its empty sits on the engine. The factory places a halo on the empty that has its mount. Not built yet: placing halos in `ShipFactory`.
+- The 1 m is measured from the engine body at z = 0, level with the core, not from lobe tips. On a forked engine (C, D) the arch tucks into the notch between the lobes. On A and B nothing changes.
+
+## Kit hardpoints and hulls (user 2026-12-12, branch `feat/blender-ships`)
+
+- Weapon hardpoints: the engine carries one empty per mount, mirrored left and right, at the face (y = `WALL_FRONT`) on the mount centre. No rotation: the muzzle faces the nose. Name `HardpointEmpty_engine_hp_<r|l><n>_<small|medium>@<engine id>`; mount size up to 1.0 m is `small`, larger is `medium`. Blender object names are global, so the kit adds `@<engine id>`. The script that builds a ship's `parts.blend` removes it, which gives the hardpoint id `engine_hp_<r|l><n>`.
+- Collision: every kit nose, engine and halo has a top-level `<part>-hitbox-convcolonly`. It is the convex hull of the vertex farthest out in each of 96 directions (`kit_hulls.py`): at most 96 points. Engines 50 to 61 points, noses 43 to 56, halos 10 to 16 (a halo is flat, so its hull is a thin plate). The hull can be up to 0.44 m inside the shell. The core has no hull in the kit yet.
+- Ship folder: `<ship_folder>/<faction_name-ship_variant_name>/parts.blend` holds only the picked parts, copied from the kit by `assets/blender/shipgen/build_parts.py`. It runs by hand, never in the game: `Blender -b --factory-startup --python build_parts.py -- <ship folder>`. The folder holds `recipe.json` (`{"nose": "07", "engine": "C01", "halo": "F20", "core": true}`). Output: nose, engine, left and right halo and core, each with its hull. The halos are already moved onto the engine's empty for their mount, so the halo empties are removed and `ShipFactory` places nothing. The nose images `nose_<id>_normal.png` and `nose_<id>_glow.png` are copied beside `parts.blend`.
+
+## Kit ships in Godot (2026-12-12)
+
+First kit ship: class `content/ships/zenith/` (`ship.tres`, stats copied from the patrol corvette, placeholders), variant `zenith_sol_c01`, parts folder `sol-c01/` (nose 07, engine C01, halo F20, core). Checked with `test/ZenithKitTest.tscn`: parts load with vertex colours and tangents, five hulls become `CollisionShape3D_<category>`, the four hardpoints are found (type from `hardpoint_types`, muzzle faces -Z), five engine points are found from the engine glow. Baked images and the shader: see system-ship.md "Variant parts file and baked detail images". Not done: colour scheme for Sol, balance values, a rule for which parts go together.
+
+## Engine front face (user 2026-12-11, branch `feat/blender-ships`)
+
+- The engine shell keeps its lip: the curved cut-out stays `SHELL_GAP` clear of the core. The shell never touches the core.
+- Inside the shell, as part of the engine mesh, a sub shape carries a flat face at y = `WALL_FRONT` (the core centre). Weapons mount on it.
+- The sub shape sits just under the shell skin (half the wall thickness down), fills the cut-out and passes through the core, with no hole for it. It reaches `FACE_DEPTH` back, under the skin.
+- Nothing hidden is built: no shell inner wall behind the face, no back end on the sub shape.
+- The separate weapon solid (`structure_2-weapon-faces`) is removed.
+
+## Nose infill (user 2026-12-11)
+
+The nose gets the same sub shape as the engine: a flat face at the core centre, facing aft, in a shape just under the shell. The nose lip and its flare do not change and stay clear of the core. Only the sub shape passes through the core. It never reaches further than `BODY_LENGTH`, where the point starts. The nose has no inside wall forward of the face.
+
+## Baked nose detail (user 2026-12-11, test)
+
+The game nose is the plain shell with two images, instead of the decoration geometry. `assets/blender/shipgen/bake_nose.py` bakes the decorated nose (source only, never shown in the game) onto the plain shell: a tangent-space normal map and a glow mask. More detail maps may follow. The game shader does not read them yet.
+
+## Polygon budget (user 2026-12-11)
+
+Detail lives in baked images, so meshes only hold the outline: nose 32 points around (`NOSE_AROUND`), engine 40 (`ENGINE_AROUND`, forked 64 `ARM_AROUND`), 10 cuts on the engine rear (`ENGINE_DOME_ROWS`), 2 in a flare, 16 on a halo arc, 6 points around a halo blade. Only the faces marked `outside` get room on the nose image.
+
+## Bar thrusters are flat across (user 2026-12-11)
+
+Along its length a bar bends around the body. Across its width it is straight from one side to the other, with no bulge in the middle: the glow has cuts across the bar only, none along it. At each point along the bar the straight cross line moves back until it clears the shell. Circles are unchanged.
+
+## Lobe edge loops (user 2026-12-11)
+
+The curve on the outside of each engine lobe has 2 more lengthwise edge loops than the rest of the shell spacing gives: one above the lobe tip and one below it, each at the sharpest bend on that side. A plain engine has 2 lobes (left and right sides). A forked engine has one lobe per arm on each side. The nose is unchanged.
+
+## Thrusters are welded into the engine (user 2026-12-11)
+
+Thrusters are part of the engine mesh. There is no separate thruster object, and this replaces the earlier "laid over the shell, no cutting" rule. No booleans and no remesh.
+
+- A thruster is its glow, wall and flat rim. It has no slope of its own.
+- The shell faces within `THRUSTER_BLEND` of any rim are removed. Thrusters close together share one hole.
+- The hole is filled with triangles from the hole edge to every rim. The surface rises smoothly from the body to the rim height over `THRUSTER_BLEND`.
+- The result has no gap: every edge of the joint joins two faces.
+
+## Core sun rays (user 2026-12-11, first pass)
+
+The exposed parts of the core carry a sun-ray relief, baked into a tangent-space normal map (`bake/core_normal.png`, 1024 x 512) for the core's own UV sphere (u = longitude, v = latitude, nose at u = 0.75).
+- Rays are wedges along lines of longitude. They fan from the top pole and from the bottom pole and point at the equator.
+- Long and short rays alternate (`RAYS` = 24 per pole). The bottom set sits one ray over, so the tips interlock at the equator. The pattern is mirrored left/right and front/back.
+- The relief is made in `core_rays.py` from a height field (no high-poly bake). The covered parts of the core are baked too, because it costs nothing.

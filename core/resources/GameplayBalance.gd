@@ -23,6 +23,8 @@ class_name GameplayBalance
 @export var default_overheat_cooldown: float = 2.0
 @export var default_hardpoint_hp: float = 50.0
 @export var default_fire_arc_degrees: float = 5.0
+## Drawn shots from a muzzle off the play plane fall to Y = 0 at this pitch (weapons spec §5, Muzzle Height).
+@export var muzzle_converge_pitch_degrees: float = 2.0
 
 # ─── Damage State Multipliers ────────────────────────────────────────────────
 @export_group("Damage State Multipliers")

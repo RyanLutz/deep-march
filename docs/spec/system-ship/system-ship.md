@@ -207,6 +207,12 @@ Blender's glTF exporter) or an exported `parts.glb`; `assets.parts` names the fi
 `.blend` needs Blender on every machine that imports the project. Godot imports hidden
 objects only with the import option **Nodes → Visible = All** (the default).
 
+### Variant parts file and baked detail images (kit ships)
+
+A variant may carry `parts_file`, a path relative to the class folder, for example `"sol-c01/parts.blend"`. The factory loads that file for the variant. Without it the class `assets.parts` is used. The variant `parts` map names each node as before (`core`, `nose`, `engine`, `halo_l`, `halo_r`).
+
+Beside the parts file, a part may have `<node name>_normal.png` (tangent-space normal map) and `<node name>_glow.png` (glow mask, red channel). The factory keeps them on the part and gives it a copy of the faction material with `detail_normal` and `detail_glow` set (`ship_colorize.gdshader`, strengths 0 when absent). The glow mask paints the glow colour and adds emission.
+
 ### Collision Meshes
 
 Each part has one top-level collision object named `<part>-hitbox-convcolonly`
