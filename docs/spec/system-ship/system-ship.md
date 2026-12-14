@@ -213,6 +213,8 @@ A variant may carry `parts_file`, a path relative to the class folder, for examp
 
 Beside the parts file, a part may have `<node name>_normal.png` (tangent-space normal map) and `<node name>_glow.png` (glow mask, red channel). The factory keeps them on the part and gives it a copy of the faction material with `detail_normal` and `detail_glow` set (`ship_colorize.gdshader`, strengths 0 when absent). The glow mask paints the glow colour and adds emission.
 
+A variant may also carry `detail_normals`: `{ <category>: <path relative to the class folder> }`. It gives that part a shared normal map and replaces the `<node name>_normal.png` beside the parts file. Example: `{"engine": "shared/engine_motif_4_normal.png"}`.
+
 ### Collision Meshes
 
 Each part has one top-level collision object named `<part>-hitbox-convcolonly`

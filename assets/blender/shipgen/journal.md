@@ -860,3 +860,119 @@ The kit moved to `kit/sol/` (older journal entries say `kit/`). The kit scripts 
 ## First kit ship in Godot (2026-12-12)
 
 `build_parts.py` now also copies the core normal map as `core_1-orb_normal.png`. Made `content/ships/zenith/` (`ship.tres`, placeholder stats) and `sol-c01/` (recipe, `parts.blend`, images). `ShipFactory`: a variant can have `parts_file`; images `<part>_normal.png` / `<part>_glow.png` beside the parts file become a per-part copy of the faction material. `ship_colorize.gdshader`: `detail_normal`, `detail_glow` (off at strength 0). The worktree needed `Godot --headless --import` and `dotnet build` once. `test/ZenithKitTest.tscn`: all five parts load, five hulls, four hardpoints facing -Z with type `fixed`, five engine points. Pictures (top, angle) show the halos in the notch, the nose glow lines and the core rays. The old axum ShipFactoryTest still passes. The colour is the default brown: Sol has no colour scheme yet. I could not judge the normal-map relief from the pictures.
+
+## Engine motifs (user 2026-12-12)
+
+User: "it needs a little something more", art deco, then "How about a different one for each variant?" and "Ok do it" to shared files, one mix per engine. Six mixes (spec "Engine motifs"), 512 px, 16 to 77 KB each. One UV layout for all engines, seen from above (`kit_engines.motif_uv`); maps from `kit_motifs.py`; `ship.tres` points at the shared map with `detail_normals`. The first try stretched the pattern on the engine sides, so only up-facing faces keep it. `zenith_sol_c01` uses mix 4. Checked in Godot with `ZenithKitTest`. Weak points: the ziggurat steps (mixes 1, 2) read faintly, and long bar thrusters cut through some patterns.
+
+![All 20 engines](journal/engine_motifs_all20.png)
+
+## Luminary front crescent: first sheet (2026-12-13)
+
+User: keep the front crescent, the core and the spiked halo; the engine must not cut into the core; rebuild all with the Zenith methods. Luminary is lighter and faster than Zenith. The crescent takes two small weapon cutouts (1.0 m) or one medium (1.5 m). Shape variant: a second half sphere in the same place, turned vertical, with a smooth transition and two small slots. Decorations run from the leading edge to the back, not from the centre. "Propose shape and decoration variants."
+
+- `crescents.py`: half superellipsoid sampled by direction from the core centre (point math, no booleans). The keel variant is a smooth maximum of the two radii, which gives the transition. Cutouts pull points back to a round-bottomed line.
+- Claude's additions: plan outline pointed to blunt, horns swept back, stepped rim; fluting, chevrons, diamond chains, long and short bars.
+- Assumption to confirm: the keel slots are one above and one below the flat crescent.
+- Sheet: `journal/crescents_sheet.png` (A two small, B one medium, C keel), seeds in `crescents_sheet.json`.
+
+## Luminary crescent: second pass (2026-12-13)
+
+User: add a fourth row, as C with four 0.75 m ports (2 keel, 2 flat). The flare was too aggressive and covered the core. The flare needs a 0.1 m visible gap to the core, as on Zenith. The core is a complete sphere. Then: "I miss spoke. The crescent should have the same glowing decorations as the nose does in the zenith."
+
+- Flare 0.7 m high to 0.25 m. A sphere of radius 2.1 is cut from the shell (Blender exact boolean; a Godot port needs its own method).
+- The relief patterns are gone. Glow lines, dot and circle in the nose profile (glow 0.07 m, rim 0.12 m) start at the leading edge and run back.
+- The stepped rim made a slit at the front; fixed.
+- Raised decorations are to be baked to normal and glow maps, as on the nose.
+
+## Luminary crescent: real baked maps in the sheet (2026-12-13)
+
+User: "some look really aliased right now. Not good." The jagged edges came from pushing the decorations into the preview mesh.
+
+- The sheet now uses the final method: a smooth coarse shell, and a normal map and glow map for each variant, computed per pixel (1024 px, top view).
+- The ports are cut as clean U prisms (boolean), not by pulling grid points back.
+- UVs are set before the cuts, so cut faces take the blank map corner.
+
+## Luminary crescent: pointed lines (2026-12-13)
+
+User: "The glow lines need to end in points like the zenith did. That is a core aesthetic."
+
+- Each line tapers as on the Zenith nose (width and lip), and ends before the outline, a port or the core. Circle arcs have a point at each end.
+
+User picked glow option G5 for A05 (`crescent_a05_glow.png`): one pair of lines and a dot.
+
+## Luminary crescent kit (2026-12-13)
+
+User picks: A01 A04 A05 A06 B01 B03 B04 C02 C03 C06 D01 D04.
+
+- `kit_crescents.py` writes `kit/sol/kit_crescents.blend` (parts `crescent_<id>`, hitboxes, weapon empties `HardpointEmpty_nose_hp_*`), `crescent_params.json` and 512 px normal and glow maps.
+- 2,000 to 3,600 triangles each. The stepped ones (A06, C02, C03) show slight shading marks on the coarse mesh.
+- Not yet in a ship: halo, core and engine are next; the engine must not cut into the core.
+
+## Luminary rear halo: first sheet (2026-12-13)
+
+User: "Zenith halo rules but some exceptions. It will be a single halo at the back with a split in the middle for the engine."
+
+- `halos_rear.py`: Zenith cross-sections, blades and inner glow. Arch radius 2.6 to 3.3 m, ends hidden in the crescent, a point on each side of the split (gap 2.4 to 3.4 m).
+- Exception to the odd blade rule: each half has 2 to 5 blades, mirrored, and no centre blade.
+- Sheet `journal/halos_rear_sheet.png` (H01 to H16), seeds in `halos_rear_sheet.json`.
+
+User: "Shorter spikes. Spikes must not extend forward past the body, so provide a bit of buffer arc. Make the gap a little narrower." No spike aims farther than 68 degrees from the back; spikes about half as long; gap 1.8 to 2.5 m.
+
+User: "Shorter fatter spikes and limit to 2, 3, or 4 spikes per [side]. Stretch the spike target arc in some instances." Blades 1.5 to 2.1 times as wide. Rows: round arc, stretched back, stretched out to the side, mixed.
+
+## Luminary rear halo kit (2026-12-13)
+
+User picks: H02 H04 H05 H07 H08 H12. `kit_halos_rear.py` writes `kit/sol/kit_halos_rear.blend` (`halo_R_<id>`, `halo_L_<id>`, hitboxes) and `halo_rear_params.json`. Engine is next.
+
+## Luminary engine base: first sheet (2026-12-13)
+
+User: the engines carry many of the Zenith rules on a different base. "Start with the base before we get to the glows", for example a flared cap at the back; cap and glow decoration can be one piece.
+
+- `caps_rear.py`: a surface of revolution behind the core (0.1 m gap), narrow through the halo split, flared behind it. E smooth bell, F stepped tiers, G flattened. Sheet `journal/caps_rear_sheet.png`, shown with halo H07 (tightest split).
+
+User: "That cap is facing the opposite way it should." Redone: wide flared lip against the core, taper toward the rear, glow face at the narrow end.
+
+User sent a profile drawing (back shapes 1 circle, 2 vertical stadium, 3 horizontal stadium, 4 rounded plus; side shapes 1.1 to 4.2): "Use this as an idea". `caps_rear.py` now builds one cap for each of the 13 labels on the 2 m core (0.1 m gap). E, F, G sheet dropped.
+
+User: "4.1 and 4.2 need smoothing between the lobes. 2.4 should be a ridge or an edge at the point, not a point. Other than that, good job." Lobe blend widened; 2.4 ends in a horizontal edge about 1 m long. Engine decorations are next.
+
+## Luminary engine glows: first sheet (2026-12-14)
+
+User: "Glow on the rear end like zenith. This is a smaller ship so it's a little less complex. Shapes are bar and circle again."
+
+- `thrusters_rear.py`: Zenith lip (flat glow, raised rim) on each of the 13 caps, four layouts a to d, `journal/thrusters_rear_sheet.png`. Narrow caps (1.3 to 1.5, 2.4, 3.2, 4.2) use flat faces that point straight back.
+
+User rules for the glows: "add one more shape, a ring". 1.x: only rings and circles, only in circular patterns (3 circles sit in a ring). 2.x and 3.x: only bars and circles; circles in a line; one bar along the long axis or 3 across it. 4.x: 4.1a to 4.1d, and on the point 4.2a. Sheets `thrusters_rear_round.png` and `thrusters_rear_long.png`.
+
+User: "The engine decorations need to meld into the engine body." Tests of 1.2b, 2.1c, 1.5d with `weld_rear.py`: the Zenith weld (`zenith.weld`), then the joint is relaxed; the lip on the core is kept. No open edges. Sheet `journal/weld_rear_tests.png`.
+
+User: "Looks a little messy. Maybe we go back to welding? Also I think there are too many polies on them." `weld_rear.py` now unions the crisp pods of the layout sheet onto a low-polygon cap (no curved blend): 1.2b 1246, 2.1c 1254, 1.5d 1504 triangles (before 3000 to 5200), one piece, no open edges.
+
+User: "The transition is not smooth though." Then: "Yes and use geometry nodes if you have to automate flare fitting to the engine body." Each nozzle now ends in a quarter-round flare fitted to the body by the script (no geometry nodes). Join solver `MANIFOLD` (the exact solver failed on 1.5d). 1406, 1440, 1524 triangles. Open: 1.5d has a small ragged spot where the three flares meet at the tip.
+
+## Luminary engine kit (2026-12-14)
+
+User circled 19 engines on the two layout sheets: 1.1a 1.1b 1.2c 1.4a 1.5a 1.5d, 2.1b to 2.1e, 3.1b to 3.1e, 4.1a to 4.1d, 4.2a. `kit_engines_rear.py` writes `kit/sol/kit_engines_rear.blend` (`engine_<id>`, one mesh each, hitboxes, 900 to 2300 triangles) and `engine_rear_params.json`. Bars on round surfaces bend with the body. Small ragged spots at the flares of 1.5d and 4.2a. Not yet tested in Godot. Halo H02 to H12 overlap several caps (3.1 and 4.1 hit five of six): next.
+
+User: "Only 0.1m clearance for the largest engine, yes". `kit_halos_rear.py` now fits each halo around all 19 engines (`CLEAR = 0.1`): larger arch first, split almost unchanged. Arch radius 3.80 to 3.91 m (was 2.70 to 3.25), split 1.8 to 2.4 m, nearest clearance 0.10 to 0.14 m. Picture `journal/halos_rear_fit.png` (widest engine 3.1b). Run `kit_engines_rear.py` before `kit_halos_rear.py`.
+
+## First Luminary (2026-12-14)
+
+Class `content/ships/luminary` (the registry does not scan `ships/sol/`). Variant `luminary_sol_c01`: crescent A05, engine 3.1c, halo H07, 2 m core with 24 sun rays (`bake/core_r2_normal.png`). `build_parts.py` has `build_luminary`. Stats are first guesses: mass 1200, thrust 110000, HP 360, two fixed small guns. `test/ZenithKitTest.tscn -- --class luminary --variant luminary_sol_c01` spawns it: five parts, five hulls, two guns, two engine points. Not flight-tested. Defect: the moved-back halo (radius 3.87 m) now ends outside the sides of crescent A05.
+
+User: "No, widen a5 and lengthen its nose while keeping the weapons ports the same size." `kit_crescents.py` `RESIZE`: A05 half width 3.63 to 5.0 m, nose 4.14 to 5.4 m, port width unchanged (guns now at x = 3.1 m). The halo ends are inside the crescent again. In `ZenithKitTest` the ship yaws on its own (aim target at the origin), so pictures are a little turned.
+
+User circled the back of the crescent: "Something goofy being shown here". Cause: the back cap was one polygon over a swept (not flat) rim, so it triangulated into false facets. `crescents.py` now builds it as vertical strips. All 12 crescent kit parts rebuilt.
+
+## Luminary engine detail maps (2026-12-14)
+
+User: "Do engine detail maps then I want to talk about the halos." `kit_engines_rear.py` now makes a coarse game mesh (24 segments, 6 rows, plain sloped rims, no flare) and bakes the fine mesh (64 segments, rims, flares) into `engine_<id>_normal.png` (512 px). `weld_rear.py`: `HIGH_MESH`, `LOW_MESH`; glow depths always come from the fine cap. Triangles 480 to 1050 (before 900 to 2300), no open edges, 1.5d included. `build_parts.py` copies the map beside `parts.blend`. Halo clearance not measured again (the coarse cap lies inside the fine one).
+
+User: the engine pictures looked glitchy and low poly. Causes: the flare was only in the normal map (flat picture of a slope on a hard corner), bake rays started closer (0.12 m) than the source (0.14 m), and the source flare edge was jagged. Fix: the game mesh has a coarse flare (3 loops) landing on its own body, bake source finer (96 segments, 24 points per half circle, 15 degree flare steps), ray start 0.17 m. Triangles 500 to 1420. Halos refitted to the new engines (clearance at least 0.1 m). Picture `journal/engines_rear_wire.png`.
+
+## Halo melt test (2026-12-14)
+
+User: "I want them to smoothy melt into the halo ... the xy plane smooths and the z plane stays sharp" (spikes into the arch). `halos_melt.py`: one outline per half (arch plus radial spikes), inside corners rounded by a radius (grow then shrink), same cross-section as before with only the outer point moved, so the outline stays a sharp edge. Test of H07 at 0.2, 0.4, 0.7 m: `journal/halos_melt_test.png`, 1070 to 1250 triangles (plain 594).
+
+User: "0.4 looks the best but make the curve with half as many edge loops". All six kit halos are now melted (`kit_halos_rear.py` uses `halos_melt.melted`, `PICKED` 0.4 m, `TOLERANCE` 0.06: loops in the corner curves 79 to 44). 370 to 445 triangles each. Engine clearance at least 0.11 m. Picture `journal/halos_rear_melted.png`.

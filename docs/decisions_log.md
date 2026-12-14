@@ -4230,3 +4230,20 @@ System:   Docking, Fleet command
 - Formation (user): slots turn with a formation heading, not the player's nose. The heading changes to the travel direction only after `formation_reform_distance_m` (GameplayBalance, 100 m) from the anchor. Turning in place no longer swings the escorts.
 - Checks: DockingCheck PASS (new lane direction case), DockingFlightCheck PASS (4 ships out in order, 30.1 s), EconomyServiceCheck, DockingUICheck, GroupMoveCheck PASS (new heading case). StationViewLiveTest times out at step 0 on HEAD too (old). PhysicsOnlyCheck fails on StarField.gd only (old, file not touched).
 - Spec updated: yes (system-docking §3.2, §4.4, §7.2 rule 5, §7.5 new, §9.2, §9.4; system-fleet_command formation heading).
+
+## 2026-12-12 — Engine motif normal maps (built)
+Agent:    Claude (Claude Code)
+System:   Ships
+- User asked for an art deco normal map on the engines, a different one per variant, with shared files. Built: six 512 px maps in `content/ships/zenith/shared/` (`kit_motifs.py`), one view-from-above UV layout on all 20 kit engines, variant key `detail_normals` in `ShipFactory`. `zenith_sol_c01` uses mix 4.
+- Only faces that point up show the motif (the sides stretched it).
+- Checks: test/ZenithKitTest.tscn (engine has UVs and tangents; pictures).
+- Spec updated: yes (system-ship "Variant parts file and baked detail images"; system-shipgen "Engine motifs").
+
+## 2026-12-14 — Luminary kit and first Luminary ship (built)
+Agent:    Claude (Claude Code)
+System:   Ships, shipgen
+- User picked 12 front crescents, 19 rear engines and 6 rear halos. Built the three kits, the class `content/ships/luminary` and variant `luminary_sol_c01` (crescent A05, engine 3.1c, halo H07).
+- User changes: A05 wider with a longer nose, same weapon port size; halos clear the engines by 0.1 m; engine detail baked to normal maps, then real coarse flares because a map alone looked glitchy; halo spikes melted into the arch (0.4 m, half the edge loops).
+- Also in this commit: Zenith `linear_drag` 0.6 and `thruster_force` 195000 (not flight-tested).
+- Open: stats are first guesses, no flight test, small mesh faults on engines 1.5d, 2.1e, 4.1c.
+- Spec updated: yes (system-shipgen "Luminary kit").

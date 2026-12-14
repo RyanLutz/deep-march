@@ -1,0 +1,19 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ShipDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ship_class = "luminary"
+display_name = "Luminary"
+class_type = "corvette"
+size_class = &"corvette"
+description = "Light, fast Sol ship built from the kit (front crescent, core, rear engine, rear halo). Stats are first guesses."
+base_stats = {"hp": 220, "mass": 700, "max_speed": 320, "linear_drag": 0.6, "angular_drag": 3, "alignment_drag_base": 0.3, "thruster_force": 107000, "torque_thrust_ratio": 0.28, "gyration_radius": 1.1, "max_torque": 4000, "power_capacity": 220, "power_regen": 50, "shield_max": 130, "shield_regen_rate": 14, "shield_regen_delay": 4, "shield_regen_power_draw": 18}
+variants = {"luminary_sol_c01": {"display_name": "Luminary", "faction_display_names": {"sol": "Luminary"}, "rarity": "common", "parts_file": "sol-c01/parts.blend", "parts": {"core": "core_1-orb", "nose": "crescent_A05", "engine": "engine_3_1c", "halo_l": "halo_L_H07", "halo_r": "halo_R_H07"}}}
+part_stats = {"core_1-orb": {"hp": 70, "mass": 200}, "crescent_A05": {"hp": 30, "mass": 120}, "engine_3_1c": {"thruster_force": 3000, "hp": 40, "mass": 180}, "halo_L_H07": {"shield_max": 15}, "halo_R_H07": {"shield_max": 15}}
+hardpoint_types = {"nose_hp_r1": "fixed", "nose_hp_l1": "fixed"}
+module_slots = [{"id": "slot_shield", "type": "shield", "size": "medium"}, {"id": "slot_engine", "type": "engine", "size": "medium"}, {"id": "slot_power", "type": "powerplant", "size": "medium"}, {"id": "slot_armor", "type": "armor", "size": "medium"}]
+default_loadout = {"weapons": {"nose_hp_r1": "autocannon_light", "nose_hp_l1": "autocannon_light"}, "fire_groups": {"nose_hp_r1": [1], "nose_hp_l1": [1]}, "modules": {"slot_shield": "shield_standard", "slot_engine": "engine_standard"}}
+assets = {}
+effects = {"explosion": {"id": "explosion", "scale": 1.2}, "shield_hit": "shield_ripple"}

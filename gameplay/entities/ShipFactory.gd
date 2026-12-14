@@ -279,6 +279,9 @@ func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, variant_data: Dicti
 		var part := part_node.duplicate()
 		ship_visual.add_child(part)
 		_find_detail_images(part, node_name, parts_path.get_base_dir())
+		var shared_normal: String = variant_data.get("detail_normals", {}).get(category, "")
+		if shared_normal != "":   # relative to the class folder, one up from the parts file
+			part.set_meta("detail_normal", load(parts_path.get_base_dir().get_base_dir().path_join(shared_normal)))
 		_add_engine_points(part, category)
 
 		# Matching collision body: Blender "<part>-hitbox-convcolonly" imports as "<part>-hitbox"
