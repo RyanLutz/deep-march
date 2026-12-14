@@ -35,3 +35,13 @@ A ship variant is a `recipe.json` with `"faction": "sol"` and one pick from each
 - A faction rule for which parts go together (for example by class).
 - Colour schemes and the Godot shader that reads the baked maps.
 - More classes beyond Zenith.
+
+- **Glow lines end in points.** A core aesthetic (user, 2026-12-13): every glow line or arc tapers to a point, on every part.
+
+- **Front crescent (Luminary, light and fast):** 12 picked parts, `kit/sol/kit_crescents.blend` (`kit_crescents.py`). Ports: A two small, B one medium, C keel with two small, D four 0.75 m. Core radius 2 m, complete sphere, 0.1 m gap.
+
+- **Rear halo (Luminary):** one halo behind the core, split for the engine. 2 to 4 short fat spikes per side, none aims past 68 degrees from the back. 6 picks in `kit/sol/kit_halos_rear.blend`.
+
+- **Engine glows (Luminary):** Zenith lip on the rear of the cap. Round caps (1.x): rings and circles in circular patterns only. Long caps (2.x, 3.x): bars and circles, circles in one line, 1 bar along the long axis or up to 3 across it. Lobed caps (4.x): 4.1a to d; on the point only 4.2a.
+
+- **Engine kit (Luminary):** 19 picks in `kit/sol/kit_engines_rear.blend` (`kit_engines_rear.py`). Each nozzle ends in a quarter-round flare fitted to the body; one mesh per engine; engine points come from the blue faces.

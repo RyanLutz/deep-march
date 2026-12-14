@@ -1,5 +1,5 @@
 """Sun-ray relief for the core, as a tangent-space normal map on the core's own UV sphere.
-Run with system python3 (numpy + PIL):  python3 core_rays.py [out.png]
+Run with system python3 (numpy + PIL):  python3 core_rays.py [out.png] [core radius in m]
 The core is Blender's UV sphere: u = (longitude + 180) / 360, v = (latitude + 90) / 180, +x side at u = 0.5, nose at u = 0.75.
 The rays are wedges along the lines of longitude, fanning from the top and bottom poles and pointing at the equator."""
 import math, sys
@@ -53,6 +53,8 @@ def normal_map(height, w, h):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 2:
+        RADIUS = float(sys.argv[2])
     w, h = SIZE[0] * SUPER, SIZE[1] * SUPER
     n = normal_map(rays(w, h), w, h)
     n = n.reshape(SIZE[1], SUPER, SIZE[0], SUPER, 3).mean((1, 3))      # shrink, then back to length 1

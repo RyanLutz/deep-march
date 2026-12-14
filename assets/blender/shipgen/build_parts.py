@@ -2,6 +2,8 @@
     /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python build_parts.py -- <ship folder>
 <ship folder> = content/ships/<faction>/<faction_name-ship_variant_name>/ and holds recipe.json:
     {"faction": "sol", "nose": "07", "engine": "C01", "halo": "F20", "core": true}
+A Luminary recipe names a front crescent, a rear engine and a rear halo instead (see build_luminary):
+    {"faction": "sol", "crescent": "A05", "engine_rear": "3_1c", "halo_rear": "H07", "core_radius": 2.0}
 The output <ship folder>/parts.blend holds the nose, engine, left and right halo and the core, all in the ship frame
 (+Y nose, +Z up, core centre at the origin), each with its `-hitbox-convcolonly` hull. The halos are already moved to
 the engine's attach empty for their mount, so the empties are removed. Hardpoint empties lose their `@<engine id>`.
@@ -37,8 +39,45 @@ def set_motif(folder, motif):
     open(tres, "w").write(text)
 
 
+def core(radius):
+    """A complete sphere with the UV layout the sun-ray map is made for, in the core colour (secondary)."""
+    import kit_hulls
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=radius)
+    ob = bpy.context.object
+    ob.name = ob.data.name = "core_1-orb"
+    bpy.ops.object.shade_smooth()
+    color = ob.data.color_attributes.new("Color", "BYTE_COLOR", "CORNER")
+    for d in color.data:
+        d.color = (0.0, 1.0, 0.0, 1.0)
+    kit_hulls.hull(ob)
+
+
+def build_luminary(folder, recipe):
+    """Front crescent, rear engine, rear halo and core. All share the ship origin, so nothing moves."""
+    crescent, engine, halo = recipe["crescent"], recipe["engine_rear"], recipe["halo_rear"]
+    KIT = HERE + "kit/" + recipe["faction"] + "/"
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    part = f"crescent_{crescent}"
+    c = append(KIT + "kit_crescents.blend", lambda x: x in (part, part + HULL)
+               or (x.startswith("HardpointEmpty_") and x.endswith("@" + part)))
+    e = append(KIT + "kit_engines_rear.blend", lambda x: x in (f"engine_{engine}", f"engine_{engine}{HULL}"))
+    h = append(KIT + "kit_halos_rear.blend", lambda x: x.startswith((f"halo_L_{halo}", f"halo_R_{halo}")))
+    assert part in c and f"engine_{engine}" in e and f"halo_L_{halo}" in h and f"halo_R_{halo}" in h, "pick not in kit"
+    core(recipe["core_radius"])
+    for o in [o for o in bpy.data.objects if "@" in o.name]:
+        o.name = o.name.split("@")[0]
+    for kind in ("normal", "glow"):
+        shutil.copy(f"{KIT}{part}_{kind}.png", folder)
+    shutil.copy(f"{KIT}engine_{engine}_normal.png", folder)
+    shutil.copy(HERE + "bake/core_r2_normal.png", folder + "core_1-orb_normal.png")
+    bpy.ops.wm.save_as_mainfile(filepath=folder + "parts.blend")
+    print("BUILT", folder, sorted(o.name for o in bpy.data.objects))
+
+
 def build(folder):
     recipe = json.load(open(folder + "recipe.json"))
+    if "crescent" in recipe:
+        return build_luminary(folder, recipe)
     nose, eng, halo = recipe["nose"], recipe["engine"], recipe["halo"]
     KIT = HERE + "kit/" + recipe["faction"] + "/"
     bpy.ops.wm.read_factory_settings(use_empty=True)

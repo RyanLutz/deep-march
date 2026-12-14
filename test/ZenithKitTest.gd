@@ -1,6 +1,7 @@
 extends Node3D
 ## Spawns the kit-built Zenith and reports what the factory found: parts, hulls, hardpoints, engine points.
 ## Run windowed to also save pictures:  ... res://test/ZenithKitTest.tscn -- --out /abs/folder/
+## Another kit ship: add `--class luminary --variant luminary_sol_c01`.
 
 @export var class_id: String = "zenith"
 @export var variant_id: String = "zenith_sol_c01"
@@ -14,6 +15,11 @@ func _ready() -> void:
 	var i := args.find("--out")
 	if i >= 0 and i + 1 < args.size():
 		_out = args[i + 1]
+	for j in args.size() - 1:
+		if args[j] == "--class":
+			class_id = args[j + 1]
+		elif args[j] == "--variant":
+			variant_id = args[j + 1]
 	var factory := ShipFactory.new()
 	factory.name = "ShipFactory"
 	add_child(factory)
@@ -76,4 +82,4 @@ func _shoot(tag: String, from: Vector3, look: Vector3) -> void:
 	cam.look_at(look, Vector3.UP if absf(from.x) + absf(from.z - 0.01) > 0.5 else Vector3(0, 0, -1))
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/zenith_%s.png" % [_out, tag])
+	get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [_out, class_id, tag])

@@ -241,3 +241,13 @@ The engine carries an art deco relief in a normal map. There are six shared 512 
 - All engines use one UV layout, a view from above: x -5.5 .. 5.5, y -11.5 .. 1.5. So any map fits any engine. Only faces that point mostly up show the motif. All other faces get a flat corner of the map.
 - `build_parts.py` writes the engine's map into the variant in `ship.tres` (`detail_normals`).
 - `kit_motifs.py` makes the maps from height fields, in `content/ships/zenith/shared/`.
+
+## Luminary kit (user 2026-12-13 and 2026-12-14)
+
+A light, fast Sol ship: front crescent, 2 m core, rear engine, rear halo. All four parts share the ship origin.
+
+- **Front crescent** (`crescents.py`, `kit_crescents.py`): 12 picks. 0.1 m gap to the core, two small or one medium weapon cut, glow lines that end in points, baked normal and glow maps. A05 is 10 m wide with a 5.4 m nose (`RESIZE`). The back face is built of strips.
+- **Rear engine** (`caps_rear.py`, `thrusters_rear.py`, `weld_rear.py`, `kit_engines_rear.py`): 19 picks, one mesh each. Round caps take rings and circles, long caps take bars and circles. The game mesh is coarse with a simple flare at each nozzle; a fine mesh is baked into `engine_<id>_normal.png`.
+- **Rear halo** (`halos_rear.py`, `halos_melt.py`, `kit_halos_rear.py`): 6 picks. Spikes melt into the arch with 0.4 m round inside corners; tips and outer edge stay sharp. Each halo clears every engine by at least 0.1 m.
+- **Ship**: class `content/ships/luminary`, recipe keys `crescent`, `engine_rear`, `halo_rear`, `core_radius`.
+- Known faults: 1.5d is ragged where its three flares meet; 2.1e and 4.1c have tiny holes. Stats are first guesses. Not flight-tested.
