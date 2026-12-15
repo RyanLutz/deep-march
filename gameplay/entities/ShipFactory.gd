@@ -37,7 +37,9 @@ func spawn_ship(
 		push_error("ShipFactory: unknown class '%s'" % class_id)
 		return null
 
-	if not class_data.variants.has(variant_id):
+	if variant_id == "kit" and not class_data.kit.is_empty():
+		variant_id = class_data.kit_variant_id(_kit_seed(parent, faction, class_id))
+	if class_data.get_variant(variant_id).is_empty():
 		push_error("ShipFactory: unknown variant '%s' for class '%s'" % [variant_id, class_id])
 		return null
 
@@ -64,7 +66,7 @@ func spawn_ship(
 		loadout["fire_groups"].merge(weapon_loadout_override["fire_groups"], true)
 
 	# 4. Assemble parts from GLB
-	var variant_data: Dictionary = class_data.variants[variant_id]
+	var variant_data: Dictionary = class_data.get_variant(variant_id)
 	var ship_visual := ship.get_node("ShipVisual")
 
 	# Clear placeholder hardpoints from base scene immediately — queue_free() leaves
@@ -81,6 +83,7 @@ func spawn_ship(
 	# 5. Discover and configure hardpoints
 	var discovered := _discover_hardpoints(ship_visual)
 	_configure_hardpoints(ship, discovered, class_data, loadout)
+	_configure_turrets(ship, ship_visual)
 
 	var ship_script: Ship = ship as Ship
 
@@ -154,16 +157,16 @@ func spawn_ship(
 ## client stand-ins such as the warp streak view (system-warp_transition.md §2.2).
 func build_visual(class_id: String, variant_id: String, faction: String) -> Node3D:
 	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
-	if class_data == null or not class_data.variants.has(variant_id):
+	if class_data == null or class_data.get_variant(variant_id).is_empty():
 		return null
 	var root := Node3D.new()
 	var visual := Node3D.new()
 	visual.name = "ShipVisual"
 	root.add_child(visual)
-	var parts_path: String = _parts_path(class_data, class_data.variants[variant_id])
+	var parts_path: String = _parts_path(class_data, class_data.get_variant(variant_id))
 	if not parts_path.is_empty() and ResourceLoader.exists(parts_path):
 		var tmp := RigidBody3D.new()   # receives the -colonly collision shapes; dropped
-		_assemble_parts(tmp, visual, class_data.variants[variant_id], parts_path)
+		_assemble_parts(tmp, visual, class_data.get_variant(variant_id), parts_path)
 		tmp.free()
 	_apply_color_material(root, class_data, faction)
 	return root
@@ -225,7 +228,7 @@ func _attach_ai_components(ship: RigidBody3D, profile_id: String, is_player: boo
 ## (warp arrival exit speed cap, system-warp_transition.md §5). INF when unknown.
 func top_speed(class_id: String, variant_id: String) -> float:
 	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
-	if class_data == null or not class_data.variants.has(variant_id):
+	if class_data == null or class_data.get_variant(variant_id).is_empty():
 		return INF
 	var st := _resolve_stats(class_data, variant_id)
 	var top := float(st.get("max_speed", 300.0))
@@ -237,7 +240,7 @@ func top_speed(class_id: String, variant_id: String) -> float:
 
 func _resolve_stats(class_data: ShipDefinition, variant_id: String) -> Dictionary:
 	var stats: Dictionary = class_data.base_stats.duplicate(true)
-	var variant: Dictionary = class_data.variants[variant_id]
+	var variant: Dictionary = class_data.get_variant(variant_id)
 	var part_stats: Dictionary = class_data.part_stats
 
 	for category in variant["parts"]:
@@ -262,6 +265,8 @@ func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, variant_data: Dicti
 	var parts_root := parts_scene.instantiate()
 	var has_per_part_collision := false
 
+	var placed: Dictionary = _kit_positions(parts_root, variant_data) if variant_data.get("kit", false) else {}
+
 	for category in variant_data["parts"]:
 		var node_name: String = variant_data["parts"][category]
 		var part_node := parts_root.find_child(node_name, true, false)
@@ -270,10 +275,13 @@ func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, variant_data: Dicti
 			continue
 		var part := part_node.duplicate()
 		ship_visual.add_child(part)
+		if placed.has(category):
+			(part as Node3D).position = placed[category]
 		_find_detail_images(part, node_name, parts_path.get_base_dir())
 		var shared_normal: String = variant_data.get("detail_normals", {}).get(category, "")
 		if shared_normal != "":   # relative to the class folder, one up from the parts file
-			part.set_meta("detail_normal", load(parts_path.get_base_dir().get_base_dir().path_join(shared_normal)))
+			# Relative to the class folder; a kit file sits in it.
+			part.set_meta("detail_normal", load(parts_path.get_base_dir().path_join(shared_normal)))
 		_add_engine_points(part, category)
 
 		# Matching collision body: Blender "<part>-hitbox-convcolonly" imports as "<part>-hitbox"
@@ -281,7 +289,7 @@ func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, variant_data: Dicti
 		var col_name := node_name + "-hitbox"
 		var col_node := parts_root.find_child(col_name, true, false)
 		if col_node != null:
-			_extract_and_attach_collision(ship, col_node, category)
+			_extract_and_attach_collision(ship, col_node, category, placed.get(category, Vector3.ZERO))
 			has_per_part_collision = true
 
 	parts_root.queue_free()
@@ -293,7 +301,54 @@ func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, variant_data: Dicti
 			placeholder_col.queue_free()
 
 
-func _extract_and_attach_collision(ship: RigidBody3D, col_node: Node, category: String) -> void:
+## Where each kit part goes (system-shipgen.md, Kit assembly in the game): at the ship origin, then each join in
+## order moves a part so that its mount meets the parent's. A mount name suffix on the part (`Mount_hull_forward`)
+## picks the parent mount with the same suffix. `centre` centres the ship on its length.
+func _kit_positions(parts_root: Node, variant_data: Dictionary) -> Dictionary:
+	var nodes := {}
+	var out := {}
+	var parts: Dictionary = variant_data["parts"]
+	for category in parts:
+		nodes[category] = parts_root.find_child(parts[category], true, false)
+		if nodes[category] == null:
+			return {}
+		out[category] = Vector3.ZERO
+	for join in variant_data.get("joins", []):   # [category, parent category, parent mount, own mount]
+		var own := _mount(nodes[join[0]], join[3])
+		if own == null:
+			continue
+		var suffix := String(own.name).get_slice("__", 0).trim_prefix(join[3])
+		var there := _mount(nodes[join[1]], join[2] + suffix)
+		if there != null:
+			out[join[0]] = out[join[1]] + there.position - own.position
+	if variant_data.get("centre", false):
+		var z_min := INF
+		var z_max := -INF
+		for category in out:
+			var box: AABB = (nodes[category] as MeshInstance3D).get_aabb()
+			z_min = minf(z_min, out[category].z + box.position.z)
+			z_max = maxf(z_max, out[category].z + box.end.z)
+		for category in out:
+			out[category] -= Vector3(0.0, 0.0, (z_min + z_max) * 0.5)
+	return out
+
+
+func _mount(part: Node, mount: String) -> Node3D:
+	var node := part.find_child(mount + "*__*", false, false) as Node3D
+	if node == null:
+		push_error("ShipFactory: kit part '%s' has no %s" % [part.name, mount])
+	return node
+
+
+## Seed of a kit ship: (galaxy seed, system of the location, faction, class).
+func _kit_seed(parent: Node, faction: String, class_id: String) -> int:
+	var system := ""
+	if parent is LocationInstance and (parent as LocationInstance).definition != null:
+		system = String((parent as LocationInstance).definition.system_id)
+	return hash([StarField.get_galaxy_seed(), system, faction, class_id])
+
+
+func _extract_and_attach_collision(ship: RigidBody3D, col_node: Node, category: String, offset: Vector3) -> void:
 	# -convcolonly imports as StaticBody3D with CollisionShape3D child
 	# Extract the CollisionShape3D and attach directly to RigidBody3D
 	var collision_shape: CollisionShape3D = null
@@ -311,6 +366,7 @@ func _extract_and_attach_collision(ship: RigidBody3D, col_node: Node, category: 
 		push_warning("ShipFactory: no CollisionShape3D found in '%s'" % col_node.name)
 		return
 
+	collision_shape.position += offset
 	collision_shape.name = "CollisionShape3D_" + category
 	ship.add_child(collision_shape)
 	collision_shape.owner = ship
@@ -346,7 +402,8 @@ func _find_hardpoints_recursive(node: Node, result: Array[Node3D]) -> void:
 func _parse_hardpoint_name(node_name: String) -> Dictionary:
 	# "HardpointEmpty_sharps_hp_wing_port_small" → { id: "sharps_hp_wing_port", size: "small" }
 	# Format: HardpointEmpty_{part}_{location}_{size} — part prefix ensures uniqueness across tree
-	var tokens := node_name.split("_")
+	# A kit file adds `__<part>` to keep object names unique.
+	var tokens := node_name.get_slice("__", 0).split("_")
 	var size := tokens[-1]
 	# Remove "HardpointEmpty" prefix and size suffix; everything in between is the id
 	var id := "_".join(tokens.slice(1, tokens.size() - 1))
@@ -390,11 +447,39 @@ func _configure_hardpoints(ship: RigidBody3D, discovered: Array[Node3D],
 				component.fire_arc_degrees = 120.0
 			"full_turret":
 				component.fire_arc_degrees = 360.0
+		component.fire_arc_degrees = class_data.turret_arcs.get(hp_id, component.fire_arc_degrees)
 
 		# Attach weapon if specified
 		var weapon_id: String = weapon_map.get(hp_id, "")
 		if not weapon_id.is_empty():
 			_attach_weapon(hp_node, component, weapon_id)
+
+
+## Built-in turrets (system-ship.md §5 Turret Nodes): a TurretComponent on each `turret_` node that
+## has hardpoints under it. Its hardpoints share its aim; the arc comes from their type.
+func _configure_turrets(ship: RigidBody3D, node: Node) -> void:
+	if node.name.begins_with("turret_") and node is Node3D:
+		var hps: Array[HardpointComponent] = []
+		hps.assign(node.find_children("*", "HardpointComponent", true, false))
+		if not hps.is_empty():
+			hps.sort_custom(func(a: HardpointComponent, b: HardpointComponent) -> bool:
+				return a.hardpoint_id < b.hardpoint_id)
+			var tc := TurretComponent.new()
+			tc.name = "TurretComponent"
+			tc.owner_ship = ship as Ship
+			tc.hardpoints = hps
+			tc.hardpoint_type = hps[0].hardpoint_type
+			tc.fire_arc_degrees = hps[0].fire_arc_degrees
+			for hp in hps:
+				if hp.hardpoint_type != tc.hardpoint_type:
+					push_warning("ShipFactory: turret '%s' mixes hardpoint types (%s, %s); uses %s" %
+						[node.name, tc.hardpoint_type, hp.hardpoint_type, tc.hardpoint_type])
+				hp.turret = tc
+			node.add_child(tc)
+			node.move_child(tc, 0)   # aims before its weapons fire in the same physics tick
+			return
+	for child in node.get_children():
+		_configure_turrets(ship, child)
 
 
 func _attach_weapon(hp_node: Node3D, hardpoint: HardpointComponent, weapon_id: String) -> void:

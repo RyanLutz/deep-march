@@ -207,9 +207,11 @@ Blender's glTF exporter) or an exported `parts.glb`; `assets.parts` names the fi
 `.blend` needs Blender on every machine that imports the project. Godot imports hidden
 objects only with the import option **Nodes → Visible = All** (the default).
 
-### Variant parts file and baked detail images (kit ships)
+### Kit ships and baked detail images
 
-A variant may carry `parts_file`, a path relative to the class folder, for example `"sol-c01/parts.blend"`. The factory loads that file for the variant. Without it the class `assets.parts` is used. The variant `parts` map names each node as before (`core`, `nose`, `engine`, `halo_l`, `halo_r`).
+Kit classes have one `kit.blend` and are assembled at spawn from `ShipDefinition.kit` (system-shipgen.md, Kit assembly in the game).
+
+A variant may carry `parts_file`, a path relative to the class folder, for example `"kit.blend"`. The factory loads that file for the variant. Without it the class `assets.parts` is used. A kit fills the variant `parts` map from its slots (`core`, `nose`, `engine`, `halo_l`, `halo_r`, …).
 
 Beside the parts file, a part may have `<node name>_normal.png` (tangent-space normal map) and `<node name>_glow.png` (glow mask, red channel). The factory keeps them on the part and gives it a copy of the faction material with `detail_normal` and `detail_glow` set (`ship_colorize.gdshader`, strengths 0 when absent). The glow mask paints the glow colour and adds emission.
 
@@ -239,6 +241,30 @@ logic exists.
 
 `ShipFactory._parse_hardpoint_name()` parses the empty name; `_discover_hardpoints()` walks the
 assembled part tree.
+
+### Turret Nodes (decided 2026-12-14, built)
+
+A part can carry built-in turrets. A turret is a mesh object named `turret_<name>` in the ship's
+`parts.blend`, child of its hull part. Its hardpoint empties are its children:
+
+```
+spine_D03 (hull part mesh)
+    └── turret_spine_M01_2 (mesh, turns about its local up)
+            ├── HardpointEmpty_turret_spine_M01_2_hp_1_small
+            │       └── weapon model (attached by ShipFactory)
+            └── HardpointEmpty_turret_spine_M01_2_hp_2_small
+                    └── weapon model
+```
+
+- Turrets of one model share one mesh (linked copies in Blender).
+- Position and rest heading come from the blend only. Nothing about turrets goes in `ship.tres`.
+  The hardpoint ids (types, loadout, fire groups) follow the normal hardpoint name rule.
+- `ShipFactory` finds turrets by the name prefix `turret_` (as it finds `HardpointEmpty_`) and
+  attaches a `TurretComponent` to each one that has hardpoints under it. The turret turns; its
+  weapon models do not turn alone (system-weapons_and_projectiles.md §5, Built-in Turrets).
+- `Ship.get_turrets()`: the turret components sorted by turret node name, the same order on server
+  and client (weapon-state message, system-netcode.md §5.1.3).
+- Collision does not change: the turret has no own collision shape.
 
 ### Weapon Model Scene Structure
 
@@ -356,7 +382,7 @@ loadout override. Parts are fixed by the variant; only weapons and modules can b
 overridden at spawn.
 
 The spawn flow resolves stats from the class Resource, assembles the part tree,
-discovers hardpoints, mounts weapons, applies faction colors, and attaches AI or
+discovers hardpoints, mounts weapons, attaches turret components, applies faction colors, and attaches AI or
 player components. `ShipFactory.build_visual(class_id, variant_id, faction)` builds the same
 visual without a body (warp stand-ins, Q4).
 
@@ -438,7 +464,7 @@ Local signals (within the ship scene itself) between `Ship.gd` and its child com
     ShipFactory.gd
     ShieldMesh.gd / .tscn
 /gameplay/weapons/
-    HardpointComponent.gd, WeaponComponent.gd
+    HardpointComponent.gd, WeaponComponent.gd, TurretComponent.gd
 
 /content/ships/<class_id>/ship.tres (+ parts.glb)
 /content/modules/<id>/module.tres

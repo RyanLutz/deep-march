@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="FactionData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/resources/FactionData.gd" id="1"]
+
+[ext_resource type="Script" path="res://core/resources/ShipSurface.gd" id="2"]
+
+[sub_resource type="Resource" id="surface_primary"]
+script = ExtResource("2")
+roughness = 0.85
+metallic = 0.4
+clearcoat = 0.0
+clearcoat_roughness = 0.3
+rim = 0.1
+rim_tint = 0.5
+
+[sub_resource type="Resource" id="surface_secondary"]
+script = ExtResource("2")
+roughness = 0.75
+metallic = 0.3
+clearcoat = 0.0
+clearcoat_roughness = 0.3
+rim = 0.15
+rim_tint = 0.8
+
+[resource]
+script = ExtResource("1")
+id = "iron_accord"
+name = "Iron Accord"
+color_scheme = {"primary": "#3a4644", "secondary": "#b4532a"}
+primary_surface = SubResource("surface_primary")
+secondary_surface = SubResource("surface_secondary")
+glow_color = Color(0.85, 0.22, 0.08, 1)
+glow_strength = 2.5
+engine_color = Color(1, 0.55, 0.15, 1)
+culture = "iron_accord"

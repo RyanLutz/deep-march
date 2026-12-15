@@ -1,0 +1,182 @@
+{
+ "A01": {
+  "family": "quad",
+  "length": 3.6325040821348926,
+  "width": 2.177952721712523,
+  "top": 1.1556930442351234,
+  "chamfer": 0.39961575424113394,
+  "nozzle": 0.882651135266503,
+  "square": true,
+  "deck": "drum",
+  "guards": false
+ },
+ "A02": {
+  "family": "quad",
+  "length": 3.175212247710017,
+  "width": 2.163310295439701,
+  "top": 1.117149229227548,
+  "chamfer": 0.5373985311678653,
+  "nozzle": 0.9515772685797634,
+  "square": false,
+  "deck": "vents",
+  "guards": false
+ },
+ "A03": {
+  "family": "quad",
+  "length": 2.9841728532407354,
+  "width": 1.8283195580769318,
+  "top": 0.9025892496436748,
+  "chamfer": 0.4113445826511776,
+  "nozzle": 0.6244429190699539,
+  "square": true,
+  "deck": "vents",
+  "guards": false
+ },
+ "A04": {
+  "family": "quad",
+  "length": 3.7234691199031937,
+  "width": 1.8906141871594742,
+  "top": 1.0271307873658124,
+  "chamfer": 0.5364099750539237,
+  "nozzle": 0.9406019606705109,
+  "square": false,
+  "deck": "mount",
+  "guards": false
+ },
+ "B01": {
+  "family": "twin",
+  "length": 3.665101053046348,
+  "width": 2.141160758490674,
+  "top": 0.9867641019031961,
+  "chamfer": 0.5224700293297103,
+  "nozzle": 0.8174123579218362,
+  "square": false,
+  "deck": "mount",
+  "guards": false
+ },
+ "B02": {
+  "family": "twin",
+  "length": 3.756874420947786,
+  "width": 2.0779826521581386,
+  "top": 0.9706662714464647,
+  "chamfer": 0.5526879024836977,
+  "nozzle": 0.7473175999755518,
+  "square": false,
+  "deck": "drum",
+  "guards": false
+ },
+ "B03": {
+  "family": "twin",
+  "length": 2.8371366955101505,
+  "width": 2.322532075858895,
+  "top": 0.922752868803686,
+  "chamfer": 0.41043309046470977,
+  "nozzle": 0.9195680139813349,
+  "square": false,
+  "deck": "vents",
+  "guards": false
+ },
+ "B04": {
+  "family": "twin",
+  "length": 2.8668539076651838,
+  "width": 2.212563453510694,
+  "top": 1.1017303641614369,
+  "chamfer": 0.34433682438747515,
+  "nozzle": 0.8932465490534971,
+  "square": false,
+  "deck": "drum",
+  "guards": true
+ },
+ "C01": {
+  "family": "heavy",
+  "length": 3.553153203261535,
+  "width": 1.9936746887019672,
+  "top": 1.0267826319685915,
+  "chamfer": 0.4976592423266666,
+  "nozzle": 0.9738512102350164,
+  "square": false,
+  "deck": "drum",
+  "guards": false
+ },
+ "C02": {
+  "family": "heavy",
+  "length": 2.741714876673071,
+  "width": 2.105299600301631,
+  "top": 0.9944597642257629,
+  "chamfer": 0.5712473983396512,
+  "nozzle": 0.7931711126206208,
+  "square": true,
+  "deck": "vents",
+  "guards": false
+ },
+ "C03": {
+  "family": "heavy",
+  "length": 2.981821182433594,
+  "width": 2.2197397589359262,
+  "top": 0.9536388891907676,
+  "chamfer": 0.5147752994474528,
+  "nozzle": 0.7332854607419619,
+  "square": false,
+  "deck": "vents",
+  "guards": false
+ },
+ "C04": {
+  "family": "heavy",
+  "length": 2.789155103101511,
+  "width": 2.285871052720169,
+  "top": 1.0703731340808817,
+  "chamfer": 0.3324947538271313,
+  "nozzle": 0.8223189250042263,
+  "square": true,
+  "deck": "mount",
+  "guards": false
+ },
+ "D01": {
+  "family": "bank",
+  "length": 2.609409158345537,
+  "width": 2.2318526769486535,
+  "top": 1.1952834901787739,
+  "chamfer": 0.33656870070318107,
+  "nozzle": 0.8579050285258634,
+  "square": true,
+  "deck": "mount",
+  "guards": false,
+  "count": 4
+ },
+ "D02": {
+  "family": "bank",
+  "length": 3.331874272686893,
+  "width": 2.0719759958119113,
+  "top": 0.9209971494945153,
+  "chamfer": 0.3787360582945039,
+  "nozzle": 0.9733795043298583,
+  "square": false,
+  "deck": "mount",
+  "guards": true,
+  "count": 3
+ },
+ "D03": {
+  "family": "bank",
+  "length": 3.7778784691481424,
+  "width": 2.172994067633325,
+  "top": 1.1739824857384598,
+  "chamfer": 0.43077563876691016,
+  "nozzle": 0.6166992306985465,
+  "square": false,
+  "deck": "vents",
+  "guards": true,
+  "count": 3
+ },
+ "D04": {
+  "family": "bank",
+  "length": 3.4005040509178466,
+  "width": 1.9759123481754965,
+  "top": 0.9327038968360539,
+  "chamfer": 0.503191148806339,
+  "nozzle": 0.7307940159662261,
+  "square": false,
+  "deck": "vents",
+  "guards": true,
+  "count": 3
+ }
+}

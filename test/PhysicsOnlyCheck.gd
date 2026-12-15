@@ -33,6 +33,7 @@ const ALLOWED: Dictionary = {
 	"res://gameplay/effects/WarpStreakView.gd": 10,   # stand-ins, camera (+ cut match pose 2026-11-30), lights, nebula, sky bodies: visual nodes in the streak view's own world
 	"res://gameplay/weapons/GuidedProjectilePool.gd": 5,
 	"res://gameplay/weapons/HardpointComponent.gd": 1,
+	"res://gameplay/weapons/TurretComponent.gd": 1,      # turret node basis (a visual part node, not the ship body)
 	"res://gameplay/world/Asteroid.gd": 2,
 	"res://gameplay/world/Debris.gd": 1,
 	"res://gameplay/world/LocationBackdrop.gd": 5,

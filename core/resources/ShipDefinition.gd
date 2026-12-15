@@ -14,8 +14,13 @@ class_name ShipDefinition
 # ─── Stats & Configuration ────────────────────────────────────────────────────
 @export var base_stats: Dictionary = {}
 @export var variants: Dictionary = {}
+## Kit classes (system-shipgen.md, Kit assembly in the game): { parts_file, slots: [{ parts: {category: "name_%s"},
+## ids }], fixed: {category: name}, joins: [[category, parent, parent mount, own mount]], centre, detail_normals }.
+@export var kit: Dictionary = {}
 @export var part_stats: Dictionary = {}
 @export var hardpoint_types: Dictionary = {}
+## Arc in degrees per turret hardpoint id; overrides the type's arc (weapons spec §5, Built-in Turrets).
+@export var turret_arcs: Dictionary = {}
 @export var module_slots: Array = []
 @export var default_loadout: Dictionary = {}
 @export var color_scheme: Dictionary = {}
@@ -35,3 +40,42 @@ func get_id() -> String:
 
 func get_base_path() -> String:
 	return _base_path
+
+const _KIT_PREFIX := "kit:"
+
+
+## The data of a variant. A named variant with `kit_id`, or a kit id `kit:<id>-<id>-…` (one id per kit slot),
+## is put together from the kit. Empty when unknown.
+func get_variant(variant_id: String) -> Dictionary:
+	var named: Dictionary = variants.get(variant_id, {})
+	var kit_id: String = named.get("kit_id", variant_id)
+	if kit.is_empty() or not kit_id.begins_with(_KIT_PREFIX):
+		return named
+	var slots: Array = kit["slots"]
+	var ids := kit_id.trim_prefix(_KIT_PREFIX).split("-")
+	if ids.size() != slots.size():
+		return {}
+	var parts: Dictionary = (kit.get("fixed", {}) as Dictionary).duplicate()
+	for i in slots.size():
+		if not slots[i]["ids"].has(ids[i]):
+			return {}
+		for category in slots[i]["parts"]:
+			parts[category] = slots[i]["parts"][category] % ids[i]
+	var normals := {}
+	for category in parts:
+		normals[category] = kit.get("detail_normals", {}).get(parts[category], "")
+	var data := { "display_name": display_name, "kit": true, "parts_file": kit["parts_file"],
+		"parts": parts, "detail_normals": normals, "joins": kit.get("joins", []),
+		"centre": kit.get("centre", false) }
+	data.merge(named, true)
+	return data
+
+
+## The kit variant id the seed picks: the same seed gives the same ship.
+func kit_variant_id(seed_value: int) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var ids := PackedStringArray()
+	for slot in kit["slots"]:
+		ids.append(slot["ids"][rng.randi_range(0, slot["ids"].size() - 1)])
+	return _KIT_PREFIX + "-".join(ids)

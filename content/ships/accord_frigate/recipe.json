@@ -1,0 +1,92 @@
+{
+ "faction": "iron_accord",
+ "kit": {
+  "prow_A01": {
+   "turrets": [
+    "A03"
+   ]
+  },
+  "prow_B03": {
+   "turrets": [
+    "E03",
+    "E03"
+   ]
+  },
+  "prow_C01": {
+   "turrets": [
+    "B03"
+   ]
+  },
+  "prow_D04": {
+   "turrets": [
+    "A03"
+   ]
+  },
+  "spine_A01": {
+   "turrets": [
+    "B03",
+    "B03"
+   ],
+   "raise": [
+    0,
+    1.5
+   ]
+  },
+  "spine_B04": {
+   "turrets": [
+    "C03"
+   ]
+  },
+  "spine_C01": {
+   "turrets": [
+    "D03",
+    "D03"
+   ],
+   "raise": [
+    1.6,
+    1.6
+   ],
+   "aim": [
+    [
+     90,
+     115
+    ],
+    [
+     90,
+     115
+    ]
+   ]
+  },
+  "spine_D03": {
+   "turrets": [
+    "C03"
+   ]
+  },
+  "engine_block_B01": {
+   "turrets": [
+    "E03"
+   ]
+  },
+  "engine_block_D02": {
+   "turrets": [
+    "E03"
+   ]
+  },
+  "pod_C01": {
+   "turrets": [
+    "E03",
+    "E03"
+   ],
+   "aim": [
+    [
+     90,
+     180
+    ],
+    [
+     90,
+     180
+    ]
+   ]
+  }
+ }
+}

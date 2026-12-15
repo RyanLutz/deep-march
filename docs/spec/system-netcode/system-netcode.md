@@ -241,16 +241,19 @@ At each snapshot tick `SnapshotServer` also sends every **remote** peer one weap
 |---|---|
 | `net_id` | `u32` |
 | payload length | `u8` |
-| turret yaw, per turning hardpoint (not `fixed`, with a weapon) | `s8`: yaw of the weapon model from the hardpoint's base forward, ±π → ±127 (1.4° steps) |
+| weapon yaw, per turning hardpoint (`turns()`: with a weapon, not on a turret) | `s8`: yaw of the weapon model from the hardpoint's base forward, ±π → ±127 (1.4° steps) |
+| turret yaw, per built-in turret (`Ship.get_turrets()`, sorted by turret node name) | `s8`: yaw of the turret node from its rest pose, same encoding |
 | heat, per hardpoint with a weapon (receiving peer's controlled ship only) | `u8`: `heat_current / heat_capacity` (0–255) |
 
 Hardpoint order is `Ship.get_hardpoints()` (weaponed hardpoints sorted by `hardpoint_id`), the same
-on server and client because both build the ship from the same content. A ship with an empty
-payload (no turning hardpoint, not the peer's ship) is not sent. A ship whose payload is the same
+on server and client because both build the ship from the same content. Hardpoints on a built-in
+turret send no own yaw; their turret sends one yaw for all of them (system-weapons_and_projectiles.md
+§5, Built-in Turrets, decided 2026-12-14). A ship without turrets sends the same bytes as before. A
+ship with an empty payload (no turning hardpoint, no turret, not the peer's ship) is not sent. A ship whose payload is the same
 as the last one sent to that peer is skipped, except on every `snapshot_hz`-th tick (1 s refresh,
 covers a lost packet). Far ships follow the snapshot's `snapshot_far_divisor` rule. A message
 starts a new part above `SnapshotServer.WEAPON_PART_BYTES` (1200). Older messages (`t` < newest)
-are dropped. The client sets the replica's turret yaw and heat at once (no interpolation); a replica
+are dropped. The client sets the replica's weapon and turret yaws and heat at once (no interpolation); a replica
 hardpoint does not cool or aim by itself.
 
 Replica speed: the snapshot's linear velocity (§5.1) is kept with each sample; `SnapshotClient`

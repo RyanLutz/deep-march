@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797137383.6145873,
-    "seen": 1797277620.354914,
-    "ast_hash": "3e3d181d01f15544461e6eed1dec4e03",
+    "mtime": 1797288804.0464463,
+    "seen": 1797294923.85152,
+    "ast_hash": "8ea653675da9c25c6fd9113e525aff72",
     "semantic_hash": ""
   },
   "addons/godot_ai/README.md": {
@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1797277618.446209,
-    "seen": 1797277620.35492,
-    "ast_hash": "97762716c3e2df040d282441fca3e6d7",
+    "mtime": 1797304980.2454014,
+    "seen": 1797304981.821441,
+    "ast_hash": "f4a5196d3f6a8e08ddf0b6d5630df904",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1797277618.4269958,
-    "seen": 1797277620.3549209,
-    "ast_hash": "0a5f95f4316ba6ff2639ef0d748aca9b",
+    "mtime": 1797304980.236416,
+    "seen": 1797304981.821443,
+    "ast_hash": "11c1926c4588b787f5a599ed9c38554c",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -354,9 +354,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-ship/system-ship.md": {
-    "mtime": 1797137383.6713476,
-    "seen": 1797277620.354944,
-    "ast_hash": "b56d4a4e0ad7e444b649b15ab1697874",
+    "mtime": 1797304980.2334125,
+    "seen": 1797304981.821475,
+    "ast_hash": "f883103971f9c9f4fb7fcc0df99fba80",
     "semantic_hash": ""
   },
   "docs/spec/system-solar_system/system-solar_system.md": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-weapons/system-weapons_and_projectiles.md": {
-    "mtime": 1797137383.616539,
-    "seen": 1797277620.3549492,
-    "ast_hash": "9db53ff80aaccd1bfabc61d9cec7a224",
+    "mtime": 1797304980.2339835,
+    "seen": 1797304981.82148,
+    "ast_hash": "6e80cc727749dbb0e3aaf160432e9c98",
     "semantic_hash": ""
   },
   "docs/star_system_tuning_guide.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1797137383.6166806,
-    "seen": 1797277620.35495,
-    "ast_hash": "b28ed06f6e036a612ece077141967536",
+    "mtime": 1797304980.2343597,
+    "seen": 1797304981.821482,
+    "ast_hash": "3203e6c88a011fd8abf45b0c8cb5d29b",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -588,9 +588,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-netcode/system-netcode.md": {
-    "mtime": 1796997270.5630956,
-    "seen": 1797277620.3549418,
-    "ast_hash": "420e09d68b38a2fdbfe0200a3ffcebb9",
+    "mtime": 1797288055.309515,
+    "seen": 1797294923.851551,
+    "ast_hash": "db9d96107bad95982a7e8be7729414ae",
     "semantic_hash": ""
   },
   "test/location_golden.txt": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-ship/system-faction_fleets.md": {
-    "mtime": 1796997270.563798,
-    "seen": 1797277620.354943,
-    "ast_hash": "0fa65efdc03f604be1f2fe07c73d081f",
+    "mtime": 1797304980.23365,
+    "seen": 1797304981.821474,
+    "ast_hash": "f7a1a13473e82ae39a671de842bfed6e",
     "semantic_hash": ""
   },
   "assets/blender/shipgen/bake_nose.py": {
@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "assets/blender/shipgen/build_parts.py": {
-    "mtime": 1797275671.3308256,
-    "seen": 1797277620.354889,
-    "ast_hash": "496b06f33383491811e1475ba9f7aa72",
+    "mtime": 1797304260.563913,
+    "seen": 1797304981.8214011,
+    "ast_hash": "d1cde5a127082e4ade9672e99a7e8539",
     "semantic_hash": ""
   },
   "assets/blender/shipgen/caps_rear.py": {
@@ -863,22 +863,10 @@
     "ast_hash": "a135fb6fb49ee32f67a8b9edcc61973e",
     "semantic_hash": ""
   },
-  "content/ships/luminary/sol-c01/recipe.json": {
-    "mtime": 1797273394.8740284,
-    "seen": 1797277620.3549042,
-    "ast_hash": "3e72467f6d8d9049c9abd94a13e990a3",
-    "semantic_hash": ""
-  },
-  "content/ships/zenith/sol-c01/recipe.json": {
-    "mtime": 1797094297.5891805,
-    "seen": 1797277620.3549042,
-    "ast_hash": "65f840063df314c9aa8c43b393162281",
-    "semantic_hash": ""
-  },
   ".claude/skills/faction-sol/SKILL.md": {
-    "mtime": 1797272931.319589,
-    "seen": 1797277620.35491,
-    "ast_hash": "47be10d71aab8bb3357445725e449076",
+    "mtime": 1797304980.2352417,
+    "seen": 1797304981.821429,
+    "ast_hash": "e95d7ac7dfe85f2edd1af6de8c8d6966",
     "semantic_hash": ""
   },
   ".claude/skills/faction-sol/parameters.md": {
@@ -888,15 +876,15 @@
     "semantic_hash": ""
   },
   ".claude/skills/shipbuilding/SKILL.md": {
-    "mtime": 1797137650.964729,
-    "seen": 1797277620.354911,
-    "ast_hash": "524e81ea9abf2567ee0a80463bab5ebe",
+    "mtime": 1797304980.23511,
+    "seen": 1797304981.82143,
+    "ast_hash": "63c6098a813e4da4ddcedf55d09875cd",
     "semantic_hash": ""
   },
   "assets/blender/shipgen/journal.md": {
-    "mtime": 1797277529.674314,
-    "seen": 1797277620.354917,
-    "ast_hash": "234d7a606a2fe5e46515fbfd87921fad",
+    "mtime": 1797304980.2354465,
+    "seen": 1797304981.821437,
+    "ast_hash": "8e2111d417c1b4ba70d2dea3be87e4c7",
     "semantic_hash": ""
   },
   "docs/ideas/weapon-height-and-cant.md": {
@@ -906,9 +894,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-shipgen/system-shipgen.md": {
-    "mtime": 1797277618.424107,
-    "seen": 1797277620.354944,
-    "ast_hash": "84adf39852f74e9217d633e17a78c4d0",
+    "mtime": 1797304980.2331793,
+    "seen": 1797304981.821475,
+    "ast_hash": "a3d67476ab10f6140bcd293837bdf199",
     "semantic_hash": ""
   },
   "assets/blender/shipgen/bake/core_normal.png": {
@@ -2117,30 +2105,6 @@
     "ast_hash": "eb57ec5227a465b19b116f2c69365357",
     "semantic_hash": ""
   },
-  "content/ships/luminary/sol-c01/core_1-orb_normal.png": {
-    "mtime": 1797277500.3305368,
-    "seen": 1797277620.355049,
-    "ast_hash": "c5f6c176c06fa4e2d5d7f1cb0a118ad8",
-    "semantic_hash": ""
-  },
-  "content/ships/luminary/sol-c01/crescent_A05_glow.png": {
-    "mtime": 1797277500.3297,
-    "seen": 1797277620.355049,
-    "ast_hash": "7e49d0db901b24cc8040b0b6b2d4be97",
-    "semantic_hash": ""
-  },
-  "content/ships/luminary/sol-c01/crescent_A05_normal.png": {
-    "mtime": 1797277500.3293035,
-    "seen": 1797277620.35505,
-    "ast_hash": "3ffeb85a5dd21512bfb7def5067dffc4",
-    "semantic_hash": ""
-  },
-  "content/ships/luminary/sol-c01/engine_3_1c_normal.png": {
-    "mtime": 1797277500.3301847,
-    "seen": 1797277620.35505,
-    "ast_hash": "a0b0664b05b36f0a4a33ac714f8d3e97",
-    "semantic_hash": ""
-  },
   "content/ships/zenith/shared/engine_motif_1_normal.png": {
     "mtime": 1797137383.6855376,
     "seen": 1797277620.355051,
@@ -2177,22 +2141,700 @@
     "ast_hash": "5ed0c8cedf358869064e6fa905d840cf",
     "semantic_hash": ""
   },
-  "content/ships/zenith/sol-c01/core_1-orb_normal.png": {
-    "mtime": 1797137652.3145366,
-    "seen": 1797277620.355053,
+  "assets/blender/shipgen/accord_engines.json": {
+    "mtime": 1797286010.1330614,
+    "seen": 1797286410.0684412,
+    "ast_hash": "88db09ab79d5c1c3d16dc48b7c8cfe38",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_engines.py": {
+    "mtime": 1797289756.642417,
+    "seen": 1797294923.8514812,
+    "ast_hash": "7aafec7bd7c8ec2af98f02cad27ad5ef",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_kit.py": {
+    "mtime": 1797304260.5642862,
+    "seen": 1797304981.8213918,
+    "ast_hash": "ba9f2e1890d02af3c494d2e01a4d84be",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_pods.json": {
+    "mtime": 1797286144.4305034,
+    "seen": 1797286410.0684428,
+    "ast_hash": "89fce97c0d6157c28863980ab49fa9f0",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_pods.py": {
+    "mtime": 1797289065.7939725,
+    "seen": 1797294923.851485,
+    "ast_hash": "8c0831d6ccf94c3b350fa7a89cb06da7",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_prows.json": {
+    "mtime": 1797281784.6875234,
+    "seen": 1797286410.068445,
+    "ast_hash": "6b3eb8409ad6d733d86c6a3298bb9309",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_prows.py": {
+    "mtime": 1797289881.133445,
+    "seen": 1797294923.851486,
+    "ast_hash": "f9a1549b38942594f2b4e8647c37535c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_spines.json": {
+    "mtime": 1797281785.9988818,
+    "seen": 1797286410.0684469,
+    "ast_hash": "5584484f6349b52d02a48c23a4572766",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_spines.py": {
+    "mtime": 1797289407.1366663,
+    "seen": 1797294923.851489,
+    "ast_hash": "8bd3471d7b392a0639d7413b41f56d7f",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_engines_angle.png": {
+    "mtime": 1797286009.8656893,
+    "seen": 1797286410.0685802,
+    "ast_hash": "790027a171991fda67488fdc3fe30d59",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_engines_top.png": {
+    "mtime": 1797286010.103968,
+    "seen": 1797286410.0685802,
+    "ast_hash": "5443a440ad3edae8d2cf71f758307602",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_pods_angle.png": {
+    "mtime": 1797286144.2400618,
+    "seen": 1797286410.068581,
+    "ast_hash": "f00a4e3e9e5cf409dec4f361414a1cdc",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_pods_top.png": {
+    "mtime": 1797286144.4166265,
+    "seen": 1797286410.068581,
+    "ast_hash": "901854b19208780d2806edc96769d465",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_prows_angle.png": {
+    "mtime": 1797281784.4290423,
+    "seen": 1797286410.0685818,
+    "ast_hash": "05196412dd0aea59cb34422d199f125c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_prows_top.png": {
+    "mtime": 1797281784.6613123,
+    "seen": 1797286410.0685818,
+    "ast_hash": "f46a40f0c6c04c82c4638b650e632696",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_ships_angle.png": {
+    "mtime": 1797291328.6939774,
+    "seen": 1797294923.851629,
+    "ast_hash": "b4915ac3b4fc189c0dd28f887d51fb3a",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_ships_top.png": {
+    "mtime": 1797291329.1598368,
+    "seen": 1797294923.851629,
+    "ast_hash": "0820757232a23b135a89f608abfa9b70",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_spines_angle.png": {
+    "mtime": 1797281785.7127957,
+    "seen": 1797286410.068583,
+    "ast_hash": "048c266977ee536160e172ea11e912d0",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_spines_top.png": {
+    "mtime": 1797281785.9644961,
+    "seen": 1797286410.068584,
+    "ast_hash": "55235384ae556fd4c4859424d5e08019",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_iron.py": {
+    "mtime": 1797303027.282502,
+    "seen": 1797304063.885461,
+    "ast_hash": "976c81d72bef51b2e1393381cbba70c6",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_turret_demo.py": {
+    "mtime": 1797287411.9391575,
+    "seen": 1797294923.85149,
+    "ast_hash": "be454332824b48dda75781d1ee990c68",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_turrets.json": {
+    "mtime": 1797289887.964636,
+    "seen": 1797294923.85149,
+    "ast_hash": "c0a396145fc7631426a1e45c61d8cb3b",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/accord_turrets.py": {
+    "mtime": 1797298839.083586,
+    "seen": 1797299399.527657,
+    "ast_hash": "dbb7cd566e810acffd8856c7dd6d6c2f",
+    "semantic_hash": ""
+  },
+  "test/turret_parts/make_parts.py": {
+    "mtime": 1797288778.4511197,
+    "seen": 1797294923.851511,
+    "ast_hash": "ae58c68294b39f693a884eb2724b9be8",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_iron_angle.png": {
+    "mtime": 1797291329.9739826,
+    "seen": 1797294923.851625,
+    "ast_hash": "d769037226b5384650e9c4fb04bdec8d",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_iron_game_angle.png": {
+    "mtime": 1797304036.3738294,
+    "seen": 1797304063.8856,
+    "ast_hash": "cdf03144e268e002d35a7b1605ec3579",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_iron_game_top.png": {
+    "mtime": 1797304036.541749,
+    "seen": 1797304063.8856,
+    "ast_hash": "41ceea807807b2fc8e62f4410b816dd1",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_iron_top.png": {
+    "mtime": 1797291330.5857918,
+    "seen": 1797294923.851626,
+    "ast_hash": "86dd067517e8974b7d6636e5f3a671f5",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_turret_demo_angle.png": {
+    "mtime": 1797287412.9294775,
+    "seen": 1797294923.8516312,
+    "ast_hash": "c23cf448854b96eddc2a8346e87313ba",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_turret_demo_top.png": {
+    "mtime": 1797287413.0562985,
+    "seen": 1797294923.8516312,
+    "ast_hash": "ab1868bc8c6f2ce2d8cc08375cea4e7c",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_turrets_angle.png": {
+    "mtime": 1797289887.7584844,
+    "seen": 1797294923.851632,
+    "ast_hash": "e5f1df517a70aed07c7495b9226f4db5",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_turrets_top.png": {
+    "mtime": 1797289887.94336,
+    "seen": 1797294923.851632,
+    "ast_hash": "1f418a358daf4692fc134337d17109cd",
+    "semantic_hash": ""
+  },
+  "content/ships/accord_frigate/shared/rivets_normal.png": {
+    "mtime": 1797304263.6692946,
+    "seen": 1797304981.821627,
+    "ast_hash": "0f7e007432c6dec4d4abd0c479683b80",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_turret_arcs.png": {
+    "mtime": 1797303073.7460392,
+    "seen": 1797304063.885605,
+    "ast_hash": "dfc0064d11d788b34e00388590d205f9",
+    "semantic_hash": ""
+  },
+  "content/ships/accord_frigate/recipe.json": {
+    "mtime": 1797303997.35269,
+    "seen": 1797304063.8854852,
+    "ast_hash": "4add6d6051775ccf6dd93fa2baa0028d",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/accord_turret_cheatsheet.png": {
+    "mtime": 1797303073.8995569,
+    "seen": 1797304063.8856058,
+    "ast_hash": "bad1c29afe7ac05afd285224240ef370",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/recipe.json": {
+    "mtime": 1797304260.5759885,
+    "seen": 1797304981.82142,
+    "ast_hash": "cb8f7c4f64778ec20404a6f4fc77a836",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/recipe.json": {
+    "mtime": 1797304260.575832,
+    "seen": 1797304981.8214211,
+    "ast_hash": "b870552a45e0581a3cb730afca653d54",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/journal/sol_kit_game_top.png": {
+    "mtime": 1797304933.810205,
+    "seen": 1797304981.821578,
+    "ast_hash": "44e0ade58573013c12730a1de4e18b6a",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/core_1-orb_normal.png": {
+    "mtime": 1797304262.1867142,
+    "seen": 1797304981.8216279,
+    "ast_hash": "c5f6c176c06fa4e2d5d7f1cb0a118ad8",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_A01_glow.png": {
+    "mtime": 1797304262.1711783,
+    "seen": 1797304981.8216288,
+    "ast_hash": "6bac2f2c3a4c444bc9a36775c3b9d24d",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_A01_normal.png": {
+    "mtime": 1797304262.1708913,
+    "seen": 1797304981.8216288,
+    "ast_hash": "a8ff3a9e1419d2f8e92c63975167011e",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_A04_glow.png": {
+    "mtime": 1797304262.171848,
+    "seen": 1797304981.82163,
+    "ast_hash": "9fd9b8c7942086398e1f75256460c0ec",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_A04_normal.png": {
+    "mtime": 1797304262.1715214,
+    "seen": 1797304981.821631,
+    "ast_hash": "0cfe01c2bfa2e9c8cad93fbde58c5314",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_A05_glow.png": {
+    "mtime": 1797304262.1726427,
+    "seen": 1797304981.821631,
+    "ast_hash": "7e49d0db901b24cc8040b0b6b2d4be97",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_A05_normal.png": {
+    "mtime": 1797304262.172179,
+    "seen": 1797304981.821632,
+    "ast_hash": "3ffeb85a5dd21512bfb7def5067dffc4",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_A06_glow.png": {
+    "mtime": 1797304262.173245,
+    "seen": 1797304981.821632,
+    "ast_hash": "73f95c8073a647eef5a98f312f5895fe",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_A06_normal.png": {
+    "mtime": 1797304262.1729033,
+    "seen": 1797304981.821633,
+    "ast_hash": "38d282222ff01376fef6cbfaeeadb249",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_B01_glow.png": {
+    "mtime": 1797304262.1737742,
+    "seen": 1797304981.821633,
+    "ast_hash": "00136a635efe62566ea7206ee9b59c37",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_B01_normal.png": {
+    "mtime": 1797304262.1734953,
+    "seen": 1797304981.821634,
+    "ast_hash": "d90e629ac37e18b509c033e72261fadc",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_B03_glow.png": {
+    "mtime": 1797304262.174325,
+    "seen": 1797304981.821635,
+    "ast_hash": "bebc02c4d6bd3c64881b7601fc9dd6cc",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_B03_normal.png": {
+    "mtime": 1797304262.1740584,
+    "seen": 1797304981.8216372,
+    "ast_hash": "acb8c574c6eda65ccde103866896f2a5",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_B04_glow.png": {
+    "mtime": 1797304262.17512,
+    "seen": 1797304981.8216372,
+    "ast_hash": "0f71370f328bb1b15af8e1e10bd15382",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_B04_normal.png": {
+    "mtime": 1797304262.1747084,
+    "seen": 1797304981.8216379,
+    "ast_hash": "c9a76b38ec24538f4b37a7e4cade1ef3",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_C02_glow.png": {
+    "mtime": 1797304262.1758263,
+    "seen": 1797304981.8216379,
+    "ast_hash": "df56ddbefd33cdce9856ba73bd1e3e83",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_C02_normal.png": {
+    "mtime": 1797304262.175517,
+    "seen": 1797304981.8216388,
+    "ast_hash": "84c5e6ba0e78e9b9a89bca3659034e93",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_C03_glow.png": {
+    "mtime": 1797304262.17651,
+    "seen": 1797304981.8216388,
+    "ast_hash": "392c135a338aa4de705a2bf21fb2b96d",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_C03_normal.png": {
+    "mtime": 1797304262.1760967,
+    "seen": 1797304981.82164,
+    "ast_hash": "9ce29264c965c4415c9cc80efabd8af2",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_C06_glow.png": {
+    "mtime": 1797304262.1771212,
+    "seen": 1797304981.82164,
+    "ast_hash": "4ca19d92142ed14f18c3377410620474",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_C06_normal.png": {
+    "mtime": 1797304262.176785,
+    "seen": 1797304981.821641,
+    "ast_hash": "a2947f5f0b4d4602378a43f68dd83a5d",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_D01_glow.png": {
+    "mtime": 1797304262.1777442,
+    "seen": 1797304981.821641,
+    "ast_hash": "5c488e2ead59e9403c8e9f5f48030166",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_D01_normal.png": {
+    "mtime": 1797304262.1774561,
+    "seen": 1797304981.821642,
+    "ast_hash": "d08cf8a626dd6b5f195ee2f4bb1a1e26",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_D04_glow.png": {
+    "mtime": 1797304262.1783059,
+    "seen": 1797304981.821642,
+    "ast_hash": "e00d1f009809daaa9f747aca84a2ebad",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/crescent_D04_normal.png": {
+    "mtime": 1797304262.178018,
+    "seen": 1797304981.821643,
+    "ast_hash": "baeb35d902b681b30b7663a1a10a039c",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_1_1a_normal.png": {
+    "mtime": 1797304262.1787584,
+    "seen": 1797304981.821644,
+    "ast_hash": "41e82897ea07cbd1220bdcd07329f757",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_1_1b_normal.png": {
+    "mtime": 1797304262.1790373,
+    "seen": 1797304981.821644,
+    "ast_hash": "b05d90ce18f7b8b69361db4fd260ce6f",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_1_2c_normal.png": {
+    "mtime": 1797304262.179303,
+    "seen": 1797304981.821645,
+    "ast_hash": "5ed642c7d0855e9c02e5ff1242c3768c",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_1_4a_normal.png": {
+    "mtime": 1797304262.1795897,
+    "seen": 1797304981.821645,
+    "ast_hash": "55abdf365c238f7fbfd47149d4c345fb",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_1_5a_normal.png": {
+    "mtime": 1797304262.1798713,
+    "seen": 1797304981.821646,
+    "ast_hash": "b3aad7741983b2f3bbb26a8b95e5345d",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_1_5d_normal.png": {
+    "mtime": 1797304262.1809974,
+    "seen": 1797304981.821646,
+    "ast_hash": "8ed13bd20f463366c9fb20be0c0270c1",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_2_1b_normal.png": {
+    "mtime": 1797304262.1813018,
+    "seen": 1797304981.8216472,
+    "ast_hash": "30d4b3baa78885eceb57c95aa01a0f92",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_2_1c_normal.png": {
+    "mtime": 1797304262.1815913,
+    "seen": 1797304981.8216472,
+    "ast_hash": "887e5269239f11b8685cc89cb2440cfd",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_2_1d_normal.png": {
+    "mtime": 1797304262.181895,
+    "seen": 1797304981.821648,
+    "ast_hash": "889f922da0b3c4f8d5a8b4a7071a151d",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_2_1e_normal.png": {
+    "mtime": 1797304262.18219,
+    "seen": 1797304981.821648,
+    "ast_hash": "3ad904e243e5535eda20161eb94ae462",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_3_1b_normal.png": {
+    "mtime": 1797304262.1825888,
+    "seen": 1797304981.8216488,
+    "ast_hash": "925c70d954b2c3f3af6e93be255df01d",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_3_1c_normal.png": {
+    "mtime": 1797304262.1833901,
+    "seen": 1797304981.82165,
+    "ast_hash": "a0b0664b05b36f0a4a33ac714f8d3e97",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_3_1d_normal.png": {
+    "mtime": 1797304262.1837683,
+    "seen": 1797304981.82165,
+    "ast_hash": "8e28e90034d89b3441483c767ec4ede3",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_3_1e_normal.png": {
+    "mtime": 1797304262.1842768,
+    "seen": 1797304981.821651,
+    "ast_hash": "86299f6fa6a41cc3e98a0b7fdcecf4ee",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_4_1a_normal.png": {
+    "mtime": 1797304262.184562,
+    "seen": 1797304981.821651,
+    "ast_hash": "bca490c846e5d0d74d56074df4c148db",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_4_1b_normal.png": {
+    "mtime": 1797304262.1849787,
+    "seen": 1797304981.821652,
+    "ast_hash": "506d0f327bcdc2c0c35616d36e5b03e1",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_4_1c_normal.png": {
+    "mtime": 1797304262.1857963,
+    "seen": 1797304981.821652,
+    "ast_hash": "1f9676e3d0e98d456f0e251f050ea76d",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_4_1d_normal.png": {
+    "mtime": 1797304262.1861157,
+    "seen": 1797304981.821653,
+    "ast_hash": "b6cf9be012d884ad566dfb13129007e5",
+    "semantic_hash": ""
+  },
+  "content/ships/luminary/engine_4_2a_normal.png": {
+    "mtime": 1797304262.1863852,
+    "seen": 1797304981.821653,
+    "ast_hash": "8caefe0cca06b72dcafeedc764844056",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/core_1-orb_normal.png": {
+    "mtime": 1797304261.40335,
+    "seen": 1797304981.821654,
     "ast_hash": "c8c30c07b8647226ae817886806488fc",
     "semantic_hash": ""
   },
-  "content/ships/zenith/sol-c01/nose_07_glow.png": {
-    "mtime": 1797137652.3144097,
-    "seen": 1797277620.3550541,
+  "content/ships/zenith/nose_01_glow.png": {
+    "mtime": 1797304261.3926475,
+    "seen": 1797304981.821654,
+    "ast_hash": "95bcdbf2280aabbcf6947df0edcdc6e8",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_01_normal.png": {
+    "mtime": 1797304261.3924258,
+    "seen": 1797304981.821655,
+    "ast_hash": "2d58ceb125dbcd27a8df556fee2e4496",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_02_glow.png": {
+    "mtime": 1797304261.393181,
+    "seen": 1797304981.821655,
+    "ast_hash": "4077c2fabff15cfd38324440a87ee62c",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_02_normal.png": {
+    "mtime": 1797304261.3929555,
+    "seen": 1797304981.821656,
+    "ast_hash": "951d5a8ef95a871b375d81d2f1b1f4aa",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_03_glow.png": {
+    "mtime": 1797304261.39378,
+    "seen": 1797304981.821656,
+    "ast_hash": "071ab076bd49a67ebc0584618024442e",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_03_normal.png": {
+    "mtime": 1797304261.3935897,
+    "seen": 1797304981.8216572,
+    "ast_hash": "7464e12dc3edad2318750a4eb1ad5f13",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_07_glow.png": {
+    "mtime": 1797304261.3942845,
+    "seen": 1797304981.8216572,
     "ast_hash": "27a5c2af7ac3b605f4aac6a7c42d6c56",
     "semantic_hash": ""
   },
-  "content/ships/zenith/sol-c01/nose_07_normal.png": {
-    "mtime": 1797137652.3142226,
-    "seen": 1797277620.3550541,
+  "content/ships/zenith/nose_07_normal.png": {
+    "mtime": 1797304261.3940506,
+    "seen": 1797304981.8216581,
     "ast_hash": "7622ce904f77ac74c5056ed492e5bb25",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_08_glow.png": {
+    "mtime": 1797304261.3950336,
+    "seen": 1797304981.8216581,
+    "ast_hash": "6bac5b7750825f39bc4a7c473be10473",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_08_normal.png": {
+    "mtime": 1797304261.3947964,
+    "seen": 1797304981.8216588,
+    "ast_hash": "d07b2166fe62553b39c331c585f49671",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_10_glow.png": {
+    "mtime": 1797304261.3956451,
+    "seen": 1797304981.8216588,
+    "ast_hash": "5e51bf400ac1a8bd1ba4a540cdacfa27",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_10_normal.png": {
+    "mtime": 1797304261.3953588,
+    "seen": 1797304981.8216598,
+    "ast_hash": "c0fb1bf41f133947d33aaed667fdbb91",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_11_glow.png": {
+    "mtime": 1797304261.3964522,
+    "seen": 1797304981.8216598,
+    "ast_hash": "45f3b9bc55b09bc3cf3547a299a0e911",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_11_normal.png": {
+    "mtime": 1797304261.396097,
+    "seen": 1797304981.821661,
+    "ast_hash": "8b7b4972980da2f1252422640f15bca8",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_13_glow.png": {
+    "mtime": 1797304261.3973322,
+    "seen": 1797304981.821661,
+    "ast_hash": "b06d61a3ee584574433acfa28d09516d",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_13_normal.png": {
+    "mtime": 1797304261.3968241,
+    "seen": 1797304981.821662,
+    "ast_hash": "4dcb4ba14e3e57948b6bb85824d9445a",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_16_glow.png": {
+    "mtime": 1797304261.399523,
+    "seen": 1797304981.821663,
+    "ast_hash": "7b36b0d374a8d5555d4f1b32a9c8b572",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_16_normal.png": {
+    "mtime": 1797304261.3992066,
+    "seen": 1797304981.821663,
+    "ast_hash": "93ecc5e15b44b5c2fb7916775bacf2f2",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_17_glow.png": {
+    "mtime": 1797304261.4000158,
+    "seen": 1797304981.821664,
+    "ast_hash": "0c63843078216318ccef89333cf8c848",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_17_normal.png": {
+    "mtime": 1797304261.3997974,
+    "seen": 1797304981.821664,
+    "ast_hash": "616604386cd8143a12ef510ba641a68c",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_18_glow.png": {
+    "mtime": 1797304261.4003959,
+    "seen": 1797304981.821665,
+    "ast_hash": "a7ff40611762582263cdfce9cb054c03",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_18_normal.png": {
+    "mtime": 1797304261.4002507,
+    "seen": 1797304981.821665,
+    "ast_hash": "9e4627eb67259ac4df19282474e085a6",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_19_glow.png": {
+    "mtime": 1797304261.400952,
+    "seen": 1797304981.821666,
+    "ast_hash": "fb493aeb4edaffa2abe0695972507fce",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_19_normal.png": {
+    "mtime": 1797304261.4007852,
+    "seen": 1797304981.821666,
+    "ast_hash": "140fa3a770b5e8141786c70ec1b91175",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_21_glow.png": {
+    "mtime": 1797304261.4014273,
+    "seen": 1797304981.821667,
+    "ast_hash": "086564dc7feb4dc444727d86911b7099",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_21_normal.png": {
+    "mtime": 1797304261.4012182,
+    "seen": 1797304981.821667,
+    "ast_hash": "e3756ff92c6788df85f0a2c886ce6294",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_22_glow.png": {
+    "mtime": 1797304261.4019399,
+    "seen": 1797304981.8216681,
+    "ast_hash": "f7c84c4f93c2b955ca6fd5fb6c938f1c",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_22_normal.png": {
+    "mtime": 1797304261.4016936,
+    "seen": 1797304981.821669,
+    "ast_hash": "44a29c389f3db8c563fbec08008c1c37",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_23_glow.png": {
+    "mtime": 1797304261.402493,
+    "seen": 1797304981.821669,
+    "ast_hash": "c571718307db421d85c6eeac091ecae4",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_23_normal.png": {
+    "mtime": 1797304261.4022279,
+    "seen": 1797304981.8216698,
+    "ast_hash": "838d996133a40b2c7c40687a34829244",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_28_glow.png": {
+    "mtime": 1797304261.402998,
+    "seen": 1797304981.8216698,
+    "ast_hash": "cad928a4ec1ce01db7e8a712c67f9276",
+    "semantic_hash": ""
+  },
+  "content/ships/zenith/nose_28_normal.png": {
+    "mtime": 1797304261.4027405,
+    "seen": 1797304981.821671,
+    "ast_hash": "eb57ec5227a465b19b116f2c69365357",
     "semantic_hash": ""
   }
 }

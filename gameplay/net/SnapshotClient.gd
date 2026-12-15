@@ -146,7 +146,7 @@ func state_of(net_id: int) -> Array:
 	return [] if h.is_empty() else (h[h.size() - 1] as Array).slice(3, 6)
 
 
-## Weapon state (system-netcode.md §5.1.3): turret yaw of every listed replica, heat of the
+## Weapon state (system-netcode.md §5.1.3): weapon and turret yaws of every listed replica, heat of the
 ## own ship's weapons. Applied on receipt.
 func client_weapons(b: PackedByteArray) -> void:
 	if b.size() < 4 or not Session.is_client():
@@ -170,6 +170,10 @@ func client_weapons(b: PackedByteArray) -> void:
 			for hp: HardpointComponent in hps:
 				if hp.turns() and k < o + n:
 					hp.set_aim_yaw(b.decode_s8(k) / 127.0 * PI)
+					k += 1
+			for tc: TurretComponent in ship.get_turrets():
+				if k < o + n:
+					tc.set_yaw(b.decode_s8(k) / 127.0 * PI)
 					k += 1
 			for hp: HardpointComponent in hps:
 				if k < o + n:

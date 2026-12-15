@@ -20,6 +20,7 @@ var replica: bool = false
 ## Replica only: newest snapshot velocity (system-netcode.md §5.1.3); a frozen body reports none.
 var replica_velocity: Vector3 = Vector3.ZERO
 var _hardpoints: Array = []
+var _turrets = null   # Array of TurretComponent, built on first get_turrets()
 
 # ─── Physics (populated from resolved stats) ─────────────────────────────────
 var thruster_force: float = 0.0
@@ -100,6 +101,16 @@ func get_hardpoints() -> Array:
 		_hardpoints.sort_custom(func(a: HardpointComponent, b: HardpointComponent) -> bool:
 			return a.hardpoint_id < b.hardpoint_id)
 	return _hardpoints
+
+
+## Built-in turrets sorted by turret node name: the same order on server and client
+## (weapon-state message, system-netcode.md §5.1.3). Cached after assembly.
+func get_turrets() -> Array:
+	if _turrets == null:
+		_turrets = find_children("*", "TurretComponent", true, false)
+		_turrets.sort_custom(func(a: Node, b: Node) -> bool:
+			return String(a.get_parent().name) < String(b.get_parent().name))
+	return _turrets
 
 
 ## Called by ShipFactory (or test scene) after instantiation.

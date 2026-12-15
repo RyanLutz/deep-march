@@ -147,8 +147,9 @@ Deferred (later):
 [x] Stale doc refs: physics spec phase-physics_forces.md / ChunkStreamer; system-locations.md:5 supersedes chunk_streamer; GameCamera.gd:104 comment names system-solar_system.md §4 (R3)
 
 ## Ship Classes, Fleets and Identification
-User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/spec/system-sensors/system-ship_identification.md. Variant generation is tested on branch feat/shipgen.
-[x] Class / variant terms: system-ship.md §1 stays; a generated variant replaces the part-combination variant only if feat/shipgen is accepted (user, 2026-12-09)
+User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/spec/system-sensors/system-ship_identification.md. Variants are kit assemblies (system-shipgen.md, Kit assembly in the game).
+[x] Class / variant terms: system-ship.md §1 stays; a variant is a combination of parts, assembled in Godot (user, 2026-12-14)
+[ ] Spawn kit ships in systems (variant id `kit`); nothing places them yet
 [ ] Fleet mix per system: classes and counts from faction strength and system needs (needs economy and war data)
 [ ] Ship identification: pips at far range (size by class), class icons at detailed radar range, class name on hover, variant details by ship scan
 [ ] Ship capture: design interview (hard, not at game start; captured variant keeps its seed)
