@@ -36,6 +36,7 @@ User 2026-12-08. Faction data built: data/factions/sol.tres. Colours not judged 
 
 ## Galaxy Map
 User 2026-12-02: the galaxy map is a mess and needs improvements.
+[ ] Reach: only 3 to 6 systems reachable at start (now about 2 000 in one jump range); better ships unlock more, by radius (user, 2026-12-15; docs/ideas/galaxy-population-density.md). Update the galaxy map spec first
 [x] Tune scale and camera (2026-12-05: drag follows the cursor at every zoom; scale feel not judged in game yet)
 [x] Free the map camera rotation (2026-12-05: right drag yaws and pitches about screen centre)
 [x] Redesign the map interface (2026-12-05: GalaxyMapUI, Figma GalaxyMapScreen v2; JUMP button)
@@ -180,3 +181,31 @@ User 2026-12-12. Idea: docs/ideas/station-map.md. Spec: docs/spec/system-station
 [x] SV4: live test in Main.tscn with screenshots (dock, hover, overview F, module window, market buy, back, undock)
 [ ] Station view play test by the user (pan feel, zoom limits, outline look, column width)
 [ ] Personnel per module (contracts, crew): after the quest spec
+
+## Sites and location contents
+User 2026-12-15. Spec: docs/spec/system-locations/system-sites.md (draft) and its sibling starter specs. Ideas: docs/ideas/location-contents.md. Branch: feat/sites.
+Build slices (order):
+[ ] S1 Generation core: SiteDefinition, SiteWeight, SitesConfig, local population, generator, site tables for planet orbit / belt / deep space, placeholder natural sites and props
+[ ] S2 Arrival flag + `deep_space` kind; the `arrival` kind removed; system map shows only the arrival location on a first visit
+[ ] S3 Stations as sites: remove the `station` location kind; hubs and outposts; one-hub rule; migrate `sol_start`
+[ ] S4 Discovery: hidden sites, allied visible, discovered set per player, snapshots send visible sites only
+[ ] S5 Traffic and spawns: traffic paths, AI traders and patrols, the spawn table of system-sites.md §10
+[ ] S6 Pirates: `pirate_hideout` kind, placeholder raider, raids (docs/ideas/pirate-presence.md)
+[ ] S7 Cruise: autopilot to a site, thrust and speed scaled (interrupt rule later)
+[ ] S8 Population density map, start-system search, galaxy map reach of 3 to 6 systems (galaxy map spec change first)
+[ ] S9 Gates: common jump gate pairs, ancient gates, ruins and codes
+[ ] S10 Exploration kinds and experience (needs the experience design)
+[ ] S11 Rename Site Plane / Site Band / Free Site to Location Plane / Location Band / Free Location in the sky spec and code
+Flesh out the starter specs (user 2026-12-15, after the foundations are laid; each spec has an Open section):
+[ ] system-sites_natural.md
+[ ] system-sites_derelict.md
+[ ] system-sites_prop.md
+[ ] system-sites_traffic.md
+[ ] system-sites_hazard.md
+[ ] system-sites_gate.md
+[ ] system-cruise.md (the interrupt rule first)
+[ ] system-discovery.md (how a site and a location are found)
+[ ] system-start_systems.md
+[ ] system-exploration.md
+Open points: system-sites.md §12. Placeholders first, then play test the counts.
+

@@ -1,0 +1,307 @@
+# Sites System
+*Tier 2 — System Spec. Status: draft, written 2026-12-15. Not built. Source: user design session
+2026-12-15 (`docs/ideas/location-contents.md`, `docs/ideas/sub-location-cruise.md`,
+`docs/ideas/multiplayer-start-systems.md`, `docs/ideas/station-construction.md`).*
+
+Sibling specs (starter, 2026-12-15): `system-sites_natural.md`, `system-sites_derelict.md`,
+`system-sites_prop.md`, `system-sites_traffic.md`, `system-sites_hazard.md`, `system-sites_gate.md`,
+`system-cruise.md`, `system-discovery.md`, `system-start_systems.md`, `system-exploration.md`.
+
+Related: `system-locations.md` (locations, kinds, spawn tables), `system-stations/system-stations.md`
+(station modules, core sizes), `system-physics/system-physics_and_movement.md §2.1` (physics-only rule),
+`system-economy/` (markets), `docs/ideas/discovery.md`, `docs/ideas/friendly.md`.
+
+Where this spec and `system-locations.md` differ, this spec wins for sites. `system-locations.md`
+changes in the same commit as the code (living spec protocol; list in §11).
+
+---
+
+## 1. Overview
+
+A location is a place on the system map. A **site** is a thing inside a location: a station, a
+derelict, a very large asteroid, a prop. What sites a location holds comes from its **location
+kind**, the owner faction and the system. Sites are hidden until the player finds them. Ships
+move between sites inside a location by **cruise**, which is faster flight and not a warp.
+
+### Design goals
+
+- A location is not only asteroids. Each location kind has its own mix of sites.
+- Space is sparse. Most systems have no stations. Exploring pays.
+- One clear owner per generated location.
+- Adding a site or a location kind needs only new `.tres` files. No code change.
+- Generation is deterministic from `galaxy_seed + system_id` (as `system-locations.md` §1).
+
+---
+
+## 2. Vocabulary
+
+| Term | Meaning |
+|---|---|
+| Location | A `LocationDefinition`: a clickable place on the system map. One data type. |
+| Location kind | A template for a location (`content/location_kinds/<id>/kind.tres`). |
+| Site | A thing inside a location, described by a `SiteDefinition` (§4). |
+| Prop | A site of category `prop`: small, simple, often with no use except to be found. |
+| Hub | The one large station of a location. |
+| Owner | The faction that owns a location (`LocationDefinition.faction`). |
+| Populated system | A system with stations and traffic (§7). Most systems are not. |
+| Local population | `population_density(system)` × the location's population factor (§5). A number 0–1 that drives site counts in one location. |
+| Cruise | A ship mode with a higher speed limit and thrust, flown by the thrusters (§9). |
+| Discovered | A site the player has found. Only discovered sites are shown (§6). |
+
+The words "site" (for a location) and "point of interest" are retired (user, 2026-12-15). The old
+`site` location kind and the Site Plane words are renamed in §11.
+
+---
+
+## 3. Rules
+
+| # | Rule |
+|---|---|
+| 1 | A location has one data type, `LocationDefinition`. A thing inside it is a site, never a location. |
+| 2 | A station is a site. It is never a location kind. |
+| 3 | A generated location has one owner. It has at most one large station (the hub). It may have outposts and small stations. There is no hub cap per system: the limit is the number of terrestrial planets the system generator makes (user, 2026-12-15). |
+| 4 | Rule 3 is for generation only. Station construction by players and factions is open (§12). |
+| 5 | All sites are hidden until discovered. Sites of an allied faction are visible (§6). |
+| 6 | Site counts depend on the local population, the location kind, the owner and the system stats (§5). All weights and curves are data. |
+| 7 | Sites use their own RNG stream per location: `hash(galaxy_seed + location id + "/sites")`. It draws from no other stream, so the other generation does not change (`system-locations.md` §5.1). Authored locations never change seeded generation. A location always has the same sites. |
+| 8 | Cruise moves ships by thruster force only. No code writes position or velocity for it (physics-only rule). |
+| 9 | Start systems are always populated (§8). |
+| 10 | `arrival` is not a location kind. It is a flag (`LocationDefinition.is_arrival`) on one location per system. The generator picks it by seed from the locations with no hostile owner (user, 2026-12-15). |
+| 11 | Every system has at least one `deep_space` location (population factor 0, natural sites only). It is always a valid arrival, so a hostile system still has a safe place to jump to. |
+| 12 | A body can spawn its location (user, 2026-12-15). A strange planet is a planet type that the system generator places. Its location kind (`strange_planet`) is chosen by the body's type, not by the location rolling a planet. The planet type names its location kind, default `planet_orbit`. A location never spawns a body. |
+
+---
+
+## 4. Resources
+
+### 4.1 `SiteDefinition` (`core/resources/SiteDefinition.gd`, `content/sites/<id>/site.tres`)
+
+| Property | Type | Meaning |
+|---|---|---|
+| `id` | `StringName` | Folder name |
+| `display_name` | `String` | Name once discovered |
+| `category` | enum | `station`, `natural`, `derelict`, `prop`, `traffic`, `hazard`, `gate` |
+| `size_class` | enum | `none`, `small`, `large`. A `large` station is a hub (rule 3). Other categories: `none` |
+| `scene` | `PackedScene` or empty | The visual and physics scene. Stations use `Station` built from a `StationConfig` / `content/stations/<id>/station.tres` |
+| `params` | `Dictionary` | Category data (for example station id, path waypoints, harvest amount) |
+| `discover_xp` | `int` | Experience for finding it. 0 = none. Experience itself is not designed (§12) |
+| `population_driven` | `bool` | True: the count follows the local population (§5): stations, outposts, traffic, patrols, markets, checkpoints. False: natural sites (asteroids, debris, derelicts, ice, props, hazards) ignore it (user, 2026-12-15) |
+| `owner_required` | `bool` | True: needs an owner faction (stations, checkpoints) |
+
+### 4.2 `LocationKind` additions
+
+| Property | Type | Meaning |
+|---|---|---|
+| `site_table` | `Array[SiteWeight]` | What sites a location of this kind may get |
+
+`LocationKind` also gets `population_factor` (float, default 1): the factor used when the location
+has no planet type (belt, arrival, moon orbit and so on).
+
+`SiteWeight` (`core/resources/SiteWeight.gd`): `site_id`, `curve` (`Curve`: local population 0–1 to
+the average number of this site in the location; used when the site is `population_driven`),
+`base_count` (float: the average number when it is not), `max_per_location` (0 = no limit),
+`modifiers: Array[SiteModifier]`.
+
+`SiteModifier`: `stat` (`star_type`, `belt_density`, `nebula_strength`, `owner`, `has_site`),
+`value` (for example `yellow_dwarf`, `pirate`, a site id for `has_site`) or `min` / `max` for
+numbers, and `scale` (multiplies the curve result). Modifiers multiply. `has_site` is true when
+the location already has that site (for example outposts near a hub). Planet count and planet type
+are not modifiers: planet type is in the local population (§5).
+
+`SiteWeight` also has `any_of: Array[SiteCondition]` (empty = no condition). The weight applies only
+when at least one condition is true. `SiteCondition`: `stat` (`local_population`, `lawlessness`),
+`min` / `max`. Example (user, 2026-12-15): the `ancient_ruin` site is a rare natural site in normal
+locations with `any_of` local population ≤ 0.1 or lawlessness ≥ 0.5, so ruins are away from
+civilized factions. `lawlessness` is a 0–1 stat of the system (the inverse of the security level of
+`multiplayer-start-systems.md`); it is not defined yet (§12).
+
+`SiteWeight` entries replace the `station` and `asteroids` spawn-table entries that kinds carry
+today (§11).
+
+### 4.3 `SitesConfig` (`data/sites_config.tres`, referenced from `world_config.tres`)
+
+| Property | Meaning |
+|---|---|
+| `populated_chance_min`, `populated_chance_max` | Chance that a system is populated (§7): 0.02 and 0.05 (user: 2 to 5 percent) |
+| `star_population_curve` | Scale on the chance by `star_type`: strong, large and weak stars lower it (user) |
+| `planet_type_population` | Dictionary: planet type to population factor (0–1 or more). A terrestrial planet is highest. Values set in play |
+| `cruise_speed_scale`, `cruise_thrust_scale` | Cruise limits as a factor of normal (§9). First values set in play |
+| `cruise_brake_margin_m` | Distance before a site where cruise ends and the ship brakes |
+
+All values are `@export` with type hints.
+
+### 4.4 `LocationDefinition` additions
+
+`is_arrival: bool`: true for the one arrival location of the system (rule 10).
+
+`sites: Array[Dictionary]`: generated or authored sites, each `{site_id, position: Vector3 (Y = 0),
+heading_deg, owner: StringName}`. Generated at §5 step 4. Authored locations write the list directly.
+
+---
+
+## 5. Generation
+
+**Local population (user, 2026-12-15).** Each location has a local population:
+`local_population = population_density(system) × factor`. `factor` is
+`SitesConfig.planet_type_population[planet type]` for planet locations, else
+`LocationKind.population_factor`. The number of hubs in a system follows from its planets: a
+terrestrial planet has a high factor, so it often gets a hub. Planet count is not a stat itself,
+but more terrestrial planets mean more hubs. There is no system-level count and no hub cap.
+
+**Location step.** Runs once per location, on the location's site RNG stream (rule 7). Site positions that need no draw use a hash, as body sites do (`system-locations.md` §5.1).
+
+1. Read the location kind and the owner.
+2. Read the system stats: `star_type`, `belt_density`, `nebula_strength`, `population_density`.
+   Read the planet type for planet locations.
+3. Compute `local_population` (above). For each `SiteWeight` in the kind's `site_table`:
+   `e = base × product(modifiers)`, where `base` is `curve(local_population)` for a population-driven site and `base_count` for any other; the count is `floor(e)` plus 1 with
+   probability `frac(e)`; keep within `max_per_location`. A `large` station has a curve that gives
+   at most 1 (rule 3).
+4. Place each site. Stations keep out of each other's and of asteroids' footprints. Placement
+   uses the location's spawn-area logic of `system-locations.md` §4.4.
+5. Hub rule (rule 3): after the rolls, keep at most one `large` station. A second large station is
+   dropped, not downsized.
+6. An unpopulated system (§7) skips every `category = station` weight and every `traffic` weight.
+
+Terrestrial planet locations carry a modifier that raises the station chance (user).
+
+### 5.1 Site tables of the location kinds (user, 2026-12-15, in progress)
+
+Which sites a kind holds, not how many: the counts are data (curves, `base_count`) set in play.
+"Pop" = population-driven site, "Nat" = natural site (§4.1).
+
+| Kind | Sites |
+|---|---|
+| `planet_orbit` | Pop: hub, outposts, traffic path, patrol checkpoint (owned), working satellite. Nat: small asteroid cluster, dead or derelict satellite, debris field, ice or gas pocket (near gas giants), prop (floating container, escape pod; rare) |
+| `moon_orbit` | Pop: outposts (no hub). Nat: small asteroid cluster, ice pocket, prop. A moon is backdrop, so no site sits on it |
+| `belt` | Pop: mining rig (on a very large asteroid), mining outposts, patrol checkpoint (owned). Nat: dense asteroid clusters, very large asteroid, debris field, derelict, dead ship graveyard, ice pocket, minefield, prop. No hub. Pirate raids and the hideout are a separate kind |
+| `deep_space` | Population factor 0, so no population-driven site. Nat: asteroid cluster, debris field, derelict, prop. Always at least one per system (rule 11). It is a quiet place with things to see |
+| `jump_gate` | Common gate in use (user, 2026-12-15), in populated systems. Pop: the gate, patrol checkpoint (owned), traffic path, a small outpost. Nat: a little debris, rare prop. No hub. A common gate comes in a pair: each gate has one partner, a faster, cheaper jump a little beyond the normal radius (§12, point 15) |
+| `ancient_gate` | Very rare kind: about 100 in the whole galaxy, placed by a galaxy-level pass, not a per-system chance. Nat only: the ancient gate, no people, hidden mysteries. Needs an access code from an ancient ruin. It jumps the player far across the galaxy (`jump-gates.md`) |
+| `wreck_field` | Nat: many derelicts, dead ship graveyard, debris field, cargo pods, escape pod, smuggler cache, derelict asteroid base (in a very large asteroid), small asteroid cluster. Pop: salvage claim marker (owned), patrol checkpoint (owned). Decoy distress signal (ambush bait). No hub, no outposts |
+| `pirate_hideout` | Owner: pirate. Pop: one small pirate station or base (no hub), black market, patrol checkpoint, turret platforms. Nat: minefield, very large asteroid with a base inside, wreck graveyard, small asteroid cluster. Source of raids (§10). Pirates have no large hub |
+| `strange_planet`, `rogue_body` | Exploration kinds, one kind per wonder (user). Spawned by a body of that type (rule 12). One landmark site, a few natural sites, no population-driven sites. First landing gives points and a special marker. Contents not set yet |
+| `natural_wonder`, `spatial_rift` | Exploration kinds, one per wonder, placed by chance in a system (not tied to a body). Same contents rule. Not set yet |
+| (other) | Not set yet. A mining outpost is a site, not a kind (user, 2026-12-15) |
+
+---
+
+
+## 6. Discovery
+
+- The server stores the discovered sites per player (`PlayerRecord.discovered_sites`).
+- A site is visible to a player when it is discovered, or when its owner is allied with the player
+  (`friendly.md`).
+- The server sends the client only visible sites. The client never receives a hidden site.
+- Finding a site adds `discover_xp` once.
+- Open: how a site is found (scan, approach, both), see §12.
+
+Exploration locations (natural wonders, strange planet or moon, rogue body, spatial rift) are
+location kinds. They give points on first landing and show a special marker after landing.
+
+---
+
+## 7. Population
+
+A system is **populated** when `hash(galaxy_seed, system_id)` is below its populated chance:
+
+`populated_chance = lerp(populated_chance_min, populated_chance_max, f) × star_population_curve[star_type] × population_density(system)`
+
+`population_density(system)` is 0–1 from the galaxy position. It comes from the noise map of `docs/ideas/galaxy-population-density.md`. Until that map exists it is 1 (flat). The 2 to 5 percent is the first value of the base chance and is tuned in play (user: 95 percent of systems have no station is the intent; reach is small, see the idea).
+
+`f` is a seeded value in 0–1 from the same hash. A system with no station site is still a system:
+asteroids, props and derelicts are allowed in any system. The start systems (§8) are populated
+by force. The player may later populate a system by building (§12).
+
+---
+
+## 8. Start systems
+
+- The game finds a start system by search, for single and multiplayer (user). It does not read a
+  fixed list. Authored systems such as `sol_start` may be candidates.
+- The search scans the catalog (80 000 systems today). Its score reads catalog data and a seeded
+  hash only. It never builds a system.
+- The score uses the criteria of `docs/ideas/multiplayer-start-systems.md` (security, a station,
+  spread). A harder start is a different score. The start system is always populated (rule 9).
+- A friend's join start is the friend's system (idea).
+- Not built. Open: criteria and weights; whether belt density is in the catalog (§12).
+
+---
+
+## 9. Cruise
+
+- The player picks a site. The autopilot flies there in cruise and brakes `cruise_brake_margin_m`
+  before it (user: movement between sites is faster flight, not a warp).
+- Cruise raises the speed limit and thrust by `cruise_speed_scale` and `cruise_thrust_scale`. The
+  ship still flies by the thrusters of the unified input interface (rule 8). No teleport.
+- Cruise ends at the destination, by the player, or by an interrupt. The interrupt rule (a hostile
+  ship near, damage taken, both, or none) is open and must be settled (§12).
+
+---
+
+## 10. Spawns around a location
+
+- What spawns around a location (traffic, patrols, pirate raids) depends on the location kind
+  and the owner.
+- Traffic uses `traffic` sites: paths that AI ships fly by thrust. Paths are set in the site.
+- First scope for pirates (user): one placeholder raider ship plus a **pirate hideout** location
+  kind. More ship roles come later with the Corsair kit.
+- The raid spawn rules (cap, source systems) come from `docs/ideas/pirate-presence.md`.
+
+First table (user, 2026-12-15: works for now, tuned later). Counts are data set in play.
+
+| Location kind | Owner | Ships that spawn |
+|---|---|---|
+| `planet_orbit` | faction | Traffic on the traffic path (traders, haulers); patrol ships at the checkpoint |
+| `planet_orbit` | none | A few unowned traders on a path |
+| `moon_orbit` | faction | A few miners or haulers near the outposts |
+| `belt` | faction | Miners at the mining rig; patrol at the checkpoint |
+| `belt` | none | Rare pirate raiders (today: 60 % chance of 3) |
+| `deep_space` | none | None, apart from rare passing traffic |
+| `wreck_field` | none | Scavengers; pirate raiders on the decoy signal (ambush) |
+| `pirate_hideout` | pirate | Raiders at home; raids leave from here into nearby unsecured systems, capped (`pirate-presence.md`) |
+| `jump_gate` | faction | Heavy traffic arriving and leaving; gate patrol |
+| `ancient_gate` | none | None |
+| exploration kinds | none | None |
+
+Rules:
+
+- Traffic of a population-driven site scales with the local population. A hub location gets the most ships.
+- Patrols exist only where the owner has a checkpoint.
+- Only the pirate hideout and the wreck decoy create hostile ships on their own.
+- Ships fly by thrust only (rule 8's physics-only rule); traffic follows `traffic` site paths.
+
+---
+
+## 11. Changes to other specs (same commit as the code)
+
+| Spec | Change |
+|---|---|
+| `system-locations.md` §4.1, §4.6 | `kind` list: `station`, `site` and `arrival` kinds retired; new `deep_space` kind. Add `sites` and `is_arrival`. The `arrival` kind's `near_star` placement and 8 km distance move to `deep_space` |
+| `system-locations.md` §4.4, §4.6 | Kinds carry `site_table`. The `station` and `asteroids` spawn-table types move into sites. Today's `station` kind (one location per station) is removed; stations are sites of the planet and other kinds |
+| `system-locations.md` §4.7 and Rules: sites | Rename Site Plane, Site Band, Free Site to Location Plane, Location Band, Free Location, so "site" has one meaning |
+| `system-stations.md` §13.5 | A `station` spawn entry becomes a station site |
+| `core_spec.md` | Vocabulary entry for site |
+| `docs/SYSTEMS.md` | Add this spec; metric names when built |
+
+New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
+
+---
+
+## 12. Open points
+
+| # | Question | Notes |
+|---|---|---|
+| 1 | How is a site found: scan, approach, both | `discovery.md` |
+| 2 | Cruise interrupt: stop on a hostile near, on damage, both, none | Must be settled; user wants to develop it |
+| 4 | Station count per system: decided, it follows from local population and the planets (§5). Open: the curves and the planet-type factors, set in play | |
+| 5 | Station construction: can a rival build in a location with a hub, or must it take over | `station-construction.md`; rule 3 is for generation only |
+| 6 | Experience design | `discover_xp` waits for it |
+| 7 | Is belt density in the catalog | Needed for the start search (§8) |
+| 8 | Which sites exist as content at first | `location-contents.md` lists all candidates |
+| 9 | Traffic path placement | |
+| 10 | Black market and exotic market sites | `economy.md` |
+| 11 | Population density map, faction start spread, reach of 3 to 6 systems | `galaxy-population-density.md`; the galaxy map spec must change too |
+| 12 | Ancient gates: about 100, a network (not pairs), unlocked by codes from ancient ruins. Open: placement, travel | `jump-gates.md` |
+| 14 | Lawlessness (security level) per system: how it is computed (galaxy position, noise, faction presence) | `multiplayer-start-systems.md` |
+| 15 | Common jump gates: paired (about 1 000 pairs), a faster, cheaper jump a little beyond the normal radius; about 2 000 in the galaxy for now (80 000 systems). Open: cost, speed, how pairs are placed | `jump-gates.md` |

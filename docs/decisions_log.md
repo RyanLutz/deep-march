@@ -4291,3 +4291,13 @@ Spec updated: yes (system-weapons_and_projectiles.md §5, system-ship.md §5, sy
 - Built for the Iron Accord frigate (kit.blend, mounts, `ShipDefinition.kit`, `ShipFactory`). Zenith and Luminary still use pre-built parts.blend.
 - Later the same day (user: yes): Zenith and Luminary converted too. Kit slots and joins are class data. Parametric mesh generation in Godot (shipgen §1-11) is replaced for ships.
 - Spec updated: yes (system-shipgen.md, Kit assembly in the game)
+
+## 2026-12-15 — Locations hold sites; sparse, hidden, one owner
+
+- User: "location" is the system-map place and one data type. A "site" is a thing inside a location (station, derelict, prop). "Point of interest" and the old use of "site" are retired.
+- A station is a site, not a location kind. One owner per generated location, at most one large station (the hub), plus outposts and small stations. Construction (RTS) may change this later.
+- All sites are hidden until found; allied sites are visible. Only 2 to 5 percent of systems are populated; start systems are always populated and found by a catalog search.
+- Moving between sites is cruise (faster flight, physics only). The interrupt rule is open.
+- First pirate scope: one placeholder raider ship plus a pirate hideout location kind.
+- Site counts come from a local population: system density × planet-type factor, through a curve per site. Hub count follows from the planets; there is no hub cap (the cap is the number of terrestrial planets the generator makes).
+- Spec updated: yes (new `system-locations/system-sites.md`, draft; `system-locations.md` changes come with the code)

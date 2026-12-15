@@ -10,7 +10,21 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Player death and respawn](player-death.md) | decided | Respawn at friendly station, insurance, escort retreat |
 | [Friendly](friendly.md) | decided | What counts as a friendly station or location |
 | [Discovery](discovery.md) | raw | Locations and objects must be discovered |
-| [Multiplayer start systems](multiplayer-start-systems.md) | raw | Security level, random start system |
+| [Start systems](multiplayer-start-systems.md) | raw | Security level, start system found by criteria (single and multiplayer), hard start |
 | [Economy](economy.md) | in spec | Credits, cargo (volume + mass), 8 goods, role prices, repair; tick and AI trade are raw |
 | [Interactive station map](station-map.md) | raw | Top-down station view on landing, click a module to open its window, people give contracts or crew |
 | [On-foot station gameplay](on-foot-station.md) | raw | Walk the station as a person, fight in a hostile takeover; not core now |
+| [Follow camera and Tactical lock](camera-follow-and-lock.md) | raw | Pilot follow-behind camera that turns only under thrust; Tactical free camera, double-click lock, orbit |
+| [Ship destruction and salvage](ship-destruction-salvage.md) | raw | Destruction tiers (25 % lost minimum), cargo pods, husks to tow, reverse engineer or mine |
+| [Technology and research](technology-research.md) | raw | Technologies gained by research and by reverse engineering husks |
+| [Towing](towing.md) | raw | Ships tow husks to a station; must move by physics |
+| [Turrets](turrets.md) | in spec | Built-in turrets that turn and carry their hardpoints (weapons spec §5); faction turret kit not built yet |
+| [Mining](mining.md) | raw | Each faction mines its own way: drones, harvester + hauler, plasma vaporizing; on-ship processing |
+| [Iron Accord](faction-iron-accord.md) | raw | Brutalist look, cannons, heavy hull, imperial (WWII Germany feel, no atrocities) |
+| [Pirate Corsair kit](faction-pirate.md) | raw | Rust-red raider kit: spiked boarding prow, engine block, wings, claws, turrets, scrap armor |
+| [Axum techno cult](faction-axum.md) | raw | Crazy techno cult; lasers, fast kinetic missiles, fast fragile agile ships; new name open |
+| [Location contents](location-contents.md) | in spec (draft, `system-sites.md`) | Site types, points of interest in each, what spawns around them |
+| [Sub-location cruise](sub-location-cruise.md) | in spec (draft); interrupt open | Fast flight between sites inside a location, in this iteration; the interrupt on hostiles or damage is open, settle later |
+| [Station construction](station-construction.md) | raw | RTS station building; does one owner per location hold, or can a rival build beside or must it take over |
+| [Galaxy population density and reach](galaxy-population-density.md) | raw | Noise map for population and faction start, centre occluded; only 3 to 6 systems reachable at start |
+| [Jump gates](jump-gates.md) | raw | About 100 gates, a network; access codes found at ancient ruins unlock destinations |
