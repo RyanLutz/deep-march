@@ -15,6 +15,8 @@ class_name PilotHUD
 
 # ─── Services ────────────────────────────────────────────────────────────────
 var _event_bus: Node
+var _mode: String = "pilot"
+var _docked: bool = false
 var _perf: Node
 
 # ─── Ship binding ─────────────────────────────────────────────────────────────
@@ -92,13 +94,19 @@ func _ready() -> void:
 	_build_radar()
 	_build_warp_panel()
 	add_child(DockPanel.new())
-	# On the HUD layer, not under this node: toasts also show in Tactical mode.
+	# On the HUD layer, not under this node: toasts also show in Tactical mode, and the station
+	# view stays while this HUD is hidden (docked, system-docking.md §12.3).
 	get_parent().add_child.call_deferred(ToastStack.new())
+	get_parent().add_child.call_deferred(StationScreen.new())
 
 	# Event bus subscriptions
 	if _event_bus:
 		_event_bus.player_ship_changed.connect(_on_player_ship_changed)
 		_event_bus.game_mode_changed.connect(_on_game_mode_changed)
+		_event_bus.dock_state_changed.connect(func(_id: int, state: StringName, info: Dictionary) -> void:
+			if info.get("controlled", false):
+				_docked = state == &"docked"
+				visible = _mode == "pilot" and not _docked)
 		_event_bus.ship_damaged.connect(_on_ship_damaged)
 		_event_bus.warp_request_rejected.connect(_on_warp_request_rejected)
 		_event_bus.warp_interrupted.connect(_on_warp_interrupted)
@@ -450,7 +458,8 @@ func _populate_weapon_slot_names() -> void:
 # ─── Event Handlers ───────────────────────────────────────────────────────────
 
 func _on_game_mode_changed(_old_mode: String, new_mode: String) -> void:
-	visible = (new_mode == "pilot")
+	_mode = new_mode
+	visible = _mode == "pilot" and not _docked   # the station view replaces the flight HUD while docked
 
 
 func _on_ship_damaged(victim: Node, _attacker: Node, _amount: float) -> void:

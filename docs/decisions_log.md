@@ -4119,6 +4119,81 @@ Spec updated: no (tests only).
 - Risk: followers are not spaced during the ring and mouth phase, only inside the lane. They start only after the ship ahead is inside 400 m of its hold point.
 - Spec updated: yes (§3.2, §7.2, §11.1). Source: user, 2026-12-09.
 
+## 2026-12-11 — Ideas folder
+- Ideas live in `docs/ideas/` (one file per topic, index in README.md). `docs/plan/future_design.md` was split into it and removed.
+- Definitions of idea, spec and todo are in CLAUDE.md § Where Things Go.
+- Source: user, 2026-12-11. Spec updated: no (documentation only).
+
+## 2026-12-11 — Station screen shell (S8-D4)
+- Decision (user): build the station UI shell first; it is the base for quests, trade, ship buying and loadout.
+- Built `ui/station/StationScreen.gd` as a window with one tab per service from the `docked` event; tab content is a placeholder until each system exists. `DockPanel` text box unchanged.
+- Next (agent recommendation, not yet decided): economy spec (credits, cargo, prices), then market and repair tabs, save game, simple generated quests (kill contract, haul goods).
+- Spec updated: yes (system-docking §12.3, system-ui_design)
+
+## 2026-12-11 — Economy spec
+- User answers: one currency (build to scale), cargo with volume limit and mass slowdown, 8 specific goods, base price with spread, server job about every 10 minutes, repair yes and fuel no, 2,000 starting credits.
+- Research (first pass, see `docs/ideas/economy.md`): static prices allow an infinite trade loop, so prices follow stock from the first version.
+- Spec written: `docs/spec/system-economy/system-economy.md`. Agent decisions awaiting user confirmation: A1 role target stock replaces the role price modifier; A2 cargo per ship, only the controlled docked ship trades; A3 stations have infinite credits; A4 wallet lives in `PlayerRecord`, lost at grace end; A5 cargo lost on destruction.
+- Not in the spec: the goods-moving economy job, AI trade, quests (main faucet), save game, ship purchase, loadout.
+- Spec updated: yes (new spec). Code: none.
+
+## 2026-12-12 — Economy spec: supply and demand, decisions confirmed
+- User confirmed A1–A5 and asked for real supply and demand (A1 changed accordingly).
+- Spec changes (`system-economy.md`): production lines (inputs, outputs, cycles) on station modules, so a damaged module changes supply and price; role tables hold only background-trade targets; reference stock = max(target, demand × 6 ticks); per-good elasticity; tick order = lines, background trade, clamp; market rows carry supply and demand; new `station_economy_changed` instance signal and `Station.economy_lines`.
+- A5 stays "cargo lost on destruction". Cargo pods come later with wreck salvage and player death (one pickup entity).
+- Open: first line and target values are guesses (tune in E5); scrap metal has no producer until salvage exists; extraction is an input-free line until mining ships exist.
+- Spec updated: yes. Code: none.
+
+## 2026-12-12 — Economy E1 built (branch economy-basics)
+- Built the data and the pure rules of `system-economy.md` E1 (see the build status row E1). No server or UI.
+- Choices inside the spec: good ids are Strings in dictionary keys (StringName and String keys are not always the same key); `Trade.execute` returns new values and does not change its inputs; `Pricing.reference_stock` (a function named `reference` clashes with `RefCounted.reference`); added the pure helper `Cargo` (volume and mass of a hold); unit price rounding uses a 1e-6 guard so 21.0000000002 does not round up a credit.
+- Note for tuning (E5): buying a whole stock in one request drives the price to the cap, so a full-stock buy costs far more than n × the first price. This is the intended price impact.
+- Spec updated: yes (§6.1 result shape, §12 files, §13 data check, §14 E1 built).
+
+## 2026-12-12 — Economy E2 built (Sonnet subagent, Opus review)
+- User asked for Sonnet to write E2 and Opus to review it. Built per `system-economy.md` E2; see the build status row E2.
+- Subagent judgment calls (accepted): extra instance signal `market_requested` (the service check lives in the instance; spec §9.1 updated); `wallet_changed` is sent before `economy_result` after a trade (no effect); `module_working` is still a stub, so `announce_economy` runs only on spawn (the S4 damage code must call it); the first local `wallet_changed` is sent before any UI exists, so E3 asks with `request_market`; `EconomyService.add_bus` also reads stations already in the instance (the bus enters the tree deferred).
+- Review fixes (Opus): the router now checks the argument shape of economy requests from clients (types, counts, at most 64 repair ids) and answers `bad_request` before any use; an empty repair list answers `bad_request` instead of no reply. Added to `EconomyServiceCheck`. Spec §9.2 reasons updated.
+- Open (todo): HostedSessionTest with a trading bot; `cargo_changed` on peer join; a repair id stored in another instance is ignored without a reply.
+- Tuning note for E5: a 20 vu trader between a mining station and a mill settles at about 350 credits per tick (about 2,100 per hour), because the producer outruns the trader; a 100 vu hold sees falling profit (127 to 102 per tick).
+- Spec updated: yes (§9.1 market_requested, §9.2 bad_request, §14 E2 built; signal catalog, core_spec §7, physics §2.1).
+
+## 2026-12-12 — Economy E3 built (Sonnet subagent, Opus review)
+- MARKET tab and economy header in the station screen; see the build status row E3.
+- Subagent judgment calls (accepted): result shown in a status line under the buttons, not a toast (the toast stack is hidden behind the centred window); estimate = units × one-unit price, labelled ESTIMATE (rows carry no reference stock; the server price is final); MAX is a mode, so BUY and SELL each send their own maximum; extra disabled reasons (STATION FULL, ONLY n HELD, ONLY n IN STOCK, ENTER AMOUNT, pending / waiting); the MarketTab node stays in the tree on every tab so it hears the first market_snapshot.
+- Review fix (Opus): the amount field accepts no more digits than `max_trade_units` has.
+- Not done: a live trade in the running game (todo).
+- Spec updated: yes (economy §10, §14; system-ui_design station screen; system-docking §12.3).
+
+## 2026-12-12 — Economy E4 built (Sonnet subagent, Opus review)
+- REPAIR tab; see the build status row E4.
+- Spec gap closed (spec first): the client could not list ships to repair. New request `request_repair_quote`, instance signal `repair_quote_requested`, owner event `repair_quote`; a fresh quote follows each repair.
+- E2 open point closed: a repair that names a ship not stored at that station now gets `not_stored` (all or nothing) instead of no reply.
+- Judgment calls (accepted): ship name = `ShipDefinition.display_name` (two ships of one class show the same name); the result counts the ids sent; a refused quote shows its reason in the result line; new text `REPAIR BLOCKED WHILE UNDOCKING`.
+- Review: no code changes needed. Not done: a live repair in the running game (todo).
+- Spec updated: yes (economy §9.1, §9.2, §10, §14; signal catalog).
+
+---
+
+## 2026-12-12 — Economy UI live fixes (first real-game run)
+Agent:    Claude (Claude Code)
+System:   Station screen, station generation, economy
+- The user saw no economy UI in the game. The first live run (`test/EconomyLiveTest.tscn`, real `Main.tscn`) found: the start station `sol_start/station_1#0` was a generated mining station with no `market` / `repair`; the header showed dashes (the join `wallet_changed` arrives before the UI exists, `cargo_changed` was sent only with a market request); HUD panels drew over the window.
+- Fixes: the first station at the start location takes world_config `start_station_role` (`trade_hub`); `trade_hub` now requires `repair`; the server sends wallet and cargo on dock; the station screen is on `STATION_CANVAS_LAYER` (6) with an opaque panel.
+- Rejected: `market` + `repair` required on every landing role. Small cores cannot fit them (StationGenerationCheck: mining, outpost, shipyard unmet).
+- Lesson: checks with fake data are not a live test. Run the real game before calling a UI done.
+- Spec updated: yes (system-docking.md §12.3, system-stations.md §13.7 and role table, system-economy.md §9.2 and §13).
+
+---
+
+## 2026-12-12 — Station view (interactive station map)
+Agent:    Claude (Claude Code)
+System:   Station screen, GameCamera, PlayerState, PilotHUD
+- User decisions (idea docs/ideas/station-map.md): docked = the real station seen from straight above in the game world, not a map window. The camera turns down over the point it looked at (it does not centre); free WASD / edge pan (the Tactical controls) and wheel zoom inside config limits; F / OVERVIEW fits the whole station; undock blends back. Directory sidebar in HUD style (not an opaque bar). Click a module: full-screen module window with the global parts (credits, hold, undock) and the module's own content. Material outline, not flat quads. Two modules with the same service show the same station-wide market; personnel will be per module. Esc in overview does nothing.
+- Judgment calls: clickable = a service function or production lines; INFO tab first in every module window; overview fit uses the screen right of the column (`station_overview_requested(view_rect)`); escort queue and session panel hidden while docked (they covered the station and took clicks: live test); Tactical refused while docked.
+- Live findings fixed: the HUD panels at the top right took clicks on modules under them.
+- Spec updated: yes (system-docking.md §12.1, §12.3; system-camera.md §Station View, §3, §5; system-ui_design.md; signal catalog).
+
 ## 2026-12-11 — Blender ships: thrusters welded into the engine, lobe loops, bar shape
 - Branch feat/blender-ships. Models are Blender-only and not limited by Godot mesh generation.
 - Thrusters are part of the engine mesh (no separate object): shell faces near the rims are removed and the hole is filled with a surface that rises smoothly to each rim. Bars bend with the body along their length and are flat across. Each engine lobe has 2 more lengthwise loops.
@@ -4145,6 +4220,16 @@ System:   Weapons
 - Not built: guided missile visuals (missile spec), real-height hits (rejected).
 - Checks: test/FixedCantCheck.tscn (headless), test/MuzzleHeightCheck.tscn (windowed; headless renderer drops MultiMesh transforms), CombatRulesCheck and GuidedHitCheck still pass.
 - Spec updated: yes (weapons §5 Fixed Cant, Muzzle Height; core_spec §2).
+
+## 2026-12-13 — Undock from the bay, lane direction, formation heading lock (built)
+Agent:    Claude (Claude Code)
+System:   Docking, Fleet command
+- Undock: the ship was rebuilt at the berth exit (= lane entry, ~150 m out) and seemed to appear from nothing. Now it is rebuilt at the hold point inside the bay and flies out with thrust. Hold clearance check moved to the hold point.
+- Lane direction (user): a lane runs IN or OUT, never both. It changes direction only while empty; both sides waiting = alternate; a batch is the ships waiting at the change, newer ships join only while the other side is empty. OUT lanes launch one ship after another (`undock_spacing_m`, 150 m). New `StationConfig.undock_spacing_m`.
+- Wait column moved one `procession_spacing_m` to the side of the lane axis, so leaving ships do not fly through waiting arrivals (my addition, for the same collision goal).
+- Formation (user): slots turn with a formation heading, not the player's nose. The heading changes to the travel direction only after `formation_reform_distance_m` (GameplayBalance, 100 m) from the anchor. Turning in place no longer swings the escorts.
+- Checks: DockingCheck PASS (new lane direction case), DockingFlightCheck PASS (4 ships out in order, 30.1 s), EconomyServiceCheck, DockingUICheck, GroupMoveCheck PASS (new heading case). StationViewLiveTest times out at step 0 on HEAD too (old). PhysicsOnlyCheck fails on StarField.gd only (old, file not touched).
+- Spec updated: yes (system-docking §3.2, §4.4, §7.2 rule 5, §7.5 new, §9.2, §9.4; system-fleet_command formation heading).
 
 ## 2026-12-12 — Engine motif normal maps (built)
 Agent:    Claude (Claude Code)

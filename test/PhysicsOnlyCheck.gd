@@ -15,7 +15,7 @@ const ROOTS: Array[String] = ["res://gameplay", "res://core", "res://ui"]
 const ALLOWED: Dictionary = {
 	# Ship motion exceptions (§2.1)
 	"res://gameplay/effects/EngineStreamer.gd": 2,    # visual nodes only: ribbon identity transform, nozzle glow position
-	"res://gameplay/entities/ShipFactory.gd": 5,      # spawn state: position, y, yaw, initial velocity; EngineEmpty marker placement on its part
+	"res://gameplay/entities/ShipFactory.gd": 7,      # spawn state: position, y, yaw, initial velocity; placement of EngineEmpty, kit parts and their hulls
 	"res://gameplay/physics/SpaceBody.gd": 2,         # Y = 0 backstop
 	"res://gameplay/net/SnapshotClient.gd": 1,        # replicas copy the server state
 	"res://gameplay/world/LocationManager.gd": 1,     # client asteroid replica yaw (spawn)
@@ -49,6 +49,7 @@ const ALLOWED: Dictionary = {
 	"res://ui/galactic_map/GalaxyContainer.gd": 9,
 	"res://ui/galactic_map/GalaxyStar.gd": 3,
 	"res://ui/local_map/LocalMapView.gd": 1,           # DOCK button position (UI)
+	"res://ui/station/StationScreen.gd": 1,            # hover name label position (UI)
 	"res://ui/tactical/ContextMenu.gd": 1,
 }
 

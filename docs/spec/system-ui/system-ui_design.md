@@ -367,7 +367,24 @@ built world overlays are the `ShipPips` drawings above.
 
 ### Dock panel (`ui/pilot/DockPanel.gd`, system-docking.md §12)
 
-Child of `PilotHUD`. Text box at the top left, under the warp panel (`UITokens.DOCK_PANEL_LEFT / TOP / WIDTH`). The full-rect control also draws the lane (mouth to hold, wait point marker, hold tolerance ring, lane out of an undocking ship) with points projected by the camera. States (from `dock_state_changed`, controlled ship only): requested, approaching (DIST, SPEED, LIMIT; the SPEED row turns `DOCK_OVER_LIMIT` colour above the band limit), docked (`DOCKED <STATION>`, fleet count, `G  UNDOCK`; the full services screen is D4), undocking, free with a reason (`DOCK <REASON>` for `WARP_MSG_SEC`). The `dock` action (G) sends `request_dock`, `request_tactical_stop` or `request_undock` by state. Tokens: `DOCK_LANE`, `DOCK_RING`, `DOCK_OVER_LIMIT`, `DOCK_TEXT_*`, `DOCK_REASON_TEXT`.
+Child of `PilotHUD`. Text box at the top left, under the warp panel (`UITokens.DOCK_PANEL_LEFT / TOP / WIDTH`). The full-rect control also draws the lane (mouth to hold, wait point marker, hold tolerance ring, lane out of an undocking ship) with points projected by the camera. States (from `dock_state_changed`, controlled ship only): requested, approaching (DIST, SPEED, LIMIT; the SPEED row turns `DOCK_OVER_LIMIT` colour above the band limit), docked (hidden while docked: the station view replaces it, below), undocking, free with a reason (`DOCK <REASON>` for `WARP_MSG_SEC`). The `dock` action (G) sends `request_dock`, `request_tactical_stop` or `request_undock` by state. Tokens: `DOCK_LANE`, `DOCK_RING`, `DOCK_OVER_LIMIT`, `DOCK_TEXT_*`, `DOCK_REASON_TEXT`.
+
+### Station view (`ui/station/StationScreen.gd`, system-docking.md §12.3)
+
+On the HUD layer next to `PilotHUD` (not its child), on `STATION_CANVAS_LAYER` (6). While docked the
+flight HUD is hidden. **Overview mode:** a left column of HUD panels (`panel_style`, the same see-through
+surface as the flight panels, width `STATION_COLUMN_W`): mode tag `DOCKED` with the station name and
+role · key; DIRECTORY (`OVERVIEW  F` button, one `style_button` row per clickable module: name and
+service functions); status (`CREDITS`, `HOLD` with the cargo mass, fleet count, `UNDOCK`, `G  UNDOCK`).
+The hovered module's name follows the cursor (`STATION_HOVER_*`). Module outlines use
+`STATION_OUTLINE_IDLE` (faint) and `STATION_OUTLINE_HOVER` (bright) through
+`assets/shaders/station_outline.gdshader` (instance uniform per mesh). **Module window:** full screen,
+opaque (`SURFACE_OPAQUE`), margin `SPACE_LG`: header (module name, station name, `CREDITS`, `HOLD`), tab
+bar (`INFO` + the module's service functions, `style_button` with `active`), content, footer (`BACK  ESC`,
+`UNDOCK`). The `MARKET` tab is `ui/station/MarketTab.gd`: header row, one `style_button` row per good
+(selected row `active`), amount row (`1`, `10`, `MAX`, `style_field`, `BUY`, `SELL`), an estimate line and
+a result line. `REPAIR` is `ui/station/RepairTab.gd`. Tokens: `STATION_*`, `STATION_SERVICE_NAMES`,
+`ECON_*`, `ECONOMY_REASON_TEXT`.
 
 ## Toasts (user 2026-12-08)
 

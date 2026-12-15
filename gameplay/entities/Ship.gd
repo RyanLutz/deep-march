@@ -27,6 +27,14 @@ var thruster_force: float = 0.0
 var torque_thrust_ratio: float = 0.0
 var max_torque: float = 0.0
 
+# ─── Cargo (system-economy.md §4.7) ──────────────────────────────────────────
+## good id (String) -> units (int). Set only through set_cargo.
+var cargo: Dictionary = {}
+## Hold size in volume units, from the resolved stats.
+var cargo_volume: float = 0.0
+var _stats_mass: float = 0.0
+var _gyration: float = 1.29
+
 # ─── Combat resources ────────────────────────────────────────────────────────
 var hull_hp: float = 0.0
 var hull_max: float = 0.0
@@ -117,10 +125,10 @@ func get_turrets() -> Array:
 ## stats is the resolved Dictionary: base_stats + all part deltas merged.
 func initialize_stats(stats: Dictionary) -> void:
 	# Physics
-	mass = stats.get("mass", 1000.0)
-	# Explicit inertia: hull collision shapes must not set handling (physics spec §4).
-	var gyration: float = stats.get("gyration_radius", 1.29)
-	inertia = Vector3.ONE * mass * gyration * gyration
+	_stats_mass = stats.get("mass", 1000.0)
+	_gyration = stats.get("gyration_radius", 1.29)
+	cargo_volume = stats.get("cargo_volume", 0.0)
+	_apply_mass()
 	max_speed = stats.get("max_speed", 300.0)
 	linear_damp = stats.get("linear_drag", 0.05)
 	angular_damp = stats.get("angular_drag", 3.0)
@@ -141,6 +149,19 @@ func initialize_stats(stats: Dictionary) -> void:
 	shield_regen_rate = stats.get("shield_regen_rate", 0.0)
 	shield_regen_delay = stats.get("shield_regen_delay", 4.0)
 	shield_regen_power_draw = stats.get("shield_regen_power_draw", 0.0)
+
+
+## Sets the hold and applies its mass (system-economy.md §4.7). Mass and inertia only: no
+## position, rotation or velocity is written.
+func set_cargo(c: Dictionary) -> void:
+	cargo = c.duplicate()
+	_apply_mass()
+
+
+func _apply_mass() -> void:
+	mass = _stats_mass + Cargo.mass(cargo, ContentRegistry.goods)
+	# Explicit inertia: hull collision shapes must not set handling (physics spec §4).
+	inertia = Vector3.ONE * mass * _gyration * _gyration
 
 
 # ─── Physics process ─────────────────────────────────────────────────────────

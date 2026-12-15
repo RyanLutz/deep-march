@@ -42,3 +42,4 @@ berths = Array[ExtResource("3")]([])
 wreck_destroyed_chance = -1.0
 model = "res://content/station_modules/independent/repair_bay-3x2/repair_bay-3x2.glb"
 part = "independent_repair_bay"
+production = Array[Dictionary]([{"inputs": {"steel_ingots": 1}, "outputs": {}, "cycles": 2}])

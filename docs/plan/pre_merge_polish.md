@@ -42,7 +42,7 @@ Branch `revision/instanced-multiplayer`. User decisions 2026-11-26. Plan to be w
   `independent` (no specific faction at start). Ship classes stay as they are (a hull maker is not a faction).
 
 Player death and respawn: out of scope for this series (the game continues with no control after death).
-Design recorded in `docs/plan/future_design.md`.
+Design recorded in `docs/ideas/`.
 
 ## 6. Arrival banner
 - On arrival (also game start and after a jump): location name + system and kind, top centre, fade in,

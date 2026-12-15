@@ -89,6 +89,7 @@ const GALAXY_BRACKET_ARM      := 4.0     # Selected star: bracket arm length
 const GALAXY_LABEL_GAP        := 12.0    # Star name offset right of the star
 const GALAXY_RANGE_SEGMENTS   := 96      # Jump range circle segments (every other one drawn: dashes)
 const GALAXY_HINT_TEXT := "Left drag: pan.  Right drag: turn.  Wheel: zoom.  M / Esc: close."
+const STATION_CANVAS_LAYER := 6     # Station screen: covers the HUD (1) and TacticalUI (5); never open with the warp view
 const WARP_CANVAS_LAYER   := 6      # Warp view: covers the HUD (1) and TacticalUI (5); below the map window (7)
 
 # ─── Pips, selection and arrival banner (system-ui_design.md, Q6) ───────────
@@ -137,6 +138,41 @@ const DOCK_TEXT_DOCKED    := "DOCKED  %s"
 const DOCK_TEXT_FLEET     := "FLEET DOCKED: %d"
 const DOCK_TEXT_UNDOCK    := "G  UNDOCK"
 const DOCK_TEXT_UNDOCK_WAIT := "UNDOCK: WAITING FOR LANE"
+
+# ─── Station screen (system-docking.md §12.3) ────────────────────────────────
+const STATION_WINDOW_W    := 720.0                                 # Window size, UI px
+const STATION_WINDOW_H    := 460.0
+const STATION_TAB_OVERVIEW := "OVERVIEW"
+const STATION_TEXT_SOON   := "NOT AVAILABLE YET"
+const STATION_TEXT_SERVICES := "SERVICES"
+const STATION_TEXT_NO_SERVICES := "NONE"
+const STATION_BUTTON_UNDOCK := "UNDOCK"
+# Station view (system-docking.md §12.3).
+const STATION_COLUMN_W     := 230.0                 # Left column of the overview mode, UI px
+const STATION_OUTLINE_IDLE := ACCENT_DIM            # Faint outline of every clickable module
+const STATION_OUTLINE_HOVER := ACCENT               # Bright outline of the hovered module
+const STATION_OUTLINE_PX   := 3.0                   # Outline width, render px
+const STATION_OUTLINE_HOVER_PX := 7.0               # Hovered module outline width, render px
+const STATION_HOVER_OFFSET := Vector2(14.0, 10.0)   # Hover name offset from the cursor, UI px
+const STATION_MODE_TAG     := "DOCKED"
+const STATION_TEXT_DIRECTORY := "DIRECTORY"
+const STATION_BUTTON_OVERVIEW := "OVERVIEW  F"
+const STATION_BUTTON_BACK  := "BACK  ESC"
+const STATION_TAB_INFO     := "INFO"
+const STATION_INFO_ROLE    := "ROLE  %s"
+const STATION_INFO_CONDITION := "CONDITION  %s"
+const STATION_INFO_WORKING := "WORKING"
+const STATION_INFO_NOT_WORKING := "NOT WORKING"
+const STATION_INFO_FUNCTIONS := "FUNCTIONS  %s"
+const STATION_INFO_PRODUCTION := "PRODUCTION"
+const STATION_INFO_LINE    := "%s  →  %s"           # inputs → outputs per cycle
+const STATION_INFO_PERSONNEL := "PERSONNEL  NONE YET"
+## Service function id → tab name. An id not listed shows its own name in capitals.
+const STATION_SERVICE_NAMES := {
+	"repair": "REPAIR", "refuel": "REFUEL", "market": "MARKET", "storage": "STORAGE",
+	"construction": "SHIPYARD", "ore_processing": "ORE PROCESSING", "manufacturing": "MANUFACTURING",
+	"survey": "SURVEY",
+}
 ## Dock refusal / end reason (system-docking.md §7.1, §8.1, §8.3) -> header text.
 const DOCK_REASON_TEXT := {
 	"unknown_station": "UNKNOWN STATION", "too_far": "TOO FAR", "unknown_size_class": "UNKNOWN SHIP SIZE",
@@ -144,6 +180,46 @@ const DOCK_REASON_TEXT := {
 	"docked": "ALREADY DOCKED", "cancelled": "CANCELLED", "timeout": "TIMED OUT", "destroyed": "SHIP DESTROYED",
 	"lost": "SHIP LOST", "berth_lost": "BERTH LOST",
 }
+# ─── Economy (system-economy.md §10) ─────────────────────────────────────────
+const ECON_TEXT_CREDITS   := "CREDITS %s"
+const ECON_TEXT_HOLD      := "HOLD %s / %s VU"
+const ECON_TEXT_HOLD_MASS := "+%s MASS"
+const ECON_TEXT_NONE      := "—"
+const ECON_COLS := ["GOOD", "STOCK", "SUPPLY", "DEMAND", "BUY", "SELL", "HELD"]
+const ECON_COL_WIDTHS := [150.0, 60.0, 60.0, 60.0, 60.0, 60.0, 60.0]   # UI px
+const ECON_ROW_HEIGHT     := 22.0
+const ECON_FIELD_WIDTH    := 90.0
+const ECON_BUTTON_BUY     := "BUY"
+const ECON_BUTTON_SELL    := "SELL"
+const ECON_BUTTON_MAX     := "MAX"
+const ECON_TEXT_AMOUNT    := "AMOUNT"
+const ECON_TEXT_NO_ROWS   := "NO MARKET DATA"
+const ECON_TEXT_ESTIMATE  := "BUY %s CR · SELL %s CR (ESTIMATE)"
+const ECON_TEXT_BLOCKED   := "%s: %s"
+const ECON_TEXT_ENTER_AMOUNT := "ENTER AMOUNT"
+const ECON_TEXT_NOT_ENOUGH_HELD := "ONLY %d HELD"
+const ECON_TEXT_NOT_ENOUGH_STOCK := "ONLY %d IN STOCK"
+const ECON_TEXT_BOUGHT    := "BOUGHT %d %s · %s CR"
+const ECON_TEXT_SOLD      := "SOLD %d %s · %s CR"
+const ECON_TEXT_PENDING   := "WORKING"
+const ECON_TEXT_WAITING   := "TRADE BLOCKED WHILE UNDOCKING"
+## Economy refusal reason (system-economy.md §9.2) -> text.
+const ECONOMY_REASON_TEXT := {
+	"bad_request": "BAD REQUEST", "not_docked": "NOT DOCKED", "not_owner": "NOT YOUR SHIP",
+	"no_market": "NO MARKET HERE", "bad_amount": "BAD AMOUNT", "no_stock": "NO STOCK",
+	"hold_full": "HOLD FULL", "no_credits": "NO CREDITS", "no_cargo": "NOTHING TO SELL",
+	"station_full": "STATION FULL", "no_service": "SERVICE NOT WORKING", "busy": "SHIP IS UNDOCKING",
+	"not_stored": "SHIP NOT STORED HERE",
+}
+const ECON_REPAIR_COLS := ["SHIP", "HULL", "COST"]
+const ECON_REPAIR_COL_WIDTHS := [220.0, 80.0, 100.0]   # UI px
+const ECON_BUTTON_REPAIR_ALL := "REPAIR ALL"
+const ECON_TEXT_HULL_PCT     := "%d%%"
+const ECON_TEXT_COST         := "%d CR"
+const ECON_TEXT_REPAIR_TOTAL := "TOTAL %d CR"
+const ECON_TEXT_NOTHING_TO_REPAIR := "NOTHING TO REPAIR"
+const ECON_TEXT_REPAIRED     := "REPAIRED %d SHIP(S) · %d CR"
+const ECON_TEXT_REPAIR_WAITING := "REPAIR BLOCKED WHILE UNDOCKING"
 # ─── Toasts (system-ui_design.md, Toasts) ───────────────────────────────────
 const TOAST_SEC          := 4.0
 const TOAST_COOLDOWN_SEC := 5.0

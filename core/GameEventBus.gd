@@ -53,9 +53,21 @@ signal request_tactical_stop(ship_ids: Array)                                   
 # ─── Docking (system-docking.md §8) ────────────────────────────────────────────
 signal request_dock(station_key: String)                                          # [G→I] controlled ship + escorts dock (autopilot)
 signal request_undock(ship_ids: Array)                                            # [G→I] empty = the sender's controlled ship
+signal station_overview_requested(view_rect: Rect2)                                # [G] client: StationScreen → GameCamera (system-docking.md §12.3)
+signal station_window_toggled(open: bool)                                          # [G] client: StationScreen → GameCamera; no pan/zoom while open
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)      # [G owner] server DockingService → owner of the ship
 signal toast_requested(id: StringName, tone: StringName, text: String, held: bool) # [G] client UI → ToastStack
 signal toast_cleared(id: StringName)                                              # [G] client UI → ToastStack
+# ─── Economy (system-economy.md §9) ────────────────────────────────────────────
+signal request_market(station_key: String)                                        # [G→I] docked player asks for the market rows
+signal request_trade(station_key: String, good: StringName, units: int, side: StringName) # [G→I] side = &"buy" | &"sell"
+signal request_repair(station_key: String, ship_ids: Array)                       # [G→I]
+signal request_repair_quote(station_key: String)                                  # [G→I] docked player asks which stored ships need repair
+signal repair_quote(station_key: String, ships: Array)                            # [G owner] ships: {id, name, hull, hull_max, cost}
+signal wallet_changed(balance: int)                                               # [G owner] server EconomyService → owner; on join and every change
+signal market_snapshot(station_key: String, rows: Array, tick_in_sec: float)      # [G owner]
+signal cargo_changed(ship_id: int, cargo: Dictionary, used: float, capacity: float) # [G owner]
+signal economy_result(kind: StringName, ok: bool, reason: String, info: Dictionary) # [G owner]
 signal request_tactical_set_stance(ship_id: int, stance: int)                          # [G→I]
 signal request_tactical_set_escort_stance(stance: int)                                 # [G→I]
 signal request_tactical_add_to_escort(ship_id: int)                                    # [G→I]

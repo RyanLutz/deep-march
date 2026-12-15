@@ -32,6 +32,9 @@ class_name StationModuleDefinition
 @export var berths: Array[BerthDefinition] = []
 ## Visual spin entries. Each: {"node": String, "axis": Vector3, "rate_deg_sec": float}.
 @export var spin: Array[Dictionary] = []
+## Production lines (system-economy.md §4.2). Each: {"inputs": {good id: units}, "outputs": {good id: units}, "cycles": int}.
+## Offered only while the module works. Good ids are Strings.
+@export var production: Array[Dictionary] = []
 ## Chance (0-1) that this module is destroyed in a derelict. Negative = use StationConfig.
 @export var wreck_destroyed_chance: float = -1.0
 ## res:// path of the parts file, and the object name inside it.

@@ -9,6 +9,8 @@ class_name ShipDefinition
 @export var class_type: String = ""   # "fighter", "corvette", etc.
 ## Size class for docking (system-docking.md §3.1). One of StationConfig.ship_size_order.
 @export var size_class: StringName = &""
+## Credits. Repair cost is a share of it (system-economy.md §8).
+@export var base_value: int = 1000
 @export var description: String = ""
 
 # ─── Stats & Configuration ────────────────────────────────────────────────────

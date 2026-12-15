@@ -8,7 +8,8 @@ class_name FormationController
 ## Runs on a timer (~0.25s). Each tick reads the escort queue, skips ships
 ## that are away on orders, and emits request_formation_destination for each
 ## active slot. Slot destination = player ship position + offset rotated by
-## player ship's yaw (+X right, +Z behind).
+## the formation heading (+X right, +Z behind). The heading changes only after the player ship
+## travels formation_reform_distance_m, so turning in place does not swing the escorts.
 
 # ─── Formation data ────────────────────────────────────────────────────────
 var _formation_def: FormationData = null
@@ -24,6 +25,11 @@ const _BALANCE = preload("res://core/resources/default_balance.tres")
 var record: PlayerRecord
 
 var _perf: Node
+
+# ─── Formation heading (system-fleet_command.md, formation heading) ─────────
+var _anchor_ship: int = 0   # 0 = no anchor: the next tick sets it
+var _anchor: Vector3 = Vector3.ZERO
+var _heading: Vector3 = Vector3.FORWARD
 
 
 func _ready() -> void:
@@ -76,6 +82,14 @@ func slot_offset(i: int) -> Vector3:
 	return Vector3(o[0], 0.0, float(o[2]) + floorf(float(i) / float(_slots.size())) * _BALANCE.group_extra_row_depth)
 
 
+## Formation heading: the direction of travel once the ship is more than `reform` from the anchor,
+## else the old heading (turning in place does not turn the formation).
+static func next_heading(anchor: Vector3, heading: Vector3, pos: Vector3, reform: float) -> Vector3:
+	var d := pos - anchor
+	d.y = 0.0
+	return d.normalized() if d.length() > reform else heading
+
+
 ## Leader-frame rotation for a heading on the play plane.
 static func frame(heading: Vector3) -> Basis:
 	return Basis(Vector3.UP, atan2(-heading.x, -heading.z))
@@ -84,6 +98,8 @@ static func frame(heading: Vector3) -> Basis:
 # ─── Formation Tick ───────────────────────────────────────────────────────
 
 func _formation_tick() -> void:
+	var anchored := _anchor_ship
+	_anchor_ship = 0   # a skipped tick resets the heading
 	if record == null or record.warp_heading != Vector3.ZERO:
 		return   # forming up before a warp: WarpFormUp pushes the slots
 	var player_ship := record.controlled_ship()
@@ -101,14 +117,17 @@ func _formation_tick() -> void:
 	var player_pos := player_ship.global_position
 	player_pos.y = 0.0
 
-	# Player ship's yaw rotation for offset transformation
-	var player_yaw := -player_ship.transform.basis.z
-	player_yaw.y = 0.0
-	if player_yaw.length() < 0.001:
-		player_yaw = Vector3.FORWARD
-	player_yaw = player_yaw.normalized()
+	if anchored != player_ship.net_id:
+		var yaw := -player_ship.global_transform.basis.z
+		yaw.y = 0.0
+		_heading = yaw.normalized() if yaw.length() > 0.001 else Vector3.FORWARD
+		_anchor = player_pos
+	_heading = next_heading(_anchor, _heading, player_pos, _BALANCE.formation_reform_distance_m)
+	if _anchor.distance_to(player_pos) > _BALANCE.formation_reform_distance_m:
+		_anchor = player_pos
+	_anchor_ship = player_ship.net_id
 
-	var forward := player_yaw
+	var forward := _heading
 	var basis := frame(forward)
 
 	for i in queue.size():

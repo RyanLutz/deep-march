@@ -10,14 +10,14 @@
 [ ] Hardpoint and part damage: hits damage the hardpoint they strike (states, destroyed hardpoints, component_damage_ratio); today all hits are hull hits (spec review D-4)
 [ ] Guided weapon content and guidance modes track_cursor / click_lock (spec review D-10)
 
-[ ] Interview with the user, then update the weapons spec for heat damage: `plasma` and `fusion` damage types, and heat that collects on the target (user, 2026-12-08; notes: docs/plan/future_design.md § Sol faction)
+[ ] Interview with the user, then update the weapons spec for heat damage: `plasma` and `fusion` damage types, and heat that collects on the target (user, 2026-12-08; notes: docs/ideas/faction-sol.md)
 
 ## Sol Faction
 User 2026-12-08. Faction data built: data/factions/sol.tres. Colours not judged in game yet.
 [ ] Luminary: decide the glow line (rim of the front crescent, or a ring around the central sphere)
 [ ] Luminary: hitboxes and ship.tres (slower, more hull points and mass); needs the folder rework or a flat folder, the game does not find content/ships/sol/luminary/
 [ ] Sol weapons: plasma cannon and fusion beam (after the weapons spec interview)
-[ ] Sol standing: depends on player actions; the player may join Sol (needs a design)
+[ ] Sol standing: design interview (docs/ideas/faction-sol.md)
 
 ## Data Structure
 [ ] Rework the content folder structure, soon: for example ships grouped in faction folders (content/ships/<faction>/<ship>/). ContentRegistry scans one level only; spec system-ship.md says a ship class is never a faction, so decide that too (user, 2026-12-08)
@@ -44,7 +44,7 @@ User 2026-12-02: the galaxy map is a mess and needs improvements.
 [x] List of nearby stars (2026-12-05: NEARBY, 6 nearest)
 [x] List of recently visited stars (2026-12-05: RECENT, this session only)
 [ ] Star names overlap when two marked stars are close on screen
-[ ] Start systems for multiplayer: spec first. Security level per system (from galaxy position + seeded noise; later drives spawns / loot). Pick 3–6 start systems from the seed (high security, has a station, spread out; may include authored ones like sol_start). New player gets a random one; a player who joins a friend starts in the friend's system. Open questions: one shared galaxy per server? Factions in the start choice?
+[ ] Start systems for multiplayer: spec first (docs/ideas/multiplayer-start-systems.md)
 
 ## Nebulae
 Spec: docs/spec/system-nebula/system-nebula.md (draft; settle the open points in §9 first). User 2026-12-07.
@@ -61,9 +61,7 @@ User 2026-12-02.
 [ ] Location hover popover: location name and important discovered things there (for example stations)
 
 ## Discovery
-User 2026-12-02. Design is open: how discovery works is not decided.
-[ ] Locations in a system must be discovered
-[ ] Objects within a site must be discovered after arrival (feeds the System Map location popover)
+[ ] Design interview, then spec (docs/ideas/discovery.md)
 
 ## Visuals
 [ ] Asteroid belts and asteroid generation need work; improve visual fidelity (user, 2026-12-02)
@@ -154,3 +152,31 @@ User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/sp
 [ ] Ship identification: pips at far range (size by class), class icons at detailed radar range, class name on hover, variant details by ship scan
 [ ] Ship capture: design interview (hard, not at game start; captured variant keeps its seed)
 [ ] Codex of seen variants: design interview
+
+## Economy
+User 2026-12-11. Idea: docs/ideas/economy.md.
+[x] Economy spec written 2026-12-11 (docs/spec/system-economy/system-economy.md)
+[x] Economy E1 (2026-12-12): data and pure core (goods, config, role targets, module lines, Pricing, Trade, Repair) + checks
+[x] Economy E2 (2026-12-12): EconomyService, wallet, tick, cargo + mass, router and DockingService wiring
+[ ] Economy: run HostedSessionTest with a trading client bot (spec §13), and send cargo_changed on peer join
+[x] Economy E3 (2026-12-12): station screen header + MARKET tab
+[x] Economy: trade live in the running game (2026-12-12, EconomyLiveTest); [ ] repair of a damaged ship live
+[x] Economy E4 (2026-12-12): REPAIR tab
+[ ] Economy E5: tuning pass in play (prices, targets, hold sizes, 2,000 starting credits; trader profit about 2,100 credits per hour)
+[x] Agent decisions A1–A5 of the economy spec confirmed 2026-12-12 (A1 became the supply and demand model: recipes on modules, price from coverage; A5: cargo pods later with salvage and player death)
+[ ] Cargo pods, wreck salvage and player death/insurance: one pickup entity (after the economy and quests)
+[ ] Quest spec (kill contract, haul goods): the main credit faucet, after E3
+[x] Decide the 8 goods with the user (2026-12-11, docs/ideas/economy.md); [ ] the user gets the images
+[x] Research economies in games and multiplayer games, first pass (2026-12-11, docs/ideas/economy.md § Research); deeper research only if the tick design needs it
+[ ] Economy tick (server job, about every 10 minutes) and AI large scale trade: design interview, idea first
+[ ] Check the 2,000 starting credits when prices exist
+
+## Station view
+User 2026-12-12. Idea: docs/ideas/station-map.md. Spec: docs/spec/system-stations/system-docking.md §12.3, system-camera.md §Station View.
+[x] Station view spec (2026-12-12)
+[x] SV1: camera station view (enter blend, pan, zoom, limits, overview, exit blend) + PlayerState refuses Tactical while docked
+[x] SV2: module outline shader, picking (cursor to station cell), hover name
+[x] SV3: overview column (directory, status, UNDOCK) and module window (INFO + service tabs); flight HUD hidden while docked
+[x] SV4: live test in Main.tscn with screenshots (dock, hover, overview F, module window, market buy, back, undock)
+[ ] Station view play test by the user (pan feel, zoom limits, outline look, column width)
+[ ] Personnel per module (contracts, crew): after the quest spec

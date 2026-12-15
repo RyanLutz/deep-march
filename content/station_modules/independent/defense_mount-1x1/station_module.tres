@@ -27,3 +27,4 @@ build_time = 30.0
 wreck_destroyed_chance = -1.0
 model = "res://content/station_modules/independent/defense_mount-1x1/defense_mount-1x1.glb"
 part = "independent_defense_mount"
+production = Array[Dictionary]([{"inputs": {"missile_warheads": 1}, "outputs": {}, "cycles": 1}])

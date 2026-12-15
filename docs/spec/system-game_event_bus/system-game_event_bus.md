@@ -99,6 +99,17 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `request_dock` | G→I | `station_key`; the controlled ship and its free escorts dock by autopilot; `RequestRouter._request_dock` (D3: `DockPanel`, key G) |
 | `request_undock` | G→I | `ship_ids` (empty = the controlled ship); `RequestRouter` → `undock_requested` on every instance bus (D3/D4: `DockPanel`) |
 | `dock_state_changed` | G (owner) | `ship_id, state, info`; server `DockingService` → owner of the ship only (`system-docking.md §8.3`) |
+| `station_overview_requested` | G | `view_rect: Rect2` (screen px); client `StationScreen` → `GameCamera` (`system-docking.md §12.3`) |
+| `station_window_toggled` | G | `open: bool`; client `StationScreen` → `GameCamera`: no pan or zoom while a module window is open |
+| `request_market` | G→I | `station_key`; docked sender only; `RequestRouter` → `market_requested` (`system-economy.md §9.1`) |
+| `request_trade` | G→I | `station_key, good, units, side` (`&"buy"` / `&"sell"`); docked sender only; `RequestRouter` → `trade_requested` |
+| `request_repair` | G→I | `station_key, ship_ids`; docked sender, owns every id; `RequestRouter` → `repair_requested` |
+| `request_repair_quote` | G→I | `station_key`; docked sender only; `RequestRouter` → `repair_quote_requested` |
+| `repair_quote` | G (owner) | `station_key, ships`; ships `{id, name, hull, hull_max, cost}`; `DockingService` → owner |
+| `wallet_changed` | G (owner) | `balance`; server `EconomyService` → owner; on join and every change |
+| `market_snapshot` | G (owner) | `station_key, rows, tick_in_sec`; rows `{good, stock, capacity, supply, demand, buy_price, sell_price}` |
+| `cargo_changed` | G (owner) | `ship_id, cargo, used, capacity`; `DockingService` / `EconomyService` → owner |
+| `economy_result` | G (owner) | `kind (trade / repair / market), ok, reason, info` |
 | `request_tactical_stop` | G→I | |
 | `request_tactical_set_stance` | G→I | |
 | `request_tactical_set_escort_stance` | G→I | Applies to the sender's own escort queue |
@@ -124,6 +135,11 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `group_path_changed` | I+M(owner) | `ship, path`; group leader's AIPilot → ShipPips Tactical path line (owner of the leader only, F4) |
 | `dock_requested` | I | `peer_id, ship_ids, station_key`; `RequestRouter` (after the ownership check) → `DockingService` |
 | `undock_requested` | I | `peer_id, ship_ids`; `RequestRouter` → `DockingService` (each service handles the ids it stores) |
+| `market_requested` | I | `peer_id, station_key`; `RequestRouter` (docked check) → `DockingService` (the one that stores the ship answers) |
+| `trade_requested` | I | `peer_id, station_key, good, units, side`; `RequestRouter` → `DockingService` |
+| `repair_requested` | I | `peer_id, station_key, ship_ids`; `RequestRouter` → `DockingService` |
+| `repair_quote_requested` | I | `peer_id, station_key`; `RequestRouter` (docked check) → `DockingService` |
+| `station_economy_changed` | I | `station_key, role, lines`; `Station.announce_economy` → `EconomyService` (server; connected to every server bus) |
 | `request_dock_goal` | I | `ship_id, goal`; `DockingService` → `AIPilot` (listener in D2; `{}` = no goal) |
 | `peer_ships_removed` | I | `peer_id`; `Session` at the end of the disconnect grace → `DockingService` |
 | `loadout_changed` | I+M(owner) | Reserved (station and loadout) |
@@ -384,6 +400,13 @@ formation on the next tick.
 | `request_dock` (G) | `station_key: String` | DockPanel (D3) | RequestRouter |
 | `request_undock` (G) | `ship_ids: Array` | DockPanel (D3) | RequestRouter |
 | `dock_state_changed` (G, owner) | `ship_id: int, state: StringName, info: Dictionary` | DockingService (through `Session.to_peer`) | DockPanel (D3) |
+| `market_requested` | `peer_id: int, station_key: String` | RequestRouter | DockingService |
+| `trade_requested` | `peer_id: int, station_key: String, good: StringName, units: int, side: StringName` | RequestRouter | DockingService |
+| `repair_requested` | `peer_id: int, station_key: String, ship_ids: Array` | RequestRouter | DockingService |
+| `repair_quote_requested` | `peer_id: int, station_key: String` | RequestRouter | DockingService |
+| `station_economy_changed` | `station_key: String, role: StringName, lines: Array` | Station (`announce_economy`) | EconomyService |
+| `request_market` / `request_trade` / `request_repair` / `request_repair_quote` (G) | see `system-economy.md §9.1` | MARKET / REPAIR tabs (E3, E4) | RequestRouter |
+| `wallet_changed`, `market_snapshot`, `cargo_changed`, `repair_quote`, `economy_result` (G, owner) | see `system-economy.md §9.2` | EconomyService, DockingService (through `Session.to_peer`) | Station screen (E3) |
 | `loadout_changed` | `ship: Node, slot_id: String, item_id: String` | *(not yet emitted)* | Future: economy, save system |
 
 **Status:** the docking signals are built (D1, `system-stations/system-docking.md §8`). `dock_complete` was removed (its ship argument is freed at the dock; `dock_state_changed` replaces it). `loadout_changed` is still reserved.

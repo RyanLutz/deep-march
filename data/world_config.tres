@@ -65,6 +65,7 @@ orchestrator = {
 }
 },
 "start_location_id": "sol_start/station_1",
+"start_station_role": "trade_hub",
 "starting_system_id": "sol_start"
 }
 locations = ExtResource("6")

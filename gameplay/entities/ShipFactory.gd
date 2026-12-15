@@ -238,6 +238,14 @@ func top_speed(class_id: String, variant_id: String) -> float:
 	return top
 
 
+## Resolved stats of a class variant (base stats plus part deltas), {} when unknown.
+func stats_of(class_id: String, variant_id: String) -> Dictionary:
+	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
+	if class_data == null or not class_data.variants.has(variant_id):
+		return {}
+	return _resolve_stats(class_data, variant_id)
+
+
 func _resolve_stats(class_data: ShipDefinition, variant_id: String) -> Dictionary:
 	var stats: Dictionary = class_data.base_stats.duplicate(true)
 	var variant: Dictionary = class_data.get_variant(variant_id)

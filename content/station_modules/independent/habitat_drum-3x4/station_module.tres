@@ -33,3 +33,4 @@ spin = Array[Dictionary]([{"node": "independent_habitat_drum-spin", "axis": Vect
 wreck_destroyed_chance = -1.0
 model = "res://content/station_modules/independent/habitat_drum-3x4/habitat_drum-3x4.glb"
 part = "independent_habitat_drum"
+production = Array[Dictionary]([{"inputs": {"ration_packs": 3, "medical_kits": 1}, "outputs": {}, "cycles": 4}])

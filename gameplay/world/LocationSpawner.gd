@@ -120,6 +120,7 @@ static func _build_station(parent: Node3D, sdef: StationDefinition, at: Vector3,
 		return
 	st.station_key = key
 	st.role = role
+	st.announce_economy()   # server: EconomyService makes the market; a client has no listener
 
 
 static func _location_id(parent: Node) -> StringName:
@@ -139,6 +140,10 @@ static func _plan_stations(parent: Node, entry: Dictionary, first_index: int) ->
 		modules.append(m)
 	# A faction with no core of its own is built from the fallback kit inside the generator.
 	var faction: StringName = def.faction if def != null else &""
+	var orch: Dictionary = (ResourceLoader.load("res://data/world_config.tres") as WorldConfig).orchestrator
+	if first_index == 0 and def != null and String(def.id) == orch.get("start_location_id", "") and orch.has("start_station_role"):
+		entry = entry.duplicate()
+		entry["first_role"] = orch["start_station_role"]   # the player starts at a market and repair (system-economy.md §13)
 	return StationGenerator.plan_site(_location_id(parent), galaxy_seed, _planet_type(def), entry,
 			faction, ContentRegistry.get_station_config(), roles, modules, first_index)
 

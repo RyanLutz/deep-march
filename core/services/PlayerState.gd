@@ -33,7 +33,9 @@ func _ready() -> void:
 	_event_bus.dock_state_changed.connect(func(_id: int, state: StringName, info: Dictionary) -> void:
 		if not info.get("controlled", false):
 			return
-		docked_at = String(info.get("station_key", "")) if state == &"docked" else "")
+		docked_at = String(info.get("station_key", "")) if state == &"docked" else ""
+		if docked_at != "" and game_mode == "tactical":
+			request_mode("pilot"))   # station view (system-docking.md §12.3): no Tactical while docked
 	_event_bus.system_map_toggled.connect(func(open: bool) -> void: _map_open = open)
 	_event_bus.cinematic_active_changed.connect(func(active: bool) -> void:
 		_cinematic = active
@@ -56,7 +58,7 @@ func _input(event: InputEvent) -> void:
 ## Change the game mode. Other systems call this instead of emitting
 ## game_mode_changed themselves.
 func request_mode(mode: String) -> void:
-	if mode == game_mode or (mode == "tactical" and _cinematic):
+	if mode == game_mode or (mode == "tactical" and (_cinematic or docked_at != "")):
 		return
 	var old_mode := game_mode
 	game_mode = mode
