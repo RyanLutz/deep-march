@@ -243,7 +243,7 @@ func get_variant(class_id: String, variant_id: String) -> Dictionary:
 	var class_data := get_ship(class_id)
 	if class_data == null:
 		return {}
-	return class_data.variants.get(variant_id, {})
+	return class_data.get_variant(variant_id)
 
 
 func get_class_for_variant(variant_id: String) -> String:

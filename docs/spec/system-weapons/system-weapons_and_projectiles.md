@@ -139,6 +139,32 @@ points to world up (rest basis kept from assembly). The model has no traverse sp
 snaps to the arc-clamped aim). Replicas take `aim_yaw` from the weapon-state message
 (system-netcode.md §5.1.3).
 
+### Built-in Turrets (decided 2026-12-14, built)
+
+A ship part can carry a turret: a `turret_<name>` node (mesh) built into the ship's parts file,
+with its hardpoint empties as children (system-ship.md §5, Turret Nodes). The idea is in
+docs/ideas/turrets.md.
+
+- `ShipFactory` attaches one `TurretComponent` to each `turret_` node that has hardpoints under it.
+- All hardpoints on one turret share one aim. The turret node turns, not the weapon models. Weapon
+  models on a turret hardpoint keep their rest pose (`aim_yaw` stays 0, `turns()` is false).
+- Aim: `TurretComponent` (not on replicas) sets `yaw` each physics tick = signed angle (about world
+  up) from the turret's rest forward to `input_aim_target`, measured from the turret centre (the
+  node origin). The rest forward is the forward (-Z) of its first hardpoint in the rest pose. The yaw
+  is clamped to ± half the arc (`full_turret`: no clamp). It turns the turret node about its local
+  axis that points to world up (rest basis kept from assembly). No traverse speed limit (it snaps
+  to the clamped aim, the same as a hardpoint).
+- Arc: the hardpoint type of the turret's hardpoints (`ShipDefinition.hardpoint_types`), with the
+  arc literal from `ShipFactory`, unless `ShipDefinition.turret_arcs` (`{ hardpoint id: degrees }`) names the
+  hardpoint (user 2026-12-14). The arc is centred on the turret's rest facing, which the ship model sets.
+  All hardpoints on one turret must have the same type. If not,
+  `ShipFactory` warns and the turret uses the type of the first (sorted by hardpoint id).
+- Shot direction: `get_aim_direction()` of a turret hardpoint returns the hardpoint's current
+  forward (it rides the turret, which is already clamped).
+- Replicas take the turret yaw from the weapon-state message (system-netcode.md §5.1.3).
+- Hardpoints that are not under a turret do not change. Collision, damage and loadout data do not
+  change.
+
 ### Fixed Cant (decided 2026-12-12, built)
 
 A `fixed` hardpoint gets a small cant: it turns the weapon model, and the shot direction, toward
@@ -525,6 +551,7 @@ each pool with `add_count` (each instance adds its share, N-07).
     DamageResolver.gd                   ← per-instance service (phase-damage_resolution.md)
     WeaponComponent.gd                  ← firing logic; attached to the weapon model node
     HardpointComponent.gd               ← type, arc, heat, damage state, fire groups
+    TurretComponent.gd                  ← built-in turret: one aim for its hardpoints (§5)
 
 /gameplay/effects/
     BeamRenderer.gd, MuzzleFlashPlayer.gd   ← local weapon visuals

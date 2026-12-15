@@ -976,3 +976,42 @@ User: the engine pictures looked glitchy and low poly. Causes: the flare was onl
 User: "I want them to smoothy melt into the halo ... the xy plane smooths and the z plane stays sharp" (spikes into the arch). `halos_melt.py`: one outline per half (arch plus radial spikes), inside corners rounded by a radius (grow then shrink), same cross-section as before with only the outer point moved, so the outline stays a sharp edge. Test of H07 at 0.2, 0.4, 0.7 m: `journal/halos_melt_test.png`, 1070 to 1250 triangles (plain 594).
 
 User: "0.4 looks the best but make the curve with half as many edge loops". All six kit halos are now melted (`kit_halos_rear.py` uses `halos_melt.melted`, `PICKED` 0.4 m, `TOLERANCE` 0.06: loops in the corner curves 79 to 44). 370 to 445 triangles each. Engine clearance at least 0.11 m. Picture `journal/halos_rear_melted.png`.
+
+## Iron Accord prows, first sheet (2026-12-14)
+User gave a concept sheet (modular brutalist kit: flat bevelled blocks on a spine) and agreed to prow variations first.
+`accord_prows.py`: 16 prows, 4 families (A block, B hammerhead, C wedge, D jaws with cannon). Pictures `journal/accord_prows_{angle,top}.png`, seeds `accord_prows.json`. Shape sheet only: overlapping parts, not welded. Picks: open.
+User: "Don't build weapons in. We use Hard points and map weapons to them." Cannons removed; each prow has empty mounts (small 1.0 m, medium 1.5 m). Sheet rendered again.
+User picked (circled on the angle sheet): **A01, B03, C01, D04**, one prow per family.
+`accord_spines.py`: 16 spine modules (A trunk, B ribbed, C sponson seats, D citadel). Every Accord part now ends in one joint face (`JOINT` in accord_prows.py: 2.4 x 1.4 m, 0.3 m collar), so each prow fits each spine; prows got the collar too. Picks: open.
+User picked spines (circled): **A01, B04, C01, D03**. Size class (frigate or corvette) open.
+`accord_engines.py`: 16 aft engine blocks (A quad, B twin, C heavy + two small, D bank), joint face forward. Angle picture is seen from behind. Picks: open.
+`accord_ships.py`: four joined previews S01-S04 (picked prows and spines; engines A01, B02, C04, D01 chosen by Claude, not picked). 15-17 m long, 4.9-6.5 m wide, 3-4 mounts.
+User picked engine blocks (circled): **A01, B01, C03, D02**. Ship previews S01-S04 rendered again with them.
+`accord_pods.py`: 16 side pods (A sponson, B nacelle on armoured pylon, C mount wing, D radiator). Picks: open.
+User picked side pods (circled): **A01, A04, B02, B04, C01, C04, D01, D03**. Ships S01-S04 rendered with A01, B02, C01, D03.
+
+## Accord kit built (2026-12-14)
+User: one ship kit, a frigate. `accord_kit.py` builds prow, spine, aft engine block and mirrored pods with colour codes, hardpoint empties and hulls; `build_parts.py` uses it. `content/ships/accord_frigate` s01-s04, faction `data/factions/iron_accord.tres` (colours chosen by Claude). ZenithKitTest: 5 parts, 5 hulls, 3/4/7/3 hardpoints, 6/4/3/3 engine points. Name and stats are placeholders. Not flight-tested.
+Turret import check: `test/turret_parts/parts.blend` (demo without guns) imports in Godot; TurretImportCheck PASS (3 turrets, 2/2/1 hardpoints armed, M01 mesh shared, all aim).
+`accord_turrets.py`: first turret sheet, 16 bodies (A slab, B wedge, C drum, D gun shield; columns 01-02 one gun, 03-04 two). Barrels are a stand-in with the autocannon shape; each housing covers the weapon back box. Picks: open.
+
+## Joints widened (2026-12-14)
+User: the small connection points made the ship look insect-like. Parts now butt together (no 0.3 m neck), joint ends are full width, collar 3.2 x 1.7 m inside, ribbed-spine grooves shallow (waist 0.9+), nacelle pylons full height, pods sunk 0.15 m. Turret sheet on hold: next version shows hardpoint sizes on the picture.
+User: "Make the middle parts thicker." Spines: half width 2.2-2.9 (was 1.7-2.3), about 20 % taller. Ships rebuilt.
+User: "The spine can taper to the prow so it doesn't shelf." Spine ends now taper to the prow aft face and the engine block front face. Ships rebuilt.
+User: "The taper is too long. Max 45 degrees. Lost some detail in the spine." Tapers are now 45 degrees on the largest step; plates, vents and ribs use the longer flat part; ribbed grooves deeper again (waist 0.78-0.86).
+User: engine blocks 25 % shorter (long flat part). Length now 1.95-2.85 m. Ships rebuilt.
+User: "I only wanted you to selectively shrink certain parts of the engine block not the nozzles or the details." Details back at their old size and place; only the plain front section is 25 % of the block length shorter (FLAT_CUT).
+User layouts: 2 small, 1 medium, 2 medium, 3 small hardpoints. Turret sheet redone, one row per layout, sizes written on the picture; 2 small and 1 medium on a medium seat, 2 medium and 3 small on a new large seat (proposal).
+User picked turrets (circled the drum column): **A03, B03, C03, D03**. Open: where large seats go on the frigate, and what the small seats carry.
+User: the drum turret reads like World War German iron; lean the ships that way (concept sheet "Eisenbrecher"). Style test accord_iron.py (dressing layer, kit and game files unchanged): rivets, riveted side belts, boiler pipes, domes, exhaust stacks, periscope, pod iron bands, ram teeth, drum turrets on medium seats (preview). Not yet approved.
+User approved the iron style: rivets as normals, ram teeth only on the hammer and one more (not the pointed prow; block chosen), no exhaust stacks, the rest into the kit. Done: accord_iron.py is now the kit dressing and writes shared/rivets_normal.png; turrets A03/B03/C03/D03 are in the kit (recipe `turrets`). S01-S03 carry B03, S04 carries B03 + C03. Game pictures: journal/accord_iron_game_*.png.
+User: "the ship is too small and the turret is the wrong size for that slot." Hull parts x1.5 (SCALE), turrets shrunk to the medium seat width, guns unchanged.
+User: "We forgot a 1 small drum turret." E03 made; every small seat now carries it (recipe `small_turret`).
+User: "tune each of the turret points, set the turrets, set the range". First arc values by place (ARCS): spine 360, prow centre 270, off-centre 180 facing 60 out, engine aft 240. Picture journal/accord_turret_arcs.png for the user to correct.
+User turret assignments per ship (letters) and aim: S03 side turrets straight out, D and E 115 degrees. "S03 A: B04" read as B03 (no B04 turret). Turrets never narrower than 0.75 m per gun.
+User: "Hell no... Adjust the seat size and if need be, the part." / "dont shrink turrets from their original size." Turrets full size, each seat a barbette of the turret width; S01 C and S03 D, E raised so they fire over their neighbours.
+User: ships must be kitbashed in Godot at system generation, not prebuilt in Blender. Spec section "Kit assembly in the game" written; no code yet.
+
+2026-12-14 — Kit assembly moved into Godot (Iron Accord). Blender writes kit.blend (parts, mounts, turrets, hulls); ShipFactory assembles by mounts; variant id kit:<prow>-<spine>-<engine>-<pod>, "kit" = from system seed. Spine ends now one standard joint. accord_s01-s04 and two random mixes spawn with no errors; TurretCheck, TurretImportCheck, FixedCantCheck PASS. Zenith and Luminary still pre-built.
+2026-12-14 — User: "Yes. And search the project for any instruction in conflict with this." Zenith and Luminary now use kit.blend and Godot assembly; old per-ship parts.blend folders removed. Conflicting text fixed in specs, skills, todo.

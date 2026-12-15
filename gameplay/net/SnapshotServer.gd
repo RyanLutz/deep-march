@@ -238,7 +238,8 @@ func _frac(e: Node, value: StringName, maximum: StringName) -> int:
 	return clampi(int(round(float(v) / float(m) * 255.0)), 0, 255)
 
 
-## Weapon state (§5.1.3): per ship turret yaw (s8 each turning hardpoint) and, for the
+## Weapon state (§5.1.3): per ship weapon yaw (s8 each turning hardpoint), turret yaw (s8 each
+## built-in turret) and, for the
 ## peer's controlled ship, heat (u8 each weapon). Unchanged payloads are skipped except on
 ## the 1 s refresh tick; far ships follow the snapshot's far rule.
 func _send_weapons(rec: PlayerRecord, t: int) -> void:
@@ -256,6 +257,8 @@ func _send_weapons(rec: PlayerRecord, t: int) -> void:
 		for hp: HardpointComponent in s.get_hardpoints():
 			if hp.turns():
 				p.append(clampi(roundi(hp.aim_yaw / PI * 127.0), -127, 127) & 0xFF)
+		for tc: TurretComponent in s.get_turrets():
+			p.append(clampi(roundi(tc.yaw / PI * 127.0), -127, 127) & 0xFF)
 		if s == me:
 			for hp: HardpointComponent in s.get_hardpoints():
 				p.append(clampi(roundi(hp.heat_current / maxf(hp.heat_capacity, 0.001) * 255.0), 0, 255))

@@ -33,6 +33,9 @@ var _weapon_component: Node = null
 var _weapon_model: Node3D = null
 var _model_rest: Basis = Basis.IDENTITY
 var _event_bus: Node = null
+## Built-in turret this hardpoint sits on (set by ShipFactory), or null. A turret hardpoint does
+## not turn its weapon model; the turret turns (weapons spec §5, Built-in Turrets).
+var turret: TurretComponent = null
 
 ## Weapon model yaw from the hardpoint's base forward (radians, about world up). Set each
 ## physics tick from the aim on the server, from the weapon-state message on a replica
@@ -91,6 +94,10 @@ func get_aim_direction() -> Vector3:
 	# Hardpoint's base forward direction (baked into mesh)
 	var hardpoint_fwd := _base_forward()
 
+	# On a turret: the hardpoint rides the turret, which already aims within its arc.
+	if turret != null:
+		return hardpoint_fwd
+
 	# Need weapon model and muzzle for tracking
 	if _weapon_model == null or owner_ship == null:
 		return hardpoint_fwd
@@ -124,10 +131,10 @@ func get_aim_direction() -> Vector3:
 	return hardpoint_fwd.slerp(desired_dir, half_arc / angle_off).normalized()
 
 
-## True for any hardpoint with a weapon: its model turns to the aim. A fixed one only
-## cants within its small arc (weapons spec §5, Fixed Cant).
+## True for any hardpoint with a weapon that is not on a turret: its model turns to the aim. A
+## fixed one only cants within its small arc (weapons spec §5, Fixed Cant).
 func turns() -> bool:
-	return _weapon_model != null
+	return _weapon_model != null and turret == null
 
 
 func _base_forward() -> Vector3:

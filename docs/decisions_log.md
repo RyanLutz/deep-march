@@ -4247,3 +4247,47 @@ System:   Ships, shipgen
 - Also in this commit: Zenith `linear_drag` 0.6 and `thruster_force` 195000 (not flight-tested).
 - Open: stats are first guesses, no flight test, small mesh faults on engines 1.5d, 2.1e, 4.1c.
 - Spec updated: yes (system-shipgen "Luminary kit").
+
+## 2026-12-14 — Iron Accord frigate kit (built)
+- One frigate class from a kit: prow, spine, aft engine block, mirrored side pods; all picks by the user from variation sheets.
+- No weapons in the meshes (user); seats are hardpoints (small 1.0 m, medium 1.5 m).
+- No kit .blend files: parts are generated from scripts and seeds at build time.
+- Class name `accord_frigate`, colours and stats are placeholders.
+Spec updated: yes (system-shipgen.md, Iron Accord kit)
+
+## 2026-12-14 — Built-in turrets (built)
+- A ship's `parts.blend` holds `turret_<name>` meshes (child of a hull part) with their `HardpointEmpty_` children; ShipFactory finds them by prefix and attaches `TurretComponent`. Positions come from the blend only.
+- All hardpoints on one turret share one aim from the turret centre. The turret node turns (yaw about world up, clamped to the arc of its hardpoints' type, no traverse speed); its weapon models do not turn alone. Mixed types on one turret: warning, first type used.
+- Netcode: weapon-state message sends one s8 yaw per turret (`Ship.get_turrets()`, sorted by node name) after the weapon yaws; turret hardpoints send none. Ships without turrets send the same bytes as before.
+- Turret kit per faction (picked per ship) is not built yet. Check: `test/TurretCheck.tscn`.
+Spec updated: yes (system-weapons_and_projectiles.md §5, system-ship.md §5, system-netcode.md §5.1.3, system-shipgen.md "Turrets")
+
+## 2026-12-14 — Iron Accord heavy iron style and turrets in the kit
+
+- Rivets are a shared normal map, not geometry. Ram teeth only on the A block and B hammer prows. No exhaust stacks. Domes, boiler pipes, riveted belts, periscope and pod bands are part of the kit.
+- Drum turrets A03, B03, C03, D03 are the Iron Accord turret kit; a recipe lists them for the medium seats. Prow turrets are `partial_turret`, spine turrets `full_turret` (Claude choice, can change).
+- Spec updated: yes (system-shipgen).
+
+## 2026-12-14 — Turret arcs on the Iron Accord frigate
+
+- `ShipDefinition.turret_arcs` (hardpoint id to degrees) overrides the arc of the hardpoint type. The model sets the rest facing.
+- First values: spine 360, prow centre 270, off-centre 180 facing 60 degrees out, engine block aft 240.
+- Spec updated: yes (system-weapons, system-shipgen).
+
+## 2026-12-14 — Turret assignments per Accord ship
+
+- Recipes name a turret for every seat (letter order). S03 side turrets face straight out; D and E have 115 degree arcs.
+- A turret is never narrower than 0.75 m per gun.
+- Spec updated: yes (system-shipgen).
+
+## 2026-12-14 — Turrets are never scaled
+
+- Every turret keeps its designed size. The seat is a riveted barbette of the turret width; S01 C and S03 D, E are raised.
+- Spec updated: yes (system-shipgen).
+
+## 2026-12-14 — Kit ships are assembled in Godot
+
+- User: Blender only makes part assets and turret placement; Godot kitbashes from a seed when a system loads.
+- Built for the Iron Accord frigate (kit.blend, mounts, `ShipDefinition.kit`, `ShipFactory`). Zenith and Luminary still use pre-built parts.blend.
+- Later the same day (user: yes): Zenith and Luminary converted too. Kit slots and joins are class data. Parametric mesh generation in Godot (shipgen §1-11) is replaced for ships.
+- Spec updated: yes (system-shipgen.md, Kit assembly in the game)

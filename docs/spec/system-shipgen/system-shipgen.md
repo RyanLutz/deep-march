@@ -1,6 +1,6 @@
 # System Spec — Parametric Ship and Station Generator
 
-Status: concept, not built (2026-12-09). Viability test on branch `feat/shipgen`. Section 10 lists the open points.
+**User 2026-12-14: Blender only makes the part assets and places the turrets. Godot kitbashes each ship from a seed when a system loads ("Kit assembly in the game", at the end).** Sections 1 to 11, the idea that Godot builds the meshes itself (branch `feat/shipgen`), are replaced for ships and kept as history. Nobody builds from them.
 
 ## 1. Purpose
 
@@ -175,11 +175,11 @@ Parts share one origin, as on the Axum ships. Halos are the exception, because e
 
 - Weapon hardpoints: the engine carries one empty per mount, mirrored left and right, at the face (y = `WALL_FRONT`) on the mount centre. No rotation: the muzzle faces the nose. Name `HardpointEmpty_engine_hp_<r|l><n>_<small|medium>@<engine id>`; mount size up to 1.0 m is `small`, larger is `medium`. Blender object names are global, so the kit adds `@<engine id>`. The script that builds a ship's `parts.blend` removes it, which gives the hardpoint id `engine_hp_<r|l><n>`.
 - Collision: every kit nose, engine and halo has a top-level `<part>-hitbox-convcolonly`. It is the convex hull of the vertex farthest out in each of 96 directions (`kit_hulls.py`): at most 96 points. Engines 50 to 61 points, noses 43 to 56, halos 10 to 16 (a halo is flat, so its hull is a thin plate). The hull can be up to 0.44 m inside the shell. The core has no hull in the kit yet.
-- Ship folder: `<ship_folder>/<faction_name-ship_variant_name>/parts.blend` holds only the picked parts, copied from the kit by `assets/blender/shipgen/build_parts.py`. It runs by hand, never in the game: `Blender -b --factory-startup --python build_parts.py -- <ship folder>`. The folder holds `recipe.json` (`{"nose": "07", "engine": "C01", "halo": "F20", "core": true}`). Output: nose, engine, left and right halo and core, each with its hull. The halos are already moved onto the engine's empty for their mount, so the halo empties are removed and `ShipFactory` places nothing. The nose images `nose_<id>_normal.png` and `nose_<id>_glow.png` are copied beside `parts.blend`.
+- Replaced 2026-12-14 by "Kit assembly in the game". Was: ship folder `<ship_folder>/<faction_name-ship_variant_name>/parts.blend` holds only the picked parts, copied from the kit by `assets/blender/shipgen/build_parts.py`. It runs by hand, never in the game: `Blender -b --factory-startup --python build_parts.py -- <ship folder>`. The folder holds `recipe.json` (`{"nose": "07", "engine": "C01", "halo": "F20", "core": true}`). Output: nose, engine, left and right halo and core, each with its hull. The halos are already moved onto the engine's empty for their mount, so the halo empties are removed and `ShipFactory` places nothing. The nose images `nose_<id>_normal.png` and `nose_<id>_glow.png` are copied beside `parts.blend`.
 
 ## Kit ships in Godot (2026-12-12)
 
-First kit ship: class `content/ships/zenith/` (`ship.tres`, stats copied from the patrol corvette, placeholders), variant `zenith_sol_c01`, parts folder `sol-c01/` (nose 07, engine C01, halo F20, core). Checked with `test/ZenithKitTest.tscn`: parts load with vertex colours and tangents, five hulls become `CollisionShape3D_<category>`, the four hardpoints are found (type from `hardpoint_types`, muzzle faces -Z), five engine points are found from the engine glow. Baked images and the shader: see system-ship.md "Variant parts file and baked detail images". Not done: colour scheme for Sol, balance values, a rule for which parts go together.
+First kit ship: class `content/ships/zenith/` (`ship.tres`, stats copied from the patrol corvette, placeholders), variant `zenith_sol_c01`, (nose 07, engine C01, halo F20, core; since 2026-12-14 a fixed kit id). Checked with `test/ZenithKitTest.tscn`: parts load with vertex colours and tangents, five hulls become `CollisionShape3D_<category>`, the four hardpoints are found (type from `hardpoint_types`, muzzle faces -Z), five engine points are found from the engine glow. Baked images and the shader: see system-ship.md "Variant parts file and baked detail images". Not done: colour scheme for Sol, balance values, a rule for which parts go together.
 
 ## Engine front face (user 2026-12-11, branch `feat/blender-ships`)
 
@@ -239,7 +239,7 @@ The engine carries an art deco relief in a normal map. There are six shared 512 
 | 6 | Nested arches | Diamond chain |
 
 - All engines use one UV layout, a view from above: x -5.5 .. 5.5, y -11.5 .. 1.5. So any map fits any engine. Only faces that point mostly up show the motif. All other faces get a flat corner of the map.
-- `build_parts.py` writes the engine's map into the variant in `ship.tres` (`detail_normals`).
+- `build_parts.py` writes the engine's map into `kit.detail_normals` in `ship.tres`, keyed by engine part.
 - `kit_motifs.py` makes the maps from height fields, in `content/ships/zenith/shared/`.
 
 ## Luminary kit (user 2026-12-13 and 2026-12-14)
@@ -251,3 +251,60 @@ A light, fast Sol ship: front crescent, 2 m core, rear engine, rear halo. All fo
 - **Rear halo** (`halos_rear.py`, `halos_melt.py`, `kit_halos_rear.py`): 6 picks. Spikes melt into the arch with 0.4 m round inside corners; tips and outer edge stay sharp. Each halo clears every engine by at least 0.1 m.
 - **Ship**: class `content/ships/luminary`, recipe keys `crescent`, `engine_rear`, `halo_rear`, `core_radius`.
 - Known faults: 1.5d is ragged where its three flares meet; 2.1e and 4.1c have tiny holes. Stats are first guesses. Not flight-tested.
+
+## Iron Accord kit (user 2026-12-14)
+
+One frigate class (`content/ships/accord_frigate`; the name is a placeholder). Flat bevelled armour blocks. A ship is one prow, one spine, one aft engine block and a pair of side pods. Every picked part fits every other part.
+
+| Part | Picks | Script |
+|---|---|---|
+| Prow | A01, B03, C01, D04 | `accord_prows.py` |
+| Spine | A01, B04, C01, D03 | `accord_spines.py` |
+| Aft engine block | A01, B01, C03, D02 | `accord_engines.py` |
+| Side pod (mirrored pair) | A01, A04, B02, B04, C01, C04, D01, D03 | `accord_pods.py` |
+
+- **Joint (changed, user 2026-12-14: narrow joints made the ship look like an insect):** prow, spine and engine block butt together, with no neck. Each part is at full width at its joint face, and each spine end slopes at 45 degrees to the joint section of its neighbour, so there is no shelf. A collar (`JOINT`: 3.2 x 1.7 m) sits inside the two parts. A nacelle pylon is as high and long as the pod body allows.
+- **No weapons are modelled.** Each octagon seat is a hardpoint: up to 1.25 m `small` (1.0 m seat), else `medium` (1.5 m seat). The empty sits on top of the seat, forward = nose.
+- **Kit file** as for the Sol kits ("Kit assembly in the game"). `recipe.json` holds the turrets per part.
+- **Size (user 2026-12-14: the ship was too small, the turret too big for its seat):** the kit scales every hull part by `SCALE = 1.5`; the seats are 1.5 m (`small`) and 2.25 m (`medium`), a ship is about 24 m long. Weapons are never scaled.
+- The ship's box centre is the origin. A part is a set of overlapping solids, not one welded shell.
+- **Heavy iron dressing (user 2026-12-14, `accord_iron.py`):** every prow has a domed bridge (a spire on A and C). Only the A block and B hammer prows have ram teeth. Every spine has two banded boiler pipes and riveted side belts, every engine block a periscope (no exhaust stacks), every pod three iron bands.
+- **Rivets are not geometry.** One shared normal map `content/ships/accord_frigate/shared/rivets_normal.png` (written by the build) holds a rivet strip and a rivet ring. Parts have UVs: rivet faces map onto them, all other faces onto a flat area. Each variant names the map in `detail_normals` for every category.
+- Colour codes: hull primary; armour plates, sockets and vents secondary; view slits glow; nozzle throats engine.
+- Stats are first guesses.
+
+## Turrets (user 2026-12-14)
+
+- Turrets are built into the hull parts: the class `kit.blend` holds `turret_<name>` mesh objects, each a child of its hull part, with its `HardpointEmpty_<turret name>_hp_<n>_<size>` empties as children. The game turns the turret node (system-ship.md §5 Turret Nodes, system-weapons_and_projectiles.md §5 Built-in Turrets).
+- The turret models are a kit per faction (like prows). The kit recipe picks the turret model for each seat of each part. Turrets of one model share one mesh (linked copies).
+- The model sets how many hardpoints a turret carries (its empties) and their size.
+- **Iron Accord turret kit (user 2026-12-14):** drum turrets (`accord_turrets.py`): A03 (2 small), B03 (1 medium), C03 (2 medium), D03 (3 small), E03 (1 small hardpoint, user 2026-12-14). The recipe entry of a part names a model for every seat (`turrets`, front seat first, then port) and may override the table below (`aim`: `[facing, arc]` per seat). **A turret is never scaled (user 2026-12-14):** the seat is built to the turret, as a riveted barbette of its width, and the hull part changes if the turret does not fit. The entry `raise` (metres per seat) makes a taller barbette, so a rear or inner turret fires over its neighbour. A turret replaces the seat's empty and adds a riveted ring under it.
+- **Arcs (user 2026-12-14, first values):** the kit sets each turret's rest facing (`ARCS` in `accord_kit.py`); the class `turret_arcs` holds the same arc widths.
+
+| Turret place | Faces | Arc | Type |
+|---|---|---|---|
+| Spine | ahead | 360° | `full_turret` |
+| Prow, centre line | ahead | 270° | `partial_turret` |
+| Prow or pod, off the centre line | 60° outward | 180° | `partial_turret` |
+| Engine block | aft | 240° | `partial_turret` |
+
+## Kit assembly in the game (user 2026-12-14)
+
+**Blender makes the parts and places the turrets on them. Godot builds each ship from a seed when a system loads.** Built for Zenith, Luminary and the Iron Accord frigate. No ship is pre-built.
+
+- A variant is one pick per kit slot (`system-ship.md` §1). The seed is (galaxy seed, system id, faction, class id). Every combination is allowed.
+- **Kit file.** `content/ships/<class>/kit.blend` holds each part once, with its hull, hardpoint empties, turrets and mount empties. `build_parts.py <class folder>` reads `recipe.json` beside it and writes `kit.blend`, the detail images and the kit data in `ship.tres`. Sol classes hold every part of `kit/sol/`; the Accord frigate holds its picks.
+
+| Class | Slots | Mounts (empties named `<mount>__<part>`) |
+|---|---|---|
+| Zenith | nose, engine, halo pair; fixed core | engine `Mount_halo_<l,r>_<forward,middle,back>`; halo `Mount_hull_<its mount>`. Nose, engine and core share the ship origin |
+| Luminary | crescent, engine, halo pair; fixed core | none: all parts share the ship origin |
+| Accord frigate | prow, spine, engine block, pod pair | spine `Mount_fore`, `Mount_aft`, `Mount_pod_l`, `Mount_pod_r`; prow `Mount_aft`; engine `Mount_fore`; pod `Mount_hull` |
+
+- **Class data** (`ShipDefinition.kit`): `parts_file`, `slots` (`parts` per category as `name_%s`, and `ids`), `fixed`, `joins` (`[category, parent, parent mount, own mount]`), `centre`, `detail_normals` per part. A named variant in `variants` is a fixed `kit_id`.
+- **Assembly** (`ShipFactory`): every part starts at the ship origin. Each join moves a part so that its mount meets the parent's. A suffix on the part's mount name (`Mount_hull_back`) picks the parent mount with the same suffix. `centre` centres the ship on its length. Collision hulls move with their parts.
+- **Variant id.** `kit:<id>-<id>-<id>…` in slot order holds the whole ship, so server, clients and saves build the same ship. Spawning a kit class with variant id `kit` resolves it from the seed of the location's system.
+- **Hardpoint names** in a kit file end in `__<part>`; the factory drops the suffix.
+- **Accord joint.** Every spine end, prow aft face and engine front face has one standard section (`JOINT_SECTION`), reached with 45 degree slopes.
+- **Accord turrets** are part of their part: model, facing, arc and raise travel with it. A turret is never scaled; the seat is a barbette of its width. A part without a recipe entry gets E03 on small seats and B03 on medium seats.
+- **Not checked:** turrets of parts that never met on a hand-picked ship can overlap; a Sol halo can hang free past a short engine.

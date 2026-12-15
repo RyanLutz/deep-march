@@ -28,7 +28,7 @@ First class: **Zenith** (the spec calls the Sol test class "Luminary"). Kit: `as
 
 ## Using the kit
 
-A ship variant is a `recipe.json` with `"faction": "sol"` and one pick from each list. Any nose with any engine with any halo is allowed. Always look at the picture of a new combination. Known risk: a halo at the back mount can hang free past the engine end when its legs point fore.
+A ship variant is one pick from each list, assembled by Godot from the class kit at system load (`kit:<nose>-<engine>-<halo>`). Blender does not build ships. Any nose with any engine with any halo is allowed. Always look at the picture of a new combination. Known risk: a halo at the back mount can hang free past the engine end when its legs point fore.
 
 ## Open for Sol
 

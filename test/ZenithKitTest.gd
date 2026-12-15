@@ -1,7 +1,7 @@
 extends Node3D
 ## Spawns the kit-built Zenith and reports what the factory found: parts, hulls, hardpoints, engine points.
 ## Run windowed to also save pictures:  ... res://test/ZenithKitTest.tscn -- --out /abs/folder/
-## Another kit ship: add `--class luminary --variant luminary_sol_c01`.
+## Another kit ship: add `--class luminary --variant luminary_sol_c01` (and `--faction <id>`).
 
 @export var class_id: String = "zenith"
 @export var variant_id: String = "zenith_sol_c01"
@@ -20,6 +20,8 @@ func _ready() -> void:
 			class_id = args[j + 1]
 		elif args[j] == "--variant":
 			variant_id = args[j + 1]
+		elif args[j] == "--faction":
+			faction = args[j + 1]
 	var factory := ShipFactory.new()
 	factory.name = "ShipFactory"
 	add_child(factory)
@@ -60,8 +62,8 @@ func _report(ship: RigidBody3D) -> void:
 			if k is HardpointComponent:
 				hc = k
 		var fwd: Vector3 = -(h as Node3D).global_transform.basis.z
-		print("[ZenithKitTest] hardpoint %s pos=%s fwd=%s type=%s size=%s" % [h.name, (h as Node3D).position.snapped(Vector3.ONE * 0.01), fwd.snapped(Vector3.ONE * 0.01),
-			hc.hardpoint_type if hc else "?", hc.size if hc else "?"])
+		print("[ZenithKitTest] hardpoint %s pos=%s fwd=%s type=%s size=%s arc=%s" % [h.name, (h as Node3D).position.snapped(Vector3.ONE * 0.01), fwd.snapped(Vector3.ONE * 0.01),
+			hc.hardpoint_type if hc else "?", hc.size if hc else "?", hc.fire_arc_degrees if hc else 0.0])
 	var ep: Array[Node] = []
 	_find(visual, "EngineEmpty_", ep)
 	print("[ZenithKitTest] engine points: %d" % ep.size())
