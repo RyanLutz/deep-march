@@ -1,0 +1,88 @@
+extends Node
+class_name DiscoveryService
+
+## Site discovery (system-sites.md §6, S4). Server child of Session. Keeps each player's
+## discovered sites and visited locations on the PlayerRecord, sends the client only the
+## visible sites, and runs the placeholder discovery by approach.
+
+var _cfg: SitesConfig
+var _acc: float = 0.0
+
+
+func _ready() -> void:
+	_cfg = SiteGenerator.config()
+
+
+## Visible to `rec`: discovered, or owned by an allied faction.
+## ponytail: allied = same faction or a SitesConfig.visible_owners entry (neutral); no faction
+## relation data yet (friendly.md). Add relations here.
+static func is_visible(rec: PlayerRecord, def: LocationDefinition, index: int) -> bool:
+	if rec.discovered_sites.has(SiteGenerator.site_key(def.id, index)):
+		return true
+	var owner := StringName((def.sites[index] as Dictionary).get("owner", &""))
+	return owner != &"" and (String(owner) == rec.faction or owner in SiteGenerator.config().visible_owners)
+
+
+## Keys of the sites of `def` that `rec` may see.
+static func visible_keys(rec: PlayerRecord, def: LocationDefinition) -> Array:
+	var out: Array = []
+	for i in def.sites.size():
+		if is_visible(rec, def, i):
+			out.append(SiteGenerator.site_key(def.id, i))
+	return out
+
+
+static func _definition(rec: PlayerRecord) -> LocationDefinition:
+	if rec.bus == null or not is_instance_valid(rec.bus):
+		return null
+	var inst := rec.bus.get_parent() as LocationInstance
+	return inst.definition if inst != null else null
+
+
+## The peer entered `rec.bus` (Session._place, before client_enter): mark the location
+## visited and send the visited ids and the visible site keys of the location.
+func on_peer_moved(rec: PlayerRecord) -> void:
+	var def := _definition(rec)
+	if def == null:
+		return
+	rec.visited_locations[String(def.id)] = true
+	var args := [rec.visited_locations.keys(), visible_keys(rec, def)]
+	Session.to_peer(rec.peer_id, PlayerState.client_set_discovery, args, true, var_to_bytes(args).size())
+
+
+func _process(delta: float) -> void:
+	if Session.is_client():
+		return
+	_acc += delta
+	if _acc < _cfg.discover_check_interval_sec:
+		return
+	_acc = 0.0
+	for rec: PlayerRecord in Session.records.values():
+		check(rec)
+
+
+## Placeholder discovery by approach (§12 point 1): every site of the location within
+## discover_radius_m of the controlled ship and not yet discovered is discovered once.
+## Returns the new keys.
+func check(rec: PlayerRecord) -> Array:
+	var found: Array = []
+	var def := _definition(rec)
+	var ship := rec.controlled_ship()
+	if def == null or ship == null or not ship.is_inside_tree():
+		return found
+	var at := (rec.bus.get_parent() as LocationInstance).to_local(ship.global_position)
+	at.y = 0.0
+	var r2 := _cfg.discover_radius_m * _cfg.discover_radius_m
+	for i in def.sites.size():
+		var key := SiteGenerator.site_key(def.id, i)
+		var s: Dictionary = def.sites[i]
+		if rec.discovered_sites.has(key) or at.distance_squared_to(s.get("position", Vector3.ZERO)) > r2:
+			continue
+		rec.discovered_sites[key] = true
+		found.append(key)
+		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+		var xp := sd.discover_xp if sd != null else 0
+		rec.bus.site_discovered.emit(rec.peer_id, def.id, key, xp)
+		var args := [rec.peer_id, def.id, key, xp]
+		Session.to_peer(rec.peer_id, Session.client_emit, [&"site_discovered", args], true, var_to_bytes(args).size())
+	return found

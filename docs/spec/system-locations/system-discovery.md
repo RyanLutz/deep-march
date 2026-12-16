@@ -1,5 +1,5 @@
 # Discovery of Locations and Sites
-*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/discovery.md`).*
+*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Placeholder built in S4 (`system-sites.md` §6). Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/discovery.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
 
@@ -19,6 +19,13 @@ How locations and sites become known to a player.
 ## Placeholder first
 
 Discovery by approach: a site becomes discovered when the player ship is within a radius. A debug key reveals all.
+
+**Built (S4, placeholder, 2026-12-15):** the server checks each player's controlled ship every
+`SitesConfig.discover_check_interval_sec`; a site within `SitesConfig.discover_radius_m` (5000 m) is
+discovered once and `site_discovered(peer_id, location_id, site_key, discover_xp)` goes out (instance bus,
+and the discovering peer only). Allied = same faction or a `SitesConfig.visible_owners` owner (neutral, `independent`); no relation data yet. Visited locations moved
+to the server `PlayerRecord.visited_locations`. Not built: the debug key, scan, location discovery,
+saving. Details: `system-sites.md` §6.
 
 ## Open (to flesh out)
 

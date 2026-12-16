@@ -78,6 +78,9 @@ signal repair_quote_requested(peer_id: int, station_key: String)                
 signal station_economy_changed(station_key: String, role: StringName, lines: Array) # [I] Station → EconomyService (server)
 signal request_dock_goal(ship_id: int, goal: Dictionary)                          # [I] DockingService → AIPilot ({} = no goal)
 signal peer_ships_removed(peer_id: int)                                           # [I] Session (end of disconnect grace) → DockingService
+
+# ─── Discovery (system-sites.md §6, S4) ────────────────────────────────────────
+signal site_discovered(peer_id: int, location_id: StringName, site_key: String, discover_xp: int) # [I] DiscoveryService (server); no listener yet
 signal loadout_changed(ship: Node, slot_id: String, item_id: String)              # [I+M owner]
 
 

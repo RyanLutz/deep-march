@@ -566,8 +566,8 @@ location. The current location has no WARP button.
 Known locations only (`system-sites.md` S2, `system-discovery.md`): the list and the drawn map show
 a location only when it is the system's arrival location (`is_arrival`) or the player has been in
 it. On a first visit the map shows only the arrival location. The visited set is
-`PlayerState.visited_locations`, filled from `shown_location_changed` (client side, not saved,
-until S4 Discovery moves it to the server `PlayerRecord`).
+the server `PlayerRecord.visited_locations` (S4, `system-sites.md` §6), sent to the client as
+`PlayerState.visited_locations` on each location entry (not saved yet).
 
 The drawn map shows, scaled to fit the outermost body or location:
 - the star(s) at their manifest position (`position_offset`; a binary shows both);

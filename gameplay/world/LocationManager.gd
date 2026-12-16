@@ -46,6 +46,7 @@ func _ready() -> void:
 	add_child(_factory)
 
 	if Session.is_client():
+		GameEventBus.site_discovered.connect(_on_client_site_discovered)
 		return   # remote client: the server sends client_enter / client_spawn
 	_start_location = _resolve_start(StringName(world_cfg.orchestrator.get("start_location_id", "")))
 
@@ -193,7 +194,7 @@ func client_enter(location_id: StringName) -> void:
 		return
 	var old := _shown
 	var inst := LocationInstance.create(self, def, _cfg, true)
-	LocationSpawner.run(inst, LocationSpawner.tables_of(def).filter(func(e: Dictionary) -> bool:
+	LocationSpawner.run(inst, LocationSpawner.tables_of(def, PlayerState.knows_site).filter(func(e: Dictionary) -> bool:
 		return String(e.get("type", "")) == "station"), RandomNumberGenerator.new(), null, 0, 0)
 	inst.set_state(LocationInstance.State.ACTIVE)
 	_instances = { location_id: inst }
@@ -202,6 +203,17 @@ func client_enter(location_id: StringName) -> void:
 	if old != null:
 		old.viewport.queue_free()
 	print("[LocationManager] Client shows %s" % location_id)
+
+
+## Remote client: a station site discovered in the shown location is built now (system-sites.md §6).
+func _on_client_site_discovered(_peer: int, location_id: StringName, key: String, _xp: int) -> void:
+	if _shown == null or _shown.definition.id != location_id:
+		return
+	for st in _shown.registry.query(&"station"):
+		if st.get(&"site_key") == key:
+			return
+	LocationSpawner.run(_shown, LocationSpawner.tables_of(_shown.definition).filter(func(e: Dictionary) -> bool:
+		return e.get("site_key", "") == key), RandomNumberGenerator.new(), null, 0, 0)
 
 
 func client_spawn(kind: StringName, net_id: int, d: Dictionary) -> void:

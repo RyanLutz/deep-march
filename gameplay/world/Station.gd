@@ -13,6 +13,8 @@ var layout: StationLayout = null
 var nav_radius: float = 0.0
 ## "<location id>#<n>": the name both sides use for this station. Set by the spawner.
 var station_key: String = ""
+## Site key of the station site it was built from (system-sites.md §6), "" when not from a site.
+var site_key: String = ""
 ## Role id of a generated station. Set by the spawner.
 var role: StringName = &""
 

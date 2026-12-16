@@ -6,9 +6,13 @@ class_name LocationSpawner
 
 ## Spawn entries of a location: one `station` entry per station site (system-sites.md §4.4, S3), in
 ## site order, then its spawn tables. Server and client build the same list from the definition.
-static func tables_of(def: LocationDefinition) -> Array:
+## `visible` (site key → bool, a remote client's replica, system-sites.md §6): a station site it
+## refuses is marked `hidden` and keeps its station index, so the station keys do not move.
+static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -> Array:
 	var out: Array = []
-	for s: Dictionary in def.sites:
+	var index := 0
+	for i in def.sites.size():
+		var s: Dictionary = def.sites[i]
 		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
 		if sd == null or sd.category != "station":
 			continue
@@ -18,6 +22,11 @@ static func tables_of(def: LocationDefinition) -> Array:
 		e["type"] = "station"
 		e["center"] = [p.x, p.z]
 		e["faction"] = StringName(s.get("owner", &""))
+		e["site_key"] = SiteGenerator.site_key(def.id, i)
+		e["station_index"] = index
+		index += 1
+		if visible.is_valid() and not visible.call(e["site_key"]):
+			e["hidden"] = true
 		out.append(e)
 	out.append_array(def.spawn_tables)
 	return out
@@ -68,6 +77,10 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 						ships += 1
 			"station":
 				# `station_type` is the old stub key. It is ignored.
+				stations = int(entry.get("station_index", stations))
+				if entry.get("hidden", false):
+					stations += 1   # a hidden site (system-sites.md §6) keeps its index
+					continue
 				var loc_id: StringName = _location_id(parent)
 				if entry.has("station_id"):
 					# Authored station: one station, as before.
@@ -75,12 +88,13 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 					if sdef == null:
 						push_warning("[LocationSpawner] Unknown station '%s'; skipped." % entry["station_id"])
 						continue
-					_build_station(parent, sdef, center, stations, &"", StationGenerator.site_key(loc_id, stations))
+					_build_station(parent, sdef, center, stations, &"", StationGenerator.site_key(loc_id, stations),
+							String(entry.get("site_key", "")))
 					stations += 1
 				else:
 					for planned in _plan_stations(parent, entry, stations):
 						_build_station(parent, planned["definition"], center + (planned["center"] as Vector3),
-								stations, planned["role"], planned["key"])
+								stations, planned["role"], planned["key"], String(entry.get("site_key", "")))
 						stations += 1
 
 ## `net_id` > 0: a client replica with the server's id (system-netcode.md §5.3), frozen.
@@ -133,11 +147,12 @@ static func _warn_once(warned: bool, parent: Node) -> bool:
 
 ## Builds one station named Station_<n> with its key. Both server and client run this.
 static func _build_station(parent: Node3D, sdef: StationDefinition, at: Vector3, index: int,
-		role: StringName, key: String) -> void:
+		role: StringName, key: String, site_key: String = "") -> void:
 	var st := Station.build(parent, sdef, at, "Station_%d" % index)
 	if st == null:
 		return
 	st.station_key = key
+	st.site_key = site_key
 	st.role = role
 	st.announce_economy()   # server: EconomyService makes the market; a client has no listener
 

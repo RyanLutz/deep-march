@@ -55,7 +55,7 @@ StarField skybox. The editor MCP autoloads are excluded from release and server 
 | Node / record | Side | Owns |
 |---|---|---|
 | `Session` | Server (and a thin client view) | Peer list, `PlayerRecord` per peer, ship ownership, join / leave |
-| `PlayerRecord` | Server | `peer_id`, display name, ship identity, controlled ship `net_id`, owned ship `net_id`s, fleet layer (escort queue, stances, formation; N-14), current instance bus |
+| `PlayerRecord` | Server | `peer_id`, display name, ship identity, controlled ship `net_id`, owned ship `net_id`s, fleet layer (escort queue, stances, formation; N-14), current instance bus, discovered sites and visited locations (S4, `system-sites.md` §6) |
 | `PlayerState` | Client | The local player view: game mode (mode owner, N-13) and the controlled ship. Kept as an autoload (§3.1) |
 
 - Peer 1 is the server. In single player, peer 1 is also the only player.
@@ -70,7 +70,7 @@ StarField skybox. The editor MCP autoloads are excluded from release and server 
 | Part | Implementation |
 |---|---|
 | `Session` | Autoload `gameplay/net/Session.gd` (replaces the `StanceController` autoload). `_ready` sets `multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()` (peer 1), creates the peer-1 `PlayerRecord` from `world_config.orchestrator` (new game), emits `session_started(true)`. Owns the transport (§3.2), the server half of the command path (`system-command_input.md §3`), and two children: `RequestRouter` and `SnapshotServer`, plus the client-side `SnapshotClient` (not created on a dedicated server, P7) |
-| `PlayerRecord` | Node, child of `Session`. `peer_id`, `display_name`, ship identity (`ship_class`, `ship_variant`, `faction`, `loadout`), controlled ship (`net_id` + server node), owned ship ids, the instance bus the peer is in, `pilot` (latest command flag), and the fleet children `EscortQueue`, `StanceController`, `FormationController` (N-14) |
+| `PlayerRecord` | Node, child of `Session`. `peer_id`, `display_name`, ship identity (`ship_class`, `ship_variant`, `faction`, `loadout`), controlled ship (`net_id` + server node), owned ship ids, the instance bus the peer is in, `pilot` (latest command flag), and the fleet children `EscortQueue`, `StanceController`, `FormationController` (N-14). S4: `discovered_sites`, `visited_locations` (in memory, not saved); `Session` has a server child `DiscoveryService` (`system-sites.md` §6) |
 | Local player view | The `PlayerState` autoload keeps its name (every client file uses it). It holds the game mode (mode owner, N-13) and the controlled ship resolved from the `net_id` the server sends. The identity / loadout fields and `new_game()` moved to `PlayerRecord` |
 | Ownership (P5) | When `ship_spawned` arrives from any instance, a ship spawned with `is_player` becomes the controlled ship of the local peer, and it and every ship in group `player_fleet` become owned by the local peer. P6 spawn requests carry the owner peer instead |
 | Peer location | The peer is in the instance of its controlled ship (set at that ship's `ship_spawned`). Before it has one, the peer is put in the first instance that becomes ready. When the peer's instance changes, the server sends `ship_spawned` for every ship already there |
@@ -214,6 +214,9 @@ the raw ids of the event being re-emitted (EffectsService keys its explosion cac
 Per-player events go from the server to the owner peer and are re-emitted on `GameEventBus`:
 `escort_queue_changed`, `escort_stance_changed`, the controlled ship (`PlayerState` then emits
 `player_ship_changed`), `warp_request_rejected`, `warp_transition_started` (jumps).
+S4 (`system-sites.md` §6): `site_discovered` (owner only), and on each instance entry, before
+`client_enter`, `PlayerState.client_set_discovery(visited, sites)`: visited location ids and the
+visible site keys of the entered location. The server never sends a hidden site.
 
 Transit events (Q4) go from the server to **every** peer and are re-emitted on `GameEventBus`:
 `warp_transit_changed(transit)` on an in-system transit's start and on each retarget, and
@@ -270,6 +273,7 @@ replica and `linear_velocity` otherwise; the HUD speed and the camera lead read 
 | Driving | `SnapshotClient` sets every replica's transform to `sample(net_id)` each frame, and hull / shield (and power for the controlled ship) from the newest entry. The own ship is a replica too and is interpolated like the others (§7). **P7:** once render time has passed an entity's newest sample and that pose is set, the entity is held (skipped) until a new sample arrives, so sleeping asteroids cost nothing per frame (client apply 5 ms → 1.6 ms per physics frame at 1000 entities). A replica ship also turns its physics processing off in `Ship._ready` (READY turned it back on after `ShipFactory` turned it off) |
 | Fire events (D7, as built) | `SnapshotServer` forwards `request_spawn_dumb`, `request_spawn_guided` and `hitscan_resolved` of the instance to its remote peers (unreliable) as `LocationManager.client_fire(signal, args)`. The client emits them on the replica instance bus: its own projectile pools fly the visual projectiles and the replica `WeaponComponent` draws the beam. Client-side impacts do nothing (no `DamageResolver`, and the client bus is not mirrored); hits, damage and impact effects come from the server (`projectile_impact` on the server, `projectile_hit` / `effect_requested` / `ship_destroyed` through the event stream). This replaces the planned "net_id, hardpoint id, tick, seed" form: the spawn request already holds the muzzle position and velocity, so no client weapon state is needed | **Q7:** `client_fire(signal, args, server_ms, hp_index)`. The client delays each fire event by `clamp(server_ms − render_time, 0, interp_delay_ms)` (local clock at receipt), so the projectile, beam and flash start where the replica is drawn (without it a shot started `interp_delay_ms` of ship motion ahead of the gun). `hp_index` (dumb and guided spawns; −1 otherwise) is the firing hardpoint in `Ship.get_hardpoints()` order, found on the server as the hardpoint whose muzzle is nearest the spawn position; the client plays that hardpoint's muzzle flash. Pulse and beam flashes play from `hitscan_resolved` in the replica `WeaponComponent` (it already matches the hardpoint id); a replica beam flash stops when its beam timer runs out |
 | Local ids | A client's local-only entities (backdrop, stars) take ids from `EntityRegistry.CLIENT_LOCAL_ID_BASE` (2^30) up, so they never collide with server ids |
+| Sites (S4) | The replica builds only the visible station sites (`PlayerState.knows_site`); a station site discovered while the peer is there is built on `site_discovered` (`system-sites.md` §6) |
 | Controlled ship | `PlayerState.client_set_controlled(net_id)` keeps the id and resolves it when the replica exists and is in the tree (it may arrive before the replica) |
 | Host | The host's own player still draws the shared server world (§5.1.2). It gets no spawn, despawn or fire messages |
 
@@ -354,6 +358,7 @@ P7 records server ms, client ms and bandwidth per client at the D8 budget (§13)
 ```
 gameplay/net/Session.gd               new (P5)
 gameplay/net/PlayerRecord.gd          new (P5)
+gameplay/world/DiscoveryService.gd    new (S4, server child of Session; system-sites.md §6)
 gameplay/net/RequestRouter.gd         new (P5)
 gameplay/net/SnapshotServer.gd        new (P5)
 gameplay/net/SnapshotClient.gd        new (P5)

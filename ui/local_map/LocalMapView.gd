@@ -111,7 +111,8 @@ static func _flat(v: Vector3) -> Vector2:
 
 func _query(kind: StringName) -> Array:
 	return EntityRegistry.of(self).query(kind).filter(func(n: Node) -> bool:
-		return n.is_inside_tree() and not n.is_queued_for_deletion())
+		return n.is_inside_tree() and not n.is_queued_for_deletion() \
+				and (not n is Station or PlayerState.knows_site((n as Station).site_key)))   # hidden sites (system-sites.md §6)
 
 
 func _ships() -> Array:

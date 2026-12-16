@@ -25,6 +25,7 @@ var buses: Array = []            # every live LocationEventBus (server view)
 var router: RequestRouter
 var economy: EconomyService   # server wallets and markets (system-economy.md)
 var snapshots: SnapshotServer
+var discovery: DiscoveryService   # server: discovered sites, visited locations (system-sites.md §6)
 var client_snapshots: SnapshotClient
 
 # ─── Transport ────────────────────────────────────────────────────────────────
@@ -72,6 +73,9 @@ func _ready() -> void:
 	snapshots = SnapshotServer.new()
 	snapshots.name = "SnapshotServer"
 	add_child(snapshots)
+	discovery = DiscoveryService.new()
+	discovery.name = "DiscoveryService"
+	add_child(discovery)
 	client_snapshots = SnapshotClient.new()
 	client_snapshots.name = "SnapshotClient"
 	add_child(client_snapshots)
@@ -504,6 +508,7 @@ func _place(rec: PlayerRecord, bus: LocationEventBus) -> void:
 	if rec.bus == bus:
 		return
 	rec.bus = bus
+	discovery.on_peer_moved(rec)   # first: the visible sites go out before client_enter builds the replica
 	snapshots.on_peer_moved(rec)
 
 

@@ -188,7 +188,7 @@ Build slices (order):
 [x] S1 Generation core: SiteDefinition, SiteWeight, SitesConfig, local population, generator, site tables for planet orbit / belt / deep space, placeholder natural sites and props
 [x] S2 Arrival flag + `deep_space` kind; the `arrival` kind removed; system map shows only the arrival location on a first visit
 [x] S3 Stations as sites: remove the `station` location kind; hubs and outposts; one-hub rule; migrate `sol_start`
-[ ] S4 Discovery: hidden sites, allied visible, discovered set per player, snapshots send visible sites only
+[x] S4 Discovery: hidden sites, allied visible, discovered set per player, snapshots send visible sites only
 [ ] S5 Traffic and spawns: traffic paths, AI traders and patrols, the spawn table of system-sites.md §10
 [ ] S6 Pirates: `pirate_hideout` kind, placeholder raider, raids (docs/ideas/pirate-presence.md)
 [ ] S7 Cruise: autopilot to a site, thrust and speed scaled (interrupt rule later)

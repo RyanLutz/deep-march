@@ -1,5 +1,5 @@
 # Sites System
-*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5). Source: user design session
+*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5), S4 (§6). Source: user design session
 2026-12-15 (`docs/ideas/location-contents.md`, `docs/ideas/sub-location-cruise.md`,
 `docs/ideas/multiplayer-start-systems.md`, `docs/ideas/station-construction.md`).*
 
@@ -129,6 +129,9 @@ today (§11).
 | `cruise_brake_margin_m` | Distance before a site where cruise ends and the ship brakes |
 | `site_area_fraction` | Generated sites sit within `radius ×` this fraction (§5 step 4). 0.5 |
 | `hostile_owners` | Location owners never picked as the arrival (rule 10): `["pirate"]` |
+| `discover_radius_m` | Placeholder discovery (§6, S4): a site within this distance of a player's controlled ship is discovered. 5000 |
+| `discover_check_interval_sec` | Seconds between the server discovery checks (§6, S4). 1.0 |
+| `visible_owners` | Placeholder (§6, S4): site owners every player sees (neutral = friendly). `["independent"]` |
 
 All values are `@export` with type hints.
 
@@ -277,6 +280,39 @@ Which sites a kind holds, not how many: the counts are data (curves, `base_count
 - Finding a site adds `discover_xp` once.
 - Open: how a site is found (scan, approach, both), see §12.
 
+**Built in slice S4 (2026-12-15, `gameplay/world/DiscoveryService.gd`).**
+
+- **Site key.** `SiteGenerator.site_key(location_id, index)` = `"<location id>@<index>"`, the index in
+  `LocationDefinition.sites`. Stable: the site list of a location never changes (rule 7).
+- **Server state.** `PlayerRecord.discovered_sites` (site key → true) and `PlayerRecord.visited_locations`
+  (location id as `String` → true). `Session._place` marks the location visited each time the peer
+  enters an instance. Not saved: PlayerRecord has no persistence yet (in memory for the session).
+- **Visible.** `DiscoveryService.is_visible(rec, def, index)`: the key is in `discovered_sites`, or the
+  site has an `owner` and the owner is allied with the player. **Placeholder:** allied = the same
+  faction as `PlayerRecord.faction`, or an owner in `SitesConfig.visible_owners` (`["independent"]`:
+  neutral counts as friendly, `friendly.md`); there is no faction relation data yet. So hubs and
+  outposts of the player's own faction and of neutrals are visible (the `sol_start` hub is
+  `independent`); natural sites (no owner) are hidden until found.
+- **What the client gets.** On each instance entry, before `client_enter`, the server sends
+  `PlayerState.client_set_discovery(visited, sites)`: the visited location ids and the visible site
+  keys of the entered location. Nothing else about sites is sent. A remote client's replica builds
+  only the visible station sites (`LocationSpawner.tables_of(def, visible)`; a hidden station keeps its
+  station index, so keys stay `"<location id>#<n>"`); a station discovered later is built then. The
+  client could still derive hidden sites by running the generator itself (deterministic): only the
+  player's knowledge is hidden, not the data (`system-discovery.md`). The host's own player draws the
+  shared server world (`system-netcode.md` §5.1.2), so a hidden station's model exists there; its maps
+  hide it (open, §12 point 16).
+- **Discovery (placeholder, §12 point 1).** By approach: every `SitesConfig.discover_check_interval_sec`
+  the server checks each peer's controlled ship against the sites of its location; a site within
+  `SitesConfig.discover_radius_m` (5000) that is not in `discovered_sites` is discovered once. The
+  service adds the key, emits `site_discovered(peer_id, location_id, site_key, discover_xp)` on the
+  instance bus ([I]) and sends the same signal to that peer only ([G owner], `Session.client_emit`).
+  `discover_xp` rides on the signal; nothing awards experience yet (§12 point 6). No debug key yet.
+- **Maps.** The system map shows the arrival and the server-sent visited locations. The local map
+  shows a station only when `PlayerState.knows_site(station.site_key)` (a station with no site key,
+  from a spawn table or a test, is always shown). Non-station sites have no entity yet (sibling specs),
+  so they have no marker.
+
 Exploration locations (natural wonders, strange planet or moon, rogue body, spatial rift) are
 location kinds. They give points on first landing and show a special marker after landing.
 
@@ -386,4 +422,5 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | 11 | Population density map, faction start spread, reach of 3 to 6 systems | `galaxy-population-density.md`; the galaxy map spec must change too |
 | 12 | Ancient gates: about 100, a network (not pairs), unlocked by codes from ancient ruins. Open: placement, travel | `jump-gates.md` |
 | 14 | Lawlessness (security level) per system: how it is computed (galaxy position, noise, faction presence) | `multiplayer-start-systems.md` |
+| 16 | Host view of hidden stations: the host's player draws the shared server world, so a hidden station's model is in it (maps hide it). Hide the model, or accept it | S4 |
 | 15 | Common jump gates: paired (about 1 000 pairs), a faster, cheaper jump a little beyond the normal radius; about 2 000 in the galaxy for now (80 000 systems). Open: cost, speed, how pairs are placed | `jump-gates.md` |

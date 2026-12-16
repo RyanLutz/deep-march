@@ -72,6 +72,7 @@ signal request_tactical_stop(ship_ids: Array)                                   
 signal request_dock(station_key: String)                                               # [G→I] controlled ship + free escorts dock (autopilot)
 signal request_undock(ship_ids: Array)                                                 # [G→I] empty = the sender's controlled ship
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)           # [G owner] DockingService → owner (system-docking.md §8.3)
+signal site_discovered(peer_id: int, location_id: StringName, site_key: String, discover_xp: int) # [G owner] S4; server DiscoveryService → discovering peer (system-sites.md §6)
 signal station_overview_requested(view_rect: Rect2)                                    # [G] client: StationScreen → GameCamera (system-docking.md §12.3)
 signal station_window_toggled(open: bool)                                              # [G] client: StationScreen → GameCamera; no pan/zoom while open
 signal request_market(station_key: String)                                             # [G→I] docked sender; system-economy.md §9.1
@@ -186,6 +187,7 @@ signal repair_quote_requested(peer_id: int, station_key: String)                
 signal station_economy_changed(station_key: String, role: StringName, lines: Array) # [I] Station → EconomyService (server)
 signal request_dock_goal(ship_id: int, goal: Dictionary)                          # [I] DockingService → AIPilot ({} = no goal)
 signal peer_ships_removed(peer_id: int)                                           # [I] Session (end of disconnect grace) → DockingService
+signal site_discovered(peer_id: int, location_id: StringName, site_key: String, discover_xp: int) # [I] S4; DiscoveryService (server); discover_xp for experience (not built)
 signal loadout_changed(ship: Node, slot_id: String, item_id: String)              # [I+M owner]
 ```
 

@@ -20,6 +20,14 @@ class_name SitesConfig
 ## Location owners (faction ids) that make a location hostile: never picked as the arrival (rule 10).
 @export var hostile_owners: Array[StringName] = []
 
+@export_group("Discovery")
+## Placeholder discovery by approach (§6, S4): a site within this distance (m) of a player's controlled ship is discovered.
+@export var discover_radius_m: float = 5000.0
+## Seconds between the server discovery checks.
+@export var discover_check_interval_sec: float = 1.0
+## Owners whose sites every player sees (neutral counts as friendly, friendly.md). Placeholder until faction relations exist.
+@export var visible_owners: Array[StringName] = []
+
 @export_group("Cruise")
 ## Cruise speed limit as a factor of normal (§9).
 @export var cruise_speed_scale: float = 4.0

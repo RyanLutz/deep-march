@@ -68,6 +68,8 @@ signal wallet_changed(balance: int)                                             
 signal market_snapshot(station_key: String, rows: Array, tick_in_sec: float)      # [G owner]
 signal cargo_changed(ship_id: int, cargo: Dictionary, used: float, capacity: float) # [G owner]
 signal economy_result(kind: StringName, ok: bool, reason: String, info: Dictionary) # [G owner]
+# ─── Discovery (system-sites.md §6, S4) ────────────────────────────────────────
+signal site_discovered(peer_id: int, location_id: StringName, site_key: String, discover_xp: int) # [G owner] server DiscoveryService → discovering peer
 signal request_tactical_set_stance(ship_id: int, stance: int)                          # [G→I]
 signal request_tactical_set_escort_stance(stance: int)                                 # [G→I]
 signal request_tactical_add_to_escort(ship_id: int)                                    # [G→I]

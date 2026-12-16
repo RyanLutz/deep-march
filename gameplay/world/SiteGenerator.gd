@@ -8,6 +8,11 @@ extends RefCounted
 static var _config: SitesConfig = null
 
 
+## Stable key of site `index` of a location (system-sites.md §6): "<location id>@<index>".
+static func site_key(location_id: StringName, index: int) -> String:
+	return "%s@%d" % [location_id, index]
+
+
 static func config() -> SitesConfig:
 	if _config == null:
 		_config = (ResourceLoader.load("res://data/world_config.tres") as WorldConfig).sites

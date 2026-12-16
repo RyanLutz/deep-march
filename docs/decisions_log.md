@@ -4311,3 +4311,12 @@ Spec updated: yes (system-weapons_and_projectiles.md §5, system-ship.md §5, sy
 - An authored site entry may carry `params` merged over the site's params. `LocationSeedCheck` now allows an authored location to replace a generated id (spec §5.2 already allowed it).
 - Rule 9 (start systems populated) is left for S8.
 - Spec updated: yes (system-sites.md §4.4, §5 S3; system-locations.md §3.1, §4.1, §4.4, §4.6, §5.1; system-stations.md §6.4, §13.5, §13.7; system-start_systems.md; netcode, isolation, economy, docking test refs)
+
+## 2026-12-15 — S4 discovery (placeholder)
+
+- Discovery by approach: a site within `SitesConfig.discover_radius_m` (5000) of the controlled ship is discovered, checked by the server every `discover_check_interval_sec`. Placeholder for §12 point 1.
+- Allied = same faction, or an owner in `SitesConfig.visible_owners` (`["independent"]`; neutral counts as friendly, `friendly.md`). No faction relation data exists yet. Keeps the `sol_start` hub visible to a Sol player.
+- Site key `"<location id>@<index>"`. The server sends visited ids and visible site keys on each location entry; the remote replica builds only visible stations. The client could still run the generator itself: only knowledge is hidden (`system-discovery.md`).
+- `site_discovered` carries `discover_xp` (no XP system). PlayerRecord discovery data is in memory only (no persistence exists).
+- Open: the host's own player draws the shared server world, so a hidden station model is present there; maps hide it (system-sites.md §12 point 16).
+- Spec updated: yes (system-sites.md §4.3, §6, §12; system-discovery.md; system-locations.md §8; system-netcode.md §3.1, §5.1.1, §5.3, §10; bus spec, SIGNAL_CATALOG)

@@ -24,9 +24,10 @@ var docked_at: String = ""
 var _cinematic_left_tactical: bool = false
 ## The map window is open (system_map_toggled, any tab): it holds the keys (system-galaxy_map.md §4.1).
 var _map_open: bool = false
-## Locations this client has been in (system-discovery.md: first visit shows only the arrival).
-## ponytail: client-side and not saved; S4 Discovery moves it to the server PlayerRecord.
-var visited_locations: Dictionary = {}   # StringName location id → true
+## Server-sent discovery state (system-sites.md §6): visited location ids (String) and the
+## visible site keys of the shown location. The server owns both (PlayerRecord).
+var visited_locations: Dictionary = {}   # String location id → true
+var visible_sites: Dictionary = {}       # site key → true
 
 func _ready() -> void:
 	_event_bus = GameEventBus
@@ -39,7 +40,8 @@ func _ready() -> void:
 		docked_at = String(info.get("station_key", "")) if state == &"docked" else ""
 		if docked_at != "" and game_mode == "tactical":
 			request_mode("pilot"))   # station view (system-docking.md §12.3): no Tactical while docked
-	_event_bus.shown_location_changed.connect(func(id: StringName) -> void: visited_locations[id] = true)
+	_event_bus.site_discovered.connect(func(_peer: int, _loc: StringName, key: String, _xp: int) -> void:
+		visible_sites[key] = true)
 	_event_bus.system_map_toggled.connect(func(open: bool) -> void: _map_open = open)
 	_event_bus.cinematic_active_changed.connect(func(active: bool) -> void:
 		_cinematic = active
@@ -105,7 +107,22 @@ func set_active_ship(ship: RigidBody3D) -> void:
 
 ## The system map shows a location only when it is the arrival or visited (system-discovery.md).
 func knows_location(d: LocationDefinition) -> bool:
-	return d.is_arrival or visited_locations.has(d.id)
+	return d.is_arrival or visited_locations.has(String(d.id))
+
+
+## A site the player may see; "" (a station from a spawn table, not a site) is always known.
+func knows_site(key: String) -> bool:
+	return key == "" or visible_sites.has(key)
+
+
+## Server → client on each location entry (system-sites.md §6), before client_enter.
+func client_set_discovery(visited: Array, sites: Array) -> void:
+	visited_locations.clear()
+	for id in visited:
+		visited_locations[String(id)] = true
+	visible_sites.clear()
+	for k in sites:
+		visible_sites[String(k)] = true
 
 
 func get_active_ship() -> RigidBody3D:
