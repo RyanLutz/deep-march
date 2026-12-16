@@ -1,25 +1,58 @@
 # Exploration Locations
-*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
+*Tier 3 — Spec for the sites system. Status: kinds built (S10a, 2026-12-16); experience and landing rewards not built (S10b, waits for the experience design). Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
 
 ## Scope
 
-Whole locations that exist to be found: natural wonder, strange planet or moon, rogue body, spatial rift. One location kind per wonder (`system-sites.md` §5.1).
+Whole locations that exist to be found: natural wonder, strange planet, rogue body, spatial rift. One location kind per wonder (`system-sites.md` §5.1): `strange_planet`, `rogue_body`, `natural_wonder`, `spatial_rift`.
 
 ## Decided
 
-- Landing gives points and shows a special marker afterwards.
-- A strange planet or rogue body spawns its location: the body is a planet type the system generator places, and its type names the location kind (`system-sites.md` rule 12). A natural wonder or spatial rift is placed by chance, with no body.
-- Contents: one landmark site, a few natural sites, no population-driven sites.
+- **A body spawns its location (rule 12).** A strange planet and a rogue body are bodies that the system generator places. The body's planet type names its location kind. A location never spawns a body.
+- **A natural wonder and a spatial rift are placed by chance** in a system. They are not tied to a body.
+- **Contents.** One landmark site, a few natural sites, no population-driven sites.
+- **Owner.** None. The kinds have `population_factor` 0 and no fixed owner, so the system owner rule (`system-sites.md` §5 Owner) gives them none.
+- **Never the arrival, never a forced hub.** `LocationKind.exploration = true` keeps a location of the kind out of the arrival pick (rule 10) and out of the search-start hub (§8).
+- **Found.** Finding a site is the S4 discovery event: `site_discovered(peer_id, location_id, site_key, discover_xp)`, once per player and site. The landmark carries `discover_xp`.
+- **Hidden.** The system map shows an exploration location only when the player has visited it (`PlayerState.knows_location`). Its sites are hidden until discovered (§6).
 - A double star view is not discoverable: double stars exist in every background.
 
-## Placeholder first
+## Generation (built S10a)
 
-Each kind has one landmark prop (a named mesh) and a landing reward flag.
+**Planet type to location kind.** `SolarSystemArchetype.planet_type_kinds` (`data/solar_system_archetypes.tres`): planet type → location kind id. A planet whose type is in the map gets only that `at_planet` kind. A planet whose type is not in the map gets every `at_planet` kind that is not a value of the map (today `planet_orbit`). So the default kind of a planet stays `planet_orbit`. Moons of a strange planet keep their `moon_orbit` locations.
 
-## Open (to flesh out)
+**Own streams.** The bodies use their own RNG streams, so the archetype, star, planet and belt draws of every system stay the same:
 
-- Experience design (points, what they unlock).
-- The wonders: art, background, events.
-- Planet types: `strange`, `rogue`, their generator weights.
+1. **Strange planet.** Stream `hash(galaxy_seed + system_id + "/strange_planet")`. One draw: below `generation.strange_planet_chance`, a second draw picks one planet of the system; its `planet_type` becomes `strange_planet`. Its orbit, size and moons stay.
+2. **Rogue body.** Stream `hash(galaxy_seed + system_id + "/rogue_body")`. One draw: below `generation.rogue_body_chance`, the stream draws an angle, a visual radius (`planet_visual_radius_min..max`) and a depth. The body has type `rogue_body`, no moons and no stations. It is appended as the last entry of `planets` after `SystemLayout.apply`, so the layout of the other bodies does not change. It sits outside every body and belt: orbit radius = the outermost Exclusion Zone or belt edge + its own zone + `belt_room`.
+
+Authored systems (`content/systems/<id>/system.tres`) get neither body.
+
+**Wonder and rift.** `natural_wonder` and `spatial_rift` use the `random` placement with `count` 1 and a `chance` (the kind's own RNG, `system-locations.md` §5.1), so they never move another location. `order` 62 and 63 (after every other kind; the body kinds have 60 and 61).
+
+A system that rolls nothing is byte-identical to before. The golden file of `LocationKindCheck` changes only for a system that gets an exploration location.
+
+## Placeholder values (tuned in play)
+
+| Value | Where | Value |
+|---|---|---|
+| Strange planet chance per system | `solar_system_archetypes.tres` `generation.strange_planet_chance` | 0.002 |
+| Rogue body chance per system | `generation.rogue_body_chance` | 0.001 |
+| Natural wonder chance per system | `content/location_kinds/natural_wonder/kind.tres` `chance` | 0.003 |
+| Spatial rift chance per system | `content/location_kinds/spatial_rift/kind.tres` `chance` | 0.001 |
+| Wonder and rift distance from the star | kind `distance`, `distance_max` | 20 000 – 80 000 |
+| Landmark sites | `content/sites/<kind>_landmark/site.tres` | category `natural`, `discover_xp` 100, not population-driven, no scene (marker only), `params.landmark = true` |
+| Natural sites | kind `site_table` after the landmark | `asteroid_cluster_small`, `debris_field`, `ice_pocket` (`base_count` 0.3 – 0.8, at most 1 each) |
+| Planet look | `data/planet_visuals.tres` | profiles `strange_planet`, `rogue_body` |
+
+The landmark is the first weight of each table (`base_count` 1, at most 1), so it is site index 0.
+
+## Open (S10b and later)
+
+- **Landing reward.** "Landing gives points" (user). What a landing is and what it gives wait for the experience design (`system-sites.md` §12 point 6).
+- **Special marker** after landing: waits for the same design.
+- Experience design (points, what they unlock). `discover_xp` rides on the signal; nothing awards it.
+- How the player finds an exploration location before the first visit (scan, rumour, signal).
+- The wonders: art, background, events, landmark scenes.
+- Strange moons (the idea says "strange planet or moon"): not generated.

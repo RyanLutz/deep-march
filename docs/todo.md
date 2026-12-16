@@ -195,7 +195,8 @@ Build slices (order):
 [x] S7 Cruise (built 2026-12-15): autopilot to a known site (local map CRUISE button), thrust and speed scaled, interrupt hook only (rule open, system-cruise.md)
 [x] S8 Population density map, start-system search, galaxy map reach of 3 to 6 systems (built 2026-12-15: system-sites.md §7, §8, system-start_systems.md, system-galaxy_map.md §11)
 [x] S9 Gates: common jump gate pairs, ancient gates, ruins and codes (built 2026-12-15: system-sites_gate.md; open: gate models, jump cost, gates for dead ends)
-[ ] S10 Exploration kinds and experience (needs the experience design)
+[x] S10a Exploration kinds (built 2026-12-16: system-exploration.md; strange planet, rogue body, natural wonder, spatial rift; landmark marker sites)
+[ ] S10b Experience and landing rewards, special marker after landing (needs the experience design; system-exploration.md Open)
 [x] S11 Rename Site Plane / Site Band / Free Site to Location Plane / Location Band / Free Location in the sky spec and code
 Flesh out the starter specs (user 2026-12-15, after the foundations are laid; each spec has an Open section):
 [ ] system-sites_natural.md

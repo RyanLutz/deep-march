@@ -62,10 +62,11 @@ static func pick_arrival(locations: Array, system_id: String, galaxy_seed: int) 
 	if locations.any(func(d: LocationDefinition) -> bool: return d.is_arrival):
 		return
 	var hostile := config().hostile_owners
-	# Gate locations (S9) are never the arrival, so a gate system keeps the arrival it had.
+	# Gate locations (S9) and exploration kinds (S10a) are never the arrival, so the system
+	# keeps the arrival it had.
 	var safe := locations.filter(func(d: LocationDefinition) -> bool:
 		var k: LocationKind = ContentRegistry.get_location_kind(d.kind)
-		return not d.faction in hostile and (k == null or k.galaxy_pass == "none"))
+		return not d.faction in hostile and (k == null or (k.galaxy_pass == "none" and not k.exploration)))
 	if safe.is_empty():
 		push_warning("SiteGenerator: no arrival candidate in %s" % system_id)
 		return
@@ -217,6 +218,9 @@ static func _ensure_start_hub(locations: Array[LocationDefinition], galaxy_seed:
 			var d: SiteDefinition = ContentRegistry.sites.get(String(st.site_id))
 			if d != null and d.category == "station" and d.size_class == "large":
 				return
+		var k: LocationKind = ContentRegistry.get_location_kind(loc.kind)
+		if k != null and k.exploration:   # S10a: never a forced hub
+			continue
 		if not (loc.faction in cfg.hostile_owners) and (best == null or loc.local_population > best.local_population):
 			best = loc
 	var def: SiteDefinition = ContentRegistry.sites.get(String(cfg.start_hub_site))

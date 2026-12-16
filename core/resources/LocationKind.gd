@@ -47,6 +47,8 @@ class_name LocationKind
 ## Fixed owner faction of every generated location of this kind, in any system (system-sites.md
 ## §4.2, S6). Empty = the system owner rule.
 @export var owner: StringName = &""
+## Exploration kind (system-exploration.md): never the arrival and never the search-start hub.
+@export var exploration: bool = false
 
 @export_group("Background")
 ## Background layers for locations of this kind (§4.6). Schema only until Q2 renders them.

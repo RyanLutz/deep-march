@@ -12,7 +12,12 @@ func generate(system_id: String, galaxy_seed: int, cfg: Dictionary) -> Dictionar
 	var loc_cfg := LocationDirectory.config()
 	# Backdrop layout (system-locations.md §4.7): spacing from the Exclusion Zones, display radii.
 	SystemLayout.apply(manifest, loc_cfg.system_sky)
-	manifest["locations"] = _generate_locations(manifest, system_id, galaxy_seed, loc_cfg)
+	# Rogue body (system-exploration.md): appended after the layout, so no other body moves.
+	if manifest.has("rogue_body"):
+		_place_rogue(manifest, manifest["rogue_body"], loc_cfg.system_sky)
+		manifest.erase("rogue_body")
+	manifest["locations"] = _generate_locations(manifest, system_id, galaxy_seed, loc_cfg,
+		cfg.get("planet_type_kinds", {}))
 	return manifest
 
 
@@ -27,6 +32,7 @@ static func load_archetype_config() -> Dictionary:
 		"generation": res.generation,
 		"visual":     res.visual,
 		"belt":       res.belt,
+		"planet_type_kinds": res.planet_type_kinds,
 	}
 
 
@@ -45,11 +51,13 @@ func _generate_manifest(system_id: String, galaxy_seed: int, cfg: Dictionary) ->
 	var planets  := _generate_planets(rng, archetype, cfg)
 	var belts    := _generate_belts(rng, archetype, planets, cfg)
 
+	_roll_exploration_bodies(system_id, galaxy_seed, cfg, planets)
+
 	# Keys no system reads since the chunk streamer and Star.gd went (C-21): stars
 	# star_center_depth / exclusion_radius / light_range, planets planet_depth / orbit_speed /
 	# moons, belts density_multiplier / asteroid_type_weights. Kept on purpose: their rng draws
 	# fix the sequence, so removing them changes every generated system (LocationKindCheck golden).
-	return {
+	var out := {
 		"system_id": system_id,
 		"seed":      system_seed,
 		"archetype": archetype,
@@ -57,6 +65,51 @@ func _generate_manifest(system_id: String, galaxy_seed: int, cfg: Dictionary) ->
 		"planets":   planets,
 		"belts":     belts,
 	}
+	var rogue := _roll_rogue(system_id, galaxy_seed, cfg)
+	if not rogue.is_empty():
+		out["rogue_body"] = rogue
+	return out
+
+
+# ── Exploration bodies (system-exploration.md) ───────────────────────────────
+# Own streams only: the system stream above draws exactly as before.
+
+## Strange planet: below strange_planet_chance one planet becomes type strange_planet.
+func _roll_exploration_bodies(system_id: String, galaxy_seed: int, cfg: Dictionary, planets: Array) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(str(galaxy_seed) + system_id + "/strange_planet")
+	if planets.is_empty() or r.randf() >= float(cfg.get("generation", {}).get("strange_planet_chance", 0.0)):
+		return
+	planets[r.randi_range(0, planets.size() - 1)]["planet_type"] = "strange_planet"
+
+
+## Rogue body: below rogue_body_chance a body with no moons; placed by _place_rogue.
+func _roll_rogue(system_id: String, galaxy_seed: int, cfg: Dictionary) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(str(galaxy_seed) + system_id + "/rogue_body")
+	if r.randf() >= float(cfg.get("generation", {}).get("rogue_body_chance", 0.0)):
+		return {}
+	var vis: Dictionary = cfg.get("visual", {})
+	var angle := r.randf() * TAU
+	var depth := r.randf_range(float(vis.get("planet_center_depth_min", 600.0)), float(vis.get("planet_center_depth_max", 1800.0)))
+	var vr := minf(r.randf_range(float(vis.get("planet_visual_radius_min", 300.0)),
+		float(vis.get("planet_visual_radius_max", 1400.0))), depth * 0.90)
+	return { "planet_type": "rogue_body", "orbit_angle": angle, "orbit_speed": 0.0,
+		"visual_radius": vr, "planet_depth": depth, "moons": [], "stations": [] }
+
+
+## Outside every body and belt: outermost zone or belt edge + own zone + belt_room.
+static func _place_rogue(manifest: Dictionary, body: Dictionary, sky: SystemSkyConfig) -> void:
+	var outer := 0.0
+	for z: Array in SystemLayout.zones(manifest, sky):
+		outer = maxf(outer, (z[0] as Vector3).length() + float(z[1]))
+	for b: Dictionary in manifest.get("belts", []):
+		outer = maxf(outer, float(b.get("outer_radius", 0.0)))
+	var r := SystemLayout.planet_radius(float(body.visual_radius), sky)
+	body["display_radius"] = r
+	body["orbit_radius"] = outer + r * sky.exclusion_ratio + sky.belt_room
+	body["visual_seed"] = SystemLayout._visual_seed(body, "rogue_body")
+	manifest["planets"].append(body)
 
 
 # ── Archetype selection ──────────────────────────────────────────────────────
@@ -252,7 +305,7 @@ func _generate_belts(rng: RandomNumberGenerator, archetype: String,
 # ── Location generation (system-locations.md §5.1) ───────────────────────────
 
 func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: int,
-		cfg: LocationsConfig) -> Array[LocationDefinition]:
+		cfg: LocationsConfig, type_kinds: Dictionary = {}) -> Array[LocationDefinition]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(galaxy_seed) + system_id + "/locations")
 	var planets: Array = manifest.get("planets", [])
@@ -311,6 +364,12 @@ func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: i
 			"at_planet", "at_moon":
 				for i in planets.size():
 					var p: Dictionary = planets[i]
+					# Rule 12: a planet type in type_kinds spawns only its kind; other planets
+					# get the at_planet kinds not named there (planet_orbit).
+					if kind.placement == "at_planet":
+						var body_kind := String(type_kinds.get(String(p.get("planet_type", "")), ""))
+						if body_kind != kind_id and (body_kind != "" or type_kinds.values().has(kind_id)):
+							continue
 					var ppos := _planet_map_pos(p)
 					var dir := _site_dir(galaxy_seed, system_id, kind_id, str(i))
 					var vars := { "planet_type": String(p.get("planet_type", "planet")).capitalize() }

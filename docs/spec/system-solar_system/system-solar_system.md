@@ -48,6 +48,10 @@ The catalog size and every other star stay the same. `LocationDirectory` caches 
    the free-location Exclusion Zones: first orbit ≥ star zone + first planet zone; each gap ≥ both
    neighbours' zones + belt room. `WarpConfig.map_units_per_au` scales with the layout so warp
    times stay the same.
+   **Exploration bodies (S10a, `system-locations/system-exploration.md`).** On their own streams, after
+   the system stream: a strange planet (one planet's type becomes `strange_planet`, chance
+   `generation.strange_planet_chance`) and a rogue body (type `rogue_body`, appended to `planets` after
+   the layout, outside every body and belt, chance `generation.rogue_body_chance`). Authored systems get neither.
 3. Add `"locations"`: the `LocationDefinition`s made by the location kinds
    (`content/location_kinds/*/kind.tres`, `system-locations.md`), plus authored `spawn_zones`
    attached to the nearest location.
@@ -220,7 +224,7 @@ It has no collider.
 
 | Resource | File | Holds |
 |---|---|---|
-| `SolarSystemArchetype` | `data/solar_system_archetypes.tres` | Dictionaries `archetypes` (weights, planet counts, binary chance, belt counts, planet type and station weights), `generation` (orbit and moon bounds), `visual` (star and moon visual sizes), `belt` (width, density) |
+| `SolarSystemArchetype` | `data/solar_system_archetypes.tres` | Dictionaries `archetypes` (weights, planet counts, binary chance, belt counts, planet type and station weights), `generation` (orbit and moon bounds, exploration body chances), `planet_type_kinds` (planet type → location kind, `system-sites.md` rule 12), `visual` (star and moon visual sizes), `belt` (width, density) |
 | `SystemData` | `content/systems/<system_id>/system.tres` | Hand-authored system: `system_id`, `display_name`, `archetype`, `galaxy_position`, `stars`, `planets`, `belts`, `spawn_zones` (same structure as the manifest) |
 | `PlanetVisualLibrary` / `PlanetVisualProfile` | `data/planet_visuals.tres` | Per planet type appearance (§3) |
 

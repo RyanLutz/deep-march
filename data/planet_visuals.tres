@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PlanetVisualLibrary" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="PlanetVisualLibrary" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://core/resources/PlanetVisualLibrary.gd" id="lib"]
 [ext_resource type="Script" path="res://core/resources/PlanetVisualProfile.gd" id="prof"]
@@ -113,6 +113,43 @@ atmo_twilight_color = Color(1.0, 0.30, 0.10, 1.0)
 atmo_density = 0.8
 atmo_height = 0.04
 
+[sub_resource type="Resource" id="strange_planet"]
+script = ExtResource("prof")
+type_name = "strange_planet"
+emissive_pulse_speed = 0.8
+shader_kind = 0
+surface_mode = 2
+color_low = Color(0.06, 0.10, 0.12, 1.0)
+color_high = Color(0.12, 0.20, 0.22, 1.0)
+has_water = false
+water_level = 0.5
+has_cities = false
+lava_color = Color(0.25, 1.0, 0.75, 1.0)
+rock_color = Color(0.05, 0.08, 0.10, 1.0)
+noise_scale = 3.4
+spin_speed = 0.015
+has_atmosphere = true
+atmo_day_color = Color(0.45, 1.0, 0.85, 1.0)
+atmo_twilight_color = Color(0.70, 0.40, 1.0, 1.0)
+atmo_density = 0.8
+atmo_height = 0.05
+
+[sub_resource type="Resource" id="rogue_body"]
+script = ExtResource("prof")
+type_name = "rogue_body"
+shader_kind = 0
+surface_mode = 0
+color_low = Color(0.08, 0.08, 0.09, 1.0)
+color_high = Color(0.22, 0.21, 0.22, 1.0)
+color_accent = Color(0.15, 0.14, 0.16, 1.0)
+color_polar = Color(0.45, 0.47, 0.52, 1.0)
+has_water = false
+polar_extent = 0.3
+has_cities = false
+noise_scale = 3.6
+spin_speed = 0.004
+has_atmosphere = false
+
 [resource]
 script = ExtResource("lib")
-profiles = [SubResource("terrestrial"), SubResource("gas_giant"), SubResource("ice"), SubResource("barren"), SubResource("molten")]
+profiles = [SubResource("terrestrial"), SubResource("gas_giant"), SubResource("ice"), SubResource("barren"), SubResource("molten"), SubResource("strange_planet"), SubResource("rogue_body")]

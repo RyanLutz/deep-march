@@ -1,5 +1,5 @@
 # Sites System
-*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5), S4 (§6), S5 (§10), S6 (§5.1, §10, first pirate scope), S7 (§9), S8 (§7, §8), S9 (gates, `system-sites_gate.md`). Source: user design session
+*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5), S4 (§6), S5 (§10), S6 (§5.1, §10, first pirate scope), S7 (§9), S8 (§7, §8), S9 (gates, `system-sites_gate.md`), S10a (exploration kinds, `system-exploration.md`). Source: user design session
 2026-12-15 (`docs/ideas/location-contents.md`, `docs/ideas/sub-location-cruise.md`,
 `docs/ideas/multiplayer-start-systems.md`, `docs/ideas/station-construction.md`).*
 
@@ -288,8 +288,8 @@ Which sites a kind holds, not how many: the counts are data (curves, `base_count
 | `ancient_gate` | Built S9 (`system-sites_gate.md`). Very rare kind: about 100 in the whole galaxy, placed by a galaxy-level pass, not a per-system chance. Nat only: the ancient gate, no people, hidden mysteries. Needs an access code from an ancient ruin. It jumps the player far across the galaxy (`jump-gates.md`) |
 | `wreck_field` | Nat: many derelicts, dead ship graveyard, debris field, cargo pods, escape pod, smuggler cache, derelict asteroid base (in a very large asteroid), small asteroid cluster. Pop: salvage claim marker (owned), patrol checkpoint (owned). Decoy distress signal (ambush bait). No hub, no outposts |
 | `pirate_hideout` | Owner: pirate. Pop: one small pirate station or base (no hub), black market, patrol checkpoint, turret platforms. Nat: minefield, very large asteroid with a base inside, wreck graveyard, small asteroid cluster. Source of raids (§10). Pirates have no large hub. Built S6 (placeholder, below) |
-| `strange_planet`, `rogue_body` | Exploration kinds, one kind per wonder (user). Spawned by a body of that type (rule 12). One landmark site, a few natural sites, no population-driven sites. First landing gives points and a special marker. Contents not set yet |
-| `natural_wonder`, `spatial_rift` | Exploration kinds, one per wonder, placed by chance in a system (not tied to a body). Same contents rule. Not set yet |
+| `strange_planet`, `rogue_body` | Exploration kinds, one kind per wonder (user). Spawned by a body of that type (rule 12). One landmark site, a few natural sites, no population-driven sites. First landing gives points and a special marker (open, S10b). Built S10a (placeholder, `system-exploration.md`): bodies on their own streams (chance 0.002 and 0.001 per system), `SolarSystemArchetype.planet_type_kinds` names the kind, landmark site `<kind>_landmark` (marker only, `discover_xp` 100) |
+| `natural_wonder`, `spatial_rift` | Exploration kinds, one per wonder, placed by chance in a system (not tied to a body). Same contents rule. Built S10a (placeholder): `random` placement, `chance` 0.003 and 0.001, `order` 62 and 63. Contents and art not set yet |
 | (other) | Not set yet. A mining outpost is a site, not a kind (user, 2026-12-15) |
 
 **Built in slice S6 (2026-12-15): `pirate_hideout` (placeholder).** Kind
@@ -357,7 +357,10 @@ back to the arrival when the configured one has a hostile owner (`LocationManage
   so they have no marker.
 
 Exploration locations (natural wonders, strange planet or moon, rogue body, spatial rift) are
-location kinds. They give points on first landing and show a special marker after landing.
+location kinds. They give points on first landing and show a special marker after landing
+(open, S10b: waits for the experience design). Built S10a: `LocationKind.exploration` keeps them
+out of the arrival pick and the search-start hub; the system map shows one only after a visit;
+finding its landmark is the `site_discovered` event with `discover_xp` (`system-exploration.md`).
 
 ---
 
@@ -521,7 +524,7 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | 2 | Cruise interrupt: stop on a hostile near, on damage, both, none | Must be settled; user wants to develop it |
 | 4 | Station count per system: decided, it follows from local population and the planets (§5). Open: the curves and the planet-type factors, set in play | |
 | 5 | Station construction: can a rival build in a location with a hub, or must it take over | `station-construction.md`; rule 3 is for generation only |
-| 6 | Experience design | `discover_xp` waits for it |
+| 6 | Experience design | `discover_xp` waits for it; landing rewards and the exploration marker too (S10b, `system-exploration.md`) |
 | 7 | Is belt density in the catalog | Needed for the start search (§8) |
 | 8 | Which sites exist as content at first | `location-contents.md` lists all candidates |
 | 9 | Traffic path placement | Placeholder (S5, §10): a loop around the site position, radius `footprint_m`, kept clear of stations by the step 4 traffic pass |
