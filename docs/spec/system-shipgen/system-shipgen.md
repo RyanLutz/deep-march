@@ -162,6 +162,18 @@ No open-source runtime generator makes crisp, faction-styled hard-surface ships.
 
 Unverified in the research: whether Godot's convex hull output is the same on all platforms; whether Sloyd allows custom generators; the speed of GDScript per-vertex loops.
 
+## General part-kit method (user 2026-12-16)
+
+One general method serves every faction. A faction adds only a style file (`assets/blender/shipgen/factions/<faction>.md`). The skill `shipbuilding` holds the method. Shared code is `partkit.py`; `kit_template.py` is the skeleton for a new kit.
+
+- **Split.** The agent proposes 4 to 7 part types from the ship concept. The user approves. Part names are free; there are no fixed types (nose, engine and halo were Sol's).
+- **Variants.** 4 unique variants per part, labelled by id and name, in a grey 2 x 2 sheet. The user picks by id or asks for a re-roll. A random sheet of 16 to 30 is still allowed.
+- **Part contract.** +Y forward, +Z up, 1 unit = 1 m. A joining hull part has a flat joint face (`partkit.collar`); a side part has a round attach flange. Hardpoint mounts are empty sockets. Nozzles are empty openings. Parts are never scaled. Each part has a hull and its mount empties.
+- **Join empties (user 2026-12-16).** Parts are joined by empties named `Mount_<place>` on the joint face or flange centre, as in "Kit assembly in the game". A Blender script never places a part on another part by an offset.
+- **Preview in Godot (user 2026-12-16).** Blender never assembles a ship. Sample ships are built by `ShipFactory` from the kit file (`kit:<ids>`) in a test scene and compared with the concept image. A Blender picture of parts side by side is only a part check.
+- **Scripts.** Blender-side tools only. The game reads their output: parts, mounts, picks JSON. The Sol and Iron Accord scripts below are examples of the method, not rules.
+- **Pirate Skiff kit** (first kit made with this method): 4 parts (core, prow, pod, outrigger), 4 variants each. Style in `factions/pirate.md`.
+
 ## Kitbash attach points (user 2026-12-11, branch `feat/blender-ships`)
 
 Parts share one origin, as on the Axum ships. Halos are the exception, because engine sides differ in width and shape.
@@ -174,12 +186,12 @@ Parts share one origin, as on the Axum ships. Halos are the exception, because e
 ## Kit hardpoints and hulls (user 2026-12-12, branch `feat/blender-ships`)
 
 - Weapon hardpoints: the engine carries one empty per mount, mirrored left and right, at the face (y = `WALL_FRONT`) on the mount centre. No rotation: the muzzle faces the nose. Name `HardpointEmpty_engine_hp_<r|l><n>_<small|medium>@<engine id>`; mount size up to 1.0 m is `small`, larger is `medium`. Blender object names are global, so the kit adds `@<engine id>`. The script that builds a ship's `parts.blend` removes it, which gives the hardpoint id `engine_hp_<r|l><n>`.
-- Collision: every kit nose, engine and halo has a top-level `<part>-hitbox-convcolonly`. It is the convex hull of the vertex farthest out in each of 96 directions (`kit_hulls.py`): at most 96 points. Engines 50 to 61 points, noses 43 to 56, halos 10 to 16 (a halo is flat, so its hull is a thin plate). The hull can be up to 0.44 m inside the shell. The core has no hull in the kit yet.
+- **Replaced 2026-12-16 (system-ship.md "Collision Shapes"): Godot builds the collision and ignores these hulls.** Was: every kit nose, engine and halo has a top-level `<part>-hitbox-convcolonly`. It is the convex hull of the vertex farthest out in each of 96 directions (`kit_hulls.py`): at most 96 points. Engines 50 to 61 points, noses 43 to 56, halos 10 to 16 (a halo is flat, so its hull is a thin plate). The hull can be up to 0.44 m inside the shell. The core has no hull in the kit yet.
 - Replaced 2026-12-14 by "Kit assembly in the game". Was: ship folder `<ship_folder>/<faction_name-ship_variant_name>/parts.blend` holds only the picked parts, copied from the kit by `assets/blender/shipgen/build_parts.py`. It runs by hand, never in the game: `Blender -b --factory-startup --python build_parts.py -- <ship folder>`. The folder holds `recipe.json` (`{"nose": "07", "engine": "C01", "halo": "F20", "core": true}`). Output: nose, engine, left and right halo and core, each with its hull. The halos are already moved onto the engine's empty for their mount, so the halo empties are removed and `ShipFactory` places nothing. The nose images `nose_<id>_normal.png` and `nose_<id>_glow.png` are copied beside `parts.blend`.
 
 ## Kit ships in Godot (2026-12-12)
 
-First kit ship: class `content/ships/zenith/` (`ship.tres`, stats copied from the patrol corvette, placeholders), variant `zenith_sol_c01`, (nose 07, engine C01, halo F20, core; since 2026-12-14 a fixed kit id). Checked with `test/ZenithKitTest.tscn`: parts load with vertex colours and tangents, five hulls become `CollisionShape3D_<category>`, the four hardpoints are found (type from `hardpoint_types`, muzzle faces -Z), five engine points are found from the engine glow. Baked images and the shader: see system-ship.md "Variant parts file and baked detail images". Not done: colour scheme for Sol, balance values, a rule for which parts go together.
+First kit ship: class `content/ships/zenith/` (`ship.tres`, stats copied from the patrol corvette, placeholders), variant `zenith_sol_c01`, (nose 07, engine C01, halo F20, core; since 2026-12-14 a fixed kit id). Checked with `test/KitShipTest.tscn`: parts load with vertex colours and tangents, five hulls become `CollisionShape3D_<category>`, the four hardpoints are found (type from `hardpoint_types`, muzzle faces -Z), five engine points are found from the engine glow. Baked images and the shader: see system-ship.md "Variant parts file and baked detail images". Not done: colour scheme for Sol, balance values, a rule for which parts go together.
 
 ## Engine front face (user 2026-12-11, branch `feat/blender-ships`)
 
@@ -293,7 +305,7 @@ One frigate class (`content/ships/accord_frigate`; the name is a placeholder). F
 **Blender makes the parts and places the turrets on them. Godot builds each ship from a seed when a system loads.** Built for Zenith, Luminary and the Iron Accord frigate. No ship is pre-built.
 
 - A variant is one pick per kit slot (`system-ship.md` §1). The seed is (galaxy seed, system id, faction, class id). Every combination is allowed.
-- **Kit file.** `content/ships/<class>/kit.blend` holds each part once, with its hull, hardpoint empties, turrets and mount empties. `build_parts.py <class folder>` reads `recipe.json` beside it and writes `kit.blend`, the detail images and the kit data in `ship.tres`. Sol classes hold every part of `kit/sol/`; the Accord frigate holds its picks.
+- **Kit file.** `content/ships/<class>/kit.blend` holds each part once, with its hardpoint empties, turrets and mount empties. `build_parts.py <class folder>` reads `recipe.json` beside it and writes `kit.blend`, the detail images and the kit data in `ship.tres`. Sol classes hold every part of `kit/sol/`; the Accord frigate holds its picks.
 
 | Class | Slots | Mounts (empties named `<mount>__<part>`) |
 |---|---|---|

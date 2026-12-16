@@ -40,7 +40,7 @@ Alpha is unused.
 
 - Each ship class has one parts file (`parts.blend` or `parts.glb`) in `content/ships/<class_id>/`. `ship.tres` → `assets.parts` names it.
 - Each part is one named top-level object, for example `corvette_hull_standard`. Variants in `ship.tres` refer to these names.
-- Collision: one convex object per part, named `<part>-hitbox-convcolonly`. Godot imports it as `<part>-hitbox`. A part without one gets a placeholder box.
+- Collision: none needed. `ShipFactory` builds it from the part outline and ignores `-hitbox` objects (system-ship.md "Collision Shapes"). Stations still use `-hitbox` objects.
 - Hardpoints: empties in the part, named `HardpointEmpty_<part>_<location>_<size>`, for example `HardpointEmpty_sharps_hp_wing_port_small`. The empty's `-Z` axis in Godot is the muzzle direction.
 - Godot's import option **Nodes → Visible** must be **All** (the default) if a part has hidden objects.
 - A `.blend` parts file needs Blender on every machine that imports the project.

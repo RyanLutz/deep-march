@@ -1,0 +1,26 @@
+{
+ "A01": {
+  "family": "x",
+  "idx": 0,
+  "length": 1.9,
+  "name": "jaws"
+ },
+ "A02": {
+  "family": "x",
+  "idx": 1,
+  "length": 2.2,
+  "name": "harpoon"
+ },
+ "B01": {
+  "family": "x",
+  "idx": 2,
+  "length": 2.0,
+  "name": "bull horn"
+ },
+ "B02": {
+  "family": "x",
+  "idx": 3,
+  "length": 1.5,
+  "name": "grate"
+ }
+}

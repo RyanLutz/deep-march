@@ -34,7 +34,7 @@ graphify update .
 - `test/InstanceIsolationTest.tscn` — AI battle in one location while the player flies in another; checks isolation
 - `test/NetLagTest.tscn` — integrated server under artificial lag/loss (P5 exit run)
 - `test/LocationSeedCheck.tscn` — headless check that authored locations do not change seeded generation
-- `test/ZenithKitTest.tscn` — spawns the kit-built Zenith and prints parts, hulls, hardpoints, engine points; with `-- --out <folder>` (windowed) saves top, angle and rear pictures
+- `test/KitShipTest.tscn` — spawns the kit-built Zenith and prints parts, hulls, hardpoints, engine points; with `-- --out <folder>` (windowed) saves top, angle and rear pictures
 - `test/FixedCantCheck.tscn` — headless check that a fixed hardpoint cants up to ±2° toward the aim point
 - `test/TurretCheck.tscn` — headless check that a built-in turret aims within its arc, its hardpoints share the yaw, and other hardpoints still aim alone
 - `test/TurretImportCheck.tscn` — headless check that turrets from a real parts.blend (`test/turret_parts/`, made by its `make_parts.py`) import under their hull parts, share meshes, carry weapons and aim
@@ -155,7 +155,7 @@ After confirmation: implement, update the spec, append to `docs/decisions_log.md
 | `docs/ideas/README.md` | Index of ideas (not authoritative) |
 | `docs/decisions_log.md` | Full history — append only, never edit existing entries |
 | `docs/SYSTEMS.md` | System lookup: build step → spec file, PerformanceMonitor metrics |
-| `.claude/skills/shipbuilding/`, `.claude/skills/faction-<name>/` | Building a ship or ship parts in Blender: load the `shipbuilding` skill, then the faction skill (`faction-sol`). Files in `assets/blender/shipgen/` |
+| `.claude/skills/shipbuilding/`, `assets/blender/shipgen/factions/<name>.md` | Building ship parts in Blender: load the `shipbuilding` skill (general method), then read the faction's style file (`sol.md`, `pirate.md`). Files in `assets/blender/shipgen/` |
 | `docs/spec/system-game_event_bus/SIGNAL_CATALOG.md` | Complete signal list |
 | `docs/spec/system-*/system-*.md` | Per-system specs (authoritative for each system) |
 

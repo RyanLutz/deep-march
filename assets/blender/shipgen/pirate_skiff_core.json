@@ -1,0 +1,26 @@
+{
+ "A01": {
+  "family": "x",
+  "idx": 0,
+  "length": 1.9,
+  "name": "slab + bell"
+ },
+ "A02": {
+  "family": "x",
+  "idx": 1,
+  "length": 1.8,
+  "name": "can + cluster"
+ },
+ "B01": {
+  "family": "x",
+  "idx": 2,
+  "length": 1.7,
+  "name": "wedge + boiler"
+ },
+ "B02": {
+  "family": "x",
+  "idx": 3,
+  "length": 2.1,
+  "name": "frame + fork"
+ }
+}
