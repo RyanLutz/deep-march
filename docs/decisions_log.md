@@ -4355,3 +4355,6 @@ Spec updated: yes (system-weapons_and_projectiles.md §5, system-ship.md §5, sy
 - Gates: `pair_distance_min` (1 700) must stay above the base range; GateNetwork warns and GateCheck fails otherwise.
 - Measured (base 1 500): 201 sampled systems reach min 0, median 4, max 16; sol_start 6; 6 023 of 80 000 systems (7.5 %) reach none, 143 of them hold a gate. Not tuned further (user tunes).
 - Spec updated: yes (system-galaxy_map.md §11, system-warp_transition.md, system-sites.md §8, §12, system-start_systems.md, system-sites_gate.md §3, §7)
+
+## 2026-12-16 — Stars out of reach are by design
+Many stars are out of jump reach until the player has a better ship or ship systems (user). The 7.5 percent of systems with no star in range are not a fault. Reach is symmetric (one base jump range), so a player cannot jump into a dead end with the base range. Spec updated: yes (system-galaxy_map.md §11, system-sites_gate.md §7).

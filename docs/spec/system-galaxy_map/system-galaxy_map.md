@@ -242,9 +242,8 @@ same for every system, authored systems too; was a seeded 1 400 to 1 600 per sta
 8 000 to 20 000, about 2 000 reachable stars). The start system is chosen so that 3 to 6 systems are reachable
 from it (`SitesConfig.start_reach_min` / `start_reach_max`, `system-start_systems.md`).
 Elsewhere the count follows the local star density (measured with the base range 1 500, 2026-12-16: 201 sampled
-systems median 4, range 0 to 16; 6 023 of 80 000 systems, 7.5 percent, reach none). Open: how reach grows later (better ships unlock
-more by radius, per the idea; fuel, discovered gates), and what a player does at a star that
-reaches no other star (jump gates, S9, or a ship range rule).
+systems median 4, range 0 to 16; 6 023 of 80 000 systems, 7.5 percent, reach none). Many stars are out of reach on purpose until the player has a better ship or ship systems (user, 2026-12-16). Open: how reach grows later (better ships unlock
+more by radius, per the idea; fuel, discovered gates). A star that reaches no other star is not a fault: reach is symmetric, so a player cannot jump into one with the base range.
 
 **Jump confirm (user, 2026-12-05; before: a second click on the selected star):** the JUMP
 button of the panel (§11.1), shown for a reachable selected star, emits

@@ -63,7 +63,7 @@ Cost: the drive drains `charge_energy_rate` only while charging, so the shorter 
 
 ## 7. Dead ends
 
-Measured (`GateCheck`, seed 8675309, base jump range 1 500, 2026-12-16): 6 023 of 80 000 systems (7.5 %) reach no other star; 143 of them (2.4 % of the dead ends) hold a gate. Gates do not fix all dead ends. The jump range is unchanged; whether gates should target dead ends is the user's decision (open).
+Measured (`GateCheck`, seed 8675309, base jump range 1 500, 2026-12-16): 6 023 of 80 000 systems (7.5 %) reach no other star; 143 of them (2.4 % of the dead ends) hold a gate. Gates do not fix all dead ends, and they do not need to: stars out of reach are by design until the player has a better ship or ship systems (user, 2026-12-16). Whether gates should target dead ends is open.
 
 ## 8. Open
 
