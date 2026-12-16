@@ -71,7 +71,7 @@ Which bodies exist at population N: the first N object indices of the site (posi
 | Ice pocket, comet | Yes, volatiles |
 | Very large asteroid | Not destroyed, so no change |
 
-Derelicts, graveyards and props do **not** repopulate: they are finite, and war creates new wrecks (`system-sites_derelict.md`). Traffic and patrol ships use the same catch-up count (`system-sites_traffic.md`, to confirm).
+Props do **not** repopulate: they are found once. Derelicts and graveyards gain new wrecks only by the war rate, not by richness (`system-sites_derelict.md`). Traffic and patrol ships use the same catch-up count (`system-sites_traffic.md`, to confirm).
 
 ## 5. Placeholder first
 

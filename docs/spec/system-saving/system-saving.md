@@ -24,7 +24,8 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 | Discovered sites, visited locations, known gate codes | `system-discovery.md`, `system-sites_gate.md` | Not saved |
 | Shared and manually shared discoveries (group) | `system-discovery.md` | Not designed |
 | Site population and last-updated tick per repopulating site | `system-sites_natural.md` §4 | Not built |
-| Wrecks created by destruction (dynamic derelict sites) | `system-sites_derelict.md` | Not designed |
+| Derelict site population count (same site record as natural sites) | `system-sites_derelict.md` | Decided, not built |
+| War husk list: ship class, owner, cargo left | `system-sites_derelict.md` | Decided, not built |
 | Station stock and prices | `system-economy.md` | Open: check the economy spec |
 | Built or captured stations, claims (RTS, station construction) | `docs/ideas/station-construction.md` | Idea only |
 | Chosen start system and difficulty | `system-start_systems.md` | Not saved |

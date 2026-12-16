@@ -1,5 +1,5 @@
 # Derelict Sites
-*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Placeholder entities built S12 (2026-12-16). Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
+*Tier 3 — Starter spec for the sites system. Status: fleshed out 2026-12-16 (user interview); entities built as placeholders in S12, the rest not built. Placeholder entities built S12 (2026-12-16). Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
 
@@ -39,12 +39,53 @@ It carries the access code of one ancient gate, fixed by the generator; discover
 (`system-sites_gate.md` §4). Model (S12, placeholder): a dark frozen monolith box 20 x 40 x 20 m with collision
 and a name label once known; the local map marker once discovered stays.
 
+## Decisions (user, 2026-12-16)
+
+### Two kinds of wreck, kept separate
+
+| | Site derelict | War husk |
+|---|---|---|
+| Origin | Generated from the seed (old ships, satellites, graveyards) | A ship disabled in combat (`docs/ideas/ship-destruction-salvage.md`) |
+| Look | Its own placeholder look | The look of the ship that died |
+| Saved | Only a population count per site | A record per husk: ship class, owner, cargo left |
+| Rules | Mined for scrap; some hold technology | Salvaged, towed or captured; some hold technology |
+
+They are separate because the husk takes its look from the ship and the site derelict has its own look (user).
+
+### Population and removal
+
+A derelict site keeps a **population count**, the same saved site record as the natural sites (`system-sites_natural.md` §4). Towing or mining a wreck away lowers it, and it stays gone. A wreck is not rebuilt from the seed.
+
+### The war rate: simulated war without a war
+
+New wrecks appear by catch-up, not by simulation. When a player returns to a location, the game adds wrecks from the ticks that passed, at the location's **war rate**, up to a cap. No AI fights, nothing runs while the player is away. A location with a player in it is not updated (as for natural sites).
+
+- First war rate (placeholder): the system's lawlessness, plus whether a pirate hideout is in or near the system. Faction borders are added when factions have territory.
+- The new wrecks are a seeded mix of pirate and local faction ships.
+- A quiet system gets almost none. A contested one gets more each time the player returns after a few ticks.
+- The war rate can also be raised on purpose later (`docs/ideas/offscreen-fleet-battles.md`).
+
+### Technology in wrecks
+
+- Each wreck, site derelict or war husk, rolls once from the seed whether it holds a **technology id**. Most hold none and are scrap. A larger ship has a somewhat higher chance. Size only nudges the chance; it is not a gate. The roll is the same on every visit.
+- The id is picked from a table keyed by the wreck's origin faction (an old Sol wreck gives Sol technology). What a technology unlocks waits for the technology design; for now a wreck holds an id.
+- A **scan** (the third tier in `system-discovery.md`) shows that a wreck holds technology. Approach alone shows only an old wreck.
+- To get the technology the wreck must be **reverse engineered**. A ship with a lab on board and enough size can do it in place. Smaller ships tow the wreck to an owned or friendly station (`docs/ideas/towing.md`).
+- A technology id the player has not learned gives that technology. A known id gives experience and scrap.
+
+### Saved state
+
+Registered in `system-saving.md` §3: the site population count (derelict sites) and the war husk list. Technology ids are not saved, because the seed gives them again.
+
 ## Open (to flesh out)
 
 - Salvage, tow and reverse-engineer rules (`salvage` and `towing` ideas).
 - Which ship classes appear, by owner and age.
 - Whether a derelict can hold loot, hazards or a trap (decoy).
 
-## To confirm: no repopulation, wrecks from war (user, 2026-12-16)
+## Open after the interview
 
-Derelicts and graveyards do not repopulate. They are finite, and war and combat create new wrecks. Wrecks created by destruction are **dynamic sites** that must be saved (`system-saving.md` §3): how a wreck becomes a site, how long it lasts, and a cap per location are open. Confirm when this spec is fleshed out.
+- Whether a derelict can be a trap (a damaged reactor, waking defences). Asked 2026-12-16, not answered yet. The decoy distress signal is a prop (`system-sites_prop.md`).
+- Salvage, tow and reverse-engineer details (`docs/ideas/ship-destruction-salvage.md`, `towing.md`), and the lab size that allows reverse engineering on board.
+- Wreck cap per location, war rate values and the mix of ship classes.
+- Experience value for a known technology (waits for the experience design).
