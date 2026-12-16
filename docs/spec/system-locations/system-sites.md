@@ -552,7 +552,7 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 
 | # | Question | Notes |
 |---|---|---|
-| 1 | How is a site found: scan, approach, both | `discovery.md` |
+| 1 | How is a site found: scan, approach, both | Decided 2026-12-16: both, in three tiers (contact, approach, scan). `system-discovery.md` |
 | 2 | Cruise interrupt: stop on a hostile near, on damage, both, none | Must be settled; user wants to develop it |
 | 4 | Station count per system: decided, it follows from local population and the planets (§5). Open: the curves and the planet-type factors, set in play | |
 | 5 | Station construction: can a rival build in a location with a hub, or must it take over | `station-construction.md`; rule 3 is for generation only |
@@ -566,4 +566,4 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | 14 | Lawlessness (security level) per system: how it is computed (galaxy position, noise, faction presence) | `multiplayer-start-systems.md` |
 | 16 | Host view of hidden stations: the host's player draws the shared server world, so a hidden station's model is in it (maps hide it). Hide the model, or accept it | S4 |
 | 15 | Common jump gates built S9 (`system-sites_gate.md`): 1 000 pairs, partner 1 700–4 000 galaxy units away (beyond the base jump range, 1 500), 2 s charge; gate systems populated by force. Gates do not fix all dead ends (143 of 6 023 served). Open: fuel or credit cost, gates for dead ends | `jump-gates.md` |
-| 17 | Visibility of site entities (S12 placeholder, §6.1): every body is replicated and drawn whether discovered or not; discovery controls only the map marker, name label and `discover_xp`. Keep, or replicate an undiscovered body only within a sensor range, or hide it fully until found | User to decide |
+| 17 | Visibility of site entities (S12 placeholder, §6.1): every body is replicated and drawn whether discovered or not; discovery controls only the map marker, name label and `discover_xp`. Keep, or replicate an undiscovered body only within a sensor range, or hide it fully until found | User to decide | Settled 2026-12-16: a body in plain view is a contact; name, kind and marker follow discovery (`system-discovery.md`). Not built beyond S12 |

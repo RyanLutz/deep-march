@@ -207,7 +207,7 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [ ] system-sites_hazard.md
 [ ] system-sites_gate.md
 [ ] system-cruise.md (the interrupt rule first)
-[ ] system-discovery.md (how a site and a location are found)
+[x] system-discovery.md (how a site and a location are found) (decisions 2026-12-16; scan, pips, sharing not built)
 [ ] system-start_systems.md
 [ ] system-exploration.md
 [ ] system-pirates.md (flesh out pirate presence: raids, cap, source systems, Corsair ship roles)
