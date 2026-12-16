@@ -73,6 +73,15 @@ New wrecks appear by catch-up, not by simulation. When a player returns to a loc
 - To get the technology the wreck must be **reverse engineered**. A ship with a lab on board and enough size can do it in place. Smaller ships tow the wreck to an owned or friendly station (`docs/ideas/towing.md`).
 - A technology id the player has not learned gives that technology. A known id gives experience and scrap.
 
+### Traps (user, 2026-12-16)
+
+- A few wrecks are trapped. The roll comes from the seed, like the technology roll, so it is the same on every visit.
+- First trap: an **unstable reactor**. It explodes when the wreck is towed, or when a ship works on it up close. The damage, radius and the chance are data.
+- A scan warns that the wreck is unstable. A careful player can skip it or prepare. Scanning therefore has two rewards: it shows technology and it shows danger.
+- A trapped wreck can also hold technology. The risk goes with the reward.
+- Not now: wrecks with automated defences. They need weapons on a wreck and a way to fight it.
+- The decoy distress signal stays a prop (`system-sites_prop.md`).
+
 ### Saved state
 
 Registered in `system-saving.md` §3: the site population count (derelict sites) and the war husk list. Technology ids are not saved, because the seed gives them again.
@@ -85,7 +94,7 @@ Registered in `system-saving.md` §3: the site population count (derelict sites)
 
 ## Open after the interview
 
-- Whether a derelict can be a trap (a damaged reactor, waking defences). Asked 2026-12-16, not answered yet. The decoy distress signal is a prop (`system-sites_prop.md`).
+- Trap values: chance, explosion damage and radius, what counts as working on it up close.
 - Salvage, tow and reverse-engineer details (`docs/ideas/ship-destruction-salvage.md`, `towing.md`), and the lab size that allows reverse engineering on board.
 - Wreck cap per location, war rate values and the mix of ship classes.
 - Experience value for a known technology (waits for the experience design).
