@@ -4320,3 +4320,12 @@ Spec updated: yes (system-weapons_and_projectiles.md §5, system-ship.md §5, sy
 - `site_discovered` carries `discover_xp` (no XP system). PlayerRecord discovery data is in memory only (no persistence exists).
 - Open: the host's own player draws the shared server world, so a hidden station model is present there; maps hide it (system-sites.md §12 point 16).
 - Spec updated: yes (system-sites.md §4.3, §6, §12; system-discovery.md; system-locations.md §8; system-netcode.md §3.1, §5.1.1, §5.3, §10; bus spec, SIGNAL_CATALOG)
+
+## 2026-12-15 — S5 traffic and spawns (placeholder)
+
+- Deviation from the traffic starter spec placeholder: a path is a loop of 4 waypoints around the site (radius `footprint_m`), not a straight line between two sites; it needs no second site and keeps clear of stations by the footprint rule. Placeholder for system-sites.md §12 point 9.
+- Deviation: ships are `axum-fighter-1` (`axum_fighter_scout` traders, `axum_fighter_patrol` patrols), not `corvette_patrol`, which has no model (no parts.glb).
+- Traffic sites are placed in a third step-4 pass after stations, so S3 station positions do not move. `LocationDefinition.local_population` is new (generator output, left out of the LocationKindCheck golden like `sites`).
+- Traffic ships use new AI profiles `trader` and `patrol` with empty `detection_groups` and are not in `enemies`. AIController IDLE flies a `route` when one is set.
+- Open: belt miners wait for a mining rig site (a traffic path stands in); the belt pirate entry still spawns in owned belts (S6).
+- Spec updated: yes (system-sites.md §4.4, §5, §10, §12; system-sites_traffic.md; system-locations.md §4.4; system-ai_behavior.md §5)

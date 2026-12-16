@@ -1,10 +1,10 @@
 # Graph Report - deep-march  (2026-12-15)
 
 ## Corpus Check
-- 189 files · ~368,650 words
+- 189 files · ~370,223 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 1766 file(s) not represented in the graph (top: .uid 627, .gd 601, .import 182)
-- WARNING: 1766 of 2276 files seen (78%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 1777 file(s) not represented in the graph (top: .uid 629, .gd 604, .import 182)
+- WARNING: 1777 of 2287 files seen (78%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
 - 3048 nodes · 3537 edges · 310 communities (195 shown, 115 thin omitted)
@@ -12,7 +12,7 @@
 - Token cost: 168,663 input · 20,233 output
 
 ## Graph Freshness
-- Built from commit: `2b7287f2`
+- Built from commit: `d47a4c98`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -338,16 +338,16 @@
 10. `Part` - 21 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Integration Contract` --references--> `end()`  [INFERRED]
-  docs/spec/.archive/feature_spec-performance_monitor.md → assets/blender/shipgen/zenith.py
-- `Usage Rules` --references--> `end()`  [INFERRED]
-  docs/spec/core_spec.md → assets/blender/shipgen/zenith.py
-- `6. PerformanceMonitor O(n) Average Calculation` --references--> `end()`  [INFERRED]
-  reports/system_reviews/core_infrastructure_review.md → assets/blender/shipgen/zenith.py
+- `6. Boundary (N-02, revised 2026-11-24)` --references--> `ProjectileManager`  [INFERRED]
+  docs/spec/system-locations/system-locations.md → gameplay/weapons/ProjectileManager.cs
+- `5.3 Remote clients (P6)` --references--> `ProjectileManager`  [INFERRED]
+  docs/spec/system-netcode/system-netcode.md → gameplay/weapons/ProjectileManager.cs
 - `Background` --references--> `ProjectileManager`  [INFERRED]
   docs/architecture-overhaul-prompt.md → gameplay/weapons/ProjectileManager.cs
 - `What to do` --references--> `ProjectileManager`  [INFERRED]
   docs/architecture-overhaul-prompt.md → gameplay/weapons/ProjectileManager.cs
+- `3.3 Autoload audit` --references--> `ProjectileManager`  [INFERRED]
+  docs/plan/revision_plan.md → gameplay/weapons/ProjectileManager.cs
 
 ## Import Cycles
 - None detected.
@@ -1095,7 +1095,7 @@ Nodes (5): Decided, Open (to flesh out), Placeholder first, Prop Sites, Scope
 
 ### Community 243 - "Traffic and Patrol Sites"
 Cohesion: 0.33
-Nodes (5): Decided, Open (to flesh out), Placeholder first, Scope, Traffic and Patrol Sites
+Nodes (5): Decided, Open (to flesh out), Placeholder first (built S5, 2026-12-15), Scope, Traffic and Patrol Sites
 
 ### Community 255 - "6. Weapon Archetypes"
 Cohesion: 0.33
@@ -1142,7 +1142,7 @@ Cohesion: 0.40
 Nodes (4): Conflicts with the specs (Claude's notes), Open questions (Claude's), Towing, User's idea
 
 ## Knowledge Gaps
-- **119 isolated node(s):** `net10.0`, `net9.0`, `Godot.NET.Sdk/4.7.2`, `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)` (+114 more)
+- **119 isolated node(s):** `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources`, `code:block1 (godot-mono --headless --check-only --quit res://path/to/File)`, `code:block2 (graphify update .)` (+114 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2229 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **115 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1150,16 +1150,16 @@ Nodes (4): Conflicts with the specs (Claude's notes), Open questions (Claude's),
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `end()` connect `halos` to `PerformanceMonitor System Specification`, `Spec Deviations`, `All Space — Core Specification`?**
-  _High betweenness centrality (0.130) - this node is a cross-community bridge._
+  _High betweenness centrality (0.169) - this node is a cross-community bridge._
 - **Are the 31 inferred relationships involving `ProjectileManager` (e.g. with `Background` and `What to do`) actually correct?**
   _`ProjectileManager` has 31 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `net10.0`, `net9.0`, `Godot.NET.Sdk/4.7.2` to the rest of the system?**
+- **What connects `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources` to the rest of the system?**
   _119 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Weapons & Projectiles System Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.046511627906976744 - nodes in this community are weakly interconnected._
-- **Why does `ProjectileManager` connect `ProjectileManager` to `Weapons & Projectiles System Specification`, `Effects System`, `Weapons & Projectiles System`, `Spec Deviations`, `Physics & Movement System`, `Combat VFX System Specification`, `System Spec — Parametric Ship and Station Generator`, `Physics & Movement System Specification`, `All Space — Master System Review Summary`, `Weapons & VFX Systems — Code Review Report`, `All Space — Revision Plan: Instanced Locations + Integrated Server`, `Combat VFX System`, `Locations System`, `Instance Isolation`, `5. Hardpoints`, `Phase 2 — ServiceLocator → Godot Autoloads`, `ProjectileManager.cs`, `5. Key Behaviors`, `5. Replication`, `ProjectileManager.GetOrCacheWeapon`?**
-  _High betweenness centrality (0.101) - this node is a cross-community bridge._
+- **Why does `PerformanceMonitor — System Specification` connect `PerformanceMonitor — System Specification` to `halos`, `SYSTEMS.md`?**
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
 - **Should `UI Design Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
-- **Why does `PerformanceMonitor — System Specification` connect `PerformanceMonitor — System Specification` to `halos`, `SYSTEMS.md`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+- **Why does `Integration Contract` connect `halos` to `PerformanceMonitor — System Specification`?**
+  _High betweenness centrality (0.107) - this node is a cross-community bridge._

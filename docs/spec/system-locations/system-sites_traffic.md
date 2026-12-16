@@ -1,5 +1,5 @@
 # Traffic and Patrol Sites
-*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
+*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Placeholder built in S5 (`system-sites.md` §10). Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
 
@@ -15,9 +15,17 @@ Ships that move around a location: traffic paths, and the patrol checkpoint that
 - The spawn table of kind, owner and ships is in `system-sites.md` §10.
 - Black and exotic markets are station sites (`system-stations`), not traffic.
 
-## Placeholder first
+## Placeholder first (built S5, 2026-12-15)
 
-One straight path between two sites of the location (hub to outpost, or gate to hub). One `corvette_patrol` as a trader, one as a patrol.
+The details are in `system-sites.md` §10 (S5). In short:
+
+- `traffic_path`: a loop of `params.waypoints` (4) points on a circle of radius `params.footprint_m`
+  (3000 m) around the site, from its `heading_deg`. Not a path between two sites: a loop needs no
+  second site and keeps clear of stations by the footprint rule. `axum-fighter-1` (`axum_fighter_scout`) traders
+  with the `trader` AI profile fly it.
+- `patrol_checkpoint`: `axum-fighter-1` (`axum_fighter_patrol`) ships with the `patrol` AI profile wander around it
+  (owner required).
+- Ship counts: `params.ships_curve` on local population. Placeholder values.
 
 ## Open (to flesh out)
 

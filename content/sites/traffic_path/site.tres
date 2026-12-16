@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[sub_resource type="Curve" id="curve_ships"]
+max_value = 4.0
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 4), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[resource]
+script = ExtResource("1")
+id = &"traffic_path"
+display_name = "Traffic Lane"
+category = "traffic"
+params = {
+"ai_profile": "trader",
+"default_faction": "independent",
+"footprint_m": 3000.0,
+"ship_class": "axum-fighter-1",
+"ships_curve": SubResource("curve_ships"),
+"spawn_radius_m": 150.0,
+"variant": "axum_fighter_scout",
+"waypoints": 4
+}
+discover_xp = 0
+population_driven = true

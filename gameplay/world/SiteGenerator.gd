@@ -129,6 +129,7 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 	if kind == null:
 		return out
 	var pop := local_population(loc, kind, manifest, float(stats.population_density))
+	loc.local_population = pop
 	# Owner (§5): a populated system owns every location with people (local population > 0).
 	if owner != &"" and loc.faction == &"" and pop > 0.0:
 		loc.faction = owner
@@ -166,15 +167,16 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 			feet.append([Vector3(float(c[0]), 0.0, float(c[1])), float(e.get("area_radius", 0.0))])
 	for ep: Dictionary in loc.entry_points:
 		feet.append([ep["position"], 0.0])
+	# Third pass (S5): traffic sites after stations, so earlier draws keep; they retry like stations.
 	var placed := {}
-	for stations in [false, true]:
+	for pn in 3:
 		for i in picked.size():
 			var def: SiteDefinition = ContentRegistry.sites[String(picked[i])]
-			if (def.category == "station") != stations:
+			if _pass_of(def) != pn:
 				continue
 			var r := footprint(def, scfg)
 			var p := _point(rng, area)
-			for _t in (scfg.generation_try_limit if stations else 0):
+			for _t in (scfg.generation_try_limit if pn > 0 else 0):
 				if feet.all(func(f: Array) -> bool:
 						return p.distance_to(f[0]) >= r + float(f[1]) + scfg.site_gap_m):
 					break
@@ -189,6 +191,11 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 	for i in picked.size():
 		out.append(placed[i])
 	return out
+
+
+## Step 4 placement pass: 0 other sites, 1 stations, 2 traffic.
+static func _pass_of(def: SiteDefinition) -> int:
+	return 1 if def.category == "station" else 2 if def.category == "traffic" else 0
 
 
 ## Footprint radius (m) of a site: params footprint_m, else a station's core size footprint.

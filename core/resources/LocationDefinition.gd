@@ -37,3 +37,5 @@ class_name LocationDefinition
 ## Generated or authored sites (system-sites.md §4.4): { site_id: StringName,
 ## position: Vector3 (Y = 0), heading_deg: float, owner: StringName }.
 @export var sites: Array[Dictionary] = []
+## Local population 0-1 (system-sites.md §5), written by SiteGenerator. Traffic ship counts read it (§10).
+@export var local_population: float = 0.0

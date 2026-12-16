@@ -29,6 +29,43 @@ static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -
 			e["hidden"] = true
 		out.append(e)
 	out.append_array(def.spawn_tables)
+	out.append_array(traffic_of(def))
+	return out
+
+
+## One `traffic` entry per traffic site (system-sites.md §10, S5), after the spawn tables so their
+## draws do not move. Faction: site owner, else location owner, else params.default_faction; none =
+## no ships (a patrol checkpoint needs an owner). Route: params.waypoints points on a circle of
+## radius params.footprint_m around the site, from its heading. No RNG draw here.
+static func traffic_of(def: LocationDefinition) -> Array:
+	var out: Array = []
+	for s: Dictionary in def.sites:
+		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+		if sd == null or sd.category != "traffic":
+			continue
+		var prm: Dictionary = sd.params.duplicate()
+		prm.merge(s.get("params", {}), true)
+		var faction := StringName(s.get("owner", &""))
+		if faction == &"":
+			faction = def.faction if def.faction != &"" else StringName(prm.get("default_faction", ""))
+		var curve: Curve = prm.get("ships_curve")
+		if faction == &"" or curve == null:
+			continue
+		var p: Vector3 = s.get("position", Vector3.ZERO)
+		var n := int(prm.get("waypoints", 0))
+		var r := float(prm.get("footprint_m", 0.0))
+		var h := deg_to_rad(float(s.get("heading_deg", 0.0)))
+		var route: Array = []
+		for k in n:
+			var a := h + TAU * k / n
+			route.append([p.x + cos(a) * r, p.z + sin(a) * r])
+		out.append({
+			"type": "traffic", "center": [p.x, p.z], "route": route,
+			"count": curve.sample(def.local_population),
+			"radius": float(prm.get("spawn_radius_m", 0.0)),
+			"ship_class": prm.get("ship_class", ""), "variant": prm.get("variant", ""),
+			"ai_profile": prm.get("ai_profile", "default"), "faction": faction,
+		})
 	return out
 
 
@@ -75,6 +112,32 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 						ship.add_to_group("enemies")
 						entities += 1
 						ships += 1
+			"traffic":   # non-hostile ships, flying the route by thrust (system-sites.md §10)
+				if factory == null:
+					continue
+				var route: Array = (entry.get("route", []) as Array).map(func(a: Array) -> Vector3: return _xz(a))
+				var e := float(entry.get("count", 0.0))
+				var n := int(floor(e)) + (1 if rng.randf() < e - floor(e) else 0)
+				var radius := float(entry.get("radius", 0.0))
+				for k in n:
+					if entities >= max_entities or ships >= max_ships:
+						warned = _warn_once(warned, parent)
+						break
+					var at: Vector3 = route[k % route.size()] if not route.is_empty() else center
+					var ang := rng.randf() * TAU
+					var ship := factory.spawn_ship(String(entry.get("ship_class", "")),
+						String(entry.get("variant", "")),
+						at + Vector3(cos(ang), 0.0, sin(ang)) * rng.randf() * radius,
+						String(entry.get("faction", "")), false, {},
+						String(entry.get("ai_profile", "default")), parent)
+					if ship == null:
+						continue
+					var ai := ship.get_node_or_null("AIController") as AIController
+					if ai != null and not route.is_empty():
+						ai.route.assign(route)
+						ai.route_index = (k + 1) % route.size()
+					entities += 1
+					ships += 1
 			"station":
 				# `station_type` is the old stub key. It is ignored.
 				stations = int(entry.get("station_index", stations))

@@ -1,5 +1,5 @@
 # Sites System
-*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5), S4 (§6). Source: user design session
+*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5), S4 (§6), S5 (§10). Source: user design session
 2026-12-15 (`docs/ideas/location-contents.md`, `docs/ideas/sub-location-cruise.md`,
 `docs/ideas/multiplayer-start-systems.md`, `docs/ideas/station-construction.md`).*
 
@@ -144,6 +144,9 @@ heading_deg, owner: StringName}`. Generated at §5 step 4. Authored locations wr
 An authored entry may add `params` (Dictionary): it is merged over the site's `params` (S3; `sol_start`
 uses `seed_id`, §5 S3).
 
+`local_population: float` (S5): the location's local population (§5), written by the generator. Spawns
+read it (traffic ship counts, §10). Authored locations write it; default 0.
+
 ---
 
 ## 5. Generation
@@ -187,6 +190,10 @@ code:
 - Steps 5 and 6 apply during the rolls in table order: the first large station is kept.
 - Step 4: position = random point (site RNG) within `radius × SitesConfig.site_area_fraction`,
   `heading_deg` random. Footprint rule since S3 (below).
+- Since S5 step 4 has three passes: other sites, then stations, then `traffic` sites. A traffic site
+  retries like a station (same try limit and gap rule) with its footprint `params.footprint_m` (the
+  loop radius of a path), so its loop keeps clear of stations, asteroid areas and entry points. The
+  third pass keeps every earlier draw, so stations stay where S3 put them.
 - `owner` = the location's `faction` for `owner_required` sites, else empty. A site with
   `owner_required` is not skipped when the location has no owner (location owners were not generated in S1; S3 generates them).
 - Sites register in `ContentRegistry.sites` (folder name = id).
@@ -382,6 +389,32 @@ First table (user, 2026-12-15: works for now, tuned later). Counts are data set 
 | `ancient_gate` | none | None |
 | exploration kinds | none | None |
 
+**Built in slice S5 (2026-12-15, `LocationSpawner`).** Placeholders, tuned in play:
+
+- Sites `content/sites/traffic_path` (category `traffic`, `population_driven`, not `owner_required`) and
+  `content/sites/patrol_checkpoint` (`traffic`, `population_driven`, `owner_required`). The checkpoint has
+  no entity yet (no scene, no turrets); it only anchors patrols.
+- Site tables: `planet_orbit` and `belt` get a `traffic_path` and a `patrol_checkpoint` weight (curves on
+  local population), appended after the other weights. In `belt` the traffic path stands in for the
+  miners until a mining rig site exists. Generator step 6 drops them in unpopulated systems.
+- **Path (placeholder for §12 point 9).** A loop of `params.waypoints` points on a circle of radius
+  `params.footprint_m` around the site position, starting at the site's `heading_deg`. No RNG draw:
+  the site position and heading come from the site RNG (§5 step 4, traffic pass).
+- **Spawn.** `LocationSpawner.tables_of(def)` turns each traffic site into a `traffic` spawn entry
+  (`system-locations.md` §4.4), placed after the spawn tables, so earlier spawn draws do not move.
+  Ship count: `params.ships_curve` (local population to the average ships per site), floor plus 1 with
+  probability frac, drawn on the location's spawn RNG. Faction: the site owner, else the location
+  owner, else `params.default_faction` (the path has `independent`; the checkpoint has none, so a
+  checkpoint with no owner spawns nothing). Ship class, variant and AI profile come from the site
+  params. Placeholder: `axum-fighter-1` (`axum_fighter_scout` traders, `axum_fighter_patrol`
+  patrols; `corvette_patrol` of the traffic spec has no model yet), AI profiles `trader` and `patrol`. Only the server spawns them; clients get them by
+  snapshot. The location's `max_active_ships` and physics entity budgets stop the spawn.
+- **Flight.** A path ship gets the route on its `AIController`; in IDLE it flies to each waypoint in
+  turn (`system-ai_behavior.md` §5). A patrol ship has no route: it wanders around the checkpoint
+  (`patrol.wander_radius`). Both fly by thrust only. Both profiles have empty `detection_groups`, and
+  traffic ships are not in the `enemies` group: traffic is never hostile.
+- The belt pirate entry (60 % chance of 3 raiders) stays as is, also in owned belts (S6 reworks pirates).
+
 Rules:
 
 - Traffic of a population-driven site scales with the local population. A hub location gets the most ships.
@@ -417,7 +450,7 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | 6 | Experience design | `discover_xp` waits for it |
 | 7 | Is belt density in the catalog | Needed for the start search (§8) |
 | 8 | Which sites exist as content at first | `location-contents.md` lists all candidates |
-| 9 | Traffic path placement | |
+| 9 | Traffic path placement | Placeholder (S5, §10): a loop around the site position, radius `footprint_m`, kept clear of stations by the step 4 traffic pass |
 | 10 | Black market and exotic market sites | `economy.md` |
 | 11 | Population density map, faction start spread, reach of 3 to 6 systems | `galaxy-population-density.md`; the galaxy map spec must change too |
 | 12 | Ancient gates: about 100, a network (not pairs), unlocked by codes from ancient ruins. Open: placement, travel | `jump-gates.md` |

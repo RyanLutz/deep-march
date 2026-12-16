@@ -101,19 +101,17 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 					feet.append([Vector3(e.center[0], 0.0, e.center[1]), float(e.area_radius)])
 			for ep: Dictionary in d.entry_points:
 				feet.append([ep.position, 0.0])
-			for x: Dictionary in d.sites:
-				var xd: SiteDefinition = ContentRegistry.sites[String(x.site_id)]
-				if xd.category != "station":
-					feet.append([x.position, SiteGenerator.footprint(xd, scfg)])
-			for x: Dictionary in d.sites:
-				var xd: SiteDefinition = ContentRegistry.sites[String(x.site_id)]
-				if xd.category != "station":
-					continue
-				var r := SiteGenerator.footprint(xd, scfg)
-				for f: Array in feet:
-					if (x.position as Vector3).distance_to(f[0]) < r + float(f[1]) + scfg.site_gap_m:
-						foot_bad.append("%s %s" % [d.id, x.site_id])
-				feet.append([x.position, r])
+			# Placement passes (§5 step 4): other sites, stations (gap), traffic (gap, S5).
+			for pn in 3:
+				for x: Dictionary in d.sites:
+					var xd: SiteDefinition = ContentRegistry.sites[String(x.site_id)]
+					if SiteGenerator._pass_of(xd) != pn:
+						continue
+					var r := SiteGenerator.footprint(xd, scfg)
+					for f: Array in (feet if pn > 0 else []):
+						if (x.position as Vector3).distance_to(f[0]) < r + float(f[1]) + scfg.site_gap_m:
+							foot_bad.append("%s %s" % [d.id, x.site_id])
+					feet.append([x.position, r])
 			if var_to_str(d.sites) != var_to_str(again[i].sites):
 				bad.append("%s not deterministic" % d.id)
 			if not d.sites.is_empty():
@@ -144,7 +142,7 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 	_check("deterministic, Y = 0, inside area", bad.is_empty(), str(bad.slice(0, 5)))
 	_check("populated terrestrial orbit can get a hub", terran_hub > 0,
 		"%d of %d populated terrestrial orbits have hub_station" % [terran_hub, terran_pop])
-	_check("station footprints keep the gap", foot_bad.is_empty(), "bad %s" % [foot_bad.slice(0, 5)])
+	_check("station and traffic footprints keep the gap", foot_bad.is_empty(), "bad %s" % [foot_bad.slice(0, 5)])
 	_check("owner: populated and local population > 0, not hostile", owner_bad.is_empty(),
 		"bad %s" % [owner_bad.slice(0, 5)])
 	_check_has_site()

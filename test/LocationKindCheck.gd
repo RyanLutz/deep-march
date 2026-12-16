@@ -108,7 +108,7 @@ func _line(d: LocationDefinition) -> String:
 	var parts: PackedStringArray = []
 	for p in d.get_property_list():
 		# Sites are checked by SiteGenCheck; the golden keeps "other generation unchanged".
-		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not String(p.name) in ["sites", "is_arrival"]:
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not String(p.name) in ["sites", "is_arrival", "local_population"]:
 			var v: String = var_to_str(d.get(p.name)).replace("\n", "")
 			parts.append("%s=%s" % [p.name, v.md5_text() if p.name == "backdrop" else v])
 	return "|".join(parts)

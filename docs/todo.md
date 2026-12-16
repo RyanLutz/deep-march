@@ -189,7 +189,7 @@ Build slices (order):
 [x] S2 Arrival flag + `deep_space` kind; the `arrival` kind removed; system map shows only the arrival location on a first visit
 [x] S3 Stations as sites: remove the `station` location kind; hubs and outposts; one-hub rule; migrate `sol_start`
 [x] S4 Discovery: hidden sites, allied visible, discovered set per player, snapshots send visible sites only
-[ ] S5 Traffic and spawns: traffic paths, AI traders and patrols, the spawn table of system-sites.md §10
+[x] S5 Traffic and spawns: traffic paths, AI traders and patrols, the spawn table of system-sites.md §10 (placeholders; miners wait for a mining rig site)
 [ ] S6 Pirates: `pirate_hideout` kind, placeholder raider, raids (docs/ideas/pirate-presence.md)
 [ ] S7 Cruise: autopilot to a site, thrust and speed scaled (interrupt rule later)
 [ ] S8 Population density map, start-system search, galaxy map reach of 3 to 6 systems (galaxy map spec change first)

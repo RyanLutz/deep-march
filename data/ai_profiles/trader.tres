@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/AIProfile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "trader"
+display_name = "Trader"
+detection_range = 800
+detection_groups = PackedStringArray()
+leash_range = 1500
+engage_distance = 500
+preferred_engage_distance = 350
+arrival_distance = 25
+brake_safety_margin = 1.25
+arrival_speed = 3.0
+velocity_response_sec = 0.15
+station_keep_distance = 60.0
+wander_radius = 600
+wander_thrust_fraction = 0.5
+wander_arrival_distance = 150
+wander_pause_min = 1
+wander_pause_max = 3
+pursue_thrust_fraction = 0.85
+autopilot_thrust_fraction = 0.85
+dock_thrust_fraction = 1.0
+dock_mouth_slack_m = 15.0
+dock_follow_gap_m = 60.0
+formation_thrust_fraction = 0.85
+engage_thrust_fraction = 0.7
+strafe_thrust_fraction = 0.3
+fire_angle_threshold = 15
+aim_accuracy = 0.7

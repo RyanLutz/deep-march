@@ -35,6 +35,7 @@ graphify update .
 - `test/NetLagTest.tscn` — integrated server under artificial lag/loss (P5 exit run)
 - `test/SiteGenCheck.tscn` — headless check of site generation (deterministic, hub cap, unpopulated systems, counts follow the curves)
 - `test/LocationSeedCheck.tscn` — headless check that authored locations do not change seeded generation
+- `test/TrafficCheck.tscn` — headless check of traffic sites and spawns (determinism, counts by population, path flight by thrust, no hostile traffic); wrap it in PhysicsMotionCheck for the physics-only rule
 - `test/ZenithKitTest.tscn` — spawns the kit-built Zenith and prints parts, hulls, hardpoints, engine points; with `-- --out <folder>` (windowed) saves top, angle and rear pictures
 - `test/FixedCantCheck.tscn` — headless check that a fixed hardpoint cants up to ±2° toward the aim point
 - `test/TurretCheck.tscn` — headless check that a built-in turret aims within its arc, its hardpoints share the yaw, and other hardpoints still aim alone

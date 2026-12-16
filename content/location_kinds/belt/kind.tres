@@ -70,6 +70,27 @@ site_id = &"escape_pod_prop"
 base_count = 0.03
 max_per_location = 1
 
+
+[sub_resource type="Curve" id="curve_checkpoint"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 0), 0.0, 0.0, 0, 0, Vector2(1, 0.6), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Resource" id="site_patrol_checkpoint"]
+script = ExtResource("3")
+site_id = &"patrol_checkpoint"
+curve = SubResource("curve_checkpoint")
+max_per_location = 1
+
+[sub_resource type="Curve" id="curve_traffic"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(1, 0.7), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Resource" id="site_traffic_path"]
+script = ExtResource("3")
+site_id = &"traffic_path"
+curve = SubResource("curve_traffic")
+max_per_location = 1
+
 [resource]
 script = ExtResource("1")
 display_name = "Asteroid Belt"
@@ -101,4 +122,4 @@ spawn_tables = Array[Dictionary]([{
 "variant": "axum_fighter_patrol"
 }])
 background_layers = Array[ExtResource("2")]([SubResource("layer_asteroid_field"), SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_dense"), SubResource("site_very_large_asteroid"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_container_prop"), SubResource("site_escape_pod_prop")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_dense"), SubResource("site_very_large_asteroid"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_container_prop"), SubResource("site_escape_pod_prop"), SubResource("site_patrol_checkpoint"), SubResource("site_traffic_path")])

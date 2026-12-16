@@ -31,6 +31,10 @@ var _tactical_target: Node3D = null
 var _spawn_position: Vector3 = Vector3.ZERO
 var _wander_target: Vector3 = Vector3.ZERO
 var _wander_pause_timer: float = 0.0
+## Traffic route (system-ai_behavior.md §5, S5): set at spawn. Non-empty: IDLE flies the waypoints
+## in a loop instead of wandering.
+var route: Array[Vector3] = []
+var route_index: int = 0
 
 # ─── Engage ────────────────────────────────────────────────────────────────
 var _circle_direction: float = 1.0
@@ -139,6 +143,12 @@ func _idle_process(delta: float) -> void:
 		return
 	if _pilot.has_override():
 		return   # move order / formation flies the ship; IDLE only watches for contacts
+
+	if not route.is_empty():
+		if _pilot.goal_arrived():
+			route_index = (route_index + 1) % route.size()
+		_pilot.set_reach(route[route_index], profile.wander_thrust_fraction, profile.wander_arrival_distance)
+		return
 
 	if _wander_pause_timer > 0.0 and _pilot.goal_arrived():
 		_wander_pause_timer -= delta
