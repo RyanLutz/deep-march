@@ -77,6 +77,7 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 		var m := gen.generate(String(sys), seed, SolarSystemGenerator.load_archetype_config())
 		var again: Array = gen.generate(String(sys), seed, SolarSystemGenerator.load_archetype_config())["locations"]
 		var is_pop: bool = SiteGenerator.system_stats(m, String(sys), seed).populated
+		var dens := SiteGenerator.population_density(String(sys), seed)   # S8 density map
 		pop_sys += 1 if is_pop else 0
 		var locs: Array = m["locations"]
 		var arr := locs.filter(func(d: LocationDefinition) -> bool: return d.is_arrival)
@@ -89,7 +90,7 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 		for i in locs.size():
 			var d: LocationDefinition = locs[i]
 			var lkind: LocationKind = ContentRegistry.get_location_kind(d.kind)
-			var lpop := SiteGenerator.local_population(d, lkind, m, 1.0)
+			var lpop := SiteGenerator.local_population(d, lkind, m, dens)
 			if lkind.owner != &"":   # S6: a kind with a fixed owner (pirate_hideout) has it in any system
 				if d.faction != lkind.owner:
 					owner_bad.append("%s faction '%s'" % [d.id, d.faction])
@@ -136,7 +137,7 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 			if large > 1 or (is_pop and d.kind == &"planet_orbit" and large != 1):
 				hub_ok = false
 			if d.kind == &"planet_orbit":
-				count_exp += ramp.sample(SiteGenerator.local_population(d, kind, m, 1.0))
+				count_exp += ramp.sample(SiteGenerator.local_population(d, kind, m, dens))
 				count_got += d.sites.filter(func(s: Dictionary) -> bool: return s.site_id == &"zz_count").size()
 				base_n += 1
 				base_got += d.sites.filter(func(s: Dictionary) -> bool:

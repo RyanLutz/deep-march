@@ -6,6 +6,9 @@ extends RefCounted
 ## generation does not change and a location always has the same sites.
 
 static var _config: SitesConfig = null
+static var _orch: Dictionary = {}
+static var _noise: FastNoiseLite = null
+static var _start_cache: Dictionary = {}   # "<seed>/<difficulty>" -> system id
 
 
 ## Stable key of site `index` of a location (system-sites.md §6): "<location id>@<index>".
@@ -15,7 +18,9 @@ static func site_key(location_id: StringName, index: int) -> String:
 
 static func config() -> SitesConfig:
 	if _config == null:
-		_config = (ResourceLoader.load("res://data/world_config.tres") as WorldConfig).sites
+		var w := ResourceLoader.load("res://data/world_config.tres") as WorldConfig
+		_config = w.sites
+		_orch = w.orchestrator
 	return _config
 
 
@@ -29,6 +34,8 @@ static func generate(locations: Array[LocationDefinition], manifest: Dictionary,
 		PerformanceMonitor.begin("Sites.generate")
 		loc.sites = _generate_location(loc, manifest, stats, galaxy_seed, cfg, owner)
 		PerformanceMonitor.end("Sites.generate")
+	if is_searched_start(system_id, galaxy_seed):
+		_ensure_start_hub(locations, galaxy_seed, cfg)
 
 
 ## Owner of a populated system (§5 Owner): the first `faction` of a station entry in the system
@@ -76,15 +83,31 @@ static func system_stats(manifest: Dictionary, system_id: String, galaxy_seed: i
 		"star_type": star_type,
 		"belt_density": density / belts.size() if not belts.is_empty() else 0.0,
 		"nebula_strength": nebula_strength(system_id),
-		"population_density": population_density(system_id),
+		"population_density": population_density(system_id, galaxy_seed),
 		"lawlessness": lawlessness(system_id),
 		"populated": is_populated(system_id, galaxy_seed, star_type),
 	}
 
 
-## 0-1 from the galaxy position (§7). Flat 1 until the population density map exists.
-static func population_density(_system_id: String) -> float:
-	return 1.0
+## 0-1 from the galaxy position (§7): density_at the system's catalog position.
+static func population_density(system_id: String, galaxy_seed: int) -> float:
+	var rec: SFStarRecord = StarField.record_for(StringName(system_id))
+	return density_at(rec.galaxy_position if rec != null else Vector3.ZERO, galaxy_seed)
+
+
+## Population density map (§7, S8): Voronoi bands. e = cellular distance2 - distance1 (0 on a
+## cell edge); dense on the edges, thin inside the cells.
+static func density_at(galaxy_pos: Vector3, galaxy_seed: int) -> float:
+	var cfg := config()
+	if _noise == null or _noise.seed != galaxy_seed:
+		_noise = FastNoiseLite.new()
+		_noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+		_noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+		_noise.fractal_type = FastNoiseLite.FRACTAL_NONE
+		_noise.frequency = cfg.density_noise_frequency
+		_noise.seed = galaxy_seed
+	var e := _noise.get_noise_3d(galaxy_pos.x, galaxy_pos.y, galaxy_pos.z) + 1.0
+	return lerpf(cfg.density_min, cfg.density_max, 1.0 - smoothstep(0.0, cfg.density_band_width, e))
 
 
 ## 0-1 security inverse (§4.2). Not defined yet (§12 point 14): 0.
@@ -99,14 +122,123 @@ static func nebula_strength(_system_id: String) -> float:
 
 ## §7: populated when the system hash is below the populated chance. One hash gives the roll
 ## (low 16 bits) and f (next 16 bits).
+## Rule 9: the start system is always populated.
 static func is_populated(system_id: String, galaxy_seed: int, star_type: String) -> bool:
+	if StringName(system_id) == start_system(galaxy_seed):
+		return true
+	var rc := _roll_chance(system_id, galaxy_seed, star_type, population_density(system_id, galaxy_seed))
+	return rc.x < rc.y
+
+
+## §7 (roll, chance) of a system.
+static func _roll_chance(system_id: String, galaxy_seed: int, star_type: String, density: float) -> Vector2:
 	var cfg := config()
 	var h := hash(str(galaxy_seed) + system_id + "/populated")
-	var roll := float(h & 0xffff) / 65536.0
 	var f := float((h >> 16) & 0xffff) / 65536.0
-	var chance := lerpf(cfg.populated_chance_min, cfg.populated_chance_max, f) \
-		* float(cfg.star_population_curve.get(star_type, 1.0)) * population_density(system_id)
-	return roll < chance
+	return Vector2(float(h & 0xffff) / 65536.0, lerpf(cfg.populated_chance_min, cfg.populated_chance_max, f) \
+		* float(cfg.star_population_curve.get(star_type, 1.0)) * density)
+
+
+## Start system of the active mode (§8): world_config orchestrator start_mode "search" runs
+## find_start (cached per seed and difficulty), else the authored starting_system_id.
+static func start_system(galaxy_seed: int) -> StringName:
+	config()
+	if String(_orch.get("start_mode", "authored")) != "search":
+		return StringName(_orch.get("starting_system_id", "sol_start"))
+	var difficulty := float(_orch.get("start_difficulty", 0.0))
+	var key := "%d/%s" % [galaxy_seed, difficulty]
+	if not _start_cache.has(key):
+		_start_cache[key] = find_start(galaxy_seed, difficulty)
+	return _start_cache[key]
+
+
+static func is_searched_start(system_id: String, galaxy_seed: int) -> bool:
+	config()
+	return String(_orch.get("start_mode", "authored")) == "search" \
+		and StringName(system_id) == start_system(galaxy_seed)
+
+
+## Start search (§8): candidates are the systems the §7 roll populates; score by chance
+## (difficulty 0 = high, 1 = low) plus a seeded tie-break; the first in score order with
+## start_reach_min..max reachable systems wins. Reads catalog data and hashes only.
+static func find_start(galaxy_seed: int, difficulty: float) -> StringName:
+	var cfg := config()
+	var top := cfg.populated_chance_max * cfg.density_max
+	var curve_max := 0.0
+	for v in cfg.star_population_curve.values():
+		curve_max = maxf(curve_max, float(v))
+	top *= curve_max if curve_max > 0.0 else 1.0
+	var cat: Array[SFStarRecord] = StarField.get_destinations()
+	var cands: Array = []   # [score, index]
+	for i in cat.size():
+		var star := cat[i]
+		var id := String(star.system_id)
+		var rc := _roll_chance(id, galaxy_seed, String(star.star_type), density_at(star.galaxy_position, galaxy_seed))
+		if rc.x >= rc.y:
+			continue
+		var c := rc.y / top
+		var j := float(hash(str(galaxy_seed) + id + "/start") & 0xffff) / 65536.0
+		cands.append([lerpf(c, 1.0 - c, difficulty) + cfg.start_score_jitter * j, i])
+	if cands.is_empty():
+		return &""
+	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
+	for cand: Array in cands:
+		var n := reach_count(cat[cand[1]])
+		if n >= cfg.start_reach_min and n <= cfg.start_reach_max:
+			return cat[cand[1]].system_id
+	return cat[cands[0][1]].system_id
+
+
+## Systems reachable from `star` (can_reach). ponytail: linear scan of the catalog; use the
+## galaxy map grid if it is called per frame.
+static func reach_count(star: SFStarRecord) -> int:
+	var n := 0
+	var r2 := star.warp_range * star.warp_range
+	var p := star.galaxy_position
+	for o: SFStarRecord in StarField.get_destinations():
+		if o != star and p.distance_squared_to(o.galaxy_position) <= r2:
+			n += 1
+	return n
+
+
+## Search start (§8, rule 9): when generation gave no location a large station, the generated
+## location with the highest local population gets start_hub_site, placed like a station.
+static func _ensure_start_hub(locations: Array[LocationDefinition], galaxy_seed: int, cfg: SitesConfig) -> void:
+	var best: LocationDefinition = null
+	for loc in locations:
+		for st: Dictionary in loc.sites:
+			var d: SiteDefinition = ContentRegistry.sites.get(String(st.site_id))
+			if d != null and d.category == "station" and d.size_class == "large":
+				return
+		if not (loc.faction in cfg.hostile_owners) and (best == null or loc.local_population > best.local_population):
+			best = loc
+	var def: SiteDefinition = ContentRegistry.sites.get(String(cfg.start_hub_site))
+	if best == null or def == null:
+		return
+	var scfg := ContentRegistry.get_station_config()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(galaxy_seed) + String(best.id) + "/start_hub")
+	var feet := _feet(best)
+	for st: Dictionary in best.sites:
+		feet.append([st.position, footprint(ContentRegistry.sites[String(st.site_id)], scfg)])
+	var area := (best.radius if best.radius > 0.0 else LocationDirectory.config().default_radius) \
+		* cfg.site_area_fraction
+	best.sites.append({
+		"site_id": cfg.start_hub_site,
+		"position": _place(rng, area, footprint(def, scfg), feet, scfg, scfg.generation_try_limit),
+		"heading_deg": rng.randf() * 360.0,
+		"owner": best.faction if def.owner_required else &"",
+	})
+
+
+## Location the new game starts in (§8): the start system's location with a large station, else its arrival.
+static func start_location(system_id: StringName) -> StringName:
+	for loc in LocationDirectory.get_system(system_id):
+		for st: Dictionary in loc.sites:
+			var d: SiteDefinition = ContentRegistry.sites.get(String(st.site_id))
+			if d != null and d.category == "station" and d.size_class == "large":
+				return loc.id
+	return LocationDirectory.arrival_of(system_id)
 
 
 ## §5: population_density x planet-type factor (planet locations) or the kind factor.
@@ -164,13 +296,7 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 	var scfg := ContentRegistry.get_station_config()
 	var area := (loc.radius if loc.radius > 0.0 else LocationDirectory.config().default_radius) \
 		* cfg.site_area_fraction
-	var feet: Array = []   # [centre, radius]
-	for e: Dictionary in loc.spawn_tables:
-		if e.get("type") == "asteroids":
-			var c: Array = e.get("center", [0.0, 0.0])
-			feet.append([Vector3(float(c[0]), 0.0, float(c[1])), float(e.get("area_radius", 0.0))])
-	for ep: Dictionary in loc.entry_points:
-		feet.append([ep["position"], 0.0])
+	var feet := _feet(loc)
 	# Third pass (S5): traffic sites after stations, so earlier draws keep; they retry like stations.
 	var placed := {}
 	for pn in 3:
@@ -179,12 +305,7 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 			if _pass_of(def) != pn:
 				continue
 			var r := footprint(def, scfg)
-			var p := _point(rng, area)
-			for _t in (scfg.generation_try_limit if pn > 0 else 0):
-				if feet.all(func(f: Array) -> bool:
-						return p.distance_to(f[0]) >= r + float(f[1]) + scfg.site_gap_m):
-					break
-				p = _point(rng, area)
+			var p := _place(rng, area, r, feet, scfg, scfg.generation_try_limit if pn > 0 else 0)
 			feet.append([p, r])
 			placed[i] = {
 				"site_id": picked[i],
@@ -206,6 +327,30 @@ static func _pass_of(def: SiteDefinition) -> int:
 static func footprint(def: SiteDefinition, scfg: StationConfig) -> float:
 	return float(def.params.get("footprint_m",
 		scfg.core_footprint_m.get(String(def.params.get("core_size", "")), 0.0)))
+
+
+## Footprints of a location before its sites: asteroid spawn areas and entry points. [centre, radius]
+static func _feet(loc: LocationDefinition) -> Array:
+	var feet: Array = []
+	for e: Dictionary in loc.spawn_tables:
+		if e.get("type") == "asteroids":
+			var c: Array = e.get("center", [0.0, 0.0])
+			feet.append([Vector3(float(c[0]), 0.0, float(c[1])), float(e.get("area_radius", 0.0))])
+	for ep: Dictionary in loc.entry_points:
+		feet.append([ep["position"], 0.0])
+	return feet
+
+
+## Step 4: a random point, retried `tries` times until it keeps site_gap_m from every footprint.
+static func _place(rng: RandomNumberGenerator, area: float, r: float, feet: Array,
+		scfg: StationConfig, tries: int) -> Vector3:
+	var p := _point(rng, area)
+	for _t in tries:
+		if feet.all(func(f: Array) -> bool:
+				return p.distance_to(f[0]) >= r + float(f[1]) + scfg.site_gap_m):
+			break
+		p = _point(rng, area)
+	return p
 
 
 static func _point(rng: RandomNumberGenerator, area: float) -> Vector3:

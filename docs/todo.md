@@ -36,7 +36,7 @@ User 2026-12-08. Faction data built: data/factions/sol.tres. Colours not judged 
 
 ## Galaxy Map
 User 2026-12-02: the galaxy map is a mess and needs improvements.
-[ ] Reach: only 3 to 6 systems reachable at start (now about 2 000 in one jump range); better ships unlock more, by radius (user, 2026-12-15; docs/ideas/galaxy-population-density.md). Update the galaxy map spec first
+[x] Reach: only 3 to 6 systems reachable at start (built S8: warp_range 1 400–1 600, start search requires 3 to 6; how reach grows is open) (was about 2 000 in one jump range); better ships unlock more, by radius (user, 2026-12-15; docs/ideas/galaxy-population-density.md). Update the galaxy map spec first
 [x] Tune scale and camera (2026-12-05: drag follows the cursor at every zoom; scale feel not judged in game yet)
 [x] Free the map camera rotation (2026-12-05: right drag yaws and pitches about screen centre)
 [x] Redesign the map interface (2026-12-05: GalaxyMapUI, Figma GalaxyMapScreen v2; JUMP button)
@@ -192,7 +192,7 @@ Build slices (order):
 [x] S5 Traffic and spawns: traffic paths, AI traders and patrols, the spawn table of system-sites.md §10 (placeholders; miners wait for a mining rig site)
 [x] S6 Pirates (first scope, 2026-12-15): `pirate_hideout` kind (owner pirate, pirate station, black market and minefield markers), raiders at the hideout, owned belts no pirates. Raids not built (system-pirates.md)
 [x] S7 Cruise (built 2026-12-15): autopilot to a known site (local map CRUISE button), thrust and speed scaled, interrupt hook only (rule open, system-cruise.md)
-[ ] S8 Population density map, start-system search, galaxy map reach of 3 to 6 systems (galaxy map spec change first)
+[x] S8 Population density map, start-system search, galaxy map reach of 3 to 6 systems (built 2026-12-15: system-sites.md §7, §8, system-start_systems.md, system-galaxy_map.md §11)
 [ ] S9 Gates: common jump gate pairs, ancient gates, ruins and codes
 [ ] S10 Exploration kinds and experience (needs the experience design)
 [ ] S11 Rename Site Plane / Site Band / Free Site to Location Plane / Location Band / Free Location in the sky spec and code

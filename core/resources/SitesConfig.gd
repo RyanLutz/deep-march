@@ -12,6 +12,24 @@ class_name SitesConfig
 ## Planet type to population factor.
 @export var planet_type_population: Dictionary = {}
 
+@export_group("Population density")
+## Population density map (§7, S8): cellular noise frequency per galaxy unit.
+@export var density_noise_frequency: float = 0.00005
+## Width of the dense band along the cell edges, in noise distance units.
+@export var density_band_width: float = 0.3
+## population_density inside a cell (min) and on a cell edge (max).
+@export_range(0.0, 1.0) var density_min: float = 0.1
+@export_range(0.0, 1.0) var density_max: float = 1.0
+
+@export_group("Start search")
+## Reachable systems the start system must have (§8, user: 3 to 6).
+@export var start_reach_min: int = 3
+@export var start_reach_max: int = 6
+## Weight of the seeded tie-break in the start score.
+@export var start_score_jitter: float = 0.05
+## Site the search start system gets when generation gave it no hub (§8, rule 9).
+@export var start_hub_site: StringName = &"hub_station"
+
 @export_group("Placement")
 ## Generated sites sit at a random point within radius x this fraction of the location (§5 step 4).
 @export_range(0.0, 1.0) var site_area_fraction: float = 0.5

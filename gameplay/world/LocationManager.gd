@@ -39,7 +39,7 @@ func _ready() -> void:
 	_world_cfg = world_cfg
 	_cfg = LocationDirectory.config()
 	_warp_cfg = world_cfg.warp
-	_start_system = StringName(world_cfg.orchestrator.get("starting_system_id", "sol_start"))
+	_start_system = SiteGenerator.start_system(StarField.get_galaxy_seed())   # authored or search (system-sites.md §8)
 
 	_factory = ShipFactory.new()
 	_factory.name = "ShipFactory"
@@ -59,8 +59,10 @@ func _ready() -> void:
 
 
 ## world_config `start_location_id` if it exists, else the arrival location of the
-## starting system (system-locations.md §3.1).
+## starting system (system-locations.md §3.1). Search mode: the start system's hub location (system-sites.md §8).
 func _resolve_start(id: StringName) -> StringName:
+	if SiteGenerator.is_searched_start(String(_start_system), StarField.get_galaxy_seed()):
+		return SiteGenerator.start_location(_start_system)
 	var def: LocationDefinition = LocationDirectory.get_definition(id) if id != &"" else null
 	if def != null and not def.faction in SiteGenerator.config().hostile_owners:   # never a pirate hideout (S6)
 		return id

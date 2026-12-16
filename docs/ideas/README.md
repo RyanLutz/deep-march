@@ -10,7 +10,7 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Player death and respawn](player-death.md) | decided | Respawn at friendly station, insurance, escort retreat |
 | [Friendly](friendly.md) | decided | What counts as a friendly station or location |
 | [Discovery](discovery.md) | raw | Locations and objects must be discovered |
-| [Start systems](multiplayer-start-systems.md) | raw | Security level, start system found by criteria (single and multiplayer), hard start |
+| [Start systems](multiplayer-start-systems.md) | in spec (search built S8) | Security level, start system found by criteria (single and multiplayer), hard start |
 | [Economy](economy.md) | in spec | Credits, cargo (volume + mass), 8 goods, role prices, repair; tick and AI trade are raw |
 | [Interactive station map](station-map.md) | raw | Top-down station view on landing, click a module to open its window, people give contracts or crew |
 | [On-foot station gameplay](on-foot-station.md) | raw | Walk the station as a person, fight in a hostile takeover; not core now |
@@ -26,5 +26,5 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Location contents](location-contents.md) | in spec (draft, `system-sites.md`) | Site types, points of interest in each, what spawns around them |
 | [Sub-location cruise](sub-location-cruise.md) | in spec (draft); interrupt open | Fast flight between sites inside a location, in this iteration; the interrupt on hostiles or damage is open, settle later |
 | [Station construction](station-construction.md) | raw | RTS station building; does one owner per location hold, or can a rival build beside or must it take over |
-| [Galaxy population density and reach](galaxy-population-density.md) | raw | Noise map for population and faction start, centre occluded; only 3 to 6 systems reachable at start |
+| [Galaxy population density and reach](galaxy-population-density.md) | in spec (density and reach built S8) | Noise map for population and faction start, centre occluded; only 3 to 6 systems reachable at start |
 | [Jump gates](jump-gates.md) | raw | About 100 gates, a network; access codes found at ancient ruins unlock destinations |

@@ -5,3 +5,6 @@
 [resource]
 script = ExtResource("1")
 system_count = 80000
+warp_range_min = 1400.0
+warp_range_max = 1600.0
+fallback_warp_range = 1500.0

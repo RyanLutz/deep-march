@@ -231,6 +231,18 @@ click position against `GalaxyStar` collision shapes. `GameCamera` keeps the sel
 Reachable = galaxy distance from `StarField.current_system` ≤ the **current** system's `warp_range`
 (`SFStarRecord.can_reach`; user, 2026-12-04; before: the target star's range).
 
+**Reach (user decision, 2026-12-15; `docs/ideas/galaxy-population-density.md`):** civilization
+is hard to find, so only about 3 to 6 systems are reachable at the start. Reach is a radius:
+each catalog star's `warp_range` is a seeded value in `GalaxyDataConfig.warp_range_min` to
+`warp_range_max` (data, `data/galaxy_data_config.tres`: 1 400 to 1 600 galaxy units; was 8 000
+to 20 000, about 2 000 reachable stars). Out-of-catalog authored systems use
+`fallback_warp_range` (1 500). The start system is chosen so that 3 to 6 systems are reachable
+from it (`SitesConfig.start_reach_min` / `start_reach_max`, `system-start_systems.md`).
+Elsewhere the count follows the local star density (measured on 201 sampled systems: median 5,
+range 0 to 16; about 3 percent reach none). Open: how reach grows later (better ships unlock
+more by radius, per the idea; fuel, discovered gates), and what a player does at a star that
+reaches no other star (jump gates, S9, or a ship range rule).
+
 **Jump confirm (user, 2026-12-05; before: a second click on the selected star):** the JUMP
 button of the panel (§11.1), shown for a reachable selected star, emits
 `warp_destination_selected(system_id)` and closes the map. `SystemMap` turns
@@ -269,7 +281,7 @@ mode has no dimming.
 
 | Section | Content |
 |---|---|
-| NEARBY | The `UITokens.GALAXY_NEARBY_ROWS` stars nearest the current system, nearest first. Built when the shown system changes (warp arrival, game start) and cached, so opening the map does no search (user, 2026-12-05); the build searches outward (one grid cell, doubled up to the jump range, until the rows are found) and keeps the best while it scans: ~1 ms, was ~20 ms with a sort of the ~2 000 reachable stars |
+| NEARBY | The `UITokens.GALAXY_NEARBY_ROWS` stars nearest the current system, nearest first. Built when the shown system changes (warp arrival, game start) and cached, so opening the map does no search (user, 2026-12-05); the build searches outward (one grid cell, doubled up to the jump range, until the rows are found) and keeps the best while it scans: ~1 ms, was ~20 ms with a sort of the ~2 000 reachable stars of the old jump range (today about 3 to 6 stars are in range, so most NEARBY rows are out of range) |
 | RECENT | Systems visited this session (client memory, newest first, `UITokens.GALAXY_RECENT_ROWS` at most, the current system left out). Not saved |
 | SELECTED | Shown with a selection: name (Title), `STAR` type, `DISTANCE`, `CHARGE` (the jump charge time, `SFStarRecord.jump_charge_time`); a `JUMP` button, disabled as `OUT OF RANGE` or `YOU ARE HERE` |
 

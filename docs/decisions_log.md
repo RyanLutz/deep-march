@@ -4329,3 +4329,12 @@ Spec updated: yes (system-weapons_and_projectiles.md §5, system-ship.md §5, sy
 - Traffic ships use new AI profiles `trader` and `patrol` with empty `detection_groups` and are not in `enemies`. AIController IDLE flies a `route` when one is set.
 - Open: belt miners wait for a mining rig site (a traffic path stands in); the belt pirate entry still spawns in owned belts (S6).
 - Spec updated: yes (system-sites.md §4.4, §5, §10, §12; system-sites_traffic.md; system-locations.md §4.4; system-ai_behavior.md §5)
+
+## 2026-12-15 — S8 population density, start search, reach
+
+- Reach (user decision): only about 3 to 6 systems are reachable at the start. `GalaxyDataConfig.warp_range_min` / `max` 1 400 / 1 600 (was 8 000 / 20 000, about 2 000 reachable stars); `fallback_warp_range` 1 500. Changing the range draws no extra RNG value, so catalog positions and star types are unchanged. Measured: sol_start 6; 21 systems min 0, median 4, max 13 (201 systems: median 5, max 16, about 3 percent reach none). Open: how reach grows (ships, fuel, gates) and stars that reach no other star.
+- Population density map: cellular noise (Voronoi bands, dense on the cell edges), `SitesConfig` density group; computed when asked, not cached (80 000 samples about 34 ms through `density_at`, catalog about 890 ms). Not built: occluded centre, faction spread noise.
+- Start search: `SiteGenerator.find_start(seed, difficulty)`, catalog and hashes only, about 90 ms for 80 000 systems; candidates are the §7-populated systems, score by chance and difficulty, first with `start_reach_min`–`max` (3–6) reachable systems. world_config `orchestrator.start_mode` = `authored` (default, keeps `sol_start`) or `search`.
+- Rule 9 built: `is_populated` is true for the active start system (sol_start is now populated: its generated locations get owner `independent`). Search mode forces a hub (`start_hub_site`) in the location with the highest local population when none rolled; the new game starts there.
+- Golden: 29 faction lines changed (6 sol_start forced populated, 23 sys_00016 no longer populated under the density map).
+- Spec updated: yes (system-galaxy_map.md §11, system-warp_transition.md §1, system-sites.md §4.3, §7, §8, §12, system-start_systems.md)

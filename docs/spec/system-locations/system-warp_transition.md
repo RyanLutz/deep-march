@@ -17,7 +17,7 @@ the owner's client hides the instance swap and the load. There are two kinds:
 | Kind | Destination | Selected on |
 |---|---|---|
 | In-system warp | Any other location in the current system | System map |
-| Interstellar jump | The arrival location of a reachable system (existing `warp_range` rule) | Galaxy map |
+| Interstellar jump | The arrival location of a reachable system (existing `warp_range` rule; about 3 to 6 systems at the start, user 2026-12-15, `system-galaxy_map.md` §11) | Galaxy map |
 
 Both kinds use the same charge and transfer (§2, §5). An in-system warp travels as a
 flip-and-burn transit with a map position (§2.1); an interstellar jump is a **fold** (§2.4): a

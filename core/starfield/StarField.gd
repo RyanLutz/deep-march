@@ -46,6 +46,12 @@ func _on_shown_location_changed(location_id: StringName) -> void:
 ## Galaxy record for a system; hand-authored systems outside the catalog get a
 ## temporary record (values: galaxy_data `fallback_*`).
 func record_for(system_id: StringName) -> SFStarRecord:
+	# Catalog ids are "sys_<index>": direct lookup (a claimed star is renamed, so check the id).
+	var s := String(system_id)
+	if s.begins_with("sys_") and s.substr(4).is_valid_int():
+		var i := s.substr(4).to_int()
+		if i >= 0 and i < _destinations.size() and _destinations[i].system_id == system_id:
+			return _destinations[i]
 	for star: SFStarRecord in _destinations:
 		if star.system_id == system_id:
 			return star

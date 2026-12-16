@@ -1,5 +1,5 @@
 # Sites System
-*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5), S4 (§6), S5 (§10), S6 (§5.1, §10, first pirate scope). Source: user design session
+*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5), S4 (§6), S5 (§10), S6 (§5.1, §10, first pirate scope), S7 (§9), S8 (§7, §8). Source: user design session
 2026-12-15 (`docs/ideas/location-contents.md`, `docs/ideas/sub-location-cruise.md`,
 `docs/ideas/multiplayer-start-systems.md`, `docs/ideas/station-construction.md`).*
 
@@ -138,6 +138,12 @@ today (§11).
 | `discover_radius_m` | Placeholder discovery (§6, S4): a site within this distance of a player's controlled ship is discovered. 5000 |
 | `discover_check_interval_sec` | Seconds between the server discovery checks (§6, S4). 1.0 |
 | `visible_owners` | Placeholder (§6, S4): site owners every player sees (neutral = friendly). `["independent"]` |
+| `density_noise_frequency` | Population density map (§7, S8): cellular noise frequency per galaxy unit. 0.00005 (cells about 20 000 units) |
+| `density_band_width` | Width of the dense band along the cell edges, in noise distance units. 0.3 |
+| `density_min`, `density_max` | `population_density` range: 0.1 inside a cell, 1.0 on a cell edge |
+| `start_reach_min`, `start_reach_max` | Start search (§8, S8): reachable systems the start system must have. 3 and 6 (user) |
+| `start_score_jitter` | Weight of the seeded tie-break in the start score. 0.05 |
+| `start_hub_site` | Site the search start system gets when generation gave it no hub (§8). `hub_station` |
 
 All values are `@export` with type hints.
 
@@ -359,25 +365,45 @@ A system is **populated** when `hash(galaxy_seed, system_id)` is below its popul
 
 `populated_chance = lerp(populated_chance_min, populated_chance_max, f) × star_population_curve[star_type] × population_density(system)`
 
-`population_density(system)` is 0–1 from the galaxy position. It comes from the noise map of `docs/ideas/galaxy-population-density.md`. Until that map exists it is 1 (flat). The 2 to 5 percent is the first value of the base chance and is tuned in play (user: 95 percent of systems have no station is the intent; reach is small, see the idea).
+`population_density(system)` is 0–1 from the galaxy position (built S8, `SiteGenerator.density_at`):
+the Voronoi band idea of `docs/ideas/galaxy-population-density.md`. `e` = cellular noise
+(`FastNoiseLite`, `TYPE_CELLULAR`, `RETURN_DISTANCE2_SUB`, no fractal, seed `galaxy_seed`,
+frequency `density_noise_frequency`) at the star's catalog position + 1, so `e` is 0 on a cell
+edge. `band = 1 − smoothstep(0, density_band_width, e)`, `population_density = lerp(density_min,
+density_max, band)`. People gather on the cell edges; the cell insides are thin. It is computed
+when asked (80 000 samples take about 9 ms, against about 890 ms for the catalog), not cached.
+The spiral arms are already denser because the catalog puts more stars there. Not built: the
+occluded galaxy centre (a visibility matter) and the larger noise map that spreads factions.
+It also scales the local population of every location (§5). The 2 to 5 percent is the first value of the base chance and is tuned in play (user: 95 percent of systems have no station is the intent; reach is small, see the idea).
 
 `f` is a seeded value in 0–1 from the same hash. Built: `h = hash(str(galaxy_seed) + system_id + "/populated")`,
 roll = low 16 bits / 65536, `f` = next 16 bits / 65536. A system with no station site is still a system:
 asteroids, props and derelicts are allowed in any system. The start systems (§8) are populated
-by force. The player may later populate a system by building (§12).
+by force (rule 9, built S8: `is_populated` is true for the start system of §8). The player may later populate a system by building (§12).
 
 ---
 
 ## 8. Start systems
 
-- The game finds a start system by search, for single and multiplayer (user). It does not read a
-  fixed list. Authored systems such as `sol_start` may be candidates.
-- The search scans the catalog (80 000 systems today). Its score reads catalog data and a seeded
-  hash only. It never builds a system.
-- The score uses the criteria of `docs/ideas/multiplayer-start-systems.md` (security, a station,
-  spread). A harder start is a different score. The start system is always populated (rule 9).
-- A friend's join start is the friend's system (idea).
-- Not built. Open: criteria and weights; whether belt density is in the catalog (§12).
+Built S8 (`SiteGenerator.start_system`, `find_start`). Details: `system-start_systems.md`.
+
+- world_config `orchestrator.start_mode` picks the start: `"authored"` (default; `starting_system_id`
+  and `start_location_id`, today `sol_start/planet_2`) or `"search"` (`start_difficulty` 0–1).
+- The search scans the catalog (80 000 systems). It reads catalog data (position, star type,
+  `warp_range`) and seeded hashes only. It never builds a system.
+- Candidates are the systems the §7 roll makes populated. Score =
+  `lerp(c, 1 − c, difficulty) + start_score_jitter × j`, `c` = the populated chance divided by its
+  highest possible value, `j` = `hash(galaxy_seed + system_id + "/start")` low 16 bits / 65536.
+  Difficulty 0 picks a likely-populated system (dense band, good star); a harder start picks a
+  system with a lower chance. In score order, the first candidate with `start_reach_min` to
+  `start_reach_max` reachable systems wins; if none, the best candidate.
+- The start system is always populated (rule 9). In search mode it always has a hub: if
+  generation gave no location a large station, the generated location with the highest local
+  population gets `start_hub_site`, placed like any station (§5 step 4). The new-game location
+  is the location with the hub, else the arrival. In authored mode the authored content holds
+  the hub (`sol_start/planet_2`).
+- A friend's join start is the friend's system (idea). Open: spread of several starts,
+  security, factions in the choice, belt density in the catalog (§12).
 
 ---
 
@@ -497,7 +523,7 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | 8 | Which sites exist as content at first | `location-contents.md` lists all candidates |
 | 9 | Traffic path placement | Placeholder (S5, §10): a loop around the site position, radius `footprint_m`, kept clear of stations by the step 4 traffic pass |
 | 10 | Black market and exotic market sites | `economy.md`. S6 places a `black_market` marker site (prop) in the pirate hideout, with no behaviour |
-| 11 | Population density map, faction start spread, reach of 3 to 6 systems | `galaxy-population-density.md`; the galaxy map spec must change too |
+| 11 | Population density map and reach of 3 to 6 systems built (S8, §7, §8, `system-galaxy_map.md` §11). Open: faction start spread, the occluded centre, how reach grows | `galaxy-population-density.md` |
 | 12 | Ancient gates: about 100, a network (not pairs), unlocked by codes from ancient ruins. Open: placement, travel | `jump-gates.md` |
 | 14 | Lawlessness (security level) per system: how it is computed (galaxy position, noise, faction presence) | `multiplayer-start-systems.md` |
 | 16 | Host view of hidden stations: the host's player draws the shared server world, so a hidden station's model is in it (maps hide it). Hide the model, or accept it | S4 |

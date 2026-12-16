@@ -1,7 +1,7 @@
 # Start Systems and Population Map
-*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/multiplayer-start-systems.md`).*
+*Tier 3 — Starter spec for the sites system. Status: built S8 (2026-12-15): population density map, start search, start reach. Parent: `system-sites.md` (rules, resources, generation; §7 population, §8 start systems). Source: user design session 2026-12-15 (`docs/ideas/multiplayer-start-systems.md`, `docs/ideas/galaxy-population-density.md`).*
 
-Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
+Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play.
 
 ## Scope
 
@@ -13,19 +13,46 @@ How the game picks a start system, and how population is spread over the galaxy.
 - The search scans the catalog (80 000 systems) with catalog data and a seeded hash only. It never builds a system.
 - Start systems are always populated. Other systems are populated at 2 to 5 percent, multiplied by star type and `population_density` (`system-sites.md` §7).
 - A friend's join start is the friend's system.
+- Reach (user, 2026-12-15): about 3 to 6 systems are reachable at the start (`system-galaxy_map.md` §11).
 
-## Population density map (idea only, `galaxy-population-density.md`)
+## Built (S8)
 
-Voronoi bands subtracted from the star density; spiral arm centres denser; the galaxy centre occluded; a larger noise map spreads the factions at the start. Until the map exists `population_density` is 1.
+### Population density map
 
-## Placeholder first
+`SiteGenerator.density_at(galaxy_position, galaxy_seed)`: Voronoi bands from cellular noise; people gather on the cell edges (`system-sites.md` §7 has the formula; parameters in `SitesConfig`, Population density group). `population_density(system_id)` samples it at the catalog position. Computed when asked, not cached (80 000 samples: about 9 ms).
 
-The start search uses the catalog star type and a distance score. `population_density` is flat.
+### Start mode
+
+world_config `orchestrator`:
+
+| Key | Meaning |
+|---|---|
+| `start_mode` | `"authored"` (default): `starting_system_id` and `start_location_id`. `"search"`: the search below |
+| `start_difficulty` | 0–1, search mode only. 0 = easiest |
+
+`SiteGenerator.start_system(galaxy_seed)` gives the start system of the active mode (the search result is cached per seed and difficulty). `LocationManager` starts the new game there.
+
+### Search (`SiteGenerator.find_start(galaxy_seed, difficulty)`)
+
+1. Every catalog star whose §7 roll makes it populated is a candidate.
+2. Score = `lerp(c, 1 − c, difficulty) + start_score_jitter × j`. `c` = populated chance / highest possible chance (`populated_chance_max × max(star_population_curve) × density_max`). `j` = `hash(galaxy_seed + system_id + "/start")` low 16 bits / 65536.
+3. In score order (catalog order on a tie), the first candidate with `start_reach_min` to `start_reach_max` reachable systems (`can_reach` from it) wins. If none passes, the best candidate.
+
+### Start system content
+
+- Rule 9: `is_populated` is true for the start system of the active mode.
+- Search mode: if generation gave the start system no large station, the generated location with the highest local population (first on a tie) gets `SitesConfig.start_hub_site`, placed like a station (`system-sites.md` §5 step 4) on the location's own stream (`hash(galaxy_seed + location id + "/start_hub")`). The new-game location is the location with the hub, else the arrival.
+- Authored mode: the authored content holds the hub (`sol_start/planet_2`).
+
+### Check
+
+`test/StartSearchCheck.tscn` (headless): search deterministic and timed, the start system populated with a hub, harder difficulty gives a lower chance, start reach in range, density in range and not flat.
 
 ## Open (to flesh out)
 
-- Rule 9 (start system always populated) is not built (S8). `sol_start` has its start hub as an authored site (`system-sites.md` §5 S3).
-- Criteria and weights (security, a station, spread). Lawlessness per system (`system-sites.md` §12, point 14).
+- Criteria not built: security / lawlessness (`system-sites.md` §12, point 14), spread of several start systems for a server, factions in the start choice.
 - Whether belt density is in the catalog.
-- Hard start: station or not (`multiplayer-start-systems.md`).
-- Reach of 3 to 6 systems at start and how ships unlock more (galaxy map spec change).
+- Hard start: station or not (`multiplayer-start-systems.md`). Today a hard start still gets a hub.
+- `start_station_role` (market and repair at the start hub) applies to the authored `start_location_id` only.
+- How reach grows (better ships, fuel, gates), and stars that reach no other star (about 3 percent).
+- The occluded galaxy centre and the faction spread noise map (`galaxy-population-density.md`).
