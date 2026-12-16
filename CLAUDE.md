@@ -29,7 +29,7 @@ graphify update .
 - `test/CombatTest.tscn` — weapons and VFX
 - `test/StarFieldTest.tscn` — galaxy skybox; Space = warp, R = regenerate
 - `test/LocalMapCheck.tscn` — headless check of the local map (view transform, order per right-click target, boundary clamp)
-- `test/StationViewLiveTest.tscn` — Main + dock at Station 1, then the station view by real input (hover, F overview, click a module, MARKET, Esc, pan, undock); screenshots with `-- --shots <dir>`
+- `test/StationViewLiveTest.tscn` — Main + dock at the start hub (`sol_start/planet_2`), then the station view by real input (hover, F overview, click a module, MARKET, Esc, pan, undock); screenshots with `-- --shots <dir>`
 - `test/LocationWarpTest.tscn` — location warps, system jump, escorts, edge hold and loss (test-only small radius)
 - `test/InstanceIsolationTest.tscn` — AI battle in one location while the player flies in another; checks isolation
 - `test/NetLagTest.tscn` — integrated server under artificial lag/loss (P5 exit run)

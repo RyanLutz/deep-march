@@ -827,7 +827,7 @@ id, so a rebuilt ship is a new first sample (skipped), as after a warp.
 | `test/DockingFlightCheck.tscn` (D2) | Headless | Real flight, no teleports: a leader and three escorts (two fighters, one corvette) dock by autopilot at the mixed test station. Never two holders on one lane (sampled each frame). Procession order kept. Corvette uses the landing pad, fighters the dock arm. All four stored within a time limit. Undock procession: all four out, in order, `FREE` within a limit, away flags cleared. Run it also under `PhysicsMotionCheck` (`-- --target res://test/DockingFlightCheck.tscn`). |
 | `test/DockingUICheck.tscn` (D3) | Headless | `DockPanel` shows the right lines for fed `dock_state_changed` events (requested / approaching with limit / docked services / refusal text); the dock key emits the right request per state; thrust input while docking emits the stop. |
 | `test/StationGenerationCheck.tscn` (extend, D1) | Headless | Every generated station whose role requires `landing` has at least one reachable landing berth (report the count per role). |
-| `test/HostedSessionTest.tscn` (extend, D4) | Two processes | A client bot (`--bot --dock`) docks by autopilot at `sol_start/station_1`, gets `docked` with services, undocks; the host sees its ship despawn and spawn with the same `net_id`. |
+| `test/HostedSessionTest.tscn` (extend, D4) | Two processes | A client bot (`--bot --dock`) docks by autopilot at the `sol_start/planet_2` hub, gets `docked` with services, undocks; the host sees its ship despawn and spawn with the same `net_id`. |
 | Regression | — | `LocationWarpTest` (transfer helper move), `FlightCheck`, `GroupMoveCheck`, `StanceCheck` (old failure noted in the brief), `WarpInterruptCheck`, `PhysicsOnlyCheck` (old failures noted), `StationEntityCheck`, `StationLayoutCheck`, `LocationSeedCheck`, `NetLagTest` (N-20 still cancels move orders). |
 
 ---
@@ -893,7 +893,7 @@ Files: `project.godot` (action `dock` G; restart the editor first),
 `core/services/PlayerState.gd` (`docked_at`), `ui/UITokens.gd` (colours, `DOCK_REASON_TEXT`,
 `WARP_REASON_TEXT["docked"]`).
 
-Acceptance: `DockingUICheck` PASS. Live in `Main` at `sol_start/station_1` (godot-ai MCP or movie
+Acceptance: `DockingUICheck` PASS. Live in `Main` at the `sol_start/planet_2` hub (godot-ai MCP or movie
 mode): dock with G (autopilot to the runway, slow drive in), cancel with G, interrupt with W, refusal
 `NO STATION IN RANGE`; screenshots of each state.
 

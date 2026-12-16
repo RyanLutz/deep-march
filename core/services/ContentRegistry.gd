@@ -159,6 +159,7 @@ func get_all_ids(category: String) -> Array:
 		"stations": return stations.keys()
 		"station_roles": return station_roles.keys()
 		"goods": return goods.keys()
+		"factions": return _factions.keys()
 		_:
 			return []
 

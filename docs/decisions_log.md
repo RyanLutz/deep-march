@@ -4301,3 +4301,13 @@ Spec updated: yes (system-weapons_and_projectiles.md §5, system-ship.md §5, sy
 - First pirate scope: one placeholder raider ship plus a pirate hideout location kind.
 - Site counts come from a local population: system density × planet-type factor, through a curve per site. Hub count follows from the planets; there is no hub cap (the cap is the number of terrestrial planets the generator makes).
 - Spec updated: yes (new `system-locations/system-sites.md`, draft; `system-locations.md` changes come with the code)
+
+## 2026-12-15 — S3 stations as sites
+
+- The `station` location kind and `at_station` placement are removed. Stations are `hub_station` (large) and `outpost` (small) sites of `planet_orbit` (hub, outposts) and `moon_orbit` (outposts). Placeholder curves.
+- Generated owner: in a populated system every location with local population > 0 gets the system owner: the system data's station-entry `faction`, else a seeded pick among `data/factions` minus `hostile_owners`.
+- Station footprints (`StationConfig.core_footprint_m` by core size) keep `site_gap_m` from asteroid areas, entry points, other sites and stations. Stations keep yaw 0 (`heading_deg` unused for them).
+- Start location `sol_start/station_1` becomes authored `sol_start/planet_2` with one hub site. Its `params.seed_id = "sol_start/station_1"` keeps the old layout, because the new seed's layout hits the open docking-autopilot bug (todo).
+- An authored site entry may carry `params` merged over the site's params. `LocationSeedCheck` now allows an authored location to replace a generated id (spec §5.2 already allowed it).
+- Rule 9 (start systems populated) is left for S8.
+- Spec updated: yes (system-sites.md §4.4, §5 S3; system-locations.md §3.1, §4.1, §4.4, §4.6, §5.1; system-stations.md §6.4, §13.5, §13.7; system-start_systems.md; netcode, isolation, economy, docking test refs)

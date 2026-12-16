@@ -24,6 +24,7 @@ The start search uses the catalog star type and a distance score. `population_de
 
 ## Open (to flesh out)
 
+- Rule 9 (start system always populated) is not built (S8). `sol_start` has its start hub as an authored site (`system-sites.md` §5 S3).
 - Criteria and weights (security, a station, spread). Lawlessness per system (`system-sites.md` §12, point 14).
 - Whether belt density is in the catalog.
 - Hard start: station or not (`multiplayer-start-systems.md`).

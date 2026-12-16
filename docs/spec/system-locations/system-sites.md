@@ -1,5 +1,5 @@
 # Sites System
-*Tier 2 — System Spec. Status: draft, written 2026-12-15. Not built. Source: user design session
+*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5). Source: user design session
 2026-12-15 (`docs/ideas/location-contents.md`, `docs/ideas/sub-location-cruise.md`,
 `docs/ideas/multiplayer-start-systems.md`, `docs/ideas/station-construction.md`).*
 
@@ -138,6 +138,8 @@ All values are `@export` with type hints.
 
 `sites: Array[Dictionary]`: generated or authored sites, each `{site_id, position: Vector3 (Y = 0),
 heading_deg, owner: StringName}`. Generated at §5 step 4. Authored locations write the list directly.
+An authored entry may add `params` (Dictionary): it is merged over the site's `params` (S3; `sol_start`
+uses `seed_id`, §5 S3).
 
 ---
 
@@ -180,10 +182,10 @@ code:
   keeps the other weights' rolls. A modifier with `use_range` matches a number in
   `min_value`..`max_value`; else its `value` equals the stat as text.
 - Steps 5 and 6 apply during the rolls in table order: the first large station is kept.
-- Step 4 (partial): position = random point (site RNG) within `radius × SitesConfig.site_area_fraction`,
-  `heading_deg` random. No footprint check yet; it comes with station sites.
+- Step 4: position = random point (site RNG) within `radius × SitesConfig.site_area_fraction`,
+  `heading_deg` random. Footprint rule since S3 (below).
 - `owner` = the location's `faction` for `owner_required` sites, else empty. A site with
-  `owner_required` is not skipped when the location has no owner (location owners are not generated yet).
+  `owner_required` is not skipped when the location has no owner (location owners were not generated in S1; S3 generates them).
 - Sites register in `ContentRegistry.sites` (folder name = id).
 
 **Built in slice S2 (2026-12-15).** Rules 10 and 11:
@@ -203,6 +205,46 @@ code:
 - Code uses `is_arrival`, never a kind: `LocationDirectory.arrival_of`, the interstellar jump check
   in `LocationManager`, the galaxy-map jump (`SystemMap`), the start fallback.
 - System map: only the arrival and the visited locations (`system-locations.md` §8, System map UI).
+
+**Built in slice S3 (2026-12-15).** Rules 2, 3 and stations as sites:
+
+- The `station` location kind and the `at_station` placement are removed. Generated ids
+  `<system>/station_<n>` are gone; nothing saved refers to them, so no alias is kept. The system data
+  keeps `planets[].stations[]` (its RNG draws fix the generation sequence); no location reads it.
+- Station sites: `content/sites/hub_station` (`size_class` large, `params.core_size = "station"`) and
+  `content/sites/outpost` (small, `params.core_size = "outpost"`, `params.role = "outpost"`). Both
+  `population_driven` and `owner_required`. `planet_orbit` gets a hub weight (curve 0 below local
+  population 0.3, 0.9 at 1, `max_per_location` 1) and an outpost weight (curve 0 → 1 at 1, at most 3,
+  modifier `has_site hub_station` × 2), appended after the natural weights so their rolls stay the
+  same. `moon_orbit` gets outposts only (curve 0 → 0.6) and `population_factor` 0.3. Placeholder
+  values, tuned in play.
+- **Owner (rule 3).** In a populated system (§7) every generated location with local population > 0
+  gets the system owner; other locations (deep space) and unpopulated systems have none. The
+  system owner is the first non-empty `faction` of a `planets[].stations[]` entry in the system data
+  (authored systems), else one id of `data/factions` that is not in `SitesConfig.hostile_owners`,
+  sorted by name, picked by `posmod(hash(galaxy_seed + system_id + "/owner"), count)`
+  (`SiteGenerator.system_owner`). The owner is set before the arrival pick, so rule 10 reads it.
+- **Step 4 footprint rule.** Other sites are placed first (one point each, as before), then stations.
+  A station draws a point and retries (`StationConfig.generation_try_limit`) until its footprint keeps
+  `StationConfig.site_gap_m` from every footprint so far: asteroid spawn-table areas (`center`,
+  `area_radius`), entry points (radius 0), other sites and earlier stations. Footprint radius:
+  `params.footprint_m`, else `StationConfig.core_footprint_m[params.core_size]` (asteroid sites carry
+  `footprint_m`). After the try limit the last point is kept. The list keeps table order, so the hub
+  is the first station.
+- **Spawn.** On activation `LocationSpawner.tables_of(def)` turns each station site into a `station`
+  spawn entry (the site params, `center` = site position, `faction` = site owner) placed before the
+  spawn tables; the server and a client replica both build it (`system-stations.md` §13.5). Keys stay
+  `"<location id>#<n>"` in site order. A station has yaw 0: `heading_deg` is not used for stations
+  until `Station` supports a yaw (its nav and berth code assume yaw 0).
+- `core_size` (outpost, station, citadel) limits the generated core to `StationConfig.core_sizes`, and
+  the role draw to roles with such a core (`system-stations.md` §13.7).
+- **`sol_start`.** Authored `content/locations/sol_start_planet_2/` replaces the generated
+  `sol_start/planet_2` (terrestrial orbit, owner `independent`) and writes one `hub_station` site at
+  the centre with `params.seed_id = "sol_start/station_1"`: the old start station layout. A new seed
+  gave a layout where the docking autopilot stops short (todo, docking). The asteroid field moves to
+  (3500, 3500), radius 1500. `orchestrator.start_location_id` is `sol_start/planet_2`.
+- Rule 9 (start systems always populated) is not built: the start search (§8) does not exist; it comes
+  with S8. `sol_start` has its hub as an authored site.
 
 ### 5.1 Site tables of the location kinds (user, 2026-12-15, in progress)
 
@@ -318,9 +360,9 @@ Rules:
 | Spec | Change |
 |---|---|
 | `system-locations.md` §4.1, §4.6 (S2 done) | `kind` list: `station`, `site` and `arrival` kinds retired; new `deep_space` kind. Add `sites` and `is_arrival`. The `arrival` kind's `near_star` placement and 8 km distance move to `deep_space` |
-| `system-locations.md` §4.4, §4.6 | Kinds carry `site_table`. The `station` and `asteroids` spawn-table types move into sites. Today's `station` kind (one location per station) is removed; stations are sites of the planet and other kinds |
+| `system-locations.md` §4.4, §4.6 (S3 done for stations) | Kinds carry `site_table`. The `station` and `asteroids` spawn-table types move into sites. Today's `station` kind (one location per station) is removed; stations are sites of the planet and other kinds |
 | `system-locations.md` §4.7 and Rules: sites | Rename Site Plane, Site Band, Free Site to Location Plane, Location Band, Free Location, so "site" has one meaning |
-| `system-stations.md` §13.5 | A `station` spawn entry becomes a station site |
+| `system-stations.md` §13.5 (S3 done) | A `station` spawn entry becomes a station site |
 | `core_spec.md` | Vocabulary entry for site |
 | `docs/SYSTEMS.md` | Add this spec; metric names when built |
 

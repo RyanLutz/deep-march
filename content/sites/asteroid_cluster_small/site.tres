@@ -7,4 +7,7 @@ script = ExtResource("1")
 id = &"asteroid_cluster_small"
 display_name = "Asteroid Cluster"
 category = "natural"
+params = {
+"footprint_m": 1500.0
+}
 discover_xp = 0

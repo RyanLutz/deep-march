@@ -7,10 +7,13 @@ extends Node
 ## station per location (populated: exactly the first), unpopulated systems have no station
 ## sites, counts follow the curve and base_count on average. S2: every system has a deep_space
 ## location and exactly one arrival, not hostile-owned, the same on every run (rules 10, 11).
+## S3: a populated system with a terrestrial planet gets a hub (hub_station), station footprints
+## keep site_gap_m from each other, asteroid areas and entry points, the has_site modifier scales
+## outposts near a hub, and owners follow the populated rule (system-sites.md §5).
 ## Godot --headless --path . res://test/SiteGenCheck.tscn
 
 @export var systems: int = 60
-@export var populated_systems: int = 3
+@export var populated_systems: int = 12
 @export var populated_search: int = 5000
 
 var _ok := true
@@ -63,6 +66,11 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 	var base_n := 0
 	var base_got := 0
 	var arrival_bad: Array = []
+	var terran_pop := 0
+	var terran_hub := 0
+	var foot_bad: Array = []
+	var owner_bad: Array = []
+	var scfg := ContentRegistry.get_station_config()
 	for sys in ids:
 		var gen := SolarSystemGenerator.new()
 		var m := gen.generate(String(sys), seed, SolarSystemGenerator.load_archetype_config())
@@ -76,8 +84,36 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 				or arr.size() != 1 or arr2.size() != 1 or arr[0].id != arr2[0].id \
 				or arr[0].faction in SiteGenerator.config().hostile_owners:
 			arrival_bad.append(sys)
+		var planets: Array = m.get("planets", [])
 		for i in locs.size():
 			var d: LocationDefinition = locs[i]
+			var lkind: LocationKind = ContentRegistry.get_location_kind(d.kind)
+			var lpop := SiteGenerator.local_population(d, lkind, m, 1.0)
+			if (is_pop and lpop > 0.0) != (d.faction != &"") or d.faction in SiteGenerator.config().hostile_owners:
+				owner_bad.append("%s faction '%s'" % [d.id, d.faction])
+			if is_pop and d.kind == &"planet_orbit" \
+					and planets[d.owner_body.to_int()].get("planet_type", "") == "terrestrial":
+				terran_pop += 1
+				terran_hub += 1 if d.sites.any(func(x: Dictionary) -> bool: return x.site_id == &"hub_station") else 0
+			var feet: Array = []
+			for e: Dictionary in d.spawn_tables:
+				if e.get("type") == "asteroids":
+					feet.append([Vector3(e.center[0], 0.0, e.center[1]), float(e.area_radius)])
+			for ep: Dictionary in d.entry_points:
+				feet.append([ep.position, 0.0])
+			for x: Dictionary in d.sites:
+				var xd: SiteDefinition = ContentRegistry.sites[String(x.site_id)]
+				if xd.category != "station":
+					feet.append([x.position, SiteGenerator.footprint(xd, scfg)])
+			for x: Dictionary in d.sites:
+				var xd: SiteDefinition = ContentRegistry.sites[String(x.site_id)]
+				if xd.category != "station":
+					continue
+				var r := SiteGenerator.footprint(xd, scfg)
+				for f: Array in feet:
+					if (x.position as Vector3).distance_to(f[0]) < r + float(f[1]) + scfg.site_gap_m:
+						foot_bad.append("%s %s" % [d.id, x.site_id])
+				feet.append([x.position, r])
 			if var_to_str(d.sites) != var_to_str(again[i].sites):
 				bad.append("%s not deterministic" % d.id)
 			if not d.sites.is_empty():
@@ -106,6 +142,12 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 	_check("deep_space, one arrival, not hostile, deterministic", arrival_bad.is_empty(),
 		"%d systems, bad %s" % [ids.size(), arrival_bad.slice(0, 5)])
 	_check("deterministic, Y = 0, inside area", bad.is_empty(), str(bad.slice(0, 5)))
+	_check("populated terrestrial orbit can get a hub", terran_hub > 0,
+		"%d of %d populated terrestrial orbits have hub_station" % [terran_hub, terran_pop])
+	_check("station footprints keep the gap", foot_bad.is_empty(), "bad %s" % [foot_bad.slice(0, 5)])
+	_check("owner: populated and local population > 0, not hostile", owner_bad.is_empty(),
+		"bad %s" % [owner_bad.slice(0, 5)])
+	_check_has_site()
 	_check("different locations differ", dup == 0 and seen.size() > 0, "%d site lists, %d duplicates" % [seen.size(), dup])
 	_check("hub cap (one large station, populated: the first)", hub_ok, "%d populated of %d systems" % [pop_sys, ids.size()])
 	_check("unpopulated systems have no station sites", unpop_station == 0, "%d station sites" % unpop_station)
@@ -114,6 +156,25 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 	var base_exp := 0.8 * base_n   # asteroid_cluster_small base_count in planet_orbit
 	_check("base_count on average", absf(base_got - base_exp) <= 0.15 * base_exp,
 		"expected %.1f, got %d over %d locations" % [base_exp, base_got, base_n])
+
+
+## has_site: outposts scale x2 when the location already has a hub (planet_orbit data).
+func _check_has_site() -> void:
+	var kind: LocationKind = ContentRegistry.get_location_kind(&"planet_orbit")
+	var w: SiteWeight = null
+	for x: SiteWeight in kind.site_table:
+		if x.site_id == &"outpost":
+			w = x
+	var def: SiteDefinition = ContentRegistry.sites["outpost"]
+	var loc := LocationDefinition.new()
+	var with_hub: Array[StringName] = [&"hub_station"]
+	var none: Array[StringName] = []
+	var got := []
+	for picked in [with_hub, none]:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		got.append(SiteGenerator._roll(rng, w, def, 1.0, {}, loc, picked))
+	_check("has_site hub doubles outposts", w != null and got == [2, 1], "with hub %d, without %d" % got)
 
 
 func _flat(v: float) -> Curve:

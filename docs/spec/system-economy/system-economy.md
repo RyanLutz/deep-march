@@ -383,7 +383,7 @@ Changed: `StationRoleDefinition.gd` + 6 role files (`economy` targets), `Station
 | `test/EconomyArbitrageCheck.tscn` | Simulates a trader between a producer and a consumer for 24 ticks with a fixed hold: profit per tick falls as stock moves and stays below a bound. Also prints the ledger net. |
 | `test/CargoMassCheck.tscn` | `set_cargo` changes mass and inertia; acceleration with a full hold is lower; no position / velocity write (`PhysicsOnlyCheck` still passes). |
 | `test/EconomyRepairCheck.tscn` | Cost formula, all-or-nothing, shield free. |
-| `test/EconomyLiveTest.tscn` (movie mode, like `DockingLiveTest`) | Dock at `sol_start/station_1` (a trade hub with repair, system-stations.md §13.7), open the market, buy and sell, repair, undock with the cargo; credits and hold match on the client. |
+| `test/EconomyLiveTest.tscn` (movie mode, like `DockingLiveTest`) | Dock at the `sol_start/planet_2` hub (a trade hub with repair, system-stations.md §13.7), open the market, buy and sell, repair, undock with the cargo; credits and hold match on the client. |
 | `StationScreenCheck`, `DockingUICheck`, `UIStyleCheck` | Still pass. |
 | `HostedSessionTest` (extend) | A client bot trades; the host sees no change to its own wallet; both see the same market after the other trades. |
 

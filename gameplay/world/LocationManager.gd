@@ -155,7 +155,7 @@ func _activate(id: StringName) -> LocationInstance:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(StarField.get_galaxy_seed()) + String(id))
 	var max_entities := def.entity_budget_override if def.entity_budget_override > 0 else _cfg.max_physics_entities
-	LocationSpawner.run(inst, def.spawn_tables, rng, _factory, max_entities, _cfg.max_active_ships)
+	LocationSpawner.run(inst, LocationSpawner.tables_of(def), rng, _factory, max_entities, _cfg.max_active_ships)
 	_perf.end("LocationManager.activate")
 	_report_counts()
 	return inst
@@ -181,7 +181,7 @@ func _show(inst: LocationInstance) -> void:
 # ─── Client view (system-netcode.md §3.1.1, §5.3) ─────────────────────────────
 
 ## The server names the location this peer shows. The host shows its server instance;
-## a remote client builds a replica instance (no spawn tables except stations).
+## a remote client builds a replica instance (no spawn tables except stations and station sites).
 func client_enter(location_id: StringName) -> void:
 	if not Session.is_client():
 		var own: LocationInstance = _instances.get(location_id)
@@ -193,7 +193,7 @@ func client_enter(location_id: StringName) -> void:
 		return
 	var old := _shown
 	var inst := LocationInstance.create(self, def, _cfg, true)
-	LocationSpawner.run(inst, def.spawn_tables.filter(func(e: Dictionary) -> bool:
+	LocationSpawner.run(inst, LocationSpawner.tables_of(def).filter(func(e: Dictionary) -> bool:
 		return String(e.get("type", "")) == "station"), RandomNumberGenerator.new(), null, 0, 0)
 	inst.set_state(LocationInstance.State.ACTIVE)
 	_instances = { location_id: inst }

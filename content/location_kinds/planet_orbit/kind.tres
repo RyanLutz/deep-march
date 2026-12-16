@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="LocationKind" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="LocationKind" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
 [ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
+[ext_resource type="Script" path="res://core/resources/SiteModifier.gd" id="4"]
 
 [sub_resource type="Resource" id="layer_dust"]
 script = ExtResource("2")
@@ -50,6 +51,34 @@ site_id = &"escape_pod_prop"
 base_count = 0.03
 max_per_location = 1
 
+[sub_resource type="Curve" id="curve_hub"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.3, 0), 0.0, 0.0, 0, 0, Vector2(1, 0.9), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Resource" id="site_hub_station"]
+script = ExtResource("3")
+site_id = &"hub_station"
+curve = SubResource("curve_hub")
+max_per_location = 1
+
+[sub_resource type="Resource" id="mod_near_hub"]
+script = ExtResource("4")
+stat = "has_site"
+value = "hub_station"
+scale = 2.0
+
+[sub_resource type="Curve" id="curve_outpost"]
+max_value = 3.0
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(1, 1.0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Resource" id="site_outpost"]
+script = ExtResource("3")
+site_id = &"outpost"
+curve = SubResource("curve_outpost")
+max_per_location = 3
+modifiers = Array[ExtResource("4")]([SubResource("mod_near_hub")])
+
 [resource]
 script = ExtResource("1")
 display_name = "Planet Orbit"
@@ -70,4 +99,4 @@ spawn_tables = Array[Dictionary]([{
 "type": "asteroids"
 }])
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_container_prop"), SubResource("site_escape_pod_prop")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_container_prop"), SubResource("site_escape_pod_prop"), SubResource("site_hub_station"), SubResource("site_outpost")])

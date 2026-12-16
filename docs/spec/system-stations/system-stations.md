@@ -360,6 +360,7 @@ The generator must not draw from the RNG that location generation uses.
 
 `grid_unit` (50), `max_modules`, `max_extent_cells`, `snap_tolerance_m`, `snap_tolerance_deg`,
 `snap_tolerance_speed`, `default_station_id`, `builder_snap_cells`, `site_cluster_radius_m`, `site_gap_m`, `generation_try_limit`, `fallback_faction`,
+`core_sizes` (core size `outpost` / `station` / `citadel` → core module ids), `core_footprint_m` (core size → footprint radius, m; S3 sites),
 `wreck_link_break_chance`, `wreck_destroyed_chance` (default), `wreck_scatter_speed`,
 `wreck_linear_drag`, `wreck_angular_drag`, `wreck_sleep_speed`, `wreck_sleep_sec`,
 `derelict_cluster_cap`. Values are tuned in play. They are not fixed by this spec.
@@ -609,15 +610,18 @@ I = instance bus, M = mirrored to `GameEventBus` for the client. The signals are
 - **Build.** `Station.build(parent, definition, center)` makes the node, places it, and
   registers it in the instance's `EntityRegistry` as kind `station`. The core's centre sits at `center`
   (the spawn entry's `center`). Yaw is 0.
-- **Spawn entry.** The `station` entry of a location spawn table (`system-locations.md §4.4`) has an
-  optional `station_id`. Without it, the station is `StationConfig.default_station_id`.
+- **Spawn entry.** A station is a site (`system-sites.md` rule 2, S3): each station site of a location
+  becomes a `station` spawn entry (`LocationSpawner.tables_of`): the site's `params` (`core_size`,
+  `role`, `station_id`, `seed_id`), `center` = the site position, `faction` = the site owner. Content
+  writes station sites, never `station` spawn entries; test scenes still may. An entry with
+  `station_id` builds that authored station; without it the station is generated (§13.7).
 - **Server and client.** Both build the station from the same spawn entry. The layout is fixed data,
   so no network event is needed until stations can change (S3, S4). The spin angle uses a local clock
   until a shared server clock exists (§12 asks for one). A replica instance builds the same
   station with collision shapes too: the replica has its own projectile pool, and its raycasts must stop
   at the station. The shapes are static, so they cost little. The client `net_id` of a station is local;
-  Several stations can share a site, so a station has a **key** both sides derive: `"<location id>#<n>"`,
-  where `n` is the index of the station among the `station` entries of the site (generated stations get
+  Several stations can share a location, so a station has a **key** both sides derive: `"<location id>#<n>"`,
+  where `n` is the index of the station among the `station` entries of the location (station sites first, in site order) (generated stations get
   their index from the generator's order). Requests and events name a station by its key.
 - **Module placement.** A module with rotation `r` and layout cell `cell` sits at the transform
   `Transform3D(Basis(UP, -r × π/2), StationLayout.module_origin(def, cell, r) × grid_unit)`, relative to the
@@ -720,13 +724,14 @@ generator draws the count and places the stations on a ring-like cluster: each s
 that keeps its radius plus `StationConfig.site_gap_m` clear of the others (the radius is measured from the core centre, which is the station centre, to the farthest corner of any module), within
 `StationConfig.site_cluster_radius_m` of the site centre. The site is then a small complex, for example a
 shipyard, a trade hub and a garrison around one planet. Roles are drawn one by one; a rare role is not
-drawn twice in a site (`max_per_site` on the role). The ships' entry ring of `station` locations
-(`entry_ring_m`) must lie outside the cluster: `entry_ring_m ≥ site_cluster_radius_m + the largest
-station radius + a braking margin` (to be re-tuned when this is built; the golden file changes once).
+drawn twice in a site (`max_per_site` on the role). Since stations are sites (S3) a station site makes one station (count 1); its position comes
+from the site, which keeps its footprint (`core_footprint_m`) clear of entry points, asteroid areas
+and other stations (`system-sites.md` §5). `StationGenerationCheck` proves that every station of a
+core size fits inside its footprint.
 
 **Generator** (server and client run the same code with the same seed, so both build the same station):
 1. Seed an RNG from `galaxy_seed + location id + the index of the first station of the entry`. This RNG is separate from the location generator's RNG. The role list and the module list are sorted by `id` before use, so the result does not depend on the folder order.
-2. Pick the role by `weight × planet_type_weights`. A `station` spawn entry with a `station_id` skips generation (an authored station); one with a `role` forces that role. At the start location (world_config `start_location_id`), the first station of the first entry takes the role `start_station_role` (world_config orchestrator, `trade_hub`): the player starts at a market and a repair bay (2026-12-12). The other stations there are drawn as usual.
+2. Pick the role by `weight × planet_type_weights`. An entry with `core_size` draws only among roles that have a core of that size (`StationConfig.core_sizes`), and step 3 picks only such a core. An entry with `seed_id` seeds step 1 from that id instead of the location id (an authored site keeps a known layout). A `station` spawn entry with a `station_id` skips generation (an authored station); one with a `role` forces that role. At the start location (world_config `start_location_id`), the first station of the first entry takes the role `start_station_role` (world_config orchestrator, `trade_hub`): the player starts at a market and a repair bay (2026-12-12). The other stations there are drawn as usual.
 3. Pick a core from `core_choices` of the station faction; when the role has no core for that faction, use the `StationConfig.fallback_faction` kit (`independent`). Place it with `StationLayout`.
 4. For each `required` entry, pick a module of the station faction (or shared) that has the function, and place it: try the open sockets nearest to the core, in all four rotations, with `can_place`. If a requirement cannot be met within a try limit, it is reported as unmet and the generator carries on with the rest (the fill still runs; the kit has gaps for now).
 4a. A placement tries the open sockets nearest to the core first (ties broken by the RNG), all rotations, and every socket of the new module that faces the open socket. If no open socket works, the generator first places one `structure` module (spine or cross node) at the nearest open socket to open new sockets, then tries again (at most `StationConfig.generation_try_limit` tries per module).

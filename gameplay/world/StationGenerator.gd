@@ -32,18 +32,19 @@ static func pick_role(rng: RandomNumberGenerator, roles: Array[StationRoleDefini
 
 
 ## One station for `role`. Returns {"definition", "unmet", "load", "capacity", "radius_m", "center_cell"}.
+## `cores`: core module ids allowed (a station site's core size, system-sites.md §4.1); empty = any.
 static func generate_station(rng: RandomNumberGenerator, role: StationRoleDefinition, faction: StringName,
-		config: StationConfig, modules: Array[StationModuleDefinition]) -> Dictionary:
+		config: StationConfig, modules: Array[StationModuleDefinition], cores: Array = []) -> Dictionary:
 	var sorted_modules: Array[StationModuleDefinition] = modules.duplicate()
 	sorted_modules.sort_custom(func(x: StationModuleDefinition, y: StationModuleDefinition) -> bool: return String(x.id) < String(y.id))
 	var unmet: Array[StringName] = []
 
 	# The role needs a core of the station faction. If there is none, the fallback kit is used.
 	var kit: StringName = faction
-	var core_def: StationModuleDefinition = _pick_core(rng, role, _cores(sorted_modules, kit))
+	var core_def: StationModuleDefinition = _pick_core(rng, role, _cores(sorted_modules, kit), cores)
 	if core_def == null and config.fallback_faction != faction:
 		kit = config.fallback_faction
-		core_def = _pick_core(rng, role, _cores(sorted_modules, kit))
+		core_def = _pick_core(rng, role, _cores(sorted_modules, kit), cores)
 	var layout := StationLayout.new()
 	layout.faction = kit
 
@@ -117,12 +118,19 @@ static func plan_site(location_id: StringName, galaxy_seed: int, planet_type: St
 		faction: StringName, config: StationConfig, roles: Array[StationRoleDefinition],
 		modules: Array[StationModuleDefinition], first_index: int = 0) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(str(galaxy_seed) + String(location_id) + "stations" + str(first_index))
+	# `seed_id` (authored station site): seed the layout from that id instead of the location id.
+	rng.seed = hash(str(galaxy_seed) + String(entry.get("seed_id", location_id)) + "stations" + str(first_index))
 	# Sorted by id: the folder order must not change the result.
 	var sorted_roles: Array[StationRoleDefinition] = roles.duplicate()
 	sorted_roles.sort_custom(func(x: StationRoleDefinition, y: StationRoleDefinition) -> bool: return String(x.id) < String(y.id))
 	var sorted_modules: Array[StationModuleDefinition] = modules.duplicate()
 	sorted_modules.sort_custom(func(x: StationModuleDefinition, y: StationModuleDefinition) -> bool: return String(x.id) < String(y.id))
+	# A station site's core size (system-sites.md §4.1): only roles with a core of that size.
+	var cores: Array = config.core_sizes.get(String(entry.get("core_size", "")), [])
+	var sized := sorted_roles.filter(func(r: StationRoleDefinition) -> bool:
+		return r.core_choices.any(func(c: Dictionary) -> bool: return StringName(c.get("module_id", &"")) in cores))
+	if not sized.is_empty():
+		sorted_roles.assign(sized)
 	var count: int = rng.randi_range(int(entry.get("count_min", 1)), maxi(int(entry.get("count_min", 1)), int(entry.get("count_max", 1))))
 	var forced: StationRoleDefinition = null
 	if entry.has("role"):
@@ -143,7 +151,7 @@ static func plan_site(location_id: StringName, galaxy_seed: int, planet_type: St
 		if role == null:
 			break
 		used[role.id] = int(used.get(role.id, 0)) + 1
-		var gen: Dictionary = generate_station(rng, role, faction, config, sorted_modules)
+		var gen: Dictionary = generate_station(rng, role, faction, config, sorted_modules, cores)
 		var radius: float = gen["radius_m"]
 		var spot: Dictionary = {"pos": Vector3.ZERO, "relaxed": false}
 		if count > 1:
@@ -197,11 +205,16 @@ static func _cores(modules: Array[StationModuleDefinition], kit: StringName) -> 
 	return out
 
 
-static func _pick_core(rng: RandomNumberGenerator, role: StationRoleDefinition, cores: Dictionary) -> StationModuleDefinition:
+## `allowed` (core ids, empty = any) narrows the role's choices; a role with no allowed core keeps all.
+static func _pick_core(rng: RandomNumberGenerator, role: StationRoleDefinition, cores: Dictionary,
+		allowed: Array = []) -> StationModuleDefinition:
 	var opts: Array[Dictionary] = []
 	for c in role.core_choices:
 		if cores.has(StringName(c.get("module_id", &""))):
 			opts.append(c)
+	var sized := opts.filter(func(c: Dictionary) -> bool: return StringName(c["module_id"]) in allowed)
+	if not sized.is_empty():
+		opts.assign(sized)
 	if opts.is_empty():
 		return null
 	return cores[StringName(_pick_weighted(rng, opts)["module_id"])]

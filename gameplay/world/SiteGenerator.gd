@@ -19,10 +19,28 @@ static func generate(locations: Array[LocationDefinition], manifest: Dictionary,
 		system_id: String, galaxy_seed: int) -> void:
 	var cfg := config()
 	var stats := system_stats(manifest, system_id, galaxy_seed)
+	var owner := system_owner(manifest, system_id, galaxy_seed) if stats.populated else &""
 	for loc in locations:
 		PerformanceMonitor.begin("Sites.generate")
-		loc.sites = _generate_location(loc, manifest, stats, galaxy_seed, cfg)
+		loc.sites = _generate_location(loc, manifest, stats, galaxy_seed, cfg, owner)
 		PerformanceMonitor.end("Sites.generate")
+
+
+## Owner of a populated system (§5 Owner): the first `faction` of a station entry in the system
+## data (authored systems), else one faction of data/factions that is not in hostile_owners, picked
+## by `hash(galaxy_seed + system_id + "/owner")` from the ids sorted by name.
+static func system_owner(manifest: Dictionary, system_id: String, galaxy_seed: int) -> StringName:
+	for p: Dictionary in manifest.get("planets", []):
+		for st: Dictionary in p.get("stations", []):
+			if String(st.get("faction", "")) != "":
+				return StringName(st["faction"])
+	var hostile := config().hostile_owners
+	var ids: Array = ContentRegistry.get_all_ids("factions").filter(
+		func(f: String) -> bool: return not StringName(f) in hostile)
+	if ids.is_empty():
+		return &""
+	ids.sort()
+	return StringName(ids[posmod(hash(str(galaxy_seed) + system_id + "/owner"), ids.size())])
 
 
 ## Rule 10: flags one location as the system's arrival, picked on its own stream from the
@@ -100,14 +118,19 @@ static func local_population(loc: LocationDefinition, kind: LocationKind, manife
 
 
 static func _generate_location(loc: LocationDefinition, manifest: Dictionary, stats: Dictionary,
-		galaxy_seed: int, cfg: SitesConfig) -> Array[Dictionary]:
+		galaxy_seed: int, cfg: SitesConfig, owner: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var kind: LocationKind = ContentRegistry.get_location_kind(loc.kind)
-	if kind == null or kind.site_table.is_empty():
+	if kind == null:
+		return out
+	var pop := local_population(loc, kind, manifest, float(stats.population_density))
+	# Owner (§5): a populated system owns every location with people (local population > 0).
+	if owner != &"" and loc.faction == &"" and pop > 0.0:
+		loc.faction = owner
+	if kind.site_table.is_empty():
 		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(galaxy_seed) + String(loc.id) + "/sites")
-	var pop := local_population(loc, kind, manifest, float(stats.population_density))
 	var picked: Array[StringName] = []
 	var hub := false
 	for w: SiteWeight in kind.site_table:
@@ -125,21 +148,54 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 			hub = hub or count > 0
 		for _k in count:
 			picked.append(w.site_id)
-	# Step 4. ponytail: random point in the area, no footprint check against stations or
-	# asteroids yet; add it when stations are placed as sites.
+	# Step 4: other sites first (one point each), then stations, which retry (try limit) until
+	# their footprint keeps site_gap_m from every footprint placed so far: asteroid spawn areas,
+	# entry points (radius 0), other sites (params footprint_m) and earlier stations.
+	var scfg := ContentRegistry.get_station_config()
 	var area := (loc.radius if loc.radius > 0.0 else LocationDirectory.config().default_radius) \
 		* cfg.site_area_fraction
-	for id in picked:
-		var a := rng.randf() * TAU
-		var d := sqrt(rng.randf()) * area
-		var def: SiteDefinition = ContentRegistry.sites[String(id)]
-		out.append({
-			"site_id": id,
-			"position": Vector3(cos(a) * d, 0.0, sin(a) * d),
-			"heading_deg": rng.randf() * 360.0,
-			"owner": loc.faction if def.owner_required else &"",
-		})
+	var feet: Array = []   # [centre, radius]
+	for e: Dictionary in loc.spawn_tables:
+		if e.get("type") == "asteroids":
+			var c: Array = e.get("center", [0.0, 0.0])
+			feet.append([Vector3(float(c[0]), 0.0, float(c[1])), float(e.get("area_radius", 0.0))])
+	for ep: Dictionary in loc.entry_points:
+		feet.append([ep["position"], 0.0])
+	var placed := {}
+	for stations in [false, true]:
+		for i in picked.size():
+			var def: SiteDefinition = ContentRegistry.sites[String(picked[i])]
+			if (def.category == "station") != stations:
+				continue
+			var r := footprint(def, scfg)
+			var p := _point(rng, area)
+			for _t in (scfg.generation_try_limit if stations else 0):
+				if feet.all(func(f: Array) -> bool:
+						return p.distance_to(f[0]) >= r + float(f[1]) + scfg.site_gap_m):
+					break
+				p = _point(rng, area)
+			feet.append([p, r])
+			placed[i] = {
+				"site_id": picked[i],
+				"position": p,
+				"heading_deg": rng.randf() * 360.0,
+				"owner": loc.faction if def.owner_required else &"",
+			}
+	for i in picked.size():
+		out.append(placed[i])
 	return out
+
+
+## Footprint radius (m) of a site: params footprint_m, else a station's core size footprint.
+static func footprint(def: SiteDefinition, scfg: StationConfig) -> float:
+	return float(def.params.get("footprint_m",
+		scfg.core_footprint_m.get(String(def.params.get("core_size", "")), 0.0)))
+
+
+static func _point(rng: RandomNumberGenerator, area: float) -> Vector3:
+	var a := rng.randf() * TAU
+	var d := sqrt(rng.randf()) * area
+	return Vector3(cos(a) * d, 0.0, sin(a) * d)
 
 
 ## Step 3: e = base x product(modifiers); floor(e) plus 1 with probability frac(e).

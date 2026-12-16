@@ -24,6 +24,12 @@ class_name StationConfig
 @export var generation_try_limit: int = 40
 ## Module kit used when a location faction has no core of its own (system-stations.md §13.7).
 @export var fallback_faction: StringName = &"independent"
+## Core size (outpost, station, citadel; §5.3) to the core module ids of that size. A station
+## site's `core_size` limits the generated core to these (system-sites.md §4.1).
+@export var core_sizes: Dictionary = {}
+## Core size to the footprint radius (m) of a station of that size: the circle its modules stay in.
+## Station sites keep their footprints apart (system-sites.md §5 step 4).
+@export var core_footprint_m: Dictionary = {}
 
 @export_group("Weld")
 @export var snap_tolerance_m: float = 2.0

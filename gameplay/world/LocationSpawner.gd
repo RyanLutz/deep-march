@@ -4,6 +4,25 @@ class_name LocationSpawner
 ## Runs location spawn tables (system-locations.md §4.4, §7). Static helpers so
 ## test scenes can populate a field the same way LocationManager does.
 
+## Spawn entries of a location: one `station` entry per station site (system-sites.md §4.4, S3), in
+## site order, then its spawn tables. Server and client build the same list from the definition.
+static func tables_of(def: LocationDefinition) -> Array:
+	var out: Array = []
+	for s: Dictionary in def.sites:
+		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+		if sd == null or sd.category != "station":
+			continue
+		var e: Dictionary = sd.params.duplicate(true)
+		e.merge(s.get("params", {}), true)   # an authored site may override params (system-sites.md §4.4)
+		var p: Vector3 = s.get("position", Vector3.ZERO)
+		e["type"] = "station"
+		e["center"] = [p.x, p.z]
+		e["faction"] = StringName(s.get("owner", &""))
+		out.append(e)
+	out.append_array(def.spawn_tables)
+	return out
+
+
 ## Spawns every entry of `tables` under `parent`. Stops at the budgets and warns
 ## once. `factory` is needed only for "ships" entries.
 static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
@@ -139,7 +158,7 @@ static func _plan_stations(parent: Node, entry: Dictionary, first_index: int) ->
 	for m in ContentRegistry.station_modules.values():
 		modules.append(m)
 	# A faction with no core of its own is built from the fallback kit inside the generator.
-	var faction: StringName = def.faction if def != null else &""
+	var faction: StringName = StringName(entry.get("faction", def.faction if def != null else &""))
 	var orch: Dictionary = (ResourceLoader.load("res://data/world_config.tres") as WorldConfig).orchestrator
 	if first_index == 0 and def != null and String(def.id) == orch.get("start_location_id", "") and orch.has("start_station_role"):
 		entry = entry.duplicate()

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sol_start/planet_2"
+system_id = &"sol_start"
+kind = &"planet_orbit"
+display_name = "Terrestrial Orbit 2"
+faction = &"independent"
+system_position = Vector3(-26458.23, 0, 46444.563)
+owner_body = "1"
+owner_angle = 1.3826409672570528
+owner_distance = 440.6163
+radius = 0.0
+spawn_tables = Array[Dictionary]([{
+"area_radius": 1500.0,
+"center": [3500.0, 3500.0],
+"count": 8,
+"size_weights": {
+"large": 0.1,
+"medium": 0.35,
+"small": 0.55
+},
+"type": "asteroids"
+}])
+entity_budget_override = 0
+sites = Array[Dictionary]([{
+"heading_deg": 0.0,
+"owner": &"independent",
+"params": {
+"seed_id": "sol_start/station_1"
+},
+"position": Vector3(0, 0, 0),
+"site_id": &"hub_station"
+}])

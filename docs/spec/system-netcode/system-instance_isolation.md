@@ -21,7 +21,7 @@ one level less):
 
 ```
 LocationManager
-└── SubViewport "sol_start__station_1"           # world_3d = new World3D → own physics space
+└── SubViewport "sol_start__planet_2"           # world_3d = new World3D → own physics space
     └── LocationInstance (Node3D)                # instance root; lifecycle state; metas
         ├── EntityRegistry                       # net_id → node for this instance
         ├── LocationEventBus                     # instance-scoped signals + request routing

@@ -178,7 +178,9 @@ func _generate_planets(rng: RandomNumberGenerator, archetype: String,
 				"planet_type":  "barren",
 			})
 
-		# Stations
+		# Station entries: no location reads them since stations became sites (system-sites.md S3).
+		# Kept on purpose: the draws fix the sequence (golden). An authored entry's `faction`
+		# names the system owner (SiteGenerator.system_owner).
 		var s_count := _pick_station_count(rng, station_weights, station_max)
 		var stations: Array = []
 		for _k in s_count:
@@ -306,7 +308,7 @@ func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: i
 						return Vector3(cos(a), 0.0, sin(a)) * kind.distance)
 					if add.call(0, 0, n + 1, pos, {}, kind_rng) != null:
 						n += 1
-			"at_planet", "at_station", "at_moon":
+			"at_planet", "at_moon":
 				for i in planets.size():
 					var p: Dictionary = planets[i]
 					var ppos := _planet_map_pos(p)
@@ -320,30 +322,18 @@ func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: i
 							_band_pos(ppos, dir, pr, SystemLayout.hash01(band_key + str(i)), sky), vars, prng)
 						_set_owner(loc0, str(i), ppos)
 						continue
-					if kind.placement == "at_moon":
-						var moons: Array = p.get("moons", [])
-						for j in moons.size():
-							var mpos := ppos + _planet_map_pos(moons[j])
-							var mkey := "%d/%d" % [i, j]
-							var mdir := _site_dir(galaxy_seed, system_id, kind_id, mkey)
-							var mloc: LocationDefinition = add.call(1, i, n + 1,
-								_band_pos(mpos, mdir, float(moons[j].get("display_radius", 0.0)),
-									SystemLayout.hash01(band_key + mkey), sky),
-								vars.duplicate(), body_rng.call(mkey))
-							if mloc != null:
-								_set_owner(mloc, mkey, mpos)
-								n += 1
-						continue
-					var stations: Array = p.get("stations", [])
-					for k in stations.size():
-						var sdir := dir.rotated(Vector3.UP, kind.spread_angle * float(k + 1))
-						var loc: LocationDefinition = add.call(1, i, n + 1,
-							_band_pos(ppos, sdir, pr, SystemLayout.hash01(band_key + "%d#%d" % [i, k]), sky),
-							vars.duplicate(), prng)
-						_set_owner(loc, str(i), ppos)
-						if loc != null:
+					var moons: Array = p.get("moons", [])
+					for j in moons.size():
+						var mpos := ppos + _planet_map_pos(moons[j])
+						var mkey := "%d/%d" % [i, j]
+						var mdir := _site_dir(galaxy_seed, system_id, kind_id, mkey)
+						var mloc: LocationDefinition = add.call(1, i, n + 1,
+							_band_pos(mpos, mdir, float(moons[j].get("display_radius", 0.0)),
+								SystemLayout.hash01(band_key + mkey), sky),
+							vars.duplicate(), body_rng.call(mkey))
+						if mloc != null:
+							_set_owner(mloc, mkey, mpos)
 							n += 1
-							loc.faction = StringName(stations[k].get("faction", ""))
 			"along_belt":
 				var belts: Array = manifest.get("belts", [])
 				for b in belts.size():
@@ -367,7 +357,7 @@ func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: i
 					if add.call(3, 0, n + 1, rpos, {}, kind_rng) != null:
 						n += 1
 
-	# Map order: system-level, then per planet (orbit before its stations), belts, random.
+	# Map order: system-level, then per planet (orbit before its moons), belts, random.
 	placed.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.key < y.key)
 	var out: Array[LocationDefinition] = []
 	for e: Dictionary in placed:

@@ -178,7 +178,7 @@ func _check_plan_site() -> void:
 	var bad_repeat := 0
 	var total_stations := 0
 	for s in sites:
-		var id := StringName("sys_%d/station_1" % s)
+		var id := StringName("sys_%d/planet_1" % s)
 		var entry := {"type": "station", "count_min": 1, "count_max": 3}
 		var plan := StationGenerator.plan_site(id, 12345 + s, "", entry, &"independent", _cfg, _roles, _modules)
 		var again := StationGenerator.plan_site(id, 12345 + s, "", entry, &"independent", _cfg, _roles, _modules)
@@ -273,19 +273,22 @@ func _plan_text(plan: Array[Dictionary]) -> String:
 	return out
 
 
-## The entry ring of station locations must lie outside the farthest station corner.
+## Station sites (system-sites.md S3): every station of a core size stays inside its footprint
+## (StationConfig.core_footprint_m), and the core is of that size.
 func _check_ring() -> void:
-	var ring: float = ContentRegistry.get_location_kind(&"station").entry_ring_m
-	var entry := {"type": "station", "count_min": 1, "count_max": 3}
-	var extent: float = 0.0
-	var biggest: float = 0.0
-	for s in 1200:
-		for p in StationGenerator.plan_site(StringName("ring/%d" % s), 777, "", entry, &"independent", _cfg, _roles, _modules, 0):
-			var r: float = _radius(p["definition"])
-			biggest = maxf(biggest, r)
-			extent = maxf(extent, (p["center"] as Vector3).length() + r)
-	_log("largest station radius %.0f m, largest site extent %.0f m, entry ring %.0f m" % [biggest, extent, ring])
-	_expect(extent < ring - 1500.0, "site extent stays below entry_ring_m - 1500")
+	for size: String in _cfg.core_sizes:
+		var entry := {"type": "station", "core_size": size}
+		var biggest: float = 0.0
+		var wrong_core := 0
+		for s in 600:
+			for p in StationGenerator.plan_site(StringName("ring/%d" % s), 777, "", entry, &"independent", _cfg, _roles, _modules, 0):
+				var sdef: StationDefinition = p["definition"]
+				biggest = maxf(biggest, _radius(sdef))
+				if not StringName(sdef.modules[0]["module_id"]) in _cfg.core_sizes[size]:
+					wrong_core += 1
+		var foot: float = float(_cfg.core_footprint_m.get(size, 0.0))
+		_log("core size %s: largest station radius %.0f m, footprint %.0f m, wrong core %d" % [size, biggest, foot, wrong_core])
+		_expect(biggest <= foot and wrong_core == 0, "core size %s fits its footprint and core" % size)
 
 
 func _check_spawner() -> void:

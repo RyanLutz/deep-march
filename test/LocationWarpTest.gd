@@ -400,7 +400,7 @@ func _on_shown(id: StringName) -> void:
 		3:
 			await _set_view("pilot", test_pilot_height)
 			_retarget = [retarget_after_flip, id]   # going back to the location just left
-			_warp(StringName("%s/station_1" % sys))
+			_warp(StringName("%s/planet_2" % sys))
 		4:
 			_interrupt_steps(sys)
 		5:

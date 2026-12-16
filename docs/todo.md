@@ -127,7 +127,7 @@ Deferred (later):
 [ ] Review CLAUDE.md scope: it should point to the spec index and state the working contract for agents. It should not hold spec details (architecture, directory map, hard constraints, test list, commands). Move details to the specs or docs/agent_brief.md. The weld-snap exception to the physics-only rule lives in the physics spec only (user, 2026-12-02)
 
 ## Cleanup
-[ ] Docking autopilot stops short on some station layouts: leader at rest 54 m from the hold point, never docks (seen 2026-12-08 with a pointer-order shipyard layout; berth holds near (75, -217) in sol_start/station_1)
+[ ] Docking autopilot stops short on some station layouts: leader at rest 54 m from the hold point, never docks (seen 2026-12-08 with a pointer-order shipyard layout; berth holds near (75, -217) in sol_start/station_1). Reproduce (2026-12-15): remove `params.seed_id` from the `sol_start/planet_2` hub site; the new layout stops the leader about 180 m from the station centre
 [ ] PhysicsOnlyCheck fails on HEAD: core/starfield/StarField.gd has 4 motion writes, 3 reviewed
 [ ] PhysicsMotionCheck fails on HEAD: over FlightCheck 320 small position-bound hits (0.01–0.13 m) when ships start from rest; re-derive the one-step bound for the explicit-inertia / braking-curve steering (commit f37514e). Docking adds 15 hits of the same kind
 [ ] Formation flight has no obstacle avoidance: an escort that undocks on the far side of a station cannot reach its slot (seen in DockingFlightCheck, corvette 914 m)
@@ -187,7 +187,7 @@ User 2026-12-15. Spec: docs/spec/system-locations/system-sites.md (draft) and it
 Build slices (order):
 [x] S1 Generation core: SiteDefinition, SiteWeight, SitesConfig, local population, generator, site tables for planet orbit / belt / deep space, placeholder natural sites and props
 [x] S2 Arrival flag + `deep_space` kind; the `arrival` kind removed; system map shows only the arrival location on a first visit
-[ ] S3 Stations as sites: remove the `station` location kind; hubs and outposts; one-hub rule; migrate `sol_start`
+[x] S3 Stations as sites: remove the `station` location kind; hubs and outposts; one-hub rule; migrate `sol_start`
 [ ] S4 Discovery: hidden sites, allied visible, discovered set per player, snapshots send visible sites only
 [ ] S5 Traffic and spawns: traffic paths, AI traders and patrols, the spawn table of system-sites.md §10
 [ ] S6 Pirates: `pirate_hideout` kind, placeholder raider, raids (docs/ideas/pirate-presence.md)

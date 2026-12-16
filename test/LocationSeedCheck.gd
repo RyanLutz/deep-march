@@ -3,7 +3,8 @@ extends Node
 ## User decision 2026-11-24 (3): an authored location must not change seeded generation.
 ## For several systems it builds LocationDirectory's output twice: once with every authored
 ## location hidden from ContentRegistry ("without") and once normally ("with"). Every
-## generated id must be present in both, in the same order, with identical contents. The
+## generated id that no authored location replaces must be present in both, in the same order,
+## with identical contents. The
 ## raw generator runs before and after to show that no RNG state is shared. Instance spawns use a per-location seed
 ## (hash(galaxy_seed + location id), LocationManager._activate), so equal definitions give
 ## equal spawns. Prints [LocationSeedCheck] lines and quits.
@@ -35,7 +36,8 @@ func _ready() -> void:
 		var authored: Array = []
 		for d: LocationDefinition in ContentRegistry.get_locations_for_system(sys):
 			authored.append(String(d.id))
-		var gen_ids: Array = without.keys()
+		# An authored location with a generated id replaces it (§5.2): only the others must stay equal.
+		var gen_ids: Array = without.keys().filter(func(id: String) -> bool: return id not in authored)
 		var merged_gen_ids: Array = merged.keys().filter(func(id: String) -> bool: return id not in authored)
 		var same_ids: bool = gen_ids == merged_gen_ids
 		var diff: Array = []

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"outpost"
+display_name = "Outpost"
+category = "station"
+size_class = "small"
+params = {
+"core_size": "outpost",
+"role": "outpost"
+}
+discover_xp = 0
+population_driven = true
+owner_required = true
