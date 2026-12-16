@@ -185,7 +185,7 @@ User 2026-12-12. Idea: docs/ideas/station-map.md. Spec: docs/spec/system-station
 ## Sites and location contents
 User 2026-12-15. Spec: docs/spec/system-locations/system-sites.md (draft) and its sibling starter specs. Ideas: docs/ideas/location-contents.md. Branch: feat/sites.
 Build slices (order):
-[ ] S1 Generation core: SiteDefinition, SiteWeight, SitesConfig, local population, generator, site tables for planet orbit / belt / deep space, placeholder natural sites and props
+[x] S1 Generation core: SiteDefinition, SiteWeight, SitesConfig, local population, generator, site tables for planet orbit / belt / deep space, placeholder natural sites and props
 [ ] S2 Arrival flag + `deep_space` kind; the `arrival` kind removed; system map shows only the arrival location on a first visit
 [ ] S3 Stations as sites: remove the `station` location kind; hubs and outposts; one-hub rule; migrate `sol_start`
 [ ] S4 Discovery: hidden sites, allied visible, discovered set per player, snapshots send visible sites only
