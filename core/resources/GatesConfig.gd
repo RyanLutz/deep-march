@@ -6,7 +6,7 @@ class_name GatesConfig
 @export_group("Common jump gates")
 ## Pairs the galaxy pass makes (user: about 2 000 gates, so about 1 000 pairs).
 @export var jump_gate_pairs: int = 1000
-## Partner distance window in galaxy units. min > the largest catalog warp_range, so a gate
+## Partner distance window in galaxy units. min > GalaxyDataConfig.base_jump_range, so a gate
 ## always jumps further than a normal jump (user).
 @export var pair_distance_min: float = 1700.0
 @export var pair_distance_max: float = 4000.0

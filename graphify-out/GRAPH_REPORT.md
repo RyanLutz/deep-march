@@ -1,7 +1,7 @@
-# Graph Report - deep-march  (2026-12-15)
+# Graph Report - deep-march  (2026-12-16)
 
 ## Corpus Check
-- 190 files · ~375,358 words
+- 190 files · ~375,715 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1804 file(s) not represented in the graph (top: .uid 636, .gd 610, .import 182)
 - WARNING: 1804 of 2315 files seen (78%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
@@ -12,7 +12,7 @@
 - Token cost: 168,663 input · 20,233 output
 
 ## Graph Freshness
-- Built from commit: `c9fcb00e`
+- Built from commit: `3afaccf8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1120,7 +1120,7 @@ Nodes (4): Conflicts with the specs (Claude's notes), Open questions (Claude's),
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `end()` connect `halos` to `PerformanceMonitor System Specification`, `Spec Deviations`, `All Space — Core Specification`?**
-  _High betweenness centrality (0.144) - this node is a cross-community bridge._
+  _High betweenness centrality (0.147) - this node is a cross-community bridge._
 - **Are the 31 inferred relationships involving `ProjectileManager` (e.g. with `Background` and `What to do`) actually correct?**
   _`ProjectileManager` has 31 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources` to the rest of the system?**
@@ -1128,8 +1128,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Weapons & Projectiles System Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
 - **Why does `PerformanceMonitor — System Specification` connect `PerformanceMonitor — System Specification` to `halos`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
 - **Should `UI Design Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
-- **Why does `ProjectileManager` connect `ProjectileManager` to `Weapons & Projectiles System Specification`, `Effects System`, `Weapons & Projectiles System`, `Spec Deviations`, `Physics & Movement System`, `Combat VFX System Specification`, `5. Hardpoints`, `System Spec — Parametric Ship and Station Generator`, `Physics & Movement System Specification`, `All Space — Master System Review Summary`, `Weapons & VFX Systems — Code Review Report`, `All Space — Revision Plan: Instanced Locations + Integrated Server`, `Combat VFX System`, `Locations System`, `Netcode — Integrated Server and Hosted Sessions`, `Instance Isolation`, `Phase 2 — ServiceLocator → Godot Autoloads`, `ProjectileManager._create_projectile_mesh`, `ProjectileManager.cs`?**
-  _High betweenness centrality (0.089) - this node is a cross-community bridge._
+- **Why does `Integration Contract` connect `halos` to `PerformanceMonitor — System Specification`?**
+  _High betweenness centrality (0.099) - this node is a cross-community bridge._

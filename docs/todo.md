@@ -37,6 +37,7 @@ User 2026-12-08. Faction data built: data/factions/sol.tres. Colours not judged 
 ## Galaxy Map
 User 2026-12-02: the galaxy map is a mess and needs improvements.
 [x] Reach: only 3 to 6 systems reachable at start (built S8: warp_range 1 400–1 600, start search requires 3 to 6; how reach grows is open) (was about 2 000 in one jump range); better ships unlock more, by radius (user, 2026-12-15; docs/ideas/galaxy-population-density.md). Update the galaxy map spec first
+[ ] Design the ship jump range (loadout, escorts' minimum) that overrides the base jump range (system-galaxy_map.md §11, StarField.jump_range_for)
 [x] Tune scale and camera (2026-12-05: drag follows the cursor at every zoom; scale feel not judged in game yet)
 [x] Free the map camera rotation (2026-12-05: right drag yaws and pitches about screen centre)
 [x] Redesign the map interface (2026-12-05: GalaxyMapUI, Figma GalaxyMapScreen v2; JUMP button)

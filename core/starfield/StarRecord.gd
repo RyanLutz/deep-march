@@ -28,16 +28,13 @@ var system_id: StringName
 ## Deferred to Economy spec.
 var faction_id: StringName
 
-## Max jump distance from this system.
-var warp_range: float
 
-
-## Jump rule (system-galaxy_map.md §11): the range of the system you are in.
+## Jump rule (system-galaxy_map.md §11): within the jump range (StarField.jump_range_for).
 func can_reach(to: SFStarRecord) -> bool:
-	return galaxy_position.distance_to(to.galaxy_position) <= warp_range
+	return galaxy_position.distance_to(to.galaxy_position) <= StarField.jump_range_for(self)
 
 
 ## Jump charge time to `to` (system-warp_transition.md): longer for a jump nearer this system's range.
 func jump_charge_time(to: SFStarRecord, min_sec: float, max_sec: float) -> float:
-	var t := clampf(galaxy_position.distance_to(to.galaxy_position) / maxf(warp_range, 1.0), 0.0, 1.0)
+	var t := clampf(galaxy_position.distance_to(to.galaxy_position) / maxf(StarField.jump_range_for(self), 1.0), 0.0, 1.0)
 	return lerpf(min_sec, max_sec, t)

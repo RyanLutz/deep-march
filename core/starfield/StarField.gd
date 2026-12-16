@@ -70,9 +70,14 @@ func record_for(system_id: StringName) -> SFStarRecord:
 	record.color = _config.fallback_color
 	record.brightness = _config.fallback_brightness
 	record.apparent_size = _config.fallback_apparent_size
-	record.warp_range = _config.fallback_warp_range
 	_temp_records[system_id] = record
 	return record
+
+
+## Jump range from `origin` (system-galaxy_map.md §11). The one place that decides it: today the
+## base range for every system, so reach is symmetric. A ship range (loadout, escorts) plugs in here.
+func jump_range_for(_origin: SFStarRecord) -> float:
+	return _config.base_jump_range
 
 
 ## Generates the full galaxy catalog from the seed and config.
@@ -153,8 +158,6 @@ func generate_catalog() -> void:
 	var system_count: int = cfg.system_count
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _galaxy_seed
-	var warp_min: float = cfg.warp_range_min
-	var warp_max: float = cfg.warp_range_max
 
 	for i in system_count:
 		var record := SFStarRecord.new()
@@ -164,7 +167,9 @@ func generate_catalog() -> void:
 		record.star_type = _pick_star_type(rng, type_keys, type_cdf)
 		_apply_type_appearance(record, star_types, color_core, color_outer,
 				color_variation, galaxy_radius, rng)
-		record.warp_range = rng.randf_range(warp_min, warp_max)
+		# Was the per-star warp range (removed 2026-12-16). Draw and discard: keeps the RNG sequence,
+		# so every other catalog value (positions, types, seeds) stays the same.
+		rng.randf()
 		_catalog.append(record)
 		_destinations.append(record)
 	_claim_authored_systems(star_types, color_core, color_outer, color_variation, galaxy_radius)

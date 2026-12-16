@@ -6,7 +6,7 @@ extends Node
 ## returns a populated system with start_reach_min..max reachable systems for several seeds,
 ## a harder difficulty gives a lower populated chance; in search mode the start system gets a
 ## hub and the start location holds it. Prints timings and reach min / median / max from
-## sol_start and 20 sampled systems.
+## sol_start and 20 sampled systems; reach is symmetric over 500 pairs.
 ## Godot --headless --path . res://test/StartSearchCheck.tscn
 
 @export var reach_samples: int = 20
@@ -83,6 +83,21 @@ func _ready() -> void:
 	_log("reach: sol_start %d; %d systems min %d median %d max %d" % [counts[0], counts.size(),
 		counts.min(), _median(counts), counts.max()])
 	_check("sol_start reach 3 to 6", counts[0] >= cfg.start_reach_min and counts[0] <= cfg.start_reach_max, "%d" % counts[0])
+
+	# Reach is symmetric (system-galaxy_map.md §11): 500 pairs, B a random catalog star or a point
+	# at 0.5 to 1.5 jump ranges from A (so about half the pairs are near the edge and in range).
+	var asym := 0
+	var in_range := 0
+	for i in 500:
+		var a := cat[rng.randi_range(0, cat.size() - 1)]
+		var b := cat[rng.randi_range(0, cat.size() - 1)]
+		if i % 2 == 0:
+			b = SFStarRecord.new()
+			var dir := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
+			b.galaxy_position = a.galaxy_position + dir * StarField.jump_range_for(a) * rng.randf_range(0.5, 1.5)
+		asym += 1 if a.can_reach(b) != b.can_reach(a) else 0
+		in_range += 1 if a.can_reach(b) else 0
+	_check("reach symmetric over 500 pairs (%d in range)" % in_range, asym == 0 and in_range > 0, "%d asymmetric" % asym)
 
 	_log("RESULT %s" % ("PASS" if _ok else "FAIL"))
 	get_tree().quit()

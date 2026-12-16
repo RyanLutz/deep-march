@@ -126,7 +126,7 @@ There is no single `GalaxyMapConfig`. Three Resources, referenced from `data/wor
 
 | Resource | File | Fields used here |
 |---|---|---|
-| `GalaxyDataConfig` | `data/galaxy_data_config.tres` | Catalog generation (`StarField`): seed, `system_count`, radius, zones, colours, nebulae, warp range min / max, star types |
+| `GalaxyDataConfig` | `data/galaxy_data_config.tres` | Catalog generation (`StarField`): seed, `system_count`, radius, zones, colours, nebulae, `base_jump_range`, star types |
 | `GalaxySceneConfig` | `data/galaxy_scene_config.tres` | `galaxy_scale`, billboard size / scale / core / halo, `mesh_star_radius`, `lod_distance`, `lod_fade_range`, `spawn_check_interval`, procedural field cell size and sphere radius |
 | `GalaxyMapCameraConfig` | `data/galaxy_camera_config.tres` | `pilot_offset_distance`, `system_tilt_max_degrees`, container drag / rotation / zoom speed, zoom min / max, drag damping, `route_width` |
 
@@ -228,18 +228,21 @@ Removed. See §9.
 Every catalog star is a destination. Selection is a raycast (areas) from the camera through the
 click position against `GalaxyStar` collision shapes. `GameCamera` keeps the selected
 `StarRecord` and calls `GalaxyContainer.select_star()`; no signal is emitted for a selection.
-Reachable = galaxy distance from `StarField.current_system` ≤ the **current** system's `warp_range`
-(`SFStarRecord.can_reach`; user, 2026-12-04; before: the target star's range).
+Reachable = galaxy distance from `StarField.current_system` ≤ the jump range
+(`SFStarRecord.can_reach`). The jump range comes from one function, `StarField.jump_range_for(origin)`;
+today it returns `GalaxyDataConfig.base_jump_range` for every system (user, 2026-12-16; before: a
+seeded per-star `warp_range`, removed because a jump A → B could have no jump back). Reach is
+symmetric: if B is reachable from A, A is reachable from B. Open: a ship jump range (loadout,
+escorts' minimum) overrides the base range through `jump_range_for`; not designed yet.
 
 **Reach (user decision, 2026-12-15; `docs/ideas/galaxy-population-density.md`):** civilization
 is hard to find, so only about 3 to 6 systems are reachable at the start. Reach is a radius:
-each catalog star's `warp_range` is a seeded value in `GalaxyDataConfig.warp_range_min` to
-`warp_range_max` (data, `data/galaxy_data_config.tres`: 1 400 to 1 600 galaxy units; was 8 000
-to 20 000, about 2 000 reachable stars). Out-of-catalog authored systems use
-`fallback_warp_range` (1 500). The start system is chosen so that 3 to 6 systems are reachable
+`GalaxyDataConfig.base_jump_range` (data, `data/galaxy_data_config.tres`: 1 500 galaxy units, the
+same for every system, authored systems too; was a seeded 1 400 to 1 600 per star, and before that
+8 000 to 20 000, about 2 000 reachable stars). The start system is chosen so that 3 to 6 systems are reachable
 from it (`SitesConfig.start_reach_min` / `start_reach_max`, `system-start_systems.md`).
-Elsewhere the count follows the local star density (measured on 201 sampled systems: median 5,
-range 0 to 16; about 3 percent reach none). Open: how reach grows later (better ships unlock
+Elsewhere the count follows the local star density (measured with the base range 1 500, 2026-12-16: 201 sampled
+systems median 4, range 0 to 16; 6 023 of 80 000 systems, 7.5 percent, reach none). Open: how reach grows later (better ships unlock
 more by radius, per the idea; fuel, discovered gates), and what a player does at a star that
 reaches no other star (jump gates, S9, or a ship range rule).
 
@@ -270,7 +273,7 @@ drawn for a point behind the camera):
 | Current system | Two accent rings, name (Data) and `HERE` (Data Small, muted) |
 | Selected star | Four accent corner brackets, name (Data) and galaxy distance (Data Small) |
 | Hovered star | One thin primary ring and name (Data); none on the selected or current star |
-| Jump range | Dashed accent-dim circle in the galaxy plane around the current system, radius = its `warp_range`; label `JUMP RANGE <range>` (Data Small, muted) under it |
+| Jump range | Dashed accent-dim circle in the galaxy plane around the current system, radius = the jump range (`StarField.jump_range_for`); label `JUMP RANGE <range>` (Data Small, muted) under it |
 
 Reach is a 3D distance, so the flat circle is only a guide. The billboard shader dims every star
 out of range (`u_reach_center`, `u_reach_radius`, alpha × `UITokens.GALAXY_OUT_OF_RANGE_ALPHA`) so

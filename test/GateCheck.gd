@@ -2,7 +2,7 @@ extends Node
 
 ## Gates (system-sites_gate.md, S9). Headless, prints [GateCheck] lines and quits.
 ## Galaxy pass: counts near the data targets, timing, pairs symmetric and in the distance window
-## (beyond the origin's warp_range), deterministic, ancient gates only in unpopulated systems and
+## (beyond the base jump range), deterministic, ancient gates only in unpopulated systems and
 ## far apart, unique codes. Generation: gate locations and sites in gate systems only, ruin codes
 ## map to real ancient gates. Dead ends served by gates (report). Then boots Main at a common gate:
 ## an undiscovered gate is refused, a discovered one jumps to the partner gate location with the
@@ -40,11 +40,11 @@ func _ready() -> void:
 		var b: StringName = pairs[a]
 		var ra := StarField.record_for(a)
 		var d := ra.galaxy_position.distance_to(StarField.record_for(b).galaxy_position)
-		if a == b or pairs.get(b, &"") != a or d < c.pair_distance_min or d > c.pair_distance_max or d <= ra.warp_range:
+		if a == b or pairs.get(b, &"") != a or d < c.pair_distance_min or d > c.pair_distance_max or d <= StarField.jump_range_for(ra):
 			bad.append(a)
 		var rc := _rc(a, gs)
 		natural += 1 if rc.x < rc.y else 0
-	_expect(bad.is_empty(), "pairs symmetric, in the window, beyond warp_range (%d bad)" % bad.size())
+	_expect(bad.is_empty(), "pairs symmetric, in the window, beyond the jump range (%d bad)" % bad.size())
 	_log("gate systems naturally populated: %d of %d (the rest populated by force)" % [natural, pairs.size()])
 	GateNetwork._built = false
 	_expect(GateNetwork.pairs(gs) == pairs and GateNetwork.ancient_systems(gs) == anc, "deterministic")
@@ -99,7 +99,7 @@ func _ready() -> void:
 	_log("scan %d systems: %d ruins, %d gate locations" % [ruin_scan_systems, ruins, gate_locs])
 	_expect(ruins > 0 and ruin_bad == 0, "ruin codes map to real ancient gates, gate locations only in gate systems")
 
-	# 3. Dead ends (report): systems with no other star in warp_range.
+	# 3. Dead ends (report): systems with no other star in the jump range.
 	var t := Time.get_ticks_usec()
 	var dead := _dead_ends(cat)
 	var served := dead.filter(func(id: StringName) -> bool: return pairs.has(id) or anc.has(id)).size()
@@ -136,9 +136,9 @@ func _jump(pairs: Dictionary, anc: Array[StringName], gs: int) -> void:
 	while PlayerState.get_active_ship() == null and Time.get_ticks_msec() - t0 < 20000:
 		await get_tree().process_frame
 	var rec := Session.local_record()
-	_log("start %s → partner %s (galaxy %.0f, warp_range %.0f)" % [from_loc, to_loc,
+	_log("start %s → partner %s (galaxy %.0f, jump range %.0f)" % [from_loc, to_loc,
 		StarField.record_for(from_sys).galaxy_position.distance_to(StarField.record_for(to_sys).galaxy_position),
-		StarField.record_for(from_sys).warp_range])
+		StarField.jump_range_for(StarField.record_for(from_sys))])
 	GameEventBus.request_gate_jump.emit("")
 	await _frames(10)
 	_expect(_rejects.has("gate_unknown") and _charges.is_empty(), "undiscovered gate refused %s" % [_rejects])
@@ -166,7 +166,7 @@ func _jump(pairs: Dictionary, anc: Array[StringName], gs: int) -> void:
 
 
 func _dead_ends(cat: Array[SFStarRecord]) -> Array:
-	var cell := 1600.0
+	var cell := StarField.get_config().base_jump_range   # grid cell >= the jump range
 	var grid := {}
 	for s in cat:
 		var k := Vector2i(floori(s.galaxy_position.x / cell), floori(s.galaxy_position.z / cell))
@@ -176,7 +176,7 @@ func _dead_ends(cat: Array[SFStarRecord]) -> Array:
 	var out: Array = []
 	for s in cat:
 		var k := Vector2i(floori(s.galaxy_position.x / cell), floori(s.galaxy_position.z / cell))
-		var r2 := s.warp_range * s.warp_range
+		var r2 := StarField.jump_range_for(s) * StarField.jump_range_for(s)
 		var any := false
 		for dx in [-1, 0, 1]:
 			for dz in [-1, 0, 1]:

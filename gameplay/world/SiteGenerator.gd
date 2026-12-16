@@ -199,7 +199,8 @@ static func find_start(galaxy_seed: int, difficulty: float) -> StringName:
 ## galaxy map grid if it is called per frame.
 static func reach_count(star: SFStarRecord) -> int:
 	var n := 0
-	var r2 := star.warp_range * star.warp_range
+	var r := StarField.jump_range_for(star)
+	var r2 := r * r
 	var p := star.galaxy_position
 	for o: SFStarRecord in StarField.get_destinations():
 		if o != star and p.distance_squared_to(o.galaxy_position) <= r2:

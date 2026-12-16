@@ -36,7 +36,7 @@ world_config `orchestrator`:
 
 1. Every catalog star whose §7 roll makes it populated is a candidate.
 2. Score = `lerp(c, 1 − c, difficulty) + start_score_jitter × j`. `c` = populated chance / highest possible chance (`populated_chance_max × max(star_population_curve) × density_max`). `j` = `hash(galaxy_seed + system_id + "/start")` low 16 bits / 65536.
-3. In score order (catalog order on a tie), the first candidate with `start_reach_min` to `start_reach_max` reachable systems (`can_reach` from it) wins. If none passes, the best candidate.
+3. In score order (catalog order on a tie), the first candidate with `start_reach_min` to `start_reach_max` reachable systems (`can_reach` from it: within the base jump range, `GalaxyDataConfig.base_jump_range`; reach is symmetric) wins. If none passes, the best candidate.
 
 ### Start system content
 
@@ -46,7 +46,7 @@ world_config `orchestrator`:
 
 ### Check
 
-`test/StartSearchCheck.tscn` (headless): search deterministic and timed, the start system populated with a hub, harder difficulty gives a lower chance, start reach in range, density in range and not flat.
+`test/StartSearchCheck.tscn` (headless): search deterministic and timed, the start system populated with a hub, harder difficulty gives a lower chance, start reach in range, reach symmetric over 500 random pairs, density in range and not flat.
 
 ## Open (to flesh out)
 
@@ -54,5 +54,5 @@ world_config `orchestrator`:
 - Whether belt density is in the catalog.
 - Hard start: station or not (`multiplayer-start-systems.md`). Today a hard start still gets a hub.
 - `start_station_role` (market and repair at the start hub) applies to the authored `start_location_id` only.
-- How reach grows (better ships, fuel, gates), and stars that reach no other star (about 3 percent).
+- How reach grows (better ships, fuel, gates), and stars that reach no other star (7.5 percent of the catalog with the base range 1 500).
 - The occluded galaxy centre and the faction spread noise map (`galaxy-population-density.md`).

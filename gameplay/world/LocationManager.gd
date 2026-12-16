@@ -345,7 +345,7 @@ func _report_counts() -> void:
 
 # ─── Warp requests (system-warp_transition.md §4) ────────────────────────────
 
-## `gate` (S9): a gate jump, checked by RequestRouter.gate_jump_check; no warp_range or arrival
+## `gate` (S9): a gate jump, checked by RequestRouter.gate_jump_check; no jump range or arrival
 ## rule, the gate charge instead of the distance charge (system-sites_gate.md §5).
 func _on_warp_requested(peer_id: int, ship_node: Node, location_id: StringName, gate := false) -> void:
 	var ship := ship_node as Ship

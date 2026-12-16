@@ -17,7 +17,7 @@ the owner's client hides the instance swap and the load. There are two kinds:
 | Kind | Destination | Selected on |
 |---|---|---|
 | In-system warp | Any other location in the current system | System map |
-| Interstellar jump | The arrival location of a reachable system (existing `warp_range` rule; about 3 to 6 systems at the start, user 2026-12-15, `system-galaxy_map.md` §11) | Galaxy map |
+| Interstellar jump | The arrival location of a reachable system (jump range rule, `StarField.jump_range_for`, today `GalaxyDataConfig.base_jump_range`; about 3 to 6 systems at the start, user 2026-12-15, `system-galaxy_map.md` §11) | Galaxy map |
 
 Both kinds use the same charge and transfer (§2, §5). An in-system warp travels as a
 flip-and-burn transit with a map position (§2.1); an interstellar jump is a **fold** (§2.4): a
@@ -179,7 +179,7 @@ route animation plays during the jump.
 
 
 **Gate jump (S9, `system-sites_gate.md` §5).** A gate jump is a fold with two changes: the target is a
-gate location (not the arrival) with no `warp_range` rule, and the charge is `GatesConfig.jump_gate_charge_sec`
+gate location (not the arrival) with no jump range rule, and the charge is `GatesConfig.jump_gate_charge_sec`
 or `ancient_gate_charge_sec` instead of the distance charge. Request `request_gate_jump` → RequestRouter
 checks → `gate_jump_requested` → LocationManager. Forming up, flash, dark and arrival are unchanged.
 
@@ -266,7 +266,7 @@ The server rejects a request when any check fails. `reason` strings in brackets.
 | The ship has not taken or dealt damage in the last `combat_lock_sec` | `"combat"` |
 | `location_id` exists | `"unknown_location"` |
 | `location_id` is not the current location | `"same_location"` |
-| In-system: same `system_id`. Jump: target is the arrival location (`is_arrival`) of a system within `warp_range` of the ship's current system (P6: the ship's system, not the host's shown system) | `"out_of_range"` |
+| In-system: same `system_id`. Jump: target is the arrival location (`is_arrival`) of a system within the jump range (`StarField.jump_range_for`, symmetric) of the ship's current system (P6: the ship's system, not the host's shown system) | `"out_of_range"` |
 | The target instance can accept one more ship (budget, §7 of the locations spec) | `"full"` |
 
 ### 4.1 Retarget validation (Q4)
@@ -340,11 +340,11 @@ No cap. The flip is at `T / 2`. A retarget adds a brake leg and a new burn (§2.
 Interstellar jump (Q5): distance changes only the charge.
 
 ```
-jump charge = lerp(jump_charge_min_sec, jump_charge_max_sec, clamp(galaxy_distance / warp_range, 0, 1))
+jump charge = lerp(jump_charge_min_sec, jump_charge_max_sec, clamp(galaxy_distance / jump_range, 0, 1))
 departure → arrival = jump_flash_sec + jump_dark_sec   (fixed)
 ```
 
-`warp_range` is the origin system's (user, 2026-12-04). Defaults: `jump_charge_min_sec` 4, `jump_charge_max_sec` 10,
+`jump_range` = `StarField.jump_range_for(origin)`: today `GalaxyDataConfig.base_jump_range` (1 500) for every system (user, 2026-12-16; before: the origin system's seeded `warp_range`). Defaults: `jump_charge_min_sec` 4, `jump_charge_max_sec` 10,
 `jump_flash_sec` 0.4, `jump_dark_sec` 2.5. The ship's `charge_energy_rate` is drained for the
 whole charge. Removed: `jump_min_sec`, `jump_max_sec` (travel time no longer depends on distance).
 
@@ -448,7 +448,7 @@ WarpInterruptCheck runs (2026-11-28). Visual items stay open for the hand test.
 - [x] (Q4) Retarget before and after the flip, and back to the location left: speed never jumps,
       the fleet arrives at the new destination (WarpTransitCheck, LocationWarpTest).
 - [ ] (Q4) Only the warping ships and streaks are shown; streaks follow speed and stop at arrival.
-- [x] (Q5) Jump charge = lerp(4, 10 s) by galaxy distance / warp_range; departure → arrival is
+- [x] (Q5) Jump charge = lerp(4, 10 s) by galaxy distance / jump range; departure → arrival is
       `jump_flash_sec + jump_dark_sec` whatever the distance (LocationWarpTest).
 - [x] (Q5) Escorts within `escort_warp_radius` arrive with the owner, in formation (LocationWarpTest).
 - [x] (§2.5) Before a warp the coming escorts fly to their warp slots and every ship faces the

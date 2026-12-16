@@ -392,8 +392,8 @@ Built S8 (`SiteGenerator.start_system`, `find_start`). Details: `system-start_sy
 
 - world_config `orchestrator.start_mode` picks the start: `"authored"` (default; `starting_system_id`
   and `start_location_id`, today `sol_start/planet_2`) or `"search"` (`start_difficulty` 0–1).
-- The search scans the catalog (80 000 systems). It reads catalog data (position, star type,
-  `warp_range`) and seeded hashes only. It never builds a system.
+- The search scans the catalog (80 000 systems). It reads catalog data (position, star type)
+  and seeded hashes only; reach uses the base jump range (`StarField.jump_range_for`). It never builds a system.
 - Candidates are the systems the §7 roll makes populated. Score =
   `lerp(c, 1 − c, difficulty) + start_score_jitter × j`, `c` = the populated chance divided by its
   highest possible value, `j` = `hash(galaxy_seed + system_id + "/start")` low 16 bits / 65536.
@@ -530,4 +530,4 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | 12 | Ancient gates built S9 (`system-sites_gate.md`): 100 by a galaxy pass in unpopulated systems 12 000 apart; codes from ruins and gate visits, kept on `PlayerRecord.known_gate_codes`; the gate shows the code list. Open: the mysteries, gate models, saving | `jump-gates.md` |
 | 14 | Lawlessness (security level) per system: how it is computed (galaxy position, noise, faction presence) | `multiplayer-start-systems.md` |
 | 16 | Host view of hidden stations: the host's player draws the shared server world, so a hidden station's model is in it (maps hide it). Hide the model, or accept it | S4 |
-| 15 | Common jump gates built S9 (`system-sites_gate.md`): 1 000 pairs, partner 1 700–4 000 galaxy units away (beyond every warp_range), 2 s charge; gate systems populated by force. Gates do not fix all dead ends (144 of 6 154 served). Open: fuel or credit cost, gates for dead ends | `jump-gates.md` |
+| 15 | Common jump gates built S9 (`system-sites_gate.md`): 1 000 pairs, partner 1 700–4 000 galaxy units away (beyond the base jump range, 1 500), 2 s charge; gate systems populated by force. Gates do not fix all dead ends (143 of 6 023 served). Open: fuel or credit cost, gates for dead ends | `jump-gates.md` |

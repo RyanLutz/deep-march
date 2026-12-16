@@ -4346,3 +4346,12 @@ Spec updated: yes (system-weapons_and_projectiles.md §5, system-ship.md §5, sy
 - Placeholder: no gate model or in-world interact; the local map draws a marker and a GATE button (code list for ancient gates). Cost of a gate jump = the shorter charge only (2 s / 3 s); fuel and credits open.
 - Report: dead ends (own warp_range, whole catalog) 6 154 of 80 000 (7.7 %; S8 sampled 201 systems, about 3 %); 144 of them (2.3 %) hold a gate. Gates do not fix all dead ends; jump range unchanged (user decides).
 - Spec updated: yes (system-sites_gate.md, system-sites.md §4.2, §4.3, §5.1, §7, §12; system-locations.md §4.1, §4.6; system-sites_derelict.md; system-discovery.md; system-warp_transition.md §2.4; bus spec, SIGNAL_CATALOG)
+
+## 2026-12-16 — One base jump range (per-star warp_range removed)
+
+- User decision: remove the per-star `warp_range`; every system uses one base jump range, `GalaxyDataConfig.base_jump_range` (1 500, data/galaxy_data_config.tres). Reason: a random per-star range let a player jump A → B and be unable to jump back; the user never asked for a per-star range. Reach is now symmetric.
+- The jump range comes from one function, `StarField.jump_range_for(origin)` (returns the base today). `can_reach`, the jump charge, the galaxy map circle / dimming / NEARBY, the start search and GateCheck all read it. Open (todo): a ship jump range (loadout, escorts' minimum) overrides the base there.
+- Removed: `SFStarRecord.warp_range`, `GalaxyDataConfig.warp_range_min` / `warp_range_max` / `fallback_warp_range`. The catalog build still draws and discards the old range value, so positions, star types and seeds are unchanged (LocationKindCheck golden: 0 lines differ).
+- Gates: `pair_distance_min` (1 700) must stay above the base range; GateNetwork warns and GateCheck fails otherwise.
+- Measured (base 1 500): 201 sampled systems reach min 0, median 4, max 16; sol_start 6; 6 023 of 80 000 systems (7.5 %) reach none, 143 of them hold a gate. Not tuned further (user tunes).
+- Spec updated: yes (system-galaxy_map.md §11, system-warp_transition.md, system-sites.md §8, §12, system-start_systems.md, system-sites_gate.md §3, §7)

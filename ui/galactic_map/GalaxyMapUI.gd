@@ -129,7 +129,7 @@ func _draw_brackets(p: Vector2) -> void:
 func _draw_range(cam: Camera3D, cur: SFStarRecord, font: Font) -> void:
 	var b := _map.global_transform.basis
 	var c := _map.get_star_world_position(cur)
-	var r := cur.warp_range / _map.galaxy_scale
+	var r := StarField.jump_range_for(cur) / _map.galaxy_scale
 	var n := UITokens.GALAXY_RANGE_SEGMENTS
 	var prev: Variant = null
 	var bottom := Vector2(0.0, -INF)
@@ -143,7 +143,7 @@ func _draw_range(cam: Camera3D, cur: SFStarRecord, font: Font) -> void:
 			bottom = p
 		prev = p
 	if bottom.y > -INF:
-		var text := "JUMP RANGE %s" % _fmt(cur.warp_range)
+		var text := "JUMP RANGE %s" % _fmt(StarField.jump_range_for(cur))
 		var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UITokens.SIZE_DATA_SMALL).x
 		_overlay.draw_string(font, bottom + Vector2(-width * 0.5, UITokens.SIZE_DATA_SMALL + UITokens.SPACE_XS),
 			text, HORIZONTAL_ALIGNMENT_LEFT, -1, UITokens.SIZE_DATA_SMALL, UITokens.TEXT_MUTED)

@@ -58,15 +58,14 @@ class_name GalaxyDataConfig
 ]
 
 # ─── Warp Travel ──────────────────────────────────────────────────────────────
-@export var warp_range_min: float = 8000.0
-@export var warp_range_max: float = 20000.0
+## Jump range of every system (system-galaxy_map.md §11). Read it through StarField.jump_range_for.
+@export var base_jump_range: float = 1500.0
 
 # ─── Fallback record (hand-authored systems outside the catalog) ─────────────
 @export var fallback_star_type: StringName = &"yellow_dwarf"
 @export var fallback_color: Color = Color(1.0, 0.9, 0.5)
 @export var fallback_brightness: float = 0.7
 @export var fallback_apparent_size: float = 0.0006
-@export var fallback_warp_range: float = 12000.0
 
 # ─── Star Types ───────────────────────────────────────────────────────────────
 @export var star_type_weights: Dictionary = {

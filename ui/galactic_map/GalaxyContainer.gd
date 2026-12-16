@@ -394,7 +394,8 @@ func nearest_stars(count: int) -> Array[SFStarRecord]:
 ## Keeps the best while it scans (insertion into a short sorted list), no full sort.
 func _find_nearest(cur: SFStarRecord, count: int) -> Array[SFStarRecord]:
 	var out: Array[SFStarRecord] = []
-	var r := minf(_grid_cell_size * galaxy_scale, cur.warp_range)   # galaxy units
+	var reach := StarField.jump_range_for(cur)
+	var r := minf(_grid_cell_size * galaxy_scale, reach)   # galaxy units
 	while true:
 		out.clear()
 		var dist: Array[float] = []
@@ -409,9 +410,9 @@ func _find_nearest(cur: SFStarRecord, count: int) -> Array[SFStarRecord]:
 			if out.size() > count:
 				out.pop_back()
 				dist.pop_back()
-		if out.size() == count or r >= cur.warp_range:
+		if out.size() == count or r >= reach:
 			return out
-		r = minf(r * 2.0, cur.warp_range)
+		r = minf(r * 2.0, reach)
 	return out
 
 
@@ -423,7 +424,7 @@ func _update_reach() -> void:
 	if _state != State.MAP_FREE or cur == null:
 		_billboard_field.set_reach(Vector3.ZERO, -1.0, 1.0)
 		return
-	_billboard_field.set_reach(get_star_world_position(cur), cur.warp_range / galaxy_scale,
+	_billboard_field.set_reach(get_star_world_position(cur), StarField.jump_range_for(cur) / galaxy_scale,
 		UITokens.GALAXY_OUT_OF_RANGE_ALPHA)
 
 

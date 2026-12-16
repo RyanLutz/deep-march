@@ -121,6 +121,8 @@ static func _build(galaxy_seed: int) -> void:
 		grid[key].append(r)
 	var taken := PackedByteArray()
 	taken.resize(pool.size())
+	if c.pair_distance_min <= StarField.get_config().base_jump_range:
+		push_warning("[GateNetwork] pair_distance_min must exceed base_jump_range (system-sites_gate.md §3)")
 	var lo2 := c.pair_distance_min * c.pair_distance_min
 	var hi2 := c.pair_distance_max * c.pair_distance_max
 	var made := 0

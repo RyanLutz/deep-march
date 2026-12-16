@@ -353,7 +353,7 @@ static func jump_target() -> StringName:
 	var best: SFStarRecord = null
 	for st: SFStarRecord in StarField.get_destinations():
 		var d := here.galaxy_position.distance_to(st.galaxy_position)
-		if st.system_id != here.system_id and d <= here.warp_range \
+		if st.system_id != here.system_id and d <= StarField.jump_range_for(here) \
 				and (best == null or d < here.galaxy_position.distance_to(best.galaxy_position)):
 			best = st
 	return LocationDirectory.arrival_of(best.system_id) if best else &""
