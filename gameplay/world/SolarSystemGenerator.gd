@@ -418,6 +418,7 @@ func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: i
 		_place_at_entry(loc)
 	# Sites (system-sites.md §5): own RNG per location, draws from no stream above.
 	SiteGenerator.generate(out, manifest, system_id, galaxy_seed)
+	SiteGenerator.pick_arrival(out, system_id, galaxy_seed)
 	return out
 
 

@@ -260,7 +260,7 @@ The server rejects a request when any check fails. `reason` strings in brackets.
 | The ship has not taken or dealt damage in the last `combat_lock_sec` | `"combat"` |
 | `location_id` exists | `"unknown_location"` |
 | `location_id` is not the current location | `"same_location"` |
-| In-system: same `system_id`. Jump: target is an `arrival` location of a system within `warp_range` of the ship's current system (P6: the ship's system, not the host's shown system) | `"out_of_range"` |
+| In-system: same `system_id`. Jump: target is the arrival location (`is_arrival`) of a system within `warp_range` of the ship's current system (P6: the ship's system, not the host's shown system) | `"out_of_range"` |
 | The target instance can accept one more ship (budget, §7 of the locations spec) | `"full"` |
 
 ### 4.1 Retarget validation (Q4)
@@ -388,7 +388,7 @@ Per-ship `warp` stats (`charge_time`, `charge_energy_rate`, `interrupt_damage`) 
 | `warp_retarget_requested` | `peer_id: int, location_id: StringName` | G (server) | RequestRouter | LocationManager |
 | `shown_location_changed` | `location_id: StringName` | G | LocationManager (`_show`) | HUD, Radar, GameCamera, StarField (sets `current_system`), Backdrop, EffectsService |
 | `cinematic_active_changed` | `active: bool` | G | Warp effect controller (client) | InputManager, PlayerState (Tactical lock) |
-| `warp_destination_selected` | `system_id: StringName` | G | Galaxy map (second click on the selected, reachable star) | SystemMap UI → `request_warp(&"<system_id>/arrival")` |
+| `warp_destination_selected` | `system_id: StringName` | G | Galaxy map (second click on the selected, reachable star) | SystemMap UI → `request_warp(LocationDirectory.arrival_of(system_id))` |
 
 Deleted in P3: `warp_destination_plotted`, `system_transition_complete`, `system_loaded`,
 `system_unloaded`.

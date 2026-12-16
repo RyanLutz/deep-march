@@ -128,6 +128,7 @@ today (§11).
 | `cruise_speed_scale`, `cruise_thrust_scale` | Cruise limits as a factor of normal (§9). First values set in play |
 | `cruise_brake_margin_m` | Distance before a site where cruise ends and the ship brakes |
 | `site_area_fraction` | Generated sites sit within `radius ×` this fraction (§5 step 4). 0.5 |
+| `hostile_owners` | Location owners never picked as the arrival (rule 10): `["pirate"]` |
 
 All values are `@export` with type hints.
 
@@ -183,8 +184,25 @@ code:
   `heading_deg` random. No footprint check yet; it comes with station sites.
 - `owner` = the location's `faction` for `owner_required` sites, else empty. A site with
   `owner_required` is not skipped when the location has no owner (location owners are not generated yet).
-- Rules 10 and 11 (`is_arrival`, `deep_space`) are not built: slice S2. The field `is_arrival` exists.
 - Sites register in `ContentRegistry.sites` (folder name = id).
+
+**Built in slice S2 (2026-12-15).** Rules 10 and 11:
+
+- Kind `content/location_kinds/deep_space/`: `near_star` at 8000 (the old `arrival` kind's
+  placement, same `order` 0, so no shared RNG draw moves), `deep_space_{n}`, count 1, population
+  factor 0, site table: small asteroid cluster, debris field, container prop (placeholder
+  `base_count`). The `arrival` kind is removed. Its generated id `<system>/arrival` becomes
+  `<system>/deep_space_1`; nothing saved refers to it, so no alias is kept.
+- `SiteGenerator.pick_arrival`, called at the end of `SolarSystemGenerator._generate_locations`:
+  candidates are the locations whose `faction` is not in `SitesConfig.hostile_owners` (data,
+  `["pirate"]`; factions have no hostility data yet). One draw on its own stream
+  `hash(galaxy_seed + system_id + "/arrival")` picks one. `deep_space` has no owner, so it is
+  always a candidate. A location already flagged (authored) keeps the flag and no pick runs.
+  `LocationDirectory` runs it again after the authored merge when the merged system does not have
+  exactly one flagged location (an authored arrival wins over the generated one).
+- Code uses `is_arrival`, never a kind: `LocationDirectory.arrival_of`, the interstellar jump check
+  in `LocationManager`, the galaxy-map jump (`SystemMap`), the start fallback.
+- System map: only the arrival and the visited locations (`system-locations.md` §8, System map UI).
 
 ### 5.1 Site tables of the location kinds (user, 2026-12-15, in progress)
 
@@ -299,7 +317,7 @@ Rules:
 
 | Spec | Change |
 |---|---|
-| `system-locations.md` §4.1, §4.6 | `kind` list: `station`, `site` and `arrival` kinds retired; new `deep_space` kind. Add `sites` and `is_arrival`. The `arrival` kind's `near_star` placement and 8 km distance move to `deep_space` |
+| `system-locations.md` §4.1, §4.6 (S2 done) | `kind` list: `station`, `site` and `arrival` kinds retired; new `deep_space` kind. Add `sites` and `is_arrival`. The `arrival` kind's `near_star` placement and 8 km distance move to `deep_space` |
 | `system-locations.md` §4.4, §4.6 | Kinds carry `site_table`. The `station` and `asteroids` spawn-table types move into sites. Today's `station` kind (one location per station) is removed; stations are sites of the planet and other kinds |
 | `system-locations.md` §4.7 and Rules: sites | Rename Site Plane, Site Band, Free Site to Location Plane, Location Band, Free Location, so "site" has one meaning |
 | `system-stations.md` §13.5 | A `station` spawn entry becomes a station site |

@@ -234,7 +234,7 @@ Reachable = galaxy distance from `StarField.current_system` ≤ the **current** 
 **Jump confirm (user, 2026-12-05; before: a second click on the selected star):** the JUMP
 button of the panel (§11.1), shown for a reachable selected star, emits
 `warp_destination_selected(system_id)` and closes the map. `SystemMap` turns
-it into `request_warp(&"<system_id>/arrival")` (`system-locations/system-warp_transition.md`).
+it into `request_warp(LocationDirectory.arrival_of(system_id))` (the `is_arrival` location, `system-sites.md` rule 10) (`system-locations/system-warp_transition.md`).
 
 **Route line (Q5, 2026-11-26):** while a reachable star other than the current system is
 selected, `GalaxyContainer` draws a straight line from the current system's star to it (a thin

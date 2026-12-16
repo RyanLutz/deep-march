@@ -8,7 +8,7 @@ extends Node
 ##   3. flies the player past radius (camera hold + edge arrow) and past
 ##      radius + lost_margin (ship lost).
 ## Q4: each in-system warp checks the sqrt travel time (transit start → arrival) and logs the
-## flip moment; warp 2 retargets before the flip (to the arrival location), warp 3 retargets
+## flip moment; warp 2 retargets before the flip (to the deep_space location), warp 3 retargets
 ## after the flip back to the location it left (going back).
 ## Q5: before the jump, a first jump charge is interrupted by damage (glow must stop); after the
 ## combat lock the jump runs and checks the distance-scaled charge, the fixed flash + dark pause,
@@ -395,7 +395,7 @@ func _on_shown(id: StringName) -> void:
 			_warp(StringName("%s/planet_1" % sys))
 		2:
 			await _set_view("tactical", test_tactical_height)
-			_retarget = [retarget_before_flip, LocationDirectory.arrival_of(sys)]
+			_retarget = [retarget_before_flip, StringName("%s/deep_space_1" % sys)]
 			_warp(StringName("%s/belt_1" % sys))
 		3:
 			await _set_view("pilot", test_pilot_height)

@@ -24,6 +24,9 @@ var docked_at: String = ""
 var _cinematic_left_tactical: bool = false
 ## The map window is open (system_map_toggled, any tab): it holds the keys (system-galaxy_map.md §4.1).
 var _map_open: bool = false
+## Locations this client has been in (system-discovery.md: first visit shows only the arrival).
+## ponytail: client-side and not saved; S4 Discovery moves it to the server PlayerRecord.
+var visited_locations: Dictionary = {}   # StringName location id → true
 
 func _ready() -> void:
 	_event_bus = GameEventBus
@@ -36,6 +39,7 @@ func _ready() -> void:
 		docked_at = String(info.get("station_key", "")) if state == &"docked" else ""
 		if docked_at != "" and game_mode == "tactical":
 			request_mode("pilot"))   # station view (system-docking.md §12.3): no Tactical while docked
+	_event_bus.shown_location_changed.connect(func(id: StringName) -> void: visited_locations[id] = true)
 	_event_bus.system_map_toggled.connect(func(open: bool) -> void: _map_open = open)
 	_event_bus.cinematic_active_changed.connect(func(active: bool) -> void:
 		_cinematic = active
@@ -97,6 +101,11 @@ func set_active_ship(ship: RigidBody3D) -> void:
 	if _event_bus:
 		_event_bus.player_ship_changed.emit(ship)
 	print("[PlayerState] Active ship set: %s" % (ship.display_name if ship else "null"))
+
+
+## The system map shows a location only when it is the arrival or visited (system-discovery.md).
+func knows_location(d: LocationDefinition) -> bool:
+	return d.is_arrival or visited_locations.has(d.id)
 
 
 func get_active_ship() -> RigidBody3D:

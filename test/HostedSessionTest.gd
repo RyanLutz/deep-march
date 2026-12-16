@@ -5,7 +5,7 @@ extends Node3D
 ##   client: `-- --join 127.0.0.1 --bot [--sim-latency 150 --sim-jitter 10 --sim-loss 1]
 ##            [--shots <dir>] [--quit-after-sec N]`
 ## Timeline (seconds after the first peer joins):
-##   0             both players at sol_start/arrival with `enemies` pirates → fight together
+##   0             both players at the start location with `enemies` pirates → fight together
 ##   host_warp_at  the host's bot warps to location B (pirates are added there on arrival);
 ##                 the host now simulates A (client + pirates) and B (host + pirates)
 ##   + client_warp_after  the client's bot warps to B and sees the host's battle
@@ -57,7 +57,7 @@ func _ready() -> void:
 	_quit_after = float(args[i + 1]) if i >= 0 and i + 1 < args.size() else -1.0
 	var locs := LocationDirectory.get_system(&"sol_start")
 	for d in locs:
-		if d.kind != &"arrival":
+		if not d.is_arrival:
 			_b_id = d.id
 			break
 	if Session.mode == Session.Mode.OFFLINE:

@@ -442,7 +442,7 @@ func _validate(ship: Ship, warp: WarpDrive, target_id: StringName) -> String:
 		return "same_location"
 	if target.system_id != here.system_id:
 		var dest := _star_record(target.system_id)
-		if target.kind != &"arrival" or not _star_record(here.system_id).can_reach(dest):
+		if not target.is_arrival or not _star_record(here.system_id).can_reach(dest):
 			return "out_of_range"
 	var inst: LocationInstance = _instances.get(target_id)
 	if inst != null and inst.registry.query(&"ship").size() >= _cfg.max_active_ships:

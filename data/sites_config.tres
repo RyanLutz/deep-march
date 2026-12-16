@@ -21,6 +21,7 @@ planet_type_population = {
 "terrestrial": 1.0
 }
 site_area_fraction = 0.5
+hostile_owners = Array[StringName]([&"pirate"])
 cruise_speed_scale = 4.0
 cruise_thrust_scale = 3.0
 cruise_brake_margin_m = 2000.0

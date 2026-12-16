@@ -10,7 +10,7 @@ origin-shift, orbit and in-system-warp parts of `system-solar_system/system-sola
 ## 1. Overview
 
 A star system is a set of **locations**. A location is one small place where play happens:
-a station, part of an asteroid belt, a planet orbit, a jump gate, the arrival point, or a
+a station, part of an asteroid belt, a planet orbit, a jump gate, deep space, or a
 site (wreck, anomaly). Players move between locations with a warp transition
 (`system-warp_transition.md`). Only occupied locations simulate.
 
@@ -94,8 +94,8 @@ From P4 each instance has its own `World3D` and physics space
   system and merges hand-authored `content/locations/` overrides. `SystemMap`, `GameCamera`
   (boundary hold) and the HUD read radius and positions from it, never from an instance.
 - The start position of a new game is `orchestrator.start_location_id` in `data/world_config.tres`
-  (`sol_start/station_1`, 2026-11-26 Q0). If that location does not exist, it is the `arrival`
-  location of `orchestrator.starting_system_id`. The player ship appears at the location's first
+  (`sol_start/station_1`, 2026-11-26 Q0). If that location does not exist, it is the arrival
+  location (`is_arrival`) of `orchestrator.starting_system_id`. The player ship appears at the location's first
   entry point (`entry_points[0]`, deterministic) with the usual scatter, facing the centre. Remote
   peers that join with no host ship also appear there.
 
@@ -109,7 +109,7 @@ From P4 each instance has its own `World3D` and physics space
 |---|---|---|
 | `id` | `StringName` | Globally unique: `"<system_id>/<local_id>"`, for example `"sol_start/station_1"` |
 | `system_id` | `StringName` | Owning system |
-| `kind` | `StringName` | A location kind id: folder name under `content/location_kinds/` (§4.6). Shipped: `arrival`, `planet_orbit`, `station`, `belt`, `site` |
+| `kind` | `StringName` | A location kind id: folder name under `content/location_kinds/` (§4.6). Shipped: `deep_space`, `planet_orbit`, `moon_orbit`, `station`, `belt`, `site`. `arrival` is not a kind (`system-sites.md` rule 10) |
 | `display_name` | `String` | Name on the system map |
 | `faction` | `StringName` | Owning faction id (`data/factions/`), empty = none. A generated `station` location takes the `faction` key of its station entry in the system data (`planets[].stations[]`); `sol_start` Station 1 is `independent` (2026-11-26 Q0). Data only: no hostility rule reads it yet |
 | `system_position` | `Vector3` | Position on the system map, Y = 0. Used for the map and for warp time (§ warp spec). Not a physics position |
@@ -118,7 +118,7 @@ From P4 each instance has its own `World3D` and physics space
 | `spawn_tables` | `Array[Dictionary]` | What to spawn on activation: asteroid fields, debris, AI groups, station structures. Each entry: `type`, `count` or density, area, faction / variant weights |
 | `entry_points` | `Array[Dictionary]` | Each entry: `position: Vector3` (Y = 0), `heading_deg: float`. At least one. Generated if empty (§5.2) |
 | `entity_budget_override` | `int` | 0 = use `LocationsConfig.max_physics_entities` |
-| `is_arrival` | `bool` | The arrival location of the system (`system-sites.md` rule 10). Not set by the generator yet (slice S2) |
+| `is_arrival` | `bool` | The arrival location of the system (`system-sites.md` rule 10, §5): exactly one per system. A jump from another system must target it. Set by `SiteGenerator.pick_arrival` unless an authored location sets it |
 | `sites` | `Array[Dictionary]` | Sites (`system-sites.md` §4.4): `{site_id, position, heading_deg, owner}`. Generated on the location's own site RNG (§5.1 unchanged) |
 
 Location origin is (0, 0, 0) inside its own instance. All instance positions are local to it.
@@ -239,7 +239,7 @@ A new kind that uses an existing placement strategy needs only a new folder.
 | `site_table`, `population_factor` | `Array[SiteWeight]`, `float` | Sites a location of this kind may get, and its local population factor (`system-sites.md` §4.2, §5) |
 | `override_light_elevation`, `light_min_elevation_deg` | `bool`, `float` | Replace the global star-light elevation (`LocationsConfig.light_min_elevation_deg`) for this kind (§4.5) |
 
-Shipped kinds: `arrival` (near_star, 8000), `planet_orbit` (at_planet, 2500, small asteroid field),
+Shipped kinds: `deep_space` (near_star, 8000, population factor 0, natural sites; replaces the retired `arrival` kind, `system-sites.md` S2), `planet_orbit` (at_planet, 2500, small asteroid field),
 `moon_orbit` (at_moon, 800, chance 0.5, small asteroid field; 2026-11-30),
 `station` (at_station, 2500, 0.6 rad, station structure), `belt` (along_belt, 1–3 per belt, asteroids
 + pirates at 0.6 chance), `site` (random, count 0: no site is generated; authored sites use the kind).
@@ -272,7 +272,7 @@ the active site is under the camera. The camera sees 3 layers at once, each at i
 | Star | The system star (2 for a binary), below the Site Plane |
 | Owner | The body a site belongs to: a planet, a moon, or none (free site). Stored on the site |
 | Site Band | Ring around a body on the plane, between `inner_ratio` × R and `outer_ratio` × R. A body site is always in its owner's band |
-| Free Site | A site with no owner (belt, arrival, survey site) |
+| Free Site | A site with no owner (belt, deep space, survey site) |
 | Exclusion Zone | Circle on the plane where no free site can be. Body: `exclusion_ratio` × R. Star: `star_exclusion_ratio` × star radius |
 
 **Model moves, camera stays.** `SystemSky` (`gameplay/world/SystemSky.gd`, client) holds the model
@@ -392,7 +392,7 @@ parameters are data:
 
 | Placement | Locations | RNG |
 |---|---|---|
-| `near_star` | `count` per system, random angle, `distance` from the star (arrival) | shared |
+| `near_star` | `count` per system, random angle, `distance` from the star (deep space) | shared |
 | `at_planet` | One per planet, `distance` from the planet at the *site angle* (below; was "away from the star" until 2026-11-30) | body |
 | `at_station` | One per station entry of each planet (`planets[].stations[]`), `distance` from the planet, rotated `spread_angle × (k + 1)` from the site angle; takes the entry's `faction` | body |
 | `at_moon` | One per moon of each planet (`planets[].moons[]`), `distance` from the moon at the site angle | body |
@@ -427,7 +427,7 @@ Then each location gets its kind's `spawn_tables`, authored `spawn_zones` attach
 location, and the backdrop and entry points are set.
 
 Generation is deterministic from `galaxy_seed + system_id`. Location local ids are stable
-(`station_<n>`, `belt_<n>`, `planet_<n>`, `arrival`, `site_<n>`), so the same seed always
+(`station_<n>`, `belt_<n>`, `planet_<n>`, `deep_space_<n>`, `site_<n>`), so the same seed always
 produces the same `id` values. Check: `test/LocationKindCheck.tscn` (headless) compares the
 generated locations of 21 systems with `test/location_golden.txt` and runs a throwaway `random`
 kind (Q1: identical output to the pre-Q1 code, 334 locations).
@@ -563,6 +563,12 @@ screen (`UITokens.MAP_WINDOW_FRACTION` = 1.0, user 2026-12-05). Left: the drawn 
 row shows a WARP button while the mouse is on the row or the location is selected. One click on
 WARP emits `request_warp(id)` and closes the map. A click on a row or a map dot only selects the
 location. The current location has no WARP button.
+
+Known locations only (`system-sites.md` S2, `system-discovery.md`): the list and the drawn map show
+a location only when it is the system's arrival location (`is_arrival`) or the player has been in
+it. On a first visit the map shows only the arrival location. The visited set is
+`PlayerState.visited_locations`, filled from `shown_location_changed` (client side, not saved,
+until S4 Discovery moves it to the server `PlayerRecord`).
 
 The drawn map shows, scaled to fit the outermost body or location:
 - the star(s) at their manifest position (`position_offset`; a binary shows both);

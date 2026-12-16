@@ -43,8 +43,12 @@ static func system_of(location_id: StringName) -> StringName:
 	return StringName(s.substr(0, slash)) if slash > 0 else &""
 
 
+## The system's arrival location (system-sites.md rule 10), &"" if none.
 static func arrival_of(system_id: StringName) -> StringName:
-	return StringName("%s/arrival" % system_id)
+	for d: LocationDefinition in _load_system(system_id).values():
+		if d.is_arrival:
+			return d.id
+	return &""
 
 
 ## Playable radius of a definition (0 → default, clamped to max_radius).
@@ -71,7 +75,9 @@ static func _load_system(system_id: StringName) -> Dictionary:
 		by_id[d.id] = d
 	var sky := config().system_sky
 	var zones := SystemLayout.zones(manifest, sky)
+	var authored: Dictionary = {}
 	for d: LocationDefinition in ContentRegistry.get_locations_for_system(system_id):
+		authored[d.id] = true
 		# Authored sites follow the backdrop layout (system-locations.md §4.7, §5.2): a free site
 		# leaves the Exclusion Zones; the backdrop is rebuilt from the laid-out manifest.
 		if d.owner_body.is_empty() and SystemLayout.inside_any(d.system_position, zones):
@@ -87,5 +93,12 @@ static func _load_system(system_id: StringName) -> Dictionary:
 			d.entry_points = SolarSystemGenerator.make_entry_points(
 				radius_of(d) * config().entry_ring_fraction)
 		by_id[d.id] = d
+	# Rule 10: an authored arrival wins; if an authored location replaced the picked one, pick again.
+	var flagged := by_id.values().filter(func(d: LocationDefinition) -> bool: return d.is_arrival)
+	if flagged.size() != 1:
+		for d: LocationDefinition in flagged:
+			if not authored.has(d.id):
+				d.is_arrival = false
+		SiteGenerator.pick_arrival(by_id.values(), String(system_id), galaxy_seed)
 	_systems[system_id] = by_id
 	return by_id

@@ -24,7 +24,7 @@ func _ready() -> void:
 
 ## Show one system. Data is cached by LocationDirectory; this only reads it.
 func set_system(system_id: StringName, current: StringName) -> void:
-	_defs = LocationDirectory.get_system(system_id)
+	_defs.assign(LocationDirectory.get_system(system_id).filter(PlayerState.knows_location))
 	_bodies = LocationDirectory.bodies_of(system_id)
 	_current = current
 	_hovered = &""

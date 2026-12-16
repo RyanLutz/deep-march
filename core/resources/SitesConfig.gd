@@ -16,6 +16,10 @@ class_name SitesConfig
 ## Generated sites sit at a random point within radius x this fraction of the location (§5 step 4).
 @export_range(0.0, 1.0) var site_area_fraction: float = 0.5
 
+@export_group("Arrival")
+## Location owners (faction ids) that make a location hostile: never picked as the arrival (rule 10).
+@export var hostile_owners: Array[StringName] = []
+
 @export_group("Cruise")
 ## Cruise speed limit as a factor of normal (§9).
 @export var cruise_speed_scale: float = 4.0

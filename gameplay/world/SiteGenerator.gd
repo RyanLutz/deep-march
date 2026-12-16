@@ -25,6 +25,22 @@ static func generate(locations: Array[LocationDefinition], manifest: Dictionary,
 		PerformanceMonitor.end("Sites.generate")
 
 
+## Rule 10: flags one location as the system's arrival, picked on its own stream from the
+## locations whose owner is not in SitesConfig.hostile_owners. An already flagged location
+## (authored) keeps the flag and no other is picked. deep_space has no owner (rule 11).
+static func pick_arrival(locations: Array, system_id: String, galaxy_seed: int) -> void:
+	if locations.any(func(d: LocationDefinition) -> bool: return d.is_arrival):
+		return
+	var hostile := config().hostile_owners
+	var safe := locations.filter(func(d: LocationDefinition) -> bool: return not d.faction in hostile)
+	if safe.is_empty():
+		push_warning("SiteGenerator: no arrival candidate in %s" % system_id)
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(galaxy_seed) + system_id + "/arrival")
+	(safe[rng.randi_range(0, safe.size() - 1)] as LocationDefinition).is_arrival = true
+
+
 ## System stats of §5 step 2.
 static func system_stats(manifest: Dictionary, system_id: String, galaxy_seed: int) -> Dictionary:
 	var density := 0.0

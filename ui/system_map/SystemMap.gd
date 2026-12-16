@@ -273,7 +273,8 @@ func _refresh() -> void:
 		else "WARP on a list row to travel.  1 / 2 / 3: tabs.  M / Esc: close."
 	_map.set_system(system_id, here)
 	for d in LocationDirectory.get_system(system_id):
-		_add_row(d, d.id == here)
+		if PlayerState.knows_location(d):
+			_add_row(d, d.id == here)
 
 
 func _refresh_local() -> void:

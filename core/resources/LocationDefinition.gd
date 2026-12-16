@@ -8,7 +8,7 @@ class_name LocationDefinition
 ## Globally unique: "<system_id>/<local_id>", e.g. "sol_start/station_1".
 @export var id: StringName = &""
 @export var system_id: StringName = &""
-## station, belt, planet_orbit, gate, arrival, site
+## A location kind id (content/location_kinds/<id>), e.g. deep_space, planet_orbit, belt
 @export var kind: StringName = &""
 @export var display_name: String = ""
 ## Owning faction id (data/factions), empty = none. Stations take it from the system
@@ -31,7 +31,8 @@ class_name LocationDefinition
 @export var entry_points: Array[Dictionary] = []
 ## 0 = LocationsConfig.max_physics_entities.
 @export var entity_budget_override: int = 0
-## The one arrival location of the system (system-sites.md rule 10). Not set by the generator yet.
+## The one arrival location of the system (system-sites.md rule 10). Picked by SiteGenerator.pick_arrival
+## unless an authored location sets it.
 @export var is_arrival: bool = false
 ## Generated or authored sites (system-sites.md §4.4): { site_id: StringName,
 ## position: Vector3 (Y = 0), heading_deg: float, owner: StringName }.

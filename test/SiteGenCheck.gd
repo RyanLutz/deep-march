@@ -5,7 +5,8 @@ extends Node
 ## stations (curve 3 each) and a population-driven prop (curve 0 -> 3).
 ## Checks: deterministic, different locations differ, Y = 0 inside the area, at most one large
 ## station per location (populated: exactly the first), unpopulated systems have no station
-## sites, counts follow the curve and base_count on average.
+## sites, counts follow the curve and base_count on average. S2: every system has a deep_space
+## location and exactly one arrival, not hostile-owned, the same on every run (rules 10, 11).
 ## Godot --headless --path . res://test/SiteGenCheck.tscn
 
 @export var systems: int = 60
@@ -61,6 +62,7 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 	var count_got := 0
 	var base_n := 0
 	var base_got := 0
+	var arrival_bad: Array = []
 	for sys in ids:
 		var gen := SolarSystemGenerator.new()
 		var m := gen.generate(String(sys), seed, SolarSystemGenerator.load_archetype_config())
@@ -68,6 +70,12 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 		var is_pop: bool = SiteGenerator.system_stats(m, String(sys), seed).populated
 		pop_sys += 1 if is_pop else 0
 		var locs: Array = m["locations"]
+		var arr := locs.filter(func(d: LocationDefinition) -> bool: return d.is_arrival)
+		var arr2 := again.filter(func(d: LocationDefinition) -> bool: return d.is_arrival)
+		if not locs.any(func(d: LocationDefinition) -> bool: return d.kind == &"deep_space") \
+				or arr.size() != 1 or arr2.size() != 1 or arr[0].id != arr2[0].id \
+				or arr[0].faction in SiteGenerator.config().hostile_owners:
+			arrival_bad.append(sys)
 		for i in locs.size():
 			var d: LocationDefinition = locs[i]
 			if var_to_str(d.sites) != var_to_str(again[i].sites):
@@ -95,6 +103,8 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 				base_n += 1
 				base_got += d.sites.filter(func(s: Dictionary) -> bool:
 					return s.site_id == &"asteroid_cluster_small").size()
+	_check("deep_space, one arrival, not hostile, deterministic", arrival_bad.is_empty(),
+		"%d systems, bad %s" % [ids.size(), arrival_bad.slice(0, 5)])
 	_check("deterministic, Y = 0, inside area", bad.is_empty(), str(bad.slice(0, 5)))
 	_check("different locations differ", dup == 0 and seen.size() > 0, "%d site lists, %d duplicates" % [seen.size(), dup])
 	_check("hub cap (one large station, populated: the first)", hub_ok, "%d populated of %d systems" % [pop_sys, ids.size()])
