@@ -217,15 +217,21 @@ Beside the parts file, a part may have `<node name>_normal.png` (tangent-space n
 
 A variant may also carry `detail_normals`: `{ <category>: <path relative to the class folder> }`. It gives that part a shared normal map and replaces the `<node name>_normal.png` beside the parts file. Example: `{"engine": "shared/engine_motif_4_normal.png"}`.
 
-### Collision Meshes
+### Collision Shapes (user 2026-12-16)
 
-Each part has one top-level collision object named `<part>-hitbox-convcolonly`
-(convex; the ship is a dynamic Jolt body, so no concave `-colonly` shapes). Godot strips
-the suffix on import and names the body `<part>-hitbox`; the `-hitbox` tag keeps that name
-apart from the part mesh (a bare `<part>-colonly` collides with the mesh name and Godot
-renames the body, so the factory cannot find it). `ShipFactory` copies the
-`CollisionShape3D` onto the ship and tags it with `part_category`. A part without a hitbox
-keeps the placeholder box collider.
+`ShipFactory` builds the collision of every part itself. Collision objects made in Blender
+(`<part>-hitbox-convcolonly`) are ignored: the factory does not read them, and a parts file does not need them.
+
+For each part, the factory takes the vertices of the part's meshes (turret meshes left out), drops
+their height, and takes the 2D convex outline on the XZ plane (`Geometry2D.convex_hull`). It extrudes the outline
+from the part's lowest to its highest Y into one `ConvexPolygonShape3D` (the ship is a dynamic Jolt body, so no
+concave shapes). The shape is a `CollisionShape3D` named `CollisionShape3D_<category>` on the ship, with
+`part_category` set, placed where the part is placed. The shape is cached for each part (parts file and node name), so a
+part costs time only the first time it is spawned. A part with no mesh keeps the placeholder box collider.
+
+Ships move only on the XZ plane (`Ship.tscn` locks Y), so the height of a shape does not change ship contacts. The
+outline is convex: a part that has a notch seen from above (a forked engine) is filled. Measured 2026-12-16: all parts
+of the Zenith kit in 40 ms, about 40 points per shape. Stations keep their `-hitbox` objects (system-stations.md).
 
 ### Hardpoint Empties
 

@@ -4291,3 +4291,21 @@ Spec updated: yes (system-weapons_and_projectiles.md §5, system-ship.md §5, sy
 - Built for the Iron Accord frigate (kit.blend, mounts, `ShipDefinition.kit`, `ShipFactory`). Zenith and Luminary still use pre-built parts.blend.
 - Later the same day (user: yes): Zenith and Luminary converted too. Kit slots and joins are class data. Parametric mesh generation in Godot (shipgen §1-11) is replaced for ships.
 - Spec updated: yes (system-shipgen.md, Kit assembly in the game)
+
+## 2026-12-16 — General part-kit method and a revived Ship Viewer
+
+- User: one general shipbuilding skill plus a style file per faction (`assets/blender/shipgen/factions/`); the agent proposes 4 to 7 part types; part joins are marked with `Mount_<place>` empties; ship previews are built by `ShipFactory` in Godot, never assembled in Blender.
+- User: revive the old Ship Viewer (`scenes/tools/ShipViewer.tscn`) as that preview, not a second tool. Spec written, not built.
+- Spec updated: yes (system-shipgen.md "General part-kit method", system-ship_viewer.md new)
+
+## 2026-12-16 — Ship Viewer built
+
+- User: add a light source and a stars background, then build it. Star light from `data/locations_config.tres`, a stars sky shader, kit picker, seed, sheet of 4, overlays, grey toggle, pictures with `--out`.
+- `ShipFactory.build_visual` gained `keep_hulls`. `ZenithKitTest` renamed `KitShipTest` (user: name too specific).
+- Spec updated: yes (system-ship_viewer.md)
+
+## 2026-12-16 — Ship collision built in Godot from the part outline
+
+- User: collision is the outline of the part seen from above, extruded to the part height; `ShipFactory` builds it; Godot ignores hulls made in Blender; the shipbuilding skill does not mention collision.
+- `ShipFactory._part_hull`: 2D convex outline on XZ, extruded between the part's lowest and highest Y, cached per part. Turret meshes left out. Measured: whole Zenith kit 40 ms, about 40 points per shape. Applies to all ship classes. Stations keep their `-hitbox` objects.
+- Spec updated: yes (system-ship.md "Collision Shapes", system-shipgen.md, system-ship_viewer.md)

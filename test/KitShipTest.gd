@@ -1,6 +1,6 @@
 extends Node3D
 ## Spawns the kit-built Zenith and reports what the factory found: parts, hulls, hardpoints, engine points.
-## Run windowed to also save pictures:  ... res://test/ZenithKitTest.tscn -- --out /abs/folder/
+## Run windowed to also save pictures:  ... res://test/KitShipTest.tscn -- --out /abs/folder/
 ## Another kit ship: add `--class luminary --variant luminary_sol_c01` (and `--faction <id>`).
 
 @export var class_id: String = "zenith"
@@ -37,7 +37,7 @@ func _ready() -> void:
 
 func _report(ship: RigidBody3D) -> void:
 	if ship == null:
-		push_error("ZenithKitTest: spawn failed")
+		push_error("KitShipTest: spawn failed")
 		return
 	var visual := ship.get_node("ShipVisual")
 	for c in visual.get_children():
@@ -49,11 +49,11 @@ func _report(ship: RigidBody3D) -> void:
 				(arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), arr[Mesh.ARRAY_COLOR] != null,
 				arr[Mesh.ARRAY_TEX_UV] != null, arr[Mesh.ARRAY_TANGENT] != null, c.mesh.get_aabb().size.snapped(Vector3.ONE * 0.1),
 				(c.material_override as ShaderMaterial).shader.resource_path.get_file() if c.material_override else "none"]
-		print("[ZenithKitTest] ", line)
+		print("[KitShipTest] ", line)
 	for c in ship.get_children():
 		if c is CollisionShape3D:
 			var sh := (c as CollisionShape3D).shape
-			print("[ZenithKitTest] collision %s %s points=%d" % [c.name, sh.get_class(), (sh as ConvexPolygonShape3D).points.size() if sh is ConvexPolygonShape3D else -1])
+			print("[KitShipTest] collision %s %s points=%d" % [c.name, sh.get_class(), (sh as ConvexPolygonShape3D).points.size() if sh is ConvexPolygonShape3D else -1])
 	var hp: Array[Node] = []
 	_find(visual, "HardpointEmpty_", hp)
 	for h in hp:
@@ -62,11 +62,11 @@ func _report(ship: RigidBody3D) -> void:
 			if k is HardpointComponent:
 				hc = k
 		var fwd: Vector3 = -(h as Node3D).global_transform.basis.z
-		print("[ZenithKitTest] hardpoint %s pos=%s fwd=%s type=%s size=%s arc=%s" % [h.name, (h as Node3D).position.snapped(Vector3.ONE * 0.01), fwd.snapped(Vector3.ONE * 0.01),
+		print("[KitShipTest] hardpoint %s pos=%s fwd=%s type=%s size=%s arc=%s" % [h.name, (h as Node3D).position.snapped(Vector3.ONE * 0.01), fwd.snapped(Vector3.ONE * 0.01),
 			hc.hardpoint_type if hc else "?", hc.size if hc else "?", hc.fire_arc_degrees if hc else 0.0])
 	var ep: Array[Node] = []
 	_find(visual, "EngineEmpty_", ep)
-	print("[ZenithKitTest] engine points: %d" % ep.size())
+	print("[KitShipTest] engine points: %d" % ep.size())
 
 
 func _find(n: Node, prefix: String, out: Array[Node]) -> void:
