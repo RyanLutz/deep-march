@@ -119,6 +119,13 @@ max_per_location = 1
 any_of = Array[ExtResource("5")]([SubResource("cond_ruin_pop"), SubResource("cond_ruin_lawless")])
 own_stream = true
 
+[sub_resource type="Resource" id="site_dead_satellite"]
+script = ExtResource("3")
+site_id = &"dead_satellite"
+base_count = 0.3
+max_per_location = 1
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Planet Orbit"
@@ -127,16 +134,5 @@ placement = "at_planet"
 id_format = "planet_{n}"
 name_format = "{planet_type} Orbit {n}"
 distance = 2500.0
-spawn_tables = Array[Dictionary]([{
-"area_radius": 2500.0,
-"center": [1500.0, 0.0],
-"count": 8,
-"size_weights": {
-"large": 0.1,
-"medium": 0.35,
-"small": 0.55
-},
-"type": "asteroids"
-}])
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_container_prop"), SubResource("site_escape_pod_prop"), SubResource("site_hub_station"), SubResource("site_outpost"), SubResource("site_traffic_path"), SubResource("site_patrol_checkpoint"), SubResource("site_ancient_ruin")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_container_prop"), SubResource("site_escape_pod_prop"), SubResource("site_hub_station"), SubResource("site_outpost"), SubResource("site_traffic_path"), SubResource("site_patrol_checkpoint"), SubResource("site_ancient_ruin"), SubResource("site_dead_satellite")])

@@ -8,6 +8,20 @@ id = &"spatial_rift_landmark"
 display_name = "Spatial Rift Landmark"
 category = "natural"
 params = {
+"entity": {
+"count": 1,
+"glow": Color(0.4, 0.6, 1, 1),
+"height_m": 60.0,
+"hp": 1000000.0,
+"label": true,
+"label_height_m": 40.0,
+"label_pixel_size": 0.002,
+"radius": 0.0,
+"radius_m": 10.0,
+"shape": "cylinder",
+"static": true,
+"tint": Color(0.8, 0.8, 1, 1)
+},
 "landmark": true
 }
 discover_xp = 100

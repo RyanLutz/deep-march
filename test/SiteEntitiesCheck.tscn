@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://test/SiteEntitiesCheck.gd" id="1_se"]
+
+[node name="SiteEntitiesCheck" type="Node"]
+script = ExtResource("1_se")

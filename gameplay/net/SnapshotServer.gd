@@ -110,6 +110,8 @@ func _send_spawn(rec: PlayerRecord, e: Node, kind: StringName) -> void:
 			"enemy": s.is_in_group("enemies"), "fleet": s.is_in_group("player_fleet") })
 	else:
 		d["tier"] = (e as Asteroid).size_tier
+		if e is SiteBody:
+			d["look"] = (e as SiteBody).look   # site entity (system-sites.md §6.1)
 	Session.to_peer(rec.peer_id, lm.client_spawn, [kind, id, d], true, var_to_bytes(d).size() + 8)
 
 
@@ -193,7 +195,7 @@ func _build(rec: PlayerRecord) -> PackedByteArray:
 		if id == 0 or not e.is_inside_tree():
 			continue   # not in the tree yet (deferred add) or leaving it: no global pose
 		var body := e as RigidBody3D
-		var asleep := body != null and body.sleeping
+		var asleep := body != null and (body.sleeping or (body is SiteBody and body.freeze))   # frozen site body: sent once
 		if asleep and sent.has(id):
 			continue
 		if not asleep:

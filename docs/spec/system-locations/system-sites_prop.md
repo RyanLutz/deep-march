@@ -1,5 +1,5 @@
 # Prop Sites
-*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
+*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Placeholder entities built S12 (2026-12-16). Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
 
@@ -27,9 +27,19 @@ Small, simple sites, often with no use except to be found. Category `prop`.
 - Some props are `population_driven` (working satellite, claim marker, memorial); the rest are natural.
 - Ancient ruins may do other things too, for example when the player already knows a gate (user, to talk about later).
 
-## Placeholder first
+## Placeholder first (built S12, 2026-12-16)
 
-A prop is a small mesh with a name and a discovered flag. Behaviour (loot, log text, code) is added per prop later.
+A prop is a small body with collision (a primitive mesh with a tint) and a name label. The label shows the site's
+`display_name` only when the player knows the site (`PlayerState.knows_site`); before, it is hidden. Common rules:
+`system-sites.md` §6.1. Values are in `params.entity` and tuned in play. Visuals are placeholders.
+
+| Site | Entity |
+|---|---|
+| `container_prop` | 1 box 4 x 2.5 x 2.5 m, orange, hp 60, at the site, static (no start velocity) |
+| `escape_pod_prop` | 1 cylinder radius 1.2 m, height 3 m, white, hp 40, at the site, static |
+| `black_market` | No entity (a marker site, S6) |
+
+No loot, log text or rescue yet. A prop moves only by physics (a hit pushes it).
 
 ## Open (to flesh out)
 

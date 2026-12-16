@@ -8,6 +8,16 @@ id = &"asteroid_cluster_dense"
 display_name = "Dense Asteroid Cluster"
 category = "natural"
 params = {
+"entity": {
+"count": 40,
+"radius": 2400.0,
+"shape": "sphere",
+"size_weights": {
+"large": 0.15,
+"medium": 0.35,
+"small": 0.5
+}
+},
 "footprint_m": 2500.0
 }
 discover_xp = 0

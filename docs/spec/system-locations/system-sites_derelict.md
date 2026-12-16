@@ -1,5 +1,5 @@
 # Derelict Sites
-*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
+*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Placeholder entities built S12 (2026-12-16). Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
 
@@ -15,19 +15,29 @@ Dead structures and ships: derelict, dead ship graveyard, derelict or dead satel
 - A derelict asteroid base is a dead station inside a very large asteroid.
 - Loot of destroyed ships (cargo pods, escape pod) is a prop (`system-sites_prop.md`).
 
-## Placeholder first
+## Placeholder first (built S12, 2026-12-16)
 
-S6: the `pirate_hideout` wreck graveyard reuses the `debris_field` site until a graveyard site exists.
+A derelict is a husk: hull pieces with collision, no weapons, no AI, no function. The husk takes named parts of
+an existing ship's parts file (`husk_parts_path`, today `content/ships/axum-fighter-1/parts.blend`) with their
+`-hitbox` (`-convcolonly`) collision and puts a dull grey material on them. A name label shows once the site is
+known (as props, `system-sites_prop.md`). Common rules: `system-sites.md` §6.1. Values in `params.entity`, tuned in
+play. Visuals are placeholders.
 
+| Site | Entity | Where (own stream, so other draws keep) |
+|---|---|---|
+| `derelict_ship` | 1 husk (core, engine, appendage of the patrol fighter) | `belt` 0.15, `deep_space` 0.2 |
+| `dead_satellite` | 1 husk (the donut appendage only) | `planet_orbit` 0.3 |
+| `graveyard` | 6 husks within 1 500 m, part sets in turn | `belt` 0.05, `deep_space` 0.05; `pirate_hideout` 0.5 in place of its `debris_field` (S6 placeholder, now replaced) |
 
-A derelict is a hull piece with collision, no weapons, and no function. Reuse a ship's `-colonly` hull with a dull material.
+`base_count` values are low on purpose; all at most 1 per location. There is no `wreck_field` kind yet.
 
 ## Built: ancient ruin (S9)
 
 `content/sites/ancient_ruin`: category `derelict`, rare (`base_count` 0.01) in `planet_orbit`, `moon_orbit`,
 `belt`, `deep_space` with `any_of` local population ≤ 0.1 or lawlessness ≥ 0.5, rolled on its own stream.
 It carries the access code of one ancient gate, fixed by the generator; discovering it gives the code
-(`system-sites_gate.md` §4). No model yet: a local map marker once discovered.
+(`system-sites_gate.md` §4). Model (S12, placeholder): a dark frozen monolith box 20 x 40 x 20 m with collision
+and a name label once known; the local map marker once discovered stays.
 
 ## Open (to flesh out)
 

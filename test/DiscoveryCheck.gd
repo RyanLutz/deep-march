@@ -40,7 +40,8 @@ func _ready() -> void:
 	_expect(PlayerState.visible_sites.keys() == [k[0]], "client received only the visible site keys: %s" % [PlayerState.visible_sites.keys()])
 
 	# Replica build (remote client path): only visible stations; the hidden one keeps its index.
-	var tables := LocationSpawner.tables_of(def, PlayerState.knows_site)
+	var tables := LocationSpawner.tables_of(def, PlayerState.knows_site).filter(func(e: Dictionary) -> bool:
+		return e.get("type") == "station")   # as LocationManager.client_enter (site_objects are server-only)
 	_expect(tables.size() == 2 and not tables[0].get("hidden", false) and tables[1].get("hidden", false),
 		"replica tables mark the hidden station site")
 	var rep := LocationInstance.create(self, def, cfg, true)

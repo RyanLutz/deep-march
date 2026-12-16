@@ -198,6 +198,7 @@ Build slices (order):
 [x] S10a Exploration kinds (built 2026-12-16: system-exploration.md; strange planet, rogue body, natural wonder, spatial rift; landmark marker sites)
 [ ] S10b Experience and landing rewards, special marker after landing (needs the experience design; system-exploration.md Open)
 [x] S11 Rename Site Plane / Site Band / Free Site to Location Plane / Location Band / Free Location in the sky spec and code
+[x] S12 Site entities (natural, prop, derelict placeholders) (built 2026-12-16: system-sites.md §6.1; open: visibility of undiscovered bodies (§12 point 17), local map markers for non-gate sites, loot, mining, mines)
 Flesh out the starter specs (user 2026-12-15, after the foundations are laid; each spec has an Open section):
 [ ] system-sites_natural.md
 [ ] system-sites_derelict.md

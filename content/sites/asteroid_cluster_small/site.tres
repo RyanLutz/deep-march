@@ -8,6 +8,16 @@ id = &"asteroid_cluster_small"
 display_name = "Asteroid Cluster"
 category = "natural"
 params = {
+"entity": {
+"count": 8,
+"radius": 1200.0,
+"shape": "sphere",
+"size_weights": {
+"large": 0.1,
+"medium": 0.35,
+"small": 0.55
+}
+},
 "footprint_m": 1500.0
 }
 discover_xp = 0

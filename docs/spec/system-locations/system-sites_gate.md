@@ -56,7 +56,8 @@ Cost: the drive drains `charge_energy_rate` only while charging, so the shorter 
 
 ## 6. UI (placeholder, `LocalMapView`)
 
-- Known gate and code sites of the shown location draw as a ring marker with the site name (no 3D model, no entity).
+- Known gate and code sites of the shown location draw as a ring marker with the site name.
+- Placeholder model (S12, `system-sites.md` §6.1): each gate site has a frozen torus ring standing upright at the site (outer radius 300 m, tube 40 m; jump gate steel grey, ancient gate dark teal), trimesh collision, facing the site heading. Ships at Y = 0 pass through the hole. No interact: the jump is still the local map button.
 - A button at the top right while the shown location's gate site is known: common gate `GATE JUMP → <partner system id>`; ancient gate `ANCIENT GATE · n CODES`. Beyond `use_radius_m` it is disabled and shows the distance.
 - Ancient gate: the button opens the list of known codes (code and system id), except the gate's own; a row sends `request_gate_jump(code)`. No codes: one disabled row `NO ACCESS CODES`.
 - The galaxy map does not show gates (minimum scope).
@@ -68,7 +69,7 @@ Measured (`GateCheck`, seed 8675309, base jump range 1 500, 2026-12-16): 6 023 o
 ## 8. Open
 
 - Cost of the common jump beyond the shorter charge (fuel, credits).
-- Gate models and the in-world interact (today: a local map button and a marker).
+- Gate models (placeholder ring, S12) and the in-world interact (today: a local map button and a marker).
 - What the ancient mysteries are (events, lore). What a ruin does when its gate is already known.
 - Galaxy map: gates as extra links; reach counts with gates.
 - Gates for dead ends (§7).

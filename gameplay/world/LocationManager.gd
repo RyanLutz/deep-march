@@ -225,7 +225,8 @@ func client_spawn(kind: StringName, net_id: int, d: Dictionary) -> void:
 		return
 	var pos := Vector3(float(d.get("x", 0.0)), 0.0, float(d.get("z", 0.0)))
 	if kind == &"asteroid":
-		var a := LocationSpawner.spawn_asteroid(_shown, pos, String(d.get("tier", "medium")), _world_cfg, net_id)
+		var a := LocationSpawner.spawn_asteroid(_shown, pos, String(d.get("tier", "medium")), _world_cfg, net_id,
+				d.get("look", {}))
 		a.rotation.y = float(d.get("yaw", 0.0))
 		return
 	var ship := _factory.spawn_ship(String(d.get("class", "")), String(d.get("variant", "")), pos,

@@ -1,0 +1,121 @@
+extends Asteroid
+class_name SiteBody
+
+## A site entity (system-sites.md §6.1, S12 placeholder): an asteroid-like body whose mesh, collision,
+## tint and name label come from the site's `params.entity` (`look`). Registered as an asteroid, so it
+## is replicated, an obstacle and damageable like one. Built by LocationSpawner.spawn_asteroid.
+
+## Look data (site params.entity with the site key and name filled in). Replicated as is.
+var look: Dictionary = {}
+var _label: Label3D
+
+
+func _ready() -> void:
+	super._ready()
+	if bool(look.get("static", false)) and net_id == 0:
+		freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+		freeze = true
+	set_process(false)   # on once a name label exists (setup_mesh)
+
+
+func _process(_delta: float) -> void:
+	_label.visible = PlayerState.knows_site(String(look.get("site_key", "")))
+
+
+## Builds mesh and collision from `look.shape`. `scale_factor`: the asteroid tier scale (spheres).
+func setup_mesh(scale_factor: float) -> void:
+	var s := scale_factor * float(look.get("scale", 1.0))
+	var shape := String(look.get("shape", "sphere"))
+	var mesh: Mesh
+	var col: Shape3D
+	match shape:
+		"sphere":
+			super.setup_mesh(s)
+		"box":
+			var size := _vec3(look.get("size", [1.0, 1.0, 1.0])) * s
+			mesh = BoxMesh.new()
+			(mesh as BoxMesh).size = size
+			col = BoxShape3D.new()
+			(col as BoxShape3D).size = size
+			nav_radius = Vector2(size.x, size.z).length() * 0.5
+		"cylinder":
+			var r := float(look.get("radius_m", 1.0)) * s
+			var h := float(look.get("height_m", 1.0)) * s
+			mesh = CylinderMesh.new()
+			(mesh as CylinderMesh).top_radius = r
+			(mesh as CylinderMesh).bottom_radius = r
+			(mesh as CylinderMesh).height = h
+			col = CylinderShape3D.new()
+			(col as CylinderShape3D).radius = r
+			(col as CylinderShape3D).height = h
+			nav_radius = r
+		"torus":   # upright ring facing the body's yaw; ships at Y = 0 pass through the hole
+			mesh = TorusMesh.new()
+			(mesh as TorusMesh).inner_radius = float(look.get("inner_m", 1.0)) * s
+			(mesh as TorusMesh).outer_radius = float(look.get("outer_m", 2.0)) * s
+			col = mesh.create_trimesh_shape()
+			nav_radius = 0.0   # the hole is open; group paths do not avoid the gate
+		"husk":
+			_build_husk()
+	if mesh != null:
+		_mesh = MeshInstance3D.new()
+		_mesh.name = "MeshInstance3D"
+		_mesh.mesh = mesh
+		add_child(_mesh)
+		var c := CollisionShape3D.new()
+		c.name = "CollisionShape3D"
+		c.shape = col
+		add_child(c)
+		if shape == "torus":
+			_mesh.rotation.x = PI * 0.5
+			c.rotation.x = PI * 0.5
+	if look.has("tint") or look.has("glow"):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = look.get("tint", Color(0.5, 0.5, 0.5))
+		m.roughness = 0.9
+		if look.has("glow"):
+			m.emission_enabled = true
+			m.emission = look["glow"]
+		for mi in find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = m
+	mass = float(look.get("mass", 10.0 * s * s))
+	if bool(look.get("label", false)):
+		_label = Label3D.new()
+		_label.name = "NameLabel"
+		_label.text = String(look.get("name", ""))
+		_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_label.fixed_size = true
+		_label.no_depth_test = true
+		_label.pixel_size = float(look.get("label_pixel_size", 0.002))
+		_label.position.y = float(look.get("label_height_m", 0.0))
+		_label.visible = false
+		add_child(_label)
+		set_process(true)
+
+
+## Parts of a ship's parts file with their `-hitbox` collision (system-sites_derelict.md). Not scaled:
+## physics shapes do not take a scale.
+func _build_husk() -> void:
+	var path := String(look.get("husk_parts_path", ""))
+	var packed: PackedScene = load(path) if ResourceLoader.exists(path) else null
+	if packed == null:
+		push_warning("[SiteBody] husk parts '%s' not found" % path)
+		return
+	var root := packed.instantiate()
+	var visual := Node3D.new()
+	visual.name = "Husk"
+	add_child(visual)
+	for part_name: String in look.get("parts", []):
+		var part := root.find_child(part_name, true, false)
+		if part != null:
+			visual.add_child(part.duplicate())
+		var hit := root.find_child(part_name + "-hitbox", true, false)
+		for c in (hit.find_children("*", "CollisionShape3D", true, false) if hit != null else []):
+			var cs := (c as CollisionShape3D).duplicate() as CollisionShape3D
+			add_child(cs)
+			nav_radius = maxf(nav_radius, cs.shape.get_debug_mesh().get_aabb().get_longest_axis_size() * 0.5)
+	root.free()
+
+
+static func _vec3(a: Array) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2])) if a.size() >= 3 else Vector3.ONE

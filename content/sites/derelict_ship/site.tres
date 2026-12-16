@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"derelict_ship"
+display_name = "Derelict Ship"
+category = "derelict"
+params = {
+"entity": {
+"count": 1,
+"hp": 400.0,
+"husk_parts_path": "res://content/ships/axum-fighter-1/parts.blend",
+"husks": [["core_2-barrel", "engine_3-slots", "appendage_2-donut"]],
+"label": true,
+"label_height_m": 8.0,
+"label_pixel_size": 0.002,
+"radius": 0.0,
+"shape": "husk",
+"tint": Color(0.28, 0.28, 0.3, 1)
+},
+"footprint_m": 300.0
+}
+discover_xp = 10

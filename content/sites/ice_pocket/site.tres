@@ -7,4 +7,18 @@ script = ExtResource("1")
 id = &"ice_pocket"
 display_name = "Ice Pocket"
 category = "natural"
+params = {
+"entity": {
+"count": 6,
+"harvest": true,
+"radius": 600.0,
+"shape": "sphere",
+"size_weights": {
+"medium": 0.4,
+"small": 0.6
+},
+"tint": Color(0.75, 0.88, 1, 1)
+},
+"footprint_m": 800.0
+}
 discover_xp = 0

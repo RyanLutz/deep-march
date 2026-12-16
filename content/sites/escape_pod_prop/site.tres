@@ -7,4 +7,19 @@ script = ExtResource("1")
 id = &"escape_pod_prop"
 display_name = "Escape Pod"
 category = "prop"
+params = {
+"entity": {
+"count": 1,
+"height_m": 3.0,
+"hp": 40.0,
+"label": true,
+"label_height_m": 4.0,
+"label_pixel_size": 0.002,
+"radius": 0.0,
+"radius_m": 1.2,
+"shape": "cylinder",
+"tint": Color(0.9, 0.9, 0.88, 1)
+},
+"footprint_m": 100.0
+}
 discover_xp = 10

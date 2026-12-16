@@ -305,7 +305,7 @@ table (placeholder counts):
 | `black_market` | prop | `base_count` 1, max 1 | Marker only. No market behaviour (open, §12 point 10) |
 | `minefield` | hazard | `base_count` 0.7, max 1 | Site with `params.placeholder = true`. No mines and no damage yet (open, `system-sites_hazard.md`) |
 | `asteroid_cluster_small` | natural | `base_count` 0.8, max 1 | |
-| `debris_field` | natural | `base_count` 0.5, max 1 | Stands in for the wreck graveyard (`system-sites_derelict.md`) |
+| `graveyard` | derelict | `base_count` 0.5, max 1 | S12: the dead ship graveyard (`system-sites_derelict.md`); replaced the `debris_field` stand-in in the same table slot |
 
 All sites are hidden until discovered (§6, S4): the pirate owner is not in `visible_owners`.
 `pick_arrival` never picks a hideout (`hostile_owners` has `pirate`), and the start location falls
@@ -353,8 +353,40 @@ back to the arrival when the configured one has a hostile owner (`LocationManage
   `discover_xp` rides on the signal; nothing awards experience yet (§12 point 6). No debug key yet.
 - **Maps.** The system map shows the arrival and the server-sent visited locations. The local map
   shows a station only when `PlayerState.knows_site(station.site_key)` (a station with no site key,
-  from a spawn table or a test, is always shown). Non-station sites have no entity yet (sibling specs),
-  so they have no marker.
+  from a spawn table or a test, is always shown). Non-station sites have entities since S12 (§6.1) but
+  no local map marker yet, except the gate and code sites (`system-sites_gate.md` §6).
+
+### 6.1 Site entities (S12, 2026-12-16, placeholder)
+
+Natural, prop, derelict, gate and landmark sites appear in the world as real bodies, so space is not empty.
+Per-site values are in the sibling specs (`system-sites_natural.md`, `_prop.md`, `_derelict.md`, `_gate.md`).
+
+- **Data.** A site with `params.entity` has entities; without it (stations, traffic, `minefield`,
+  `black_market`) it has none. Keys: `shape` (`sphere` = an asteroid, `box`, `cylinder`, `torus`, `husk`),
+  `count`, `radius` (scatter radius, m; kept ≤ the site's `footprint_m` so stations keep clear, step 4),
+  `size_weights` or `tier` (sphere: asteroid tier), `scale`, `size` / `radius_m` / `height_m` / `inner_m` /
+  `outer_m` (primitives), `husk_parts_path` and `husks` (list of part-name lists, used in turn), `tint`,
+  `glow`, `hp`, `mass`, `static` (frozen body), `label` (name label on the first object), `harvest`
+  (flag only). A site's own `params` may override (authored sites).
+- **Spawn path.** `LocationSpawner.tables_of` adds one `site_objects` entry per such site, after the
+  traffic entries (so earlier RNG draws keep). The server spawns them when the instance activates
+  (`LocationSpawner.run`), in site order, and they count against the entity budget
+  (`LocationsConfig.max_physics_entities` or the location override): at the budget the spawner stops.
+- **Scatter.** Object k of site i: RNG seeded with `hash([galaxy seed, location id, i, k])`; uniform in
+  the disc of `radius` around the site position (`count` 1 and `radius` 0: at the site), random yaw,
+  Y = 0. No shared RNG: no other draw moves.
+- **Body.** `SiteBody` (`gameplay/world/SiteBody.gd`) extends `Asteroid`: registered as kind `asteroid`,
+  group `asteroids` (obstacle for group paths), damage and destruction as an asteroid. Placement at spawn
+  only; afterwards it moves only by physics (a `static` body is frozen and never moves).
+- **Replication.** As asteroids (`system-netcode.md` §5.3): the spawn message carries the `look`
+  dictionary, a remote client builds the same body frozen, snapshots move it. A frozen (`static`) body
+  is sent once like a sleeping one. A remote client's replica does not run `site_objects` entries itself.
+- **Name label.** Props, derelicts and gates with `label` show the site `display_name` on a `Label3D`
+  only while `PlayerState.knows_site(site key)`.
+- **Visibility (placeholder, open point 17).** The objects physically exist and are drawn and targetable
+  up close like asteroids, for every player, discovered or not. Discovery (§6) controls only the map
+  marker, the name label and `discover_xp`, not whether the body is replicated. This breaks "the client
+  never receives a hidden site" for site bodies: a client could tell a body is there before discovery.
 
 Exploration locations (natural wonders, strange planet or moon, rogue body, spatial rift) are
 location kinds. They give points on first landing and show a special marker after landing
@@ -534,3 +566,4 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | 14 | Lawlessness (security level) per system: how it is computed (galaxy position, noise, faction presence) | `multiplayer-start-systems.md` |
 | 16 | Host view of hidden stations: the host's player draws the shared server world, so a hidden station's model is in it (maps hide it). Hide the model, or accept it | S4 |
 | 15 | Common jump gates built S9 (`system-sites_gate.md`): 1 000 pairs, partner 1 700–4 000 galaxy units away (beyond the base jump range, 1 500), 2 s charge; gate systems populated by force. Gates do not fix all dead ends (143 of 6 023 served). Open: fuel or credit cost, gates for dead ends | `jump-gates.md` |
+| 17 | Visibility of site entities (S12 placeholder, §6.1): every body is replicated and drawn whether discovered or not; discovery controls only the map marker, name label and `discover_xp`. Keep, or replicate an undiscovered body only within a sensor range, or hide it fully until found | User to decide |

@@ -8,6 +8,18 @@ id = &"ancient_ruin"
 display_name = "Ancient Ruin"
 category = "derelict"
 params = {
+"entity": {
+"count": 1,
+"hp": 1000000.0,
+"label": true,
+"label_height_m": 30.0,
+"label_pixel_size": 0.002,
+"radius": 0.0,
+"shape": "box",
+"size": [20.0, 40.0, 20.0],
+"static": true,
+"tint": Color(0.2, 0.2, 0.22, 1)
+},
 "footprint_m": 500.0,
 "gives_gate_code": "ruin"
 }

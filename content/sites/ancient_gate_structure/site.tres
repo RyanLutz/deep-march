@@ -9,6 +9,20 @@ display_name = "Ancient Gate"
 category = "gate"
 params = {
 "at_center": true,
+"entity": {
+"count": 1,
+"glow": Color(0.05, 0.3, 0.3, 1),
+"hp": 1000000.0,
+"inner_m": 260.0,
+"label": true,
+"label_height_m": 320.0,
+"label_pixel_size": 0.002,
+"outer_m": 300.0,
+"radius": 0.0,
+"shape": "torus",
+"static": true,
+"tint": Color(0.1, 0.35, 0.35, 1)
+},
 "footprint_m": 1500.0,
 "gives_gate_code": "self"
 }

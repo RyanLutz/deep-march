@@ -8,6 +8,15 @@ id = &"very_large_asteroid"
 display_name = "Very Large Asteroid"
 category = "natural"
 params = {
+"entity": {
+"count": 1,
+"hp": 20000.0,
+"mass": 20000.0,
+"radius": 0.0,
+"scale": 6.0,
+"shape": "sphere",
+"tier": "large"
+},
 "footprint_m": 1000.0
 }
 discover_xp = 0

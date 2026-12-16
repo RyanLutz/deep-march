@@ -48,9 +48,9 @@ site_id = &"asteroid_cluster_small"
 base_count = 0.8
 max_per_location = 1
 
-[sub_resource type="Resource" id="site_debris_field"]
+[sub_resource type="Resource" id="site_graveyard"]
 script = ExtResource("3")
-site_id = &"debris_field"
+site_id = &"graveyard"
 base_count = 0.5
 max_per_location = 1
 
@@ -76,6 +76,6 @@ spawn_tables = Array[Dictionary]([{
 "variant": "axum_fighter_patrol"
 }])
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_pirate_outpost"), SubResource("site_black_market"), SubResource("site_minefield"), SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field")])
+site_table = Array[ExtResource("3")]([SubResource("site_pirate_outpost"), SubResource("site_black_market"), SubResource("site_minefield"), SubResource("site_asteroid_cluster_small"), SubResource("site_graveyard")])
 population_factor = 0.2
 owner = &"pirate"

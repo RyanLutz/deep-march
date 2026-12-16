@@ -31,6 +31,7 @@ static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -
 	for e: Dictionary in def.spawn_tables:
 		out.append(_resolve(e, def) if e.has("owner") or e.has("at_site") else e)
 	out.append_array(traffic_of(def))
+	out.append_array(site_objects_of(def))
 	return out
 
 
@@ -83,6 +84,49 @@ static func traffic_of(def: LocationDefinition) -> Array:
 			"ship_class": prm.get("ship_class", ""), "variant": prm.get("variant", ""),
 			"ai_profile": prm.get("ai_profile", "default"), "faction": faction,
 		})
+	return out
+
+
+## One `site_objects` entry per site with `params.entity` (system-sites.md §6.1, S12), after the traffic
+## entries. Object k of site i scatters on its own RNG, hash([galaxy seed, location id, i, k]), so no
+## other draw moves. Each object: x, z, yaw, tier (sphere) and look (SiteBody data).
+static func site_objects_of(def: LocationDefinition) -> Array:
+	var out: Array = []
+	var galaxy_seed: int = StarField.get_galaxy_seed() if StarField != null else 0
+	for i in def.sites.size():
+		var s: Dictionary = def.sites[i]
+		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+		if sd == null:
+			continue
+		var prm: Dictionary = sd.params.duplicate(true)
+		prm.merge(s.get("params", {}), true)
+		if not prm.has("entity"):
+			continue
+		var ent: Dictionary = prm["entity"]
+		var key := SiteGenerator.site_key(def.id, i)
+		var p: Vector3 = s.get("position", Vector3.ZERO)
+		var radius := float(ent.get("radius", 0.0))
+		var husks: Array = ent.get("husks", [])
+		var objects: Array = []
+		for k in int(ent.get("count", 1)):
+			var rng := RandomNumberGenerator.new()
+			rng.seed = hash([galaxy_seed, String(def.id), i, k])
+			var ang := rng.randf() * TAU
+			var at := p + Vector3(cos(ang), 0.0, sin(ang)) * sqrt(rng.randf()) * radius
+			var look := ent.duplicate(true)
+			for drop in ["count", "radius", "size_weights", "husks"]:
+				look.erase(drop)
+			look["site_key"] = key
+			look["name"] = sd.display_name
+			look["label"] = bool(ent.get("label", false)) and k == 0
+			if not husks.is_empty():
+				look["parts"] = husks[k % husks.size()]
+			var tier := String(ent.get("tier", "")) if ent.has("tier") else _pick(rng, ent.get("size_weights", {}))
+			var yaw := rng.randf() * TAU
+			if radius <= 0.0:   # one object at the site faces the site heading (gate rings)
+				yaw = deg_to_rad(float(s.get("heading_deg", 0.0)))
+			objects.append({"x": at.x, "z": at.z, "yaw": yaw, "tier": tier, "look": look})
+		out.append({"type": "site_objects", "site_key": key, "center": [p.x, p.z], "objects": objects})
 	return out
 
 
@@ -155,6 +199,14 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 						ai.route_index = (k + 1) % route.size()
 					entities += 1
 					ships += 1
+			"site_objects":   # site entities (system-sites.md §6.1); placed at spawn only
+				for o: Dictionary in entry.get("objects", []):
+					if entities >= max_entities:
+						warned = _warn_once(warned, parent)
+						break
+					spawn_asteroid(parent, Vector3(float(o["x"]), 0.0, float(o["z"])),
+							String(o.get("tier", "medium")), world_cfg, 0, o.get("look", {}), float(o.get("yaw", 0.0)))
+					entities += 1
 			"station":
 				# `station_type` is the old stub key. It is ignored.
 				stations = int(entry.get("station_index", stations))
@@ -178,15 +230,19 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 						stations += 1
 
 ## `net_id` > 0: a client replica with the server's id (system-netcode.md §5.3), frozen.
+## `look` not empty: a site entity (SiteBody, system-sites.md §6.1); `look.hp` overrides the tier HP.
+## `yaw`: spawn heading (radians).
 static func spawn_asteroid(parent: Node3D, pos: Vector3, tier: String, world_cfg: WorldConfig,
-		net_id: int = 0) -> Asteroid:
-	var asteroid := Asteroid.new()
+		net_id: int = 0, look: Dictionary = {}, yaw: float = 0.0) -> Asteroid:
+	var asteroid: Asteroid = Asteroid.new() if look.is_empty() else SiteBody.new()
+	if not look.is_empty():
+		(asteroid as SiteBody).look = look
 	asteroid.net_id = net_id
 	if net_id != 0:
 		asteroid.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		asteroid.freeze = true
-	asteroid.position = Vector3(pos.x, 0.0, pos.z)
-	var hp: float = float(world_cfg.asteroid_hp.get(tier, 100.0))
+	asteroid.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, 0.0, pos.z))   # spawn placement only
+	var hp: float = float(look.get("hp", world_cfg.asteroid_hp.get(tier, 100.0)))
 	asteroid.hull_hp = hp
 	asteroid.hull_max = hp
 	asteroid.size_tier = tier

@@ -9,6 +9,19 @@ display_name = "Jump Gate"
 category = "gate"
 params = {
 "at_center": true,
+"entity": {
+"count": 1,
+"hp": 1000000.0,
+"inner_m": 260.0,
+"label": true,
+"label_height_m": 320.0,
+"label_pixel_size": 0.002,
+"outer_m": 300.0,
+"radius": 0.0,
+"shape": "torus",
+"static": true,
+"tint": Color(0.55, 0.58, 0.62, 1)
+},
 "footprint_m": 1500.0
 }
 discover_xp = 0

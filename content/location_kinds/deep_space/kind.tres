@@ -56,6 +56,20 @@ max_per_location = 1
 any_of = Array[ExtResource("4")]([SubResource("cond_ruin_pop"), SubResource("cond_ruin_lawless")])
 own_stream = true
 
+[sub_resource type="Resource" id="site_derelict_ship"]
+script = ExtResource("3")
+site_id = &"derelict_ship"
+base_count = 0.2
+max_per_location = 1
+own_stream = true
+
+[sub_resource type="Resource" id="site_graveyard"]
+script = ExtResource("3")
+site_id = &"graveyard"
+base_count = 0.05
+max_per_location = 1
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Deep Space"
@@ -64,6 +78,6 @@ placement = "near_star"
 id_format = "deep_space_{n}"
 name_format = "Deep Space"
 distance = 8000.0
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_container_prop"), SubResource("site_ancient_ruin")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_container_prop"), SubResource("site_ancient_ruin"), SubResource("site_derelict_ship"), SubResource("site_graveyard")])
 population_factor = 0.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
