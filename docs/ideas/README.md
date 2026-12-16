@@ -27,4 +27,4 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Sub-location cruise](sub-location-cruise.md) | in spec (draft); interrupt open | Fast flight between sites inside a location, in this iteration; the interrupt on hostiles or damage is open, settle later |
 | [Station construction](station-construction.md) | raw | RTS station building; does one owner per location hold, or can a rival build beside or must it take over |
 | [Galaxy population density and reach](galaxy-population-density.md) | in spec (density and reach built S8) | Noise map for population and faction start, centre occluded; only 3 to 6 systems reachable at start |
-| [Jump gates](jump-gates.md) | raw | About 100 gates, a network; access codes found at ancient ruins unlock destinations |
+| [Jump gates](jump-gates.md) | in spec | About 100 gates, a network; access codes found at ancient ruins unlock destinations |

@@ -25,6 +25,7 @@ func _ready() -> void:
 	sigs.append(&"request_warp")
 	sigs.append(&"request_warp_retarget")
 	sigs.append(&"request_cruise")
+	sigs.append(&"request_gate_jump")
 	for sig: StringName in sigs:
 		GameEventBus.connect(sig, func(...args: Array) -> void: _forward(sig, args))
 
@@ -64,6 +65,9 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		return
 	if sig == &"request_cruise":
 		_cruise(rec, args)
+		return
+	if sig == &"request_gate_jump":
+		_gate_jump(rec, args)
 		return
 	if sig == &"request_warp":
 		if rec.docked_at != "":   # a docked ship cannot warp (system-docking.md §8.1)
@@ -228,6 +232,54 @@ func _cruise(rec: PlayerRecord, args: Array) -> void:
 		_reject(rec.peer_id, &"request_cruise", "already within the stop distance")
 		return
 	bus.request_cruise.emit(ship.net_id, centre + (p - centre).normalized() * stop)
+
+
+## Gate jump (system-sites_gate.md §5, S9): the sender's controlled ship, within use_radius_m of
+## the visible gate site of its location. Common gate: the partner gate location ("" code). Ancient
+## gate: the gate of a code the player knows. Then LocationManager runs the jump flow.
+func _gate_jump(rec: PlayerRecord, args: Array) -> void:
+	var why := gate_jump_check(rec, args)
+	if why.begins_with("!"):
+		_reject(rec.peer_id, &"request_gate_jump", why.substr(1))
+		Session.to_peer(rec.peer_id, Session.client_emit, [&"warp_request_rejected", [why.substr(1)]], true, 32)
+		return
+	GameEventBus.gate_jump_requested.emit(rec.peer_id, rec.controlled_ship(), StringName(why))
+
+
+## The target location id, or "!" + the refusal reason.
+static func gate_jump_check(rec: PlayerRecord, args: Array) -> String:
+	if args.size() != 1 or not (args[0] is String or args[0] is StringName):
+		return "!bad_request"
+	var ship := rec.controlled_ship()
+	if ship == null or rec.docked_at != "":
+		return "!no_ship"
+	if ship.is_warp_active():
+		return "!busy"
+	var inst := ship.get_parent() as LocationInstance
+	var def := inst.definition if inst != null else null
+	var kind: LocationKind = ContentRegistry.get_location_kind(def.kind) if def != null else null
+	var index := GateNetwork.gate_site_index(def) if kind != null and kind.galaxy_pass != "none" else -1
+	if index < 0:
+		return "!no_gate"
+	if not DiscoveryService.is_visible(rec, def, index):
+		return "!gate_unknown"
+	var at := inst.to_local(ship.global_position)
+	at.y = 0.0
+	if at.distance_to((def.sites[index] as Dictionary).get("position", Vector3.ZERO)) > GateNetwork.config().use_radius_m:
+		return "!gate_too_far"
+	var gs := StarField.get_galaxy_seed()
+	var to := &""
+	var code := String(args[0])
+	if kind.galaxy_pass == "jump_gate":
+		to = GateNetwork.partner_of(def.system_id, gs)
+	elif not rec.known_gate_codes.has(code):
+		return "!code_unknown"
+	else:
+		to = GateNetwork.system_of_code(code, gs)
+		if to == def.system_id:
+			return "!same_location"
+	var loc := GateNetwork.gate_location(to) if to != &"" else &""
+	return String(loc) if loc != &"" else "!no_destination"
 
 
 ## F4: a move order moves its ships as a unit, one group per instance (GroupMove).

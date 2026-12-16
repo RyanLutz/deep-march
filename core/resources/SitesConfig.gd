@@ -46,6 +46,10 @@ class_name SitesConfig
 ## Owners whose sites every player sees (neutral counts as friendly, friendly.md). Placeholder until faction relations exist.
 @export var visible_owners: Array[StringName] = []
 
+@export_group("Gates")
+## Gate settings (S9, system-sites_gate.md): data/gates_config.tres.
+@export var gates: GatesConfig
+
 @export_group("Cruise")
 ## Cruise speed limit as a factor of normal (§9).
 @export var cruise_speed_scale: float = 4.0

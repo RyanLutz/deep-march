@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="LocationKind" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="LocationKind" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
 [ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
+[ext_resource type="Script" path="res://core/resources/SiteCondition.gd" id="4"]
 
 [sub_resource type="Resource" id="layer_dust"]
 script = ExtResource("2")
@@ -38,6 +39,23 @@ site_id = &"container_prop"
 base_count = 0.1
 max_per_location = 1
 
+[sub_resource type="Resource" id="cond_ruin_pop"]
+script = ExtResource("4")
+max_value = 0.1
+
+[sub_resource type="Resource" id="cond_ruin_lawless"]
+script = ExtResource("4")
+stat = "lawlessness"
+min_value = 0.5
+
+[sub_resource type="Resource" id="site_ancient_ruin"]
+script = ExtResource("3")
+site_id = &"ancient_ruin"
+base_count = 0.01
+max_per_location = 1
+any_of = Array[ExtResource("4")]([SubResource("cond_ruin_pop"), SubResource("cond_ruin_lawless")])
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Deep Space"
@@ -46,6 +64,6 @@ placement = "near_star"
 id_format = "deep_space_{n}"
 name_format = "Deep Space"
 distance = 8000.0
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_container_prop")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_container_prop"), SubResource("site_ancient_ruin")])
 population_factor = 0.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"jump_gate_structure"
+display_name = "Jump Gate"
+category = "gate"
+params = {
+"at_center": true,
+"footprint_m": 1500.0
+}
+discover_xp = 0
+owner_required = true

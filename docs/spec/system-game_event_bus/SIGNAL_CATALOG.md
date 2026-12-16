@@ -69,6 +69,7 @@ signal request_tactical_attack(ship_ids: Array, target_id: int, queue_mode: Stri
 signal request_tactical_mine(ship_ids: Array, asteroid_id: int, queue_mode: String)    # [G→I]
 signal request_tactical_dock(ship_ids: Array, station_key: String)                     # [G→I]
 signal request_tactical_stop(ship_ids: Array)                                          # [G→I]
+signal request_gate_jump(code: String)                                                  # [G→I] S9; use the gate of the shown location: "" = common gate partner, else a known ancient gate code; RequestRouter checks ship, visible gate, use radius, code (system-sites_gate.md §5)
 signal request_cruise(site_key: String)                                                # [G→I] S7; sender's controlled ship cruises to a known site; RequestRouter checks owner, dock, warp, discovery (system-cruise.md)
 signal cruise_changed(ship: Node, active: bool)                                        # [I+M owner] S7; client mirror; PilotHUD shows the CRUISE toast
 signal request_dock(station_key: String)                                               # [G→I] controlled ship + free escorts dock (autopilot)
@@ -109,6 +110,7 @@ signal peer_left(peer_id: int)                                                  
 
 # ─── Server-only (P5) ──────────────────────────────────────────────────────────
 signal instance_bus_ready(bus: Node)                                              # [G server] each LocationEventBus
+signal gate_jump_requested(peer_id: int, ship: Node, location_id: StringName)     # [G server] S9; RequestRouter (after the gate checks) → LocationManager (jump flow, gate charge)
 signal warp_requested(peer_id: int, ship: Node, location_id: StringName)          # [G server] RequestRouter → LocationManager
 signal warp_retarget_requested(peer_id: int, location_id: StringName)             # [G server] Q4; RequestRouter → LocationManager
 

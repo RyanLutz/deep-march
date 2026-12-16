@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="SitesConfig" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SitesConfig" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://core/resources/SitesConfig.gd" id="1"]
+[ext_resource type="Resource" path="res://data/gates_config.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
+gates = ExtResource("2")
 populated_chance_min = 0.02
 populated_chance_max = 0.05
 star_population_curve = {

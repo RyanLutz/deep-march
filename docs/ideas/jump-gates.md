@@ -1,6 +1,6 @@
 # Jump gates and ancient gates
 
-Status: raw (user, 2026-12-15). Not built.
+Status: in spec (`docs/spec/system-locations/system-sites_gate.md`, built S9 2026-12-15).
 
 - Two kinds of gate (user, 2026-12-15). **Jump gates** are common and in use; people are around them (`jump_gate` kind). **Ancient gates** are rare and undiscovered, with no people around; they hide mysteries and jump the player far across the galaxy (`ancient_gate` kind). Everything below is about ancient gates unless it says otherwise.
 - About 100 ancient gates in the whole galaxy. An ancient gate is a very rare location kind, placed by a galaxy-level pass.

@@ -30,6 +30,9 @@ var docked_at: String = ""
 ## Discovery (system-sites.md §6, S4). In memory only: PlayerRecord is not saved yet.
 var discovered_sites: Dictionary = {}     # site key (SiteGenerator.site_key) → true
 var visited_locations: Dictionary = {}    # String location id → true
+## Ancient gate access codes the player found (system-sites_gate.md §4, S9): code → true. Kept for
+## good (never removed); in memory until PlayerRecord is saved.
+var known_gate_codes: Dictionary = {}
 
 var escort: EscortQueue
 var stance: Node                           # StanceController.gd

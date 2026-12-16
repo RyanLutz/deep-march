@@ -22,6 +22,13 @@ S6: the `pirate_hideout` wreck graveyard reuses the `debris_field` site until a 
 
 A derelict is a hull piece with collision, no weapons, and no function. Reuse a ship's `-colonly` hull with a dull material.
 
+## Built: ancient ruin (S9)
+
+`content/sites/ancient_ruin`: category `derelict`, rare (`base_count` 0.01) in `planet_orbit`, `moon_orbit`,
+`belt`, `deep_space` with `any_of` local population ≤ 0.1 or lawlessness ≥ 0.5, rolled on its own stream.
+It carries the access code of one ancient gate, fixed by the generator; discovering it gives the code
+(`system-sites_gate.md` §4). No model yet: a local map marker once discovered.
+
 ## Open (to flesh out)
 
 - Salvage, tow and reverse-engineer rules (`salvage` and `towing` ideas).

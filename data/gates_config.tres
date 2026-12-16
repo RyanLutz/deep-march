@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GatesConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GatesConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+jump_gate_pairs = 1000
+pair_distance_min = 1700.0
+pair_distance_max = 4000.0
+pool_ratio_max = 4.0
+jump_gate_charge_sec = 2.0
+ancient_gates = 100
+ancient_min_separation = 12000.0
+ancient_tries = 20000
+ancient_gate_charge_sec = 3.0
+use_radius_m = 4000.0

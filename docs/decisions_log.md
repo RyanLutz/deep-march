@@ -4338,3 +4338,11 @@ Spec updated: yes (system-weapons_and_projectiles.md §5, system-ship.md §5, sy
 - Rule 9 built: `is_populated` is true for the active start system (sol_start is now populated: its generated locations get owner `independent`). Search mode forces a hub (`start_hub_site`) in the location with the highest local population when none rolled; the new game starts there.
 - Golden: 29 faction lines changed (6 sol_start forced populated, 23 sys_00016 no longer populated under the density map).
 - Spec updated: yes (system-galaxy_map.md §11, system-warp_transition.md §1, system-sites.md §4.3, §7, §8, §12, system-start_systems.md)
+
+## 2026-12-15 — S9 gates (deviations)
+
+- Deviation: common jump gate systems are populated by force (like rule 9). The natural §7 roll makes only 1 004 of 80 000 systems populated, too few for the user's 2 000 gates "in populated systems". The galaxy pass ranks systems by populated roll / chance (naturally populated first, then nearly populated, pool ratio < 4) and pairs them; 910 of the 2 000 gate systems are naturally populated; populated systems become about 2 090 (2.6 percent, inside the user's 2 to 5 percent). Golden: only sys_00016 changed (gate location added, its locations get the system owner).
+- Deviation: `SiteWeight.own_stream` rolls the ancient ruin on its own stream after the other sites, so adding the weight to four kinds changes no existing site. Gate locations are never the arrival, so gate systems keep their arrival.
+- Placeholder: no gate model or in-world interact; the local map draws a marker and a GATE button (code list for ancient gates). Cost of a gate jump = the shorter charge only (2 s / 3 s); fuel and credits open.
+- Report: dead ends (own warp_range, whole catalog) 6 154 of 80 000 (7.7 %; S8 sampled 201 systems, about 3 %); 144 of them (2.3 %) hold a gate. Gates do not fix all dead ends; jump range unchanged (user decides).
+- Spec updated: yes (system-sites_gate.md, system-sites.md §4.2, §4.3, §5.1, §7, §12; system-locations.md §4.1, §4.6; system-sites_derelict.md; system-discovery.md; system-warp_transition.md §2.4; bus spec, SIGNAL_CATALOG)

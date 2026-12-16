@@ -281,7 +281,7 @@ func _refresh_local() -> void:
 	var def := LocationDirectory.get_definition(_current)
 	_title.text = "LOCAL MAP — %s" % (def.display_name.to_upper() if def else "")
 	_hint.text = "Left: select.  Right: order.  Wheel: zoom.  Middle drag: pan.  1 / 2 / 3: tabs.  M / Esc: close."
-	_local_map.open(LocationDirectory.radius_of(def))
+	_local_map.open(LocationDirectory.radius_of(def), def)
 	for node: Node3D in _local_map.listed():
 		var b := _list_button(_local_map.name_of(node))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT

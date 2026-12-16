@@ -28,6 +28,8 @@ var _map_open: bool = false
 ## visible site keys of the shown location. The server owns both (PlayerRecord).
 var visited_locations: Dictionary = {}   # String location id → true
 var visible_sites: Dictionary = {}       # site key → true
+## Server-sent ancient gate codes (system-sites_gate.md §4, S9): code → true.
+var known_gate_codes: Dictionary = {}
 
 func _ready() -> void:
 	_event_bus = GameEventBus
@@ -106,8 +108,15 @@ func set_active_ship(ship: RigidBody3D) -> void:
 
 
 ## The system map shows a location only when it is the arrival or visited (system-discovery.md).
+## Gates (S9): a jump gate location is public; an ancient gate location shows once its code is known.
 func knows_location(d: LocationDefinition) -> bool:
-	return d.is_arrival or visited_locations.has(String(d.id))
+	if d.is_arrival or visited_locations.has(String(d.id)):
+		return true
+	var k: LocationKind = ContentRegistry.get_location_kind(d.kind)
+	if k == null or k.galaxy_pass == "none":
+		return false
+	return k.galaxy_pass == "jump_gate" \
+		or known_gate_codes.has(GateNetwork.code_of(d.system_id, StarField.get_galaxy_seed()))
 
 
 ## A site the player may see; "" (a station from a spawn table, not a site) is always known.
@@ -123,6 +132,13 @@ func client_set_discovery(visited: Array, sites: Array) -> void:
 	visible_sites.clear()
 	for k in sites:
 		visible_sites[String(k)] = true
+
+
+## Server → client: every ancient gate code the player knows (on entry and when one is found).
+func client_set_gate_codes(codes: Array) -> void:
+	known_gate_codes.clear()
+	for c in codes:
+		known_gate_codes[String(c)] = true
 
 
 func get_active_ship() -> RigidBody3D:

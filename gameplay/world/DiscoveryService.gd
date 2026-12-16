@@ -48,6 +48,24 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 	rec.visited_locations[String(def.id)] = true
 	var args := [rec.visited_locations.keys(), visible_keys(rec, def)]
 	Session.to_peer(rec.peer_id, PlayerState.client_set_discovery, args, true, var_to_bytes(args).size())
+	send_gate_codes(rec)
+
+
+## Ancient gate codes to the client (system-sites_gate.md §4).
+static func send_gate_codes(rec: PlayerRecord) -> void:
+	var codes := [rec.known_gate_codes.keys()]
+	Session.to_peer(rec.peer_id, PlayerState.client_set_gate_codes, codes, true, var_to_bytes(codes).size())
+
+
+## A discovered site with params.gate_code (ancient gate, ancient ruin; S9) gives its code for good.
+## Returns true when the code is new.
+static func learn_code(rec: PlayerRecord, site: Dictionary) -> bool:
+	var code := String((site.get("params", {}) as Dictionary).get("gate_code", ""))
+	if code == "" or rec.known_gate_codes.has(code):
+		return false
+	rec.known_gate_codes[code] = true
+	print("[DiscoveryService] peer %d learned gate code %s" % [rec.peer_id, code])
+	return true
 
 
 func _process(delta: float) -> void:
@@ -80,6 +98,8 @@ func check(rec: PlayerRecord) -> Array:
 			continue
 		rec.discovered_sites[key] = true
 		found.append(key)
+		if learn_code(rec, s):
+			send_gate_codes(rec)
 		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
 		var xp := sd.discover_xp if sd != null else 0
 		rec.bus.site_discovered.emit(rec.peer_id, def.id, key, xp)

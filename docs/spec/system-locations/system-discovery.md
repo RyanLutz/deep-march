@@ -27,6 +27,10 @@ and the discovering peer only). Allied = same faction or a `SitesConfig.visible_
 to the server `PlayerRecord.visited_locations`. Not built: the debug key, scan, location discovery,
 saving. Details: `system-sites.md` §6.
 
+**Gate codes (S9):** discovering a site that carries `params.gate_code` (ancient ruin, ancient gate) adds the
+code to `PlayerRecord.known_gate_codes` for good; the server sends the list to the peer (`PlayerState.client_set_gate_codes`).
+A jump gate location is always on the system map; an ancient gate location once its code is known (`system-sites_gate.md` §4).
+
 ## Open (to flesh out)
 
 - How a site is found: scan, approach, or both (`system-sites.md` §12, point 1). Sensor range ties to `system-sensors`.

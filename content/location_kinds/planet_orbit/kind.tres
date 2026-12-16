@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="LocationKind" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="LocationKind" load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
 [ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
 [ext_resource type="Script" path="res://core/resources/SiteModifier.gd" id="4"]
+[ext_resource type="Script" path="res://core/resources/SiteCondition.gd" id="5"]
 
 [sub_resource type="Resource" id="layer_dust"]
 script = ExtResource("2")
@@ -42,7 +43,7 @@ max_per_location = 1
 [sub_resource type="Resource" id="site_container_prop"]
 script = ExtResource("3")
 site_id = &"container_prop"
-base_count = 0.05
+base_count = 0.01
 max_per_location = 1
 
 [sub_resource type="Resource" id="site_escape_pod_prop"]
@@ -101,6 +102,23 @@ site_id = &"patrol_checkpoint"
 curve = SubResource("curve_checkpoint")
 max_per_location = 1
 
+[sub_resource type="Resource" id="cond_ruin_pop"]
+script = ExtResource("5")
+max_value = 0.1
+
+[sub_resource type="Resource" id="cond_ruin_lawless"]
+script = ExtResource("5")
+stat = "lawlessness"
+min_value = 0.5
+
+[sub_resource type="Resource" id="site_ancient_ruin"]
+script = ExtResource("3")
+site_id = &"ancient_ruin"
+base_count = 0.01
+max_per_location = 1
+any_of = Array[ExtResource("5")]([SubResource("cond_ruin_pop"), SubResource("cond_ruin_lawless")])
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Planet Orbit"
@@ -121,4 +139,4 @@ spawn_tables = Array[Dictionary]([{
 "type": "asteroids"
 }])
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_container_prop"), SubResource("site_escape_pod_prop"), SubResource("site_hub_station"), SubResource("site_outpost"), SubResource("site_traffic_path"), SubResource("site_patrol_checkpoint")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_container_prop"), SubResource("site_escape_pod_prop"), SubResource("site_hub_station"), SubResource("site_outpost"), SubResource("site_traffic_path"), SubResource("site_patrol_checkpoint"), SubResource("site_ancient_ruin")])

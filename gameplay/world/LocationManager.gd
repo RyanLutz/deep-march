@@ -52,6 +52,7 @@ func _ready() -> void:
 
 	# Warp requests arrive from RequestRouter after its ownership check (P5).
 	GameEventBus.warp_requested.connect(_on_warp_requested)
+	GameEventBus.gate_jump_requested.connect(_on_warp_requested.bind(true))   # S9 (system-sites_gate.md §5)
 	GameEventBus.warp_retarget_requested.connect(_on_warp_retarget_requested)
 	GameEventBus.peer_joined.connect(_on_peer_joined)
 
@@ -344,7 +345,9 @@ func _report_counts() -> void:
 
 # ─── Warp requests (system-warp_transition.md §4) ────────────────────────────
 
-func _on_warp_requested(peer_id: int, ship_node: Node, location_id: StringName) -> void:
+## `gate` (S9): a gate jump, checked by RequestRouter.gate_jump_check; no warp_range or arrival
+## rule, the gate charge instead of the distance charge (system-sites_gate.md §5).
+func _on_warp_requested(peer_id: int, ship_node: Node, location_id: StringName, gate := false) -> void:
 	var ship := ship_node as Ship
 	if ship == null or not (ship.get_parent() is LocationInstance):
 		_reject(peer_id, "not_owner")
@@ -354,13 +357,17 @@ func _on_warp_requested(peer_id: int, ship_node: Node, location_id: StringName) 
 		if warp:
 			warp.interrupt("input")
 		return
-	var reason := _validate(ship, warp, location_id)
+	var reason := _validate(ship, warp, location_id, gate)
 	if reason != "":
 		_reject(peer_id, reason)
 		return
 	var here := (ship.get_parent() as LocationInstance).definition
 	var target := LocationDirectory.get_definition(location_id)
-	if target.system_id == here.system_id:
+	if gate:
+		var gk: LocationKind = ContentRegistry.get_location_kind(here.kind)
+		var gc := GateNetwork.config()
+		warp.begin_charge(gc.ancient_gate_charge_sec if gk.galaxy_pass == "ancient_gate" else gc.jump_gate_charge_sec, true)
+	elif target.system_id == here.system_id:
 		warp.begin_charge()
 	else:
 		warp.begin_charge(_jump_charge_time(here, target), true)   # fold (Q5): distance sets the charge
@@ -444,7 +451,7 @@ func _update_arrivals() -> void:
 			print("[LocationManager] %s stopped after arrival" % lead.display_name)
 
 
-func _validate(ship: Ship, warp: WarpDrive, target_id: StringName) -> String:
+func _validate(ship: Ship, warp: WarpDrive, target_id: StringName, gate := false) -> String:
 	if warp == null or warp.is_warp_active():
 		return "busy"
 	if Time.get_ticks_msec() - int(_last_combat.get(ship.net_id, -1000000)) < int(_warp_cfg.combat_lock_sec * 1000.0):
@@ -455,7 +462,7 @@ func _validate(ship: Ship, warp: WarpDrive, target_id: StringName) -> String:
 	var here := (ship.get_parent() as LocationInstance).definition
 	if target.id == here.id:
 		return "same_location"
-	if target.system_id != here.system_id:
+	if target.system_id != here.system_id and not gate:
 		var dest := _star_record(target.system_id)
 		if not target.is_arrival or not _star_record(here.system_id).can_reach(dest):
 			return "out_of_range"

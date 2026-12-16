@@ -62,7 +62,10 @@ static func pick_arrival(locations: Array, system_id: String, galaxy_seed: int) 
 	if locations.any(func(d: LocationDefinition) -> bool: return d.is_arrival):
 		return
 	var hostile := config().hostile_owners
-	var safe := locations.filter(func(d: LocationDefinition) -> bool: return not d.faction in hostile)
+	# Gate locations (S9) are never the arrival, so a gate system keeps the arrival it had.
+	var safe := locations.filter(func(d: LocationDefinition) -> bool:
+		var k: LocationKind = ContentRegistry.get_location_kind(d.kind)
+		return not d.faction in hostile and (k == null or k.galaxy_pass == "none"))
 	if safe.is_empty():
 		push_warning("SiteGenerator: no arrival candidate in %s" % system_id)
 		return
@@ -122,9 +125,12 @@ static func nebula_strength(_system_id: String) -> float:
 
 ## §7: populated when the system hash is below the populated chance. One hash gives the roll
 ## (low 16 bits) and f (next 16 bits).
-## Rule 9: the start system is always populated.
+## Rule 9: the start system is always populated; so is a common jump gate system (S9).
 static func is_populated(system_id: String, galaxy_seed: int, star_type: String) -> bool:
 	if StringName(system_id) == start_system(galaxy_seed):
+		return true
+	# Common jump gate systems are populated by force (system-sites_gate.md §3).
+	if GateNetwork.has_gate(StringName(system_id), "jump_gate", galaxy_seed):
 		return true
 	var rc := _roll_chance(system_id, galaxy_seed, star_type, population_density(system_id, galaxy_seed))
 	return rc.x < rc.y
@@ -274,7 +280,11 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 	rng.seed = hash(str(galaxy_seed) + String(loc.id) + "/sites")
 	var picked: Array[StringName] = []
 	var hub := false
+	var own: Array[SiteWeight] = []
 	for w: SiteWeight in kind.site_table:
+		if w.own_stream:   # S9: rolled after, on its own stream, so the other draws keep
+			own.append(w)
+			continue
 		var def: SiteDefinition = ContentRegistry.sites.get(String(w.site_id))
 		if def == null:
 			push_warning("SiteGenerator: unknown site %s in kind %s" % [w.site_id, loc.kind])
@@ -306,6 +316,8 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 				continue
 			var r := footprint(def, scfg)
 			var p := _place(rng, area, r, feet, scfg, scfg.generation_try_limit if pn > 0 else 0)
+			if def.params.get("at_center", false):   # S9 gate: the draw keeps, the point is the centre
+				p = Vector3.ZERO
 			feet.append([p, r])
 			placed[i] = {
 				"site_id": picked[i],
@@ -315,6 +327,26 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 			}
 	for i in picked.size():
 		out.append(placed[i])
+	# Own-stream weights (S9, e.g. ancient_ruin): one stream per site id, appended after the
+	# other sites, so the existing site keys and positions keep.
+	for w in own:
+		var def: SiteDefinition = ContentRegistry.sites.get(String(w.site_id))
+		if def == null:
+			continue
+		var orng := RandomNumberGenerator.new()
+		orng.seed = hash(str(galaxy_seed) + String(loc.id) + "/sites/" + String(w.site_id))
+		for _k in _roll(orng, w, def, pop, stats, loc, picked):
+			var r := footprint(def, scfg)
+			var p := _place(orng, area, r, feet, scfg, scfg.generation_try_limit)
+			feet.append([p, r])
+			out.append({"site_id": w.site_id, "position": p, "heading_deg": orng.randf() * 360.0,
+				"owner": loc.faction if def.owner_required else &""})
+	# Code sites (S9) carry their access code (system-sites_gate.md §4).
+	for i in out.size():
+		var def: SiteDefinition = ContentRegistry.sites[String(out[i].site_id)]
+		match String(def.params.get("gives_gate_code", "")):
+			"self": out[i]["params"] = {"gate_code": GateNetwork.code_of(loc.system_id, galaxy_seed)}
+			"ruin": out[i]["params"] = {"gate_code": GateNetwork.ruin_code(loc.id, i, galaxy_seed)}
 	return out
 
 

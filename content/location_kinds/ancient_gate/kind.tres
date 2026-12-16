@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="LocationKind" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
+[ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
+
+[sub_resource type="Resource" id="layer_dust"]
+script = ExtResource("2")
+source = "asteroid_field"
+parallax = 0.5
+params = {
+"color": Color(0, 0, 0, 1),
+"count": 500,
+"depth_max": 1.5,
+"depth_min": 0.1,
+"emission": Color(0.9, 0.93, 1, 1),
+"glint_power": 3.0,
+"pixel_size": 1.5,
+"spread": 4.0,
+"tumble_speed": 1.5
+}
+
+[sub_resource type="Resource" id="site_gate"]
+script = ExtResource("3")
+site_id = &"ancient_gate_structure"
+base_count = 1.0
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_debris_field"]
+script = ExtResource("3")
+site_id = &"debris_field"
+base_count = 0.5
+max_per_location = 1
+
+[resource]
+script = ExtResource("1")
+display_name = "Ancient Gate"
+order = 61
+placement = "random"
+id_format = "ancient_gate_{n}"
+name_format = "Ancient Gate"
+distance = 40000.0
+distance_max = 90000.0
+galaxy_pass = "ancient_gate"
+entry_ring_m = 3000.0
+site_table = Array[ExtResource("3")]([SubResource("site_gate"), SubResource("site_debris_field")])
+population_factor = 0.0
+background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])

@@ -1,0 +1,181 @@
+class_name GateNetwork
+extends RefCounted
+
+## Galaxy-level gate pass (system-sites_gate.md §3, S9). Deterministic from the galaxy seed;
+## reads the catalog and seeded hashes only, never builds a system. Built once per seed and
+## kept in memory: common jump gate pairs, ancient gate systems and their access codes.
+
+static var _seed: int = 0
+static var _built: bool = false
+static var _partner: Dictionary = {}     # StringName system id → StringName partner system id
+static var _ancient: Array[StringName] = []
+static var _code_of: Dictionary = {}     # StringName ancient system id → String code
+static var _system_of: Dictionary = {}   # String code → StringName ancient system id
+## Time of the last build (ms), for the report.
+static var build_ms: float = 0.0
+
+
+static func config() -> GatesConfig:
+	return SiteGenerator.config().gates
+
+
+## True when `system_id` holds a gate of `role` ("jump_gate" or "ancient_gate").
+static func has_gate(system_id: StringName, role: String, galaxy_seed: int) -> bool:
+	_ensure(galaxy_seed)
+	if role == "jump_gate":
+		return _partner.has(system_id)
+	return role == "ancient_gate" and _code_of.has(system_id)
+
+
+static func partner_of(system_id: StringName, galaxy_seed: int) -> StringName:
+	_ensure(galaxy_seed)
+	return _partner.get(system_id, &"")
+
+
+static func pairs(galaxy_seed: int) -> Dictionary:
+	_ensure(galaxy_seed)
+	return _partner
+
+
+static func ancient_systems(galaxy_seed: int) -> Array[StringName]:
+	_ensure(galaxy_seed)
+	return _ancient
+
+
+## Access code of an ancient gate system (§4), "" when it has none.
+static func code_of(system_id: StringName, galaxy_seed: int) -> String:
+	_ensure(galaxy_seed)
+	return _code_of.get(system_id, "")
+
+
+static func system_of_code(code: String, galaxy_seed: int) -> StringName:
+	_ensure(galaxy_seed)
+	return _system_of.get(code, &"")
+
+
+## Code an ancient ruin gives (§4): one ancient gate, fixed by the ruin's location and index.
+static func ruin_code(location_id: StringName, index: int, galaxy_seed: int) -> String:
+	_ensure(galaxy_seed)
+	if _ancient.is_empty():
+		return ""
+	var h := hash(str(galaxy_seed) + String(location_id) + "/ruin/" + str(index))
+	return _code_of[_ancient[posmod(h, _ancient.size())]]
+
+
+## The gate location of a system (kind with a galaxy_pass), else &"".
+static func gate_location(system_id: StringName) -> StringName:
+	for d in LocationDirectory.get_system(system_id):
+		var k: LocationKind = ContentRegistry.get_location_kind(d.kind)
+		if k != null and k.galaxy_pass != "none":
+			return d.id
+	return &""
+
+
+## Index of the gate site (category gate) in `def.sites`, else -1.
+static func gate_site_index(def: LocationDefinition) -> int:
+	for i in def.sites.size():
+		var sd: SiteDefinition = ContentRegistry.sites.get(String((def.sites[i] as Dictionary).get("site_id", "")))
+		if sd != null and sd.category == "gate":
+			return i
+	return -1
+
+
+static func _ensure(galaxy_seed: int) -> void:
+	if _built and _seed == galaxy_seed:
+		return
+	_seed = galaxy_seed
+	_built = true
+	var t := Time.get_ticks_usec()
+	_build(galaxy_seed)
+	build_ms = (Time.get_ticks_usec() - t) / 1000.0
+	print("[GateNetwork] seed %d: %d jump gates (%d pairs), %d ancient gates in %.0f ms" % [
+		galaxy_seed, _partner.size(), _partner.size() / 2, _ancient.size(), build_ms])
+
+
+static func _build(galaxy_seed: int) -> void:
+	var c := config()
+	_partner = {}
+	_ancient = []
+	_code_of = {}
+	_system_of = {}
+	var cat: Array[SFStarRecord] = StarField.get_destinations()
+	var natural := PackedByteArray()
+	natural.resize(cat.size())
+	# Step 1: candidate pool, ranked by populated roll / chance (naturally populated first).
+	var pool: Array = []   # [ratio, catalog index]
+	for i in cat.size():
+		var s := cat[i]
+		var rc := SiteGenerator._roll_chance(String(s.system_id), galaxy_seed, String(s.star_type),
+			SiteGenerator.density_at(s.galaxy_position, galaxy_seed))
+		natural[i] = 1 if rc.x < rc.y else 0
+		if rc.y > 0.0 and rc.x < rc.y * c.pool_ratio_max:
+			pool.append([rc.x / rc.y, i])
+	pool.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	# Step 2: pair in rank order with the best-ranked free partner in the distance window.
+	var cell := maxf(c.pair_distance_max, 1.0)
+	var grid: Dictionary = {}   # Vector2i → Array of ranks
+	for r in pool.size():
+		var key := _cell(cat[pool[r][1]].galaxy_position, cell)
+		if not grid.has(key):
+			grid[key] = []
+		grid[key].append(r)
+	var taken := PackedByteArray()
+	taken.resize(pool.size())
+	var lo2 := c.pair_distance_min * c.pair_distance_min
+	var hi2 := c.pair_distance_max * c.pair_distance_max
+	var made := 0
+	for r in pool.size():
+		if made >= c.jump_gate_pairs:
+			break
+		if taken[r]:
+			continue
+		var p := cat[pool[r][1]].galaxy_position
+		var k := _cell(p, cell)
+		var best := -1
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				for o: int in grid.get(k + Vector2i(dx, dz), []):
+					if o == r or taken[o] or (best >= 0 and o > best):
+						continue
+					var d2 := p.distance_squared_to(cat[pool[o][1]].galaxy_position)
+					if d2 >= lo2 and d2 <= hi2:
+						best = o
+		if best < 0:
+			continue
+		taken[r] = 1
+		taken[best] = 1
+		var a := cat[pool[r][1]].system_id
+		var b := cat[pool[best][1]].system_id
+		_partner[a] = b
+		_partner[b] = a
+		made += 1
+	# Step 3: ancient gates in unpopulated systems, at least ancient_min_separation apart.
+	var start := SiteGenerator.start_system(galaxy_seed)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(galaxy_seed) + "/ancient_gates")
+	var sep2 := c.ancient_min_separation * c.ancient_min_separation
+	var at: Array[Vector3] = []
+	for _t in c.ancient_tries:
+		if _ancient.size() >= c.ancient_gates or cat.is_empty():
+			break
+		var i := rng.randi_range(0, cat.size() - 1)
+		var s := cat[i]
+		if natural[i] or _partner.has(s.system_id) or s.system_id == start:
+			continue
+		if at.any(func(q: Vector3) -> bool: return q.distance_squared_to(s.galaxy_position) < sep2):
+			continue
+		at.append(s.galaxy_position)
+		_ancient.append(s.system_id)
+		# Code (§4): 8 hex digits from the seed and system id; re-hashed on the rare clash.
+		var code := ""
+		var salt := 0
+		while code == "" or _system_of.has(code):
+			var h := hash(str(galaxy_seed) + String(s.system_id) + "/gate_code/" + str(salt))
+			code = "%04X-%04X" % [(h >> 16) & 0xffff, h & 0xffff]
+			salt += 1
+		_code_of[s.system_id] = code
+		_system_of[code] = s.system_id
+
+
+static func _cell(p: Vector3, size: float) -> Vector2i:
+	return Vector2i(floori(p.x / size), floori(p.z / size))

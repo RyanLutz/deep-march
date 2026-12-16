@@ -13,3 +13,6 @@ class_name SiteWeight
 @export var modifiers: Array[SiteModifier] = []
 ## Empty = no condition. The weight applies when at least one condition is true.
 @export var any_of: Array[SiteCondition] = []
+## S9: roll and place this weight on its own stream (seed + location id + "/sites/" + site id),
+## after the other sites, so adding it to a kind keeps every existing site.
+@export var own_stream: bool = false

@@ -348,6 +348,9 @@ func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: i
 							n += 1
 							loc.set_meta(&"density", float(belt.get("density_multiplier", 1.0)))
 			"random":
+				# Gate kinds (S9): only in the systems the galaxy gate pass picked for them.
+				if kind.galaxy_pass != "none" and not GateNetwork.has_gate(StringName(system_id), kind.galaxy_pass, galaxy_seed):
+					continue
 				# Own RNG only: a random-placement kind never shifts other kinds.
 				for _j in _roll_count(kind_rng, kind):
 					var rpos: Vector3 = free_pos.call(func() -> Vector3:

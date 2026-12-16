@@ -177,6 +177,12 @@ ships appear). The jump sends no `warp_transit_changed`, so no system map shows 
 it. The galaxy map shows the route to the selected reachable star (`system-galaxy_map.md §11`); no
 route animation plays during the jump.
 
+
+**Gate jump (S9, `system-sites_gate.md` §5).** A gate jump is a fold with two changes: the target is a
+gate location (not the arrival) with no `warp_range` rule, and the charge is `GatesConfig.jump_gate_charge_sec`
+or `ancient_gate_charge_sec` instead of the distance charge. Request `request_gate_jump` → RequestRouter
+checks → `gate_jump_requested` → LocationManager. Forming up, flash, dark and arrival are unchanged.
+
 ### 2.5 Forming up (pre-merge fix, user decision 2026-11-27)
 
 Before any warp (in-system burn or fold jump) the fleet gets into warp formation, so the

@@ -28,6 +28,9 @@ class_name LocationKind
 @export var distance: float = 0.0
 ## random: locations sit between distance and distance_max from the star.
 @export var distance_max: float = 0.0
+## Gate kinds (system-sites_gate.md §3, S9): generated only in the systems the galaxy gate pass
+## picks for this role (GateNetwork). none = every system, as before.
+@export_enum("none", "jump_gate", "ancient_gate") var galaxy_pass: String = "none"
 ## Radius (m) of the entry-point ring of generated locations of this kind.
 ## 0 = use the location radius x LocationsConfig.entry_ring_fraction.
 @export var entry_ring_m: float = 0.0

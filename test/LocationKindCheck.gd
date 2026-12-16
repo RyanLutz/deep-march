@@ -82,6 +82,9 @@ func _random_kind() -> bool:
 		var again := _generate(sys)
 		var n := 0
 		var m := defs.filter(func(d: LocationDefinition) -> bool: return d.kind == &"zz_test_derelict").size()
+		# Gate kinds (S9) are random placement too, with a higher order: they come after it.
+		var g := defs.filter(func(d: LocationDefinition) -> bool:
+			return ContentRegistry.get_location_kind(d.kind).galaxy_pass != "none").size()
 		for i in defs.size():
 			var d: LocationDefinition = defs[i]
 			if _line(d) != _line(again[i]):
@@ -93,7 +96,7 @@ func _random_kind() -> bool:
 			found += 1
 			var r := d.system_position.length()
 			if String(d.id) != "%s/derelict_%d" % [sys, n] or r < 20000.0 or r > 40000.0 \
-					or d.spawn_tables != k.spawn_tables or i < defs.size() - m:   # random kinds come last on the map
+					or d.spawn_tables != k.spawn_tables or i < defs.size() - m - g:   # random kinds come last on the map
 				bad.append("%s r=%.0f" % [d.id, r])
 	ContentRegistry.location_kinds.erase("zz_test_derelict")
 	var golden := FileAccess.get_file_as_string(GOLDEN)

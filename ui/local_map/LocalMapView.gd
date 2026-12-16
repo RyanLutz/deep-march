@@ -18,6 +18,10 @@ var _boxing := false
 var _dock_button := Button.new()         # shown at a picked station
 var _cruise_button := Button.new()       # shown at a picked station site (system-cruise.md)
 var _buttons := HBoxContainer.new()      # DOCK, CRUISE
+var _def: LocationDefinition = null      # shown location (gate and code site markers, S9)
+var _gate_box := VBoxContainer.new()     # gate button, then the ancient code list (system-sites_gate.md §6)
+var _gate_button := Button.new()
+var _codes := VBoxContainer.new()
 
 
 func _ready() -> void:
@@ -37,6 +41,18 @@ func _ready() -> void:
 	_cruise_button.text = "CRUISE"
 	_cruise_button.pressed.connect(cruise_picked)
 	_buttons.add_child(_cruise_button)
+	UITokens.style_button(_gate_button)
+	_gate_button.focus_mode = Control.FOCUS_NONE
+	_gate_button.pressed.connect(gate_pressed)
+	_gate_box.add_theme_constant_override("separation", UITokens.SPACE_SM)
+	_codes.add_theme_constant_override("separation", UITokens.SPACE_SM)
+	_codes.visible = false
+	_gate_box.visible = false
+	_gate_box.add_child(_gate_button)
+	_gate_box.add_child(_codes)
+	add_child(_gate_box)
+	_gate_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # top right corner, grows left
+	_gate_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, UITokens.SPACE_LG)
 	GameEventBus.group_path_changed.connect(func(ship: Node, path: Array) -> void:
 		if path.is_empty():
 			_paths.erase(ship)
@@ -45,8 +61,10 @@ func _ready() -> void:
 
 
 ## Centre on the controlled ship and select all own ships.
-func open(radius_m: float) -> void:
+func open(radius_m: float, def: LocationDefinition = null) -> void:
 	_radius_m = radius_m
+	_def = def
+	_codes.visible = false
 	_half_m = UITokens.LOCAL_MAP_START_HALF_M
 	var me := _controlled()
 	_center = _flat(me.global_position) if me else Vector2.ZERO
@@ -230,6 +248,71 @@ func cruise_picked() -> void:
 		GameEventBus.request_cruise.emit((_picked as Station).site_key)
 
 
+# ─── Gates (system-sites_gate.md §6, S9) ──────────────────────────────────────
+
+## Index of the shown location's gate site when the player knows it, else -1.
+func gate_index() -> int:
+	if _def == null:
+		return -1
+	var i := GateNetwork.gate_site_index(_def)
+	return i if i >= 0 and PlayerState.knows_site(SiteGenerator.site_key(_def.id, i)) else -1
+
+
+func _gate_role() -> String:
+	var k: LocationKind = ContentRegistry.get_location_kind(_def.kind) if _def else null
+	return k.galaxy_pass if k else "none"
+
+
+## GATE button: a common gate jumps to its partner; an ancient gate opens the list of known codes.
+func gate_pressed() -> void:
+	if _gate_role() == "jump_gate":
+		GameEventBus.request_gate_jump.emit("")
+		return
+	_codes.visible = not _codes.visible
+	for c in _codes.get_children():
+		c.queue_free()
+	if not _codes.visible:
+		return
+	var gs := StarField.get_galaxy_seed()
+	var codes: Array = PlayerState.known_gate_codes.keys()
+	codes.sort()
+	for code: String in codes:
+		var to := GateNetwork.system_of_code(code, gs)
+		if to == &"" or to == _def.system_id:
+			continue
+		var b := Button.new()
+		UITokens.style_button(b)
+		b.focus_mode = Control.FOCUS_NONE
+		b.text = "%s   %s" % [code, String(to)]
+		b.pressed.connect(func() -> void:
+			_codes.visible = false
+			GameEventBus.request_gate_jump.emit(code))
+		_codes.add_child(b)
+	if _codes.get_child_count() == 0:
+		var none := Button.new()
+		UITokens.style_button(none)
+		none.disabled = true
+		none.text = "NO ACCESS CODES"
+		_codes.add_child(none)
+
+
+func _update_gate_button() -> void:
+	var i := gate_index()
+	var me := _controlled()
+	_gate_box.visible = i >= 0 and me != null
+	if not _gate_box.visible:
+		return
+	var p: Vector3 = (_def.sites[i] as Dictionary).get("position", Vector3.ZERO)
+	var d := _flat(me.global_position).distance_to(_flat(p))
+	_gate_button.disabled = d > GateNetwork.config().use_radius_m
+	var text := "GATE JUMP → %s" % String(GateNetwork.partner_of(_def.system_id, StarField.get_galaxy_seed())) \
+		if _gate_role() == "jump_gate" else "ANCIENT GATE · %d CODES" % PlayerState.known_gate_codes.size()
+	_gate_button.text = text + (" · %.1f km" % (d / 1000.0) if _gate_button.disabled else "")
+	if _gate_button.disabled:
+		_codes.visible = false
+	_gate_box.reset_size()
+
+
 ## Places the DOCK button under a picked station. Beyond the request range it is disabled.
 func _update_dock_button() -> void:
 	var me := _controlled()
@@ -310,6 +393,7 @@ func stop_selected() -> bool:
 func _process(_delta: float) -> void:
 	if is_visible_in_tree():
 		_update_dock_button()
+		_update_gate_button()
 		queue_redraw()
 
 
@@ -335,6 +419,18 @@ func _draw() -> void:
 		draw_circle(world_to_view(a.global_position), _marker(a), UITokens.TEXT_MUTED)
 	for st: Node3D in _query(&"station"):
 		draw_arc(world_to_view(_pos(st)), _marker(st), 0.0, TAU, 48, UITokens.TEXT_PRIMARY, w, true)
+	# Known gate and code sites (S9): placeholder markers, no entity.
+	if _def != null:
+		for i in _def.sites.size():
+			var s: Dictionary = _def.sites[i]
+			var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+			if sd == null or not (sd.category == "gate" or (s.get("params", {}) as Dictionary).has("gate_code")) \
+					or not PlayerState.knows_site(SiteGenerator.site_key(_def.id, i)):
+				continue
+			var at := world_to_view(s.get("position", Vector3.ZERO))
+			draw_arc(at, UITokens.MAP_RING_RADIUS, 0.0, TAU, 32, UITokens.TAC_ACCENT, w, true)
+			draw_string(font, at + Vector2(UITokens.MAP_RING_RADIUS + UITokens.SPACE_SM, fs * 0.5), sd.display_name,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITokens.TAC_ACCENT)
 	var me := _controlled()
 	for s: Node3D in _ships():
 		var col := UITokens.TEXT_SECONDARY
