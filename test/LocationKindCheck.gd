@@ -103,11 +103,12 @@ func _random_kind() -> bool:
 	return found > 0 and bad.is_empty() and others_equal
 
 
-## One location: every script property, backdrop as md5 (it is the system manifest).
+## One location: every script property except sites / is_arrival, backdrop as md5 (it is the system manifest).
 func _line(d: LocationDefinition) -> String:
 	var parts: PackedStringArray = []
 	for p in d.get_property_list():
-		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+		# Sites are checked by SiteGenCheck; the golden keeps "other generation unchanged".
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not String(p.name) in ["sites", "is_arrival"]:
 			var v: String = var_to_str(d.get(p.name)).replace("\n", "")
 			parts.append("%s=%s" % [p.name, v.md5_text() if p.name == "backdrop" else v])
 	return "|".join(parts)

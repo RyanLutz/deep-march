@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
+[ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
 
 [sub_resource type="Resource" id="layer_dust"]
 script = ExtResource("2")
@@ -18,6 +19,24 @@ params = {
 "spread": 4.0,
 "tumble_speed": 1.5
 }
+
+[sub_resource type="Resource" id="site_asteroid_cluster_small"]
+script = ExtResource("3")
+site_id = &"asteroid_cluster_small"
+base_count = 0.5
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_ice_pocket"]
+script = ExtResource("3")
+site_id = &"ice_pocket"
+base_count = 0.2
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_container_prop"]
+script = ExtResource("3")
+site_id = &"container_prop"
+base_count = 0.03
+max_per_location = 1
 
 [resource]
 script = ExtResource("1")
@@ -40,3 +59,4 @@ spawn_tables = Array[Dictionary]([{
 "type": "asteroids"
 }])
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_ice_pocket"), SubResource("site_container_prop")])

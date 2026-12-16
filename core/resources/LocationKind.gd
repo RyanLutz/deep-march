@@ -38,6 +38,12 @@ class_name LocationKind
 ## Spawn-table entries added to every generated location of this kind (§4.4).
 @export var spawn_tables: Array[Dictionary] = []
 
+@export_group("Sites")
+## What sites a location of this kind may get (system-sites.md §4.2).
+@export var site_table: Array[SiteWeight] = []
+## Local population factor when the location has no planet type (system-sites.md §5).
+@export var population_factor: float = 1.0
+
 @export_group("Background")
 ## Background layers for locations of this kind (§4.6). Schema only until Q2 renders them.
 @export var background_layers: Array[LocationBackgroundLayer] = []

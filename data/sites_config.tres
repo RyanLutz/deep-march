@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SitesConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SitesConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+populated_chance_min = 0.02
+populated_chance_max = 0.05
+star_population_curve = {
+"blue_giant": 0.5,
+"neutron_star": 0.5,
+"red_dwarf": 0.7,
+"white_dwarf": 0.7,
+"yellow_dwarf": 1.0
+}
+planet_type_population = {
+"barren": 0.4,
+"gas_giant": 0.2,
+"ice": 0.3,
+"molten": 0.3,
+"terrestrial": 1.0
+}
+site_area_fraction = 0.5
+cruise_speed_scale = 4.0
+cruise_thrust_scale = 3.0
+cruise_brake_margin_m = 2000.0

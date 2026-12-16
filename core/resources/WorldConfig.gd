@@ -25,6 +25,8 @@ class_name WorldConfig
 # ─── Locations + warp (system-locations.md §4.2, system-warp_transition.md §6) ───
 @export var locations: LocationsConfig = null
 @export var warp: WarpConfig = null
+## Sites (system-sites.md §4.3).
+@export var sites: SitesConfig = null
 
 # ─── Net / command path (system-netcode.md §6) ─────────────────────────────────────
 @export var net: NetConfig = null

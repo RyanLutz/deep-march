@@ -31,3 +31,8 @@ class_name LocationDefinition
 @export var entry_points: Array[Dictionary] = []
 ## 0 = LocationsConfig.max_physics_entities.
 @export var entity_budget_override: int = 0
+## The one arrival location of the system (system-sites.md rule 10). Not set by the generator yet.
+@export var is_arrival: bool = false
+## Generated or authored sites (system-sites.md §4.4): { site_id: StringName,
+## position: Vector3 (Y = 0), heading_deg: float, owner: StringName }.
+@export var sites: Array[Dictionary] = []

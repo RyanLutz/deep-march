@@ -118,6 +118,8 @@ From P4 each instance has its own `World3D` and physics space
 | `spawn_tables` | `Array[Dictionary]` | What to spawn on activation: asteroid fields, debris, AI groups, station structures. Each entry: `type`, `count` or density, area, faction / variant weights |
 | `entry_points` | `Array[Dictionary]` | Each entry: `position: Vector3` (Y = 0), `heading_deg: float`. At least one. Generated if empty (§5.2) |
 | `entity_budget_override` | `int` | 0 = use `LocationsConfig.max_physics_entities` |
+| `is_arrival` | `bool` | The arrival location of the system (`system-sites.md` rule 10). Not set by the generator yet (slice S2) |
+| `sites` | `Array[Dictionary]` | Sites (`system-sites.md` §4.4): `{site_id, position, heading_deg, owner}`. Generated on the location's own site RNG (§5.1 unchanged) |
 
 Location origin is (0, 0, 0) inside its own instance. All instance positions are local to it.
 
@@ -234,6 +236,7 @@ A new kind that uses an existing placement strategy needs only a new folder.
 | `entry_ring_m` | `float` (m) | Radius of the entry-point ring of generated locations of this kind. 0 = `radius × entry_ring_fraction` (§5.2). The `station` kind sets it so ships arrive outside the station and its braking distance (2026-12-02, stations are large) |
 | `spawn_tables` | `Array[Dictionary]` | Spawn-table entries (§4.4) added to every generated location of this kind |
 | `background_layers` | `Array[LocationBackgroundLayer]` | Background layers (§4.5). Each: `source` (layer type id or `res://` scene path), `scale`, `parallax` (0 = static like the sky, 1 = moves with the play plane), `tilt_follow` (sky layers: 0 = world rotation like the stars, 1 = camera rotation; default 0.5), `params` (source-specific extras) |
+| `site_table`, `population_factor` | `Array[SiteWeight]`, `float` | Sites a location of this kind may get, and its local population factor (`system-sites.md` §4.2, §5) |
 | `override_light_elevation`, `light_min_elevation_deg` | `bool`, `float` | Replace the global star-light elevation (`LocationsConfig.light_min_elevation_deg`) for this kind (§4.5) |
 
 Shipped kinds: `arrival` (near_star, 8000), `planet_orbit` (at_planet, 2500, small asteroid field),

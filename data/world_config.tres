@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/net_config.tres" id="5"]
 [ext_resource type="Resource" path="res://data/locations_config.tres" id="6"]
 [ext_resource type="Resource" path="res://data/warp_config.tres" id="7"]
+[ext_resource type="Resource" path="res://data/sites_config.tres" id="8"]
 
 [resource]
 script = ExtResource("1")
@@ -70,4 +71,5 @@ orchestrator = {
 }
 locations = ExtResource("6")
 warp = ExtResource("7")
+sites = ExtResource("8")
 net = ExtResource("5")

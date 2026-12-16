@@ -416,6 +416,8 @@ func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: i
 				else loc.radius * cfg.entry_ring_fraction
 		loc.entry_points = make_entry_points(ring)
 		_place_at_entry(loc)
+	# Sites (system-sites.md §5): own RNG per location, draws from no stream above.
+	SiteGenerator.generate(out, manifest, system_id, galaxy_seed)
 	return out
 
 

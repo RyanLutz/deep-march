@@ -33,6 +33,7 @@ graphify update .
 - `test/LocationWarpTest.tscn` — location warps, system jump, escorts, edge hold and loss (test-only small radius)
 - `test/InstanceIsolationTest.tscn` — AI battle in one location while the player flies in another; checks isolation
 - `test/NetLagTest.tscn` — integrated server under artificial lag/loss (P5 exit run)
+- `test/SiteGenCheck.tscn` — headless check of site generation (deterministic, hub cap, unpopulated systems, counts follow the curves)
 - `test/LocationSeedCheck.tscn` — headless check that authored locations do not change seeded generation
 - `test/ZenithKitTest.tscn` — spawns the kit-built Zenith and prints parts, hulls, hardpoints, engine points; with `-- --out <folder>` (windowed) saves top, angle and rear pictures
 - `test/FixedCantCheck.tscn` — headless check that a fixed hardpoint cants up to ±2° toward the aim point

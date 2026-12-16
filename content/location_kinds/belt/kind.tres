@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
+[ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
 
 [sub_resource type="Resource" id="layer_asteroid_field"]
 script = ExtResource("2")
@@ -32,6 +33,42 @@ params = {
 "spread": 4.0,
 "tumble_speed": 1.5
 }
+
+[sub_resource type="Resource" id="site_asteroid_cluster_dense"]
+script = ExtResource("3")
+site_id = &"asteroid_cluster_dense"
+base_count = 1.5
+max_per_location = 3
+
+[sub_resource type="Resource" id="site_very_large_asteroid"]
+script = ExtResource("3")
+site_id = &"very_large_asteroid"
+base_count = 0.4
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_debris_field"]
+script = ExtResource("3")
+site_id = &"debris_field"
+base_count = 0.3
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_ice_pocket"]
+script = ExtResource("3")
+site_id = &"ice_pocket"
+base_count = 0.2
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_container_prop"]
+script = ExtResource("3")
+site_id = &"container_prop"
+base_count = 0.05
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_escape_pod_prop"]
+script = ExtResource("3")
+site_id = &"escape_pod_prop"
+base_count = 0.03
+max_per_location = 1
 
 [resource]
 script = ExtResource("1")
@@ -64,3 +101,4 @@ spawn_tables = Array[Dictionary]([{
 "variant": "axum_fighter_patrol"
 }])
 background_layers = Array[ExtResource("2")]([SubResource("layer_asteroid_field"), SubResource("layer_dust")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_dense"), SubResource("site_very_large_asteroid"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_container_prop"), SubResource("site_escape_pod_prop")])

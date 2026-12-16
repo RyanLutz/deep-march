@@ -127,6 +127,7 @@ today (§11).
 | `planet_type_population` | Dictionary: planet type to population factor (0–1 or more). A terrestrial planet is highest. Values set in play |
 | `cruise_speed_scale`, `cruise_thrust_scale` | Cruise limits as a factor of normal (§9). First values set in play |
 | `cruise_brake_margin_m` | Distance before a site where cruise ends and the ship brakes |
+| `site_area_fraction` | Generated sites sit within `radius ×` this fraction (§5 step 4). 0.5 |
 
 All values are `@export` with type hints.
 
@@ -164,6 +165,26 @@ but more terrestrial planets mean more hubs. There is no system-level count and 
 6. An unpopulated system (§7) skips every `category = station` weight and every `traffic` weight.
 
 Terrestrial planet locations carry a modifier that raises the station chance (user).
+
+**Built in slice S1 (2026-12-15, `gameplay/world/SiteGenerator.gd`).** Called at the end of
+`SolarSystemGenerator._generate_locations`; fills `sites` of generated locations only. Details of the
+code:
+
+- Stats: `star_type` from the galaxy catalog record (`StarField.record_for`). `belt_density` is the
+  mean `density_multiplier` of the system's belts (0 with no belt). `nebula_strength`,
+  `lawlessness` are 0 and `population_density` is 1 until they are defined; each is one function.
+- Planet locations are the kinds with `at_planet` placement; the planet is `owner_body`. A planet
+  type missing from `planet_type_population` uses the kind's `population_factor`.
+- Step 3: one `randf` per weight, always (also when `any_of` fails), so a data change in one weight
+  keeps the other weights' rolls. A modifier with `use_range` matches a number in
+  `min_value`..`max_value`; else its `value` equals the stat as text.
+- Steps 5 and 6 apply during the rolls in table order: the first large station is kept.
+- Step 4 (partial): position = random point (site RNG) within `radius × SitesConfig.site_area_fraction`,
+  `heading_deg` random. No footprint check yet; it comes with station sites.
+- `owner` = the location's `faction` for `owner_required` sites, else empty. A site with
+  `owner_required` is not skipped when the location has no owner (location owners are not generated yet).
+- Rules 10 and 11 (`is_arrival`, `deep_space`) are not built: slice S2. The field `is_arrival` exists.
+- Sites register in `ContentRegistry.sites` (folder name = id).
 
 ### 5.1 Site tables of the location kinds (user, 2026-12-15, in progress)
 
@@ -209,7 +230,8 @@ A system is **populated** when `hash(galaxy_seed, system_id)` is below its popul
 
 `population_density(system)` is 0–1 from the galaxy position. It comes from the noise map of `docs/ideas/galaxy-population-density.md`. Until that map exists it is 1 (flat). The 2 to 5 percent is the first value of the base chance and is tuned in play (user: 95 percent of systems have no station is the intent; reach is small, see the idea).
 
-`f` is a seeded value in 0–1 from the same hash. A system with no station site is still a system:
+`f` is a seeded value in 0–1 from the same hash. Built: `h = hash(str(galaxy_seed) + system_id + "/populated")`,
+roll = low 16 bits / 65536, `f` = next 16 bits / 65536. A system with no station site is still a system:
 asteroids, props and derelicts are allowed in any system. The start systems (§8) are populated
 by force. The player may later populate a system by building (§12).
 
