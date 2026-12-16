@@ -261,7 +261,7 @@ func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: i
 	# Free site (§4.7): reroll (seeded) while inside an Exclusion Zone, then push out.
 	var free_pos := func(roll: Callable) -> Vector3:
 		var p: Vector3 = roll.call()
-		for _t in sky.free_site_tries:
+		for _t in sky.free_location_tries:
 			if not SystemLayout.inside_any(p, zones):
 				return p
 			p = roll.call()
@@ -290,7 +290,7 @@ func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: i
 		var kind_rng := RandomNumberGenerator.new()
 		kind_rng.seed = hash(str(galaxy_seed) + system_id + "/kind/" + kind_id)
 		var n := 0
-		# `roll`: the RNG for `chance` (a body's stream for body sites, else the kind's own).
+		# `roll`: the RNG for `chance` (a body's stream for body locations, else the kind's own).
 		var add := func(phase: int, anchor: int, num: int, pos: Vector3, vars: Dictionary,
 				roll: RandomNumberGenerator) -> LocationDefinition:
 			if kind.chance < 1.0 and roll.randf() >= kind.chance:
@@ -543,7 +543,7 @@ static func _site_dir(galaxy_seed: int, system_id: String, kind_id: String, body
 	return Vector3(cos(a), 0.0, sin(a))
 
 
-## Site in its owner's Site Band (§4.7): `t` (0..1, seeded) picks the band distance.
+## Site in its owner's Location Band (§4.7): `t` (0..1, seeded) picks the band distance.
 static func _band_pos(owner_pos: Vector3, dir: Vector3, owner_r: float, t: float, sky: SystemSkyConfig) -> Vector3:
 	return owner_pos + dir * lerpf(sky.inner_ratio, sky.outer_ratio, t) * owner_r
 

@@ -78,7 +78,7 @@ static func _load_system(system_id: StringName) -> Dictionary:
 	var authored: Dictionary = {}
 	for d: LocationDefinition in ContentRegistry.get_locations_for_system(system_id):
 		authored[d.id] = true
-		# Authored sites follow the backdrop layout (system-locations.md §4.7, §5.2): a free site
+		# Authored locations follow the backdrop layout (system-locations.md §4.7, §5.2): a free location
 		# leaves the Exclusion Zones; the backdrop is rebuilt from the laid-out manifest.
 		if d.owner_body.is_empty() and SystemLayout.inside_any(d.system_position, zones):
 			d = d.duplicate()

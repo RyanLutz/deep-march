@@ -5,7 +5,7 @@ class_name SystemSkyConfig
 ## Backdrop units = map units. Defaults; tune later.
 
 @export_group("Bodies")
-## Body top below the Site Plane (Option 1, fixed). About 3000 km at planet scale.
+## Body top below the Location Plane (Option 1, fixed). About 3000 km at planet scale.
 @export var offset: float = 450.0
 ## Option 2 test: seeded per body when offset_min != offset_max (else `offset`).
 @export var offset_min: float = 450.0
@@ -27,17 +27,17 @@ class_name SystemSkyConfig
 @export var star_depth: float = 1.5
 
 @export_group("Sites")
-## Site Band, × owner display radius.
+## Location Band, × owner display radius.
 @export var inner_ratio: float = 0.5
 @export var outer_ratio: float = 1.5
-## Free-site Exclusion Zone, × body display radius.
+## Free-location Exclusion Zone, × body display radius.
 @export var exclusion_ratio: float = 10.0
-## Free-site Exclusion Zone and warp clearance, × star radius.
+## Free-location Exclusion Zone and warp clearance, × star radius.
 @export var star_exclusion_ratio: float = 2.0
 ## Free room between two neighbouring zones (belts live there).
 @export var belt_room: float = 10000.0
-## Free-site reroll tries before the site is pushed out of the zone.
-@export var free_site_tries: int = 32
+## Free-location reroll tries before the site is pushed out of the zone.
+@export var free_location_tries: int = 32
 
 @export_group("Camera")
 ## Backdrop units per play metre of camera motion.

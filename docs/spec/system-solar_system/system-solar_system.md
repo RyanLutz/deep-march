@@ -45,7 +45,7 @@ The catalog size and every other star stay the same. `LocationDirectory` caches 
    generate stars (single or binary), planets (type, orbit radius and angle, visual radius, moons,
    station count) and belts.
    **Orbit spacing (2026-12-01; `SystemLayout.apply`, system-locations.md §4.7).** Orbit radii come from
-   the free-site Exclusion Zones: first orbit ≥ star zone + first planet zone; each gap ≥ both
+   the free-location Exclusion Zones: first orbit ≥ star zone + first planet zone; each gap ≥ both
    neighbours' zones + belt room. `WarpConfig.map_units_per_au` scales with the layout so warp
    times stay the same.
 3. Add `"locations"`: the `LocationDefinition`s made by the location kinds

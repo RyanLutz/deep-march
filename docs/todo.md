@@ -195,7 +195,7 @@ Build slices (order):
 [x] S8 Population density map, start-system search, galaxy map reach of 3 to 6 systems (built 2026-12-15: system-sites.md §7, §8, system-start_systems.md, system-galaxy_map.md §11)
 [x] S9 Gates: common jump gate pairs, ancient gates, ruins and codes (built 2026-12-15: system-sites_gate.md; open: gate models, jump cost, gates for dead ends)
 [ ] S10 Exploration kinds and experience (needs the experience design)
-[ ] S11 Rename Site Plane / Site Band / Free Site to Location Plane / Location Band / Free Location in the sky spec and code
+[x] S11 Rename Site Plane / Site Band / Free Site to Location Plane / Location Band / Free Location in the sky spec and code
 Flesh out the starter specs (user 2026-12-15, after the foundations are laid; each spec has an Open section):
 [ ] system-sites_natural.md
 [ ] system-sites_derelict.md

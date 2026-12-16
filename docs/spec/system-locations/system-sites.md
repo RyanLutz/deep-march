@@ -504,7 +504,7 @@ Rules:
 |---|---|
 | `system-locations.md` §4.1, §4.6 (S2 done) | `kind` list: `station`, `site` and `arrival` kinds retired; new `deep_space` kind. Add `sites` and `is_arrival`. The `arrival` kind's `near_star` placement and 8 km distance move to `deep_space` |
 | `system-locations.md` §4.4, §4.6 (S3 done for stations) | Kinds carry `site_table`. The `station` and `asteroids` spawn-table types move into sites. Today's `station` kind (one location per station) is removed; stations are sites of the planet and other kinds |
-| `system-locations.md` §4.7 and Rules: sites | Rename Site Plane, Site Band, Free Site to Location Plane, Location Band, Free Location, so "site" has one meaning |
+| `system-locations.md` §4.7 and Rules: sites | Rename Site Plane, Site Band, Free Site to Location Plane, Location Band, Free Location, so "site" has one meaning (done S11; hash keys `/site_angle/` and `/site_band/` kept unchanged: they feed seeded generation) |
 | `system-stations.md` §13.5 (S3 done) | A `station` spawn entry becomes a station site |
 | `core_spec.md` | Vocabulary entry for site |
 | `docs/SYSTEMS.md` | Add this spec; metric names when built |

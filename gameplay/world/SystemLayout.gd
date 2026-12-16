@@ -2,8 +2,8 @@ extends RefCounted
 class_name SystemLayout
 
 ## System backdrop layout (system-locations.md §4.7): display radii, Exclusion Zones, orbit
-## spacing, Site Band positions. Pure. Shared by the generator (map positions), the location
-## directory (authored sites) and SystemSky (visual), so map and backdrop are one source of truth.
+## spacing, Location Band positions. Pure. Shared by the generator (map positions), the location
+## directory (authored locations) and SystemSky (visual), so map and backdrop are one source of truth.
 
 
 static func planet_radius(vr: float, cfg: SystemSkyConfig) -> float:
@@ -89,7 +89,7 @@ static func apply(manifest: Dictionary, cfg: SystemSkyConfig) -> void:
 		b["outer_radius"] = nc + w * 0.5
 
 
-## Free-site Exclusion Zones: [[centre (plane), radius]] for stars, planets and moons.
+## Free-location Exclusion Zones: [[centre (plane), radius]] for stars, planets and moons.
 static func zones(manifest: Dictionary, cfg: SystemSkyConfig) -> Array:
 	var out: Array = []
 	for s: Dictionary in manifest.get("stars", []):

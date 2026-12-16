@@ -16,8 +16,8 @@ class_name LocationDefinition
 @export var faction: StringName = &""
 ## Position on the system map (Y = 0). Used for the map and warp time. Not a physics position.
 @export var system_position: Vector3 = Vector3.ZERO
-## Owner body (system-locations.md §4.7): planet index "i", moon "i/j", empty = free site.
-## A body site's position = owner position + owner_angle / owner_distance on the Site Plane.
+## Owner body (system-locations.md §4.7): planet index "i", moon "i/j", empty = free location.
+## A body location's position = owner position + owner_angle / owner_distance on the Location Plane.
 @export var owner_body: String = ""
 @export var owner_angle: float = 0.0
 @export var owner_distance: float = 0.0
@@ -34,7 +34,7 @@ class_name LocationDefinition
 ## The one arrival location of the system (system-sites.md rule 10). Picked by SiteGenerator.pick_arrival
 ## unless an authored location sets it.
 @export var is_arrival: bool = false
-## Generated or authored sites (system-sites.md §4.4): { site_id: StringName,
+## Generated or authored locations (system-sites.md §4.4): { site_id: StringName,
 ## position: Vector3 (Y = 0), heading_deg: float, owner: StringName }.
 @export var sites: Array[Dictionary] = []
 ## Local population 0-1 (system-sites.md §5), written by SiteGenerator. Traffic ship counts read it (§10).

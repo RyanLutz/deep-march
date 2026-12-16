@@ -255,7 +255,7 @@ Shipped kinds: `deep_space` (near_star, 8000, population factor 0, natural sites
 `moon_orbit` (at_moon, 800, chance 0.5, small asteroid field; 2026-11-30),
 `belt` (along_belt, 1–3 per belt, asteroids
 + pirates at 0.6 chance in unowned belts), `pirate_hideout` (random, order 50, chance 0.1, owner `pirate`,
-raiders at the pirate station; `system-sites.md` §5.1 S6), `site` (random, count 0: no site is generated; authored sites use the kind).
+raiders at the pirate station; `system-sites.md` §5.1 S6), `site` (random, count 0: no site is generated; authored locations use the kind).
 Authored locations are never generated from kinds; their own `spawn_tables` apply.
 Background layers (Q2): every kind had `nebula` and `star_body`; both move to the system sky
 (§4.7, 2026-11-30) and are removed from the kinds (planets and moons are system sky bodies too),
@@ -278,15 +278,15 @@ the active site is under the camera. The camera sees 3 layers at once, each at i
 
 | Term | Meaning |
 |---|---|
-| Site Plane | One horizontal plane in the backdrop, at backdrop height 0. All sites are on it. Nothing in the backdrop goes above it |
-| Site | A point on the Site Plane. One site per location. When the location is shown, the model slides so this site is under the camera |
-| Camera | The backdrop camera, on the Site Plane at the shown site. It copies the rotation, `fov` and `projection` of the shown camera (play or warp view), never its height |
-| Body | A planet or a moon: a sphere below the Site Plane |
-| Star | The system star (2 for a binary), below the Site Plane |
-| Owner | The body a site belongs to: a planet, a moon, or none (free site). Stored on the site |
-| Site Band | Ring around a body on the plane, between `inner_ratio` × R and `outer_ratio` × R. A body site is always in its owner's band |
-| Free Site | A site with no owner (belt, deep space, survey site) |
-| Exclusion Zone | Circle on the plane where no free site can be. Body: `exclusion_ratio` × R. Star: `star_exclusion_ratio` × star radius |
+| Location Plane | One horizontal plane in the backdrop, at backdrop height 0. All sites are on it. Nothing in the backdrop goes above it |
+| Location point | A point on the Location Plane. One per location. When the location is shown, the model slides so this point is under the camera |
+| Camera | The backdrop camera, on the Location Plane at the shown site. It copies the rotation, `fov` and `projection` of the shown camera (play or warp view), never its height |
+| Body | A planet or a moon: a sphere below the Location Plane |
+| Star | The system star (2 for a binary), below the Location Plane |
+| Owner | The body a site belongs to: a planet, a moon, or none (free location). Stored on the site |
+| Location Band | Ring around a body on the plane, between `inner_ratio` × R and `outer_ratio` × R. A body location is always in its owner's band |
+| Free Location | A site with no owner (belt, deep space, survey location) |
+| Exclusion Zone | Circle on the plane where no free location can be. Body: `exclusion_ratio` × R. Star: `star_exclusion_ratio` × star radius |
 
 **Model moves, camera stays.** `SystemSky` (`gameplay/world/SystemSky.gd`, client) holds the model
 in its own `World3D` and SubViewport. The camera is always at the origin. Each frame the model
@@ -306,29 +306,29 @@ nebula root and the star coronae follow the camera rotation.
    `moon_radius_min`..`moon_radius_max`; the generator's `visual_radius` maps linearly into the
    range (gas giants at the top).
 2. Body centre: map position on the plane axes; depth from the offset rule (below).
-3. No body crosses the Site Plane.
+3. No body crosses the Location Plane.
 4. Look: the same `Planet` scene, shaders, bakes,
    visual profiles, atmosphere and close-range detail (system-solar_system.md §3.2a). The
    nebula is the same `build_nebula` cloud. Stars: corona quads facing the camera.
 
-**Body offset.** Offset = distance from the top of a body to the Site Plane. Every body's top is
+**Body offset.** Offset = distance from the top of a body to the Location Plane. Every body's top is
 `offset` below the plane: centre y = −(R + offset). So a body's look depends only on its size: a
 gas giant fills the view, a moon reads small. Test switches: `offset_min` ≠ `offset_max` gives a
 seeded offset per body; `offset_mode` `proportional` uses `offset × R / planet_radius_max`.
 Stars: centre at `star radius × star_depth` below the plane.
 
 **Rules: sites.**
-1. A body site (`at_planet`, `at_moon`) is in its owner's Site Band. Angle and
+1. A body location (`at_planet`, `at_moon`) is in its owner's Location Band. Angle and
    band distance are seeded per site (hash, no RNG stream draw).
 2. The site stores its owner and its position relative to the owner (angle, band distance).
    Plane position = owner position + that offset, so sites will move with their body when orbits
-   move. A moon site's owner is the moon, never the planet; band overlap does not matter.
+   move. A moon location's owner is the moon, never the planet; band overlap does not matter.
 3. With `inner_ratio` 0.5 and `outer_ratio` 1.5, some sites are over the body (surface fills the
    view) and some past its edge (limb and space).
-4. A free site is never over a body: it is outside every Exclusion Zone (bodies:
+4. A free location is never over a body: it is outside every Exclusion Zone (bodies:
    `exclusion_ratio` 10 × R; stars: `star_exclusion_ratio` × star radius). The generator rerolls
-   (seeded) a free site inside a zone.
-5. Stars have an Exclusion Zone but no Site Band: no site belongs to a star.
+   (seeded) a free location inside a zone.
+5. Stars have an Exclusion Zone but no Location Band: no site belongs to a star.
 6. One source of truth: the site's plane position is the location's map position
    (`LocationDefinition.system_position`).
 7. Layout (`SystemLayout.apply`, `gameplay/world/SystemLayout.gd`, run by the generator on
@@ -340,11 +340,11 @@ Stars: centre at `star radius × star_depth` below the plane.
    (the look seed from the generator's original orbit, so re-spacing does not change a body's
    look). `WarpConfig.map_units_per_au` (100 000) and `LocationsConfig.light_reference_distance`
    (120 000) are set for this layout scale.
-8. Authored sites (§5.2): a free authored site inside a zone is pushed out (warning); its
+8. Authored locations (§5.2): a free authored location inside a zone is pushed out (warning); its
    backdrop is rebuilt from the laid-out manifest.
 
 **Warp (in-system).**
-1. The eye slides on the Site Plane from the departure site to the destination site; a retarget
+1. The eye slides on the Location Plane from the departure site to the destination site; a retarget
    restarts from the current eye. The camera height does not change.
 2. Progress follows the fleet's own warp motion (fraction of the map distance to the
    destination flown, from `WarpTransit`: accelerate, then brake). No extra slow-down between
@@ -373,18 +373,18 @@ With the model moving under a fixed camera there is no float precision limit on 
 
 | Property | Default | Meaning |
 |---|---|---|
-| `offset` | 450 | Body top below the Site Plane (about 3000 km at planet scale) |
+| `offset` | 450 | Body top below the Location Plane (about 3000 km at planet scale) |
 | `offset_min` / `offset_max` | 450 / 450 | Test: seeded offset per body when different |
 | `offset_mode` | `fixed` | Test: `fixed` or `proportional` |
 | `planet_radius_min` / `planet_radius_max` | 600 / 2000 | Planet display radius range |
 | `planet_source_min` / `planet_source_max` | 300 / 2000 | Generator `visual_radius` range mapped onto it |
 | `moon_radius_min` / `moon_radius_max` | 150 / 450 | Moon display radius range |
 | `moon_source_min` / `moon_source_max` | 60 / 220 | Generator moon `visual_radius` range mapped onto it |
-| `inner_ratio` / `outer_ratio` | 0.5 / 1.5 | Site Band, × body radius |
-| `exclusion_ratio` | 10 | Free-site Exclusion Zone, × body radius |
-| `star_exclusion_ratio` | 2 | Free-site Exclusion Zone and warp clearance, × star radius |
+| `inner_ratio` / `outer_ratio` | 0.5 / 1.5 | Location Band, × body radius |
+| `exclusion_ratio` | 10 | Free-location Exclusion Zone, × body radius |
+| `star_exclusion_ratio` | 2 | Free-location Exclusion Zone and warp clearance, × star radius |
 | `belt_room` | 10 000 | Free room between neighbouring zones (belts live there) |
-| `free_site_tries` | 32 | Free-site rerolls before a push-out |
+| `free_location_tries` | 32 | Free-location rerolls before a push-out |
 | `star_scale` / `star_depth` | 1.0 / 1.5 | Corona size factor; star centre below the plane, × star radius |
 | `play_parallax` | 0.00015 | Backdrop units per play metre |
 | `near_ratio` | 0.1 | `near` = nearest body offset × `near_ratio`; `far` = `near × 1e6` |
@@ -413,16 +413,16 @@ parameters are data:
 | `random` | `count` per system, random angle, `distance`..`distance_max` from the star | kind's own |
 | `none` | Not generated (authored only) | — |
 
-**Site angle (user decision 2026-11-30).** Body sites sit at a seeded angle around their body:
+**Site angle (user decision 2026-11-30).** Body locations sit at a seeded angle around their body:
 `hash(galaxy_seed + system_id + "/site_angle/" + kind_id + "/" + body key) → [0, 2π)` (body key
 `i` or `i/j`). No draw from any RNG stream, so other generation does not change; site positions
 change once (golden file rewritten). Before, every site was on the side away from the star
 (night side in the system sky).
 
-**Site Band, owner, Exclusion Zones (2026-12-01, §4.7).** Body sites: distance
-from the owner = seeded value in the owner's Site Band (replaces the kind `distance`), owner
-stored on the `LocationDefinition` (`owner_body`: `"i"` or `"i/j"`, empty for free sites) with
-its relative angle and distance. Free sites (`near_star`, `along_belt`, `random`): seeded reroll
+**Location Band, owner, Exclusion Zones (2026-12-01, §4.7).** Body locations: distance
+from the owner = seeded value in the owner's Location Band (replaces the kind `distance`), owner
+stored on the `LocationDefinition` (`owner_body`: `"i"` or `"i/j"`, empty for free locations) with
+its relative angle and distance. free locations (`near_star`, `along_belt`, `random`): seeded reroll
 while inside any Exclusion Zone.
 
 The shared RNG is seeded `hash(galaxy_seed + system_id + "/locations")`; a kind's own RNG is seeded
@@ -458,7 +458,7 @@ with no RNG draws, so the same seed gives the same generated ids and contents wi
 authored content. Instance spawns use a per-location seed (`hash(galaxy_seed + location id)`),
 so they do not shift either. Check: `test/LocationSeedCheck.tscn` (headless) builds each
 system with authored locations hidden and shown and compares every generated definition.
-**Backdrop layout (2026-12-01, §4.7):** a free authored site (empty `owner_body`) inside an
+**Backdrop layout (2026-12-01, §4.7):** a free authored location (empty `owner_body`) inside an
 Exclusion Zone is pushed out to the zone edge (warning), and every authored backdrop is rebuilt
 from the laid-out manifest. Authored `spawn_zones` in sol_start name their `location` (the
 layout moved every map position).

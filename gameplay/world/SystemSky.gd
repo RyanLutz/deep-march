@@ -3,7 +3,7 @@ class_name SystemSky
 
 ## System backdrop (client, system-locations.md §4.7): a small 3D model of the shown system
 ## (stars, planets, moons, nebula) in its own World3D, built once per system from the laid-out
-## manifest (SystemLayout). The camera stays at the origin on the Site Plane and copies the shown
+## manifest (SystemLayout). The camera stays at the origin on the Location Plane and copies the shown
 ## camera's rotation; the model moves by −eye each frame. The eye is the shown site's map
 ## position (+ play parallax), or a point on the warp path. Every body's top is `offset` below
 ## the plane (Option 1). GameCamera owns it and composites its texture; the warp view composites
@@ -27,7 +27,7 @@ var _obstacles: Array = []               # star clearance circles for the warp p
 var _transit: WarpTransit = null
 var _path_from: Vector3 = Vector3.ZERO   # eye at warp start (or retarget)
 var _pos_from: Vector3 = Vector3.ZERO    # fleet map position at warp start (or retarget)
-var _eye: Vector3 = Vector3.ZERO         # last eye position (Site Plane, y = 0)
+var _eye: Vector3 = Vector3.ZERO         # last eye position (Location Plane, y = 0)
 var _view_cam: Camera3D = null           # warp view camera while it is shown
 var _shown: bool = true
 var _near: float = 45.0                  # offset of the nearest body × near_ratio
@@ -145,7 +145,7 @@ func _build(def: LocationDefinition) -> void:
 	PerformanceMonitor.end("SystemSky.build")
 
 
-## Planets and moons of a laid-out manifest below the Site Plane: [{data, pos, radius, key}].
+## Planets and moons of a laid-out manifest below the Location Plane: [{data, pos, radius, key}].
 ## Centre y = −(radius + offset) (§4.7 Body offset). Pure.
 static func bodies(planets: Array, cfg: SystemSkyConfig) -> Array:
 	var out: Array = []
@@ -167,7 +167,7 @@ static func _body(data: Dictionary, pos: Vector3, key: String, cfg: SystemSkyCon
 		"radius": r, "key": key }
 
 
-## Distance from a body's top to the Site Plane (§4.7): fixed `offset`; Option 2 test when
+## Distance from a body's top to the Location Plane (§4.7): fixed `offset`; Option 2 test when
 ## offset_min != offset_max (seeded per body); `proportional` scales by R / planet_radius_max.
 static func body_offset(r: float, key: String, cfg: SystemSkyConfig) -> float:
 	var o := cfg.offset

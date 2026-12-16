@@ -6,7 +6,7 @@ extends Node
 ## one light per star, elevation 35° (kind override honoured), yaw toward the star, energy
 ## falloff with the floor, dust everywhere plus debris on belts, no sky layers in the location
 ## (planets, moons, star and nebula are in the system sky, §4.7). System backdrop: bodies `offset`
-## below the Site Plane, radii in range, body sites in the owner band, free sites outside the zones.
+## below the Location Plane, radii in range, body locations in the owner band, free locations outside the zones.
 ## Godot --headless --path . res://test/BackdropCheck.tscn
 
 @export var systems: int = 30
@@ -84,8 +84,8 @@ func _check_layers(def: LocationDefinition, bd: LocationBackdrop) -> void:
 		_fail("%s (%s): %d asteroid fields" % [def.id, def.kind, field])
 
 
-## System backdrop layout (§4.7): every body top `offset` below the Site Plane, radii in range;
-## body sites in their owner's Site Band; free sites outside every Exclusion Zone.
+## System backdrop layout (§4.7): every body top `offset` below the Location Plane, radii in range;
+## body locations in their owner's Location Band; free locations outside every Exclusion Zone.
 func _check_system_sky(def: LocationDefinition) -> void:
 	var sky := LocationDirectory.config().system_sky
 	var sys := LocationDirectory.bodies_of(def.system_id)
@@ -104,10 +104,10 @@ func _check_system_sky(def: LocationDefinition) -> void:
 		if r < lo - 0.01 or r > hi + 0.01:
 			_fail("%s: body %s radius %.0f out of range" % [def.id, b.key, r])
 		if absf(-(b.pos as Vector3).y - r - sky.offset) > 0.01:
-			_fail("%s: body %s top not `offset` below the Site Plane" % [def.id, b.key])
+			_fail("%s: body %s top not `offset` below the Location Plane" % [def.id, b.key])
 	if def.owner_body.is_empty():
 		if SystemLayout.inside_any(def.system_position, SystemLayout.zones(sys, sky)):
-			_fail("%s (%s): free site inside an Exclusion Zone" % [def.id, def.kind])
+			_fail("%s (%s): free location inside an Exclusion Zone" % [def.id, def.kind])
 		return
 	var parts := def.owner_body.split("/")
 	var owner: Dictionary = planets[int(parts[0])]
