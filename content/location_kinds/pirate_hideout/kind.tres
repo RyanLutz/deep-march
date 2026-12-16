@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="LocationKind" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
+[ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
+
+[sub_resource type="Resource" id="layer_dust"]
+script = ExtResource("2")
+source = "asteroid_field"
+parallax = 0.5
+params = {
+"color": Color(0, 0, 0, 1),
+"count": 500,
+"depth_max": 1.5,
+"depth_min": 0.1,
+"emission": Color(0.9, 0.93, 1, 1),
+"glint_power": 3.0,
+"pixel_size": 1.5,
+"spread": 4.0,
+"tumble_speed": 1.5
+}
+
+[sub_resource type="Curve" id="curve_one"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Resource" id="site_pirate_outpost"]
+script = ExtResource("3")
+site_id = &"pirate_outpost"
+curve = SubResource("curve_one")
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_black_market"]
+script = ExtResource("3")
+site_id = &"black_market"
+base_count = 1.0
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_minefield"]
+script = ExtResource("3")
+site_id = &"minefield"
+base_count = 0.7
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_asteroid_cluster_small"]
+script = ExtResource("3")
+site_id = &"asteroid_cluster_small"
+base_count = 0.8
+max_per_location = 1
+
+[sub_resource type="Resource" id="site_debris_field"]
+script = ExtResource("3")
+site_id = &"debris_field"
+base_count = 0.5
+max_per_location = 1
+
+[resource]
+script = ExtResource("1")
+display_name = "Pirate Hideout"
+order = 50
+placement = "random"
+id_format = "hideout_{n}"
+name_format = "Hideout {n}"
+chance = 0.1
+distance = 30000.0
+distance_max = 90000.0
+spawn_tables = Array[Dictionary]([{
+"ai_profile": "default",
+"at_site": "pirate_outpost",
+"chance": 0.8,
+"count": 4,
+"faction": "pirate",
+"radius": 800.0,
+"ship_class": "axum-fighter-1",
+"type": "ships",
+"variant": "axum_fighter_patrol"
+}])
+background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
+site_table = Array[ExtResource("3")]([SubResource("site_pirate_outpost"), SubResource("site_black_market"), SubResource("site_minefield"), SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field")])
+population_factor = 0.2
+owner = &"pirate"

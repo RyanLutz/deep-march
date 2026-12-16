@@ -190,7 +190,7 @@ Build slices (order):
 [x] S3 Stations as sites: remove the `station` location kind; hubs and outposts; one-hub rule; migrate `sol_start`
 [x] S4 Discovery: hidden sites, allied visible, discovered set per player, snapshots send visible sites only
 [x] S5 Traffic and spawns: traffic paths, AI traders and patrols, the spawn table of system-sites.md §10 (placeholders; miners wait for a mining rig site)
-[ ] S6 Pirates: `pirate_hideout` kind, placeholder raider, raids (docs/ideas/pirate-presence.md)
+[x] S6 Pirates (first scope, 2026-12-15): `pirate_hideout` kind (owner pirate, pirate station, black market and minefield markers), raiders at the hideout, owned belts no pirates. Raids not built (system-pirates.md)
 [ ] S7 Cruise: autopilot to a site, thrust and speed scaled (interrupt rule later)
 [ ] S8 Population density map, start-system search, galaxy map reach of 3 to 6 systems (galaxy map spec change first)
 [ ] S9 Gates: common jump gate pairs, ancient gates, ruins and codes
@@ -207,5 +207,6 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [ ] system-discovery.md (how a site and a location are found)
 [ ] system-start_systems.md
 [ ] system-exploration.md
+[ ] system-pirates.md (flesh out pirate presence: raids, cap, source systems, Corsair ship roles)
 Open points: system-sites.md §12. Placeholders first, then play test the counts.
 

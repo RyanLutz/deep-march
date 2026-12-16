@@ -17,6 +17,9 @@ Dead structures and ships: derelict, dead ship graveyard, derelict or dead satel
 
 ## Placeholder first
 
+S6: the `pirate_hideout` wreck graveyard reuses the `debris_field` site until a graveyard site exists.
+
+
 A derelict is a hull piece with collision, no weapons, and no function. Reuse a ship's `-colonly` hull with a dull material.
 
 ## Open (to flesh out)

@@ -61,10 +61,11 @@ func _ready() -> void:
 ## world_config `start_location_id` if it exists, else the arrival location of the
 ## starting system (system-locations.md §3.1).
 func _resolve_start(id: StringName) -> StringName:
-	if id != &"" and LocationDirectory.get_definition(id) != null:
+	var def: LocationDefinition = LocationDirectory.get_definition(id) if id != &"" else null
+	if def != null and not def.faction in SiteGenerator.config().hostile_owners:   # never a pirate hideout (S6)
 		return id
 	if id != &"":
-		push_warning("[LocationManager] Start location '%s' not found; using arrival." % id)
+		push_warning("[LocationManager] Start location '%s' not found or hostile; using arrival." % id)
 	return LocationDirectory.arrival_of(_start_system)
 
 

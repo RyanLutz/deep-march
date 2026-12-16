@@ -28,9 +28,26 @@ static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -
 		if visible.is_valid() and not visible.call(e["site_key"]):
 			e["hidden"] = true
 		out.append(e)
-	out.append_array(def.spawn_tables)
+	for e: Dictionary in def.spawn_tables:
+		out.append(_resolve(e, def) if e.has("owner") or e.has("at_site") else e)
 	out.append_array(traffic_of(def))
 	return out
+
+
+## Optional spawn-entry keys (system-locations.md §4.4, S6). `owner`: "none" = unowned locations
+## only, a faction id = that owner only (no match: the entry is a no-op, count 0). `at_site`: centre
+## at the first site with that id.
+static func _resolve(entry: Dictionary, def: LocationDefinition) -> Dictionary:
+	var e := entry.duplicate(true)
+	var want := String(e.get("owner", ""))
+	if want != "" and want != (String(def.faction) if def.faction != &"" else "none"):
+		e["count"] = 0
+	for s: Dictionary in def.sites:
+		if e.has("at_site") and String(s.get("site_id", "")) == String(e["at_site"]):
+			var p: Vector3 = s.get("position", Vector3.ZERO)
+			e["center"] = [p.x, p.z]
+			break
+	return e
 
 
 ## One `traffic` entry per traffic site (system-sites.md §10, S5), after the spawn tables so their

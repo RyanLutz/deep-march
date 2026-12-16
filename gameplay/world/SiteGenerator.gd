@@ -130,8 +130,11 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 		return out
 	var pop := local_population(loc, kind, manifest, float(stats.population_density))
 	loc.local_population = pop
-	# Owner (§5): a populated system owns every location with people (local population > 0).
-	if owner != &"" and loc.faction == &"" and pop > 0.0:
+	# Owner (§5): a kind's fixed owner first (S6); else a populated system owns every location
+	# with people (local population > 0).
+	if kind.owner != &"":
+		loc.faction = kind.owner
+	elif owner != &"" and loc.faction == &"" and pop > 0.0:
 		loc.faction = owner
 	if kind.site_table.is_empty():
 		return out
@@ -145,8 +148,9 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 			push_warning("SiteGenerator: unknown site %s in kind %s" % [w.site_id, loc.kind])
 			continue
 		var count := _roll(rng, w, def, pop, stats, loc, picked)
-		# Step 6: an unpopulated system has no station or traffic sites.
-		if not stats.populated and def.category in ["station", "traffic"]:
+		# Step 6: an unpopulated system has no station or traffic sites, except in a location
+		# whose kind fixes its owner (S6: the pirate hideout).
+		if not stats.populated and kind.owner == &"" and def.category in ["station", "traffic"]:
 			count = 0
 		# Step 5 (rule 3): at most one large station; a second one is dropped.
 		if def.category == "station" and def.size_class == "large":

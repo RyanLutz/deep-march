@@ -412,17 +412,17 @@ func _generate_locations(manifest: Dictionary, system_id: String, galaxy_seed: i
 	return out
 
 
-## Entries with `entry_inset` sit that many metres inside a random entry point, and
-## only appear with probability `chance` (system-locations.md §4.4). Own RNG per
+## Entries with `entry_inset` sit that many metres inside a random entry point. Entries with
+## `chance` appear only with that probability (system-locations.md §4.4). Own RNG per
 ## location so the system's generation sequence does not change.
 static func _place_at_entry(loc: LocationDefinition) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(String(loc.id))
 	var kept: Array[Dictionary] = []
 	for e: Dictionary in loc.spawn_tables:
+		if e.has("chance") and rng.randf() >= float(e["chance"]):
+			continue
 		if e.has("entry_inset") and not loc.entry_points.is_empty():
-			if rng.randf() >= float(e.get("chance", 1.0)):
-				continue
 			var ep: Vector3 = loc.entry_points[rng.randi() % loc.entry_points.size()]["position"]
 			var c := ep.move_toward(Vector3.ZERO, float(e["entry_inset"]))
 			e["center"] = [c.x, c.z]

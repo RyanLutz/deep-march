@@ -1,11 +1,12 @@
 # Sites System
-*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5), S4 (§6), S5 (§10). Source: user design session
+*Tier 2 — System Spec. Status: draft, written 2026-12-15. Built: S1, S2, S3 (§5), S4 (§6), S5 (§10), S6 (§5.1, §10, first pirate scope). Source: user design session
 2026-12-15 (`docs/ideas/location-contents.md`, `docs/ideas/sub-location-cruise.md`,
 `docs/ideas/multiplayer-start-systems.md`, `docs/ideas/station-construction.md`).*
 
 Sibling specs (starter, 2026-12-15): `system-sites_natural.md`, `system-sites_derelict.md`,
 `system-sites_prop.md`, `system-sites_traffic.md`, `system-sites_hazard.md`, `system-sites_gate.md`,
-`system-cruise.md`, `system-discovery.md`, `system-start_systems.md`, `system-exploration.md`.
+`system-cruise.md`, `system-discovery.md`, `system-start_systems.md`, `system-exploration.md`,
+`system-pirates.md`.
 
 Related: `system-locations.md` (locations, kinds, spawn tables), `system-stations/system-stations.md`
 (station modules, core sizes), `system-physics/system-physics_and_movement.md §2.1` (physics-only rule),
@@ -97,6 +98,10 @@ The words "site" (for a location) and "point of interest" are retired (user, 202
 `LocationKind` also gets `population_factor` (float, default 1): the factor used when the location
 has no planet type (belt, arrival, moon orbit and so on).
 
+`LocationKind.owner` (`StringName`, default empty, S6): a fixed owner faction. Every generated
+location of the kind gets this owner, in any system; the system owner rule (§5 Owner) does not
+replace it. Example: `pirate_hideout` has `owner = pirate`.
+
 `SiteWeight` (`core/resources/SiteWeight.gd`): `site_id`, `curve` (`Curve`: local population 0–1 to
 the average number of this site in the location; used when the site is `population_driven`),
 `base_count` (float: the average number when it is not), `max_per_location` (0 = no limit),
@@ -171,7 +176,9 @@ but more terrestrial planets mean more hubs. There is no system-level count and 
    uses the location's spawn-area logic of `system-locations.md` §4.4.
 5. Hub rule (rule 3): after the rolls, keep at most one `large` station. A second large station is
    dropped, not downsized.
-6. An unpopulated system (§7) skips every `category = station` weight and every `traffic` weight.
+6. An unpopulated system (§7) skips every `category = station` weight and every `traffic` weight,
+   except in a location whose kind fixes its owner (`LocationKind.owner`, S6): a pirate hideout far
+   from civilization still has its pirate station.
 
 Terrestrial planet locations carry a modifier that raises the station chance (user).
 
@@ -228,7 +235,8 @@ code:
   modifier `has_site hub_station` × 2), appended after the natural weights so their rolls stay the
   same. `moon_orbit` gets outposts only (curve 0 → 0.6) and `population_factor` 0.3. Placeholder
   values, tuned in play.
-- **Owner (rule 3).** In a populated system (§7) every generated location with local population > 0
+- **Owner (rule 3).** A kind with a fixed `owner` (§4.2, S6) sets that owner first, in any system.
+  Else, in a populated system (§7) every generated location with local population > 0
   gets the system owner; other locations (deep space) and unpopulated systems have none. The
   system owner is the first non-empty `faction` of a `planets[].stations[]` entry in the system data
   (authored systems), else one id of `data/factions` that is not in `SitesConfig.hostile_owners`,
@@ -270,10 +278,29 @@ Which sites a kind holds, not how many: the counts are data (curves, `base_count
 | `jump_gate` | Common gate in use (user, 2026-12-15), in populated systems. Pop: the gate, patrol checkpoint (owned), traffic path, a small outpost. Nat: a little debris, rare prop. No hub. A common gate comes in a pair: each gate has one partner, a faster, cheaper jump a little beyond the normal radius (§12, point 15) |
 | `ancient_gate` | Very rare kind: about 100 in the whole galaxy, placed by a galaxy-level pass, not a per-system chance. Nat only: the ancient gate, no people, hidden mysteries. Needs an access code from an ancient ruin. It jumps the player far across the galaxy (`jump-gates.md`) |
 | `wreck_field` | Nat: many derelicts, dead ship graveyard, debris field, cargo pods, escape pod, smuggler cache, derelict asteroid base (in a very large asteroid), small asteroid cluster. Pop: salvage claim marker (owned), patrol checkpoint (owned). Decoy distress signal (ambush bait). No hub, no outposts |
-| `pirate_hideout` | Owner: pirate. Pop: one small pirate station or base (no hub), black market, patrol checkpoint, turret platforms. Nat: minefield, very large asteroid with a base inside, wreck graveyard, small asteroid cluster. Source of raids (§10). Pirates have no large hub |
+| `pirate_hideout` | Owner: pirate. Pop: one small pirate station or base (no hub), black market, patrol checkpoint, turret platforms. Nat: minefield, very large asteroid with a base inside, wreck graveyard, small asteroid cluster. Source of raids (§10). Pirates have no large hub. Built S6 (placeholder, below) |
 | `strange_planet`, `rogue_body` | Exploration kinds, one kind per wonder (user). Spawned by a body of that type (rule 12). One landmark site, a few natural sites, no population-driven sites. First landing gives points and a special marker. Contents not set yet |
 | `natural_wonder`, `spatial_rift` | Exploration kinds, one per wonder, placed by chance in a system (not tied to a body). Same contents rule. Not set yet |
 | (other) | Not set yet. A mining outpost is a site, not a kind (user, 2026-12-15) |
+
+**Built in slice S6 (2026-12-15): `pirate_hideout` (placeholder).** Kind
+`content/location_kinds/pirate_hideout/`: placement `random`, `order` 50 (after every kind; random
+placement draws on its own kind RNG, so no other location moves), `count` 1, `chance` 0.1 (rare;
+placeholder for "far from civilization": `lawlessness` is not defined, §12 point 14, so there is no
+`any_of` yet), distance 30–90 km, `owner = pirate` (§4.2), `population_factor` 0.2, no hub. Site
+table (placeholder counts):
+
+| Site | Category | Count | Note |
+|---|---|---|---|
+| `pirate_outpost` | station, small, population-driven, owner_required | flat curve 1, max 1 | `params` of `outpost` (core `outpost`, role `outpost`); the pirate faction colours are its look |
+| `black_market` | prop | `base_count` 1, max 1 | Marker only. No market behaviour (open, §12 point 10) |
+| `minefield` | hazard | `base_count` 0.7, max 1 | Site with `params.placeholder = true`. No mines and no damage yet (open, `system-sites_hazard.md`) |
+| `asteroid_cluster_small` | natural | `base_count` 0.8, max 1 | |
+| `debris_field` | natural | `base_count` 0.5, max 1 | Stands in for the wreck graveyard (`system-sites_derelict.md`) |
+
+All sites are hidden until discovered (§6, S4): the pirate owner is not in `visible_owners`.
+`pick_arrival` never picks a hideout (`hostile_owners` has `pirate`), and the start location falls
+back to the arrival when the configured one has a hostile owner (`LocationManager._resolve_start`).
 
 ---
 
@@ -380,7 +407,7 @@ First table (user, 2026-12-15: works for now, tuned later). Counts are data set 
 | `planet_orbit` | faction | Traffic on the traffic path (traders, haulers); patrol ships at the checkpoint |
 | `planet_orbit` | none | A few unowned traders on a path |
 | `moon_orbit` | faction | A few miners or haulers near the outposts |
-| `belt` | faction | Miners at the mining rig; patrol at the checkpoint |
+| `belt` | faction | Miners at the mining rig; patrol at the checkpoint. No pirates (S6) |
 | `belt` | none | Rare pirate raiders (today: 60 % chance of 3) |
 | `deep_space` | none | None, apart from rare passing traffic |
 | `wreck_field` | none | Scavengers; pirate raiders on the decoy signal (ambush) |
@@ -413,7 +440,21 @@ First table (user, 2026-12-15: works for now, tuned later). Counts are data set 
   turn (`system-ai_behavior.md` §5). A patrol ship has no route: it wanders around the checkpoint
   (`patrol.wander_radius`). Both fly by thrust only. Both profiles have empty `detection_groups`, and
   traffic ships are not in the `enemies` group: traffic is never hostile.
-- The belt pirate entry (60 % chance of 3 raiders) stays as is, also in owned belts (S6 reworks pirates).
+- The belt pirate entry (60 % chance of 3 raiders) applies to unowned belts only since S6 (below).
+
+**Built in slice S6 (2026-12-15, pirates first scope; `system-pirates.md`).**
+
+- Spawn-table entries get an optional `owner` condition (`system-locations.md` §4.4): `"none"` keeps
+  the entry only in a location with no owner; a faction id keeps it only for that owner. Resolved in
+  `LocationSpawner.tables_of` on the server and client from `LocationDefinition.faction`. The belt
+  pirate entry has `owner: "none"`, so owned belts spawn no pirates.
+- Optional `at_site` (a site id): the entry's `center` becomes the position of the location's first
+  site with that id (unchanged when there is none). Resolved in `tables_of`.
+- `pirate_hideout` spawn table: one `ships` entry, `chance` 0.8, 4 raiders (`axum-fighter-1`,
+  variant `axum_fighter_patrol`, AI profile `default`, faction `pirate`, the belt raider), radius
+  800 m, `at_site: "pirate_outpost"`. They are in `enemies` and detect the `player` group, like the
+  belt raiders. The `default` profile wanders around the spawn point (loiter) and engages a player
+  ship in detection range. Thrust only. Raids out of the hideout are not built (`system-pirates.md`).
 
 Rules:
 
@@ -451,7 +492,7 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | 7 | Is belt density in the catalog | Needed for the start search (§8) |
 | 8 | Which sites exist as content at first | `location-contents.md` lists all candidates |
 | 9 | Traffic path placement | Placeholder (S5, §10): a loop around the site position, radius `footprint_m`, kept clear of stations by the step 4 traffic pass |
-| 10 | Black market and exotic market sites | `economy.md` |
+| 10 | Black market and exotic market sites | `economy.md`. S6 places a `black_market` marker site (prop) in the pirate hideout, with no behaviour |
 | 11 | Population density map, faction start spread, reach of 3 to 6 systems | `galaxy-population-density.md`; the galaxy map spec must change too |
 | 12 | Ancient gates: about 100, a network (not pairs), unlocked by codes from ancient ruins. Open: placement, travel | `jump-gates.md` |
 | 14 | Lawlessness (security level) per system: how it is computed (galaxy position, noise, faction presence) | `multiplayer-start-systems.md` |

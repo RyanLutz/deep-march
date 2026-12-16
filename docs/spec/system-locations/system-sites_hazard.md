@@ -14,6 +14,9 @@ Sites that hurt or hinder: minefield, radiation or ion storm zone. Category `haz
 
 ## Placeholder first
 
+Built (S6): site `minefield` (category `hazard`, `params.placeholder = true`) in the `pirate_hideout` site table (`system-sites.md` §5.1). It is a marker only: no mines, no damage.
+
+
 A minefield is a ring of small bodies that deal damage on contact. A storm zone is a circle with a visual tint and a sensor range penalty.
 
 ## Open (to flesh out)

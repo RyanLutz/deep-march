@@ -110,9 +110,9 @@ From P4 each instance has its own `World3D` and physics space
 |---|---|---|
 | `id` | `StringName` | Globally unique: `"<system_id>/<local_id>"`, for example `"sol_start/planet_2"` |
 | `system_id` | `StringName` | Owning system |
-| `kind` | `StringName` | A location kind id: folder name under `content/location_kinds/` (§4.6). Shipped: `deep_space`, `planet_orbit`, `moon_orbit`, `belt`, `site`. `station` is not a kind: stations are sites (`system-sites.md` rule 2, S3). `arrival` is not a kind (`system-sites.md` rule 10) |
+| `kind` | `StringName` | A location kind id: folder name under `content/location_kinds/` (§4.6). Shipped: `deep_space`, `planet_orbit`, `moon_orbit`, `belt`, `pirate_hideout`, `site`. `station` is not a kind: stations are sites (`system-sites.md` rule 2, S3). `arrival` is not a kind (`system-sites.md` rule 10) |
 | `display_name` | `String` | Name on the system map |
-| `faction` | `StringName` | Owning faction id (`data/factions/`), empty = none. Generated: the system owner in a populated system, for locations with local population > 0 (`system-sites.md` §5 S3); authored `sol_start/planet_2` is `independent`. Data only: no hostility rule reads it yet |
+| `faction` | `StringName` | Owning faction id (`data/factions/`), empty = none. Generated: the kind's fixed `owner` (§4.6, `pirate_hideout` = `pirate`, S6), else the system owner in a populated system, for locations with local population > 0 (`system-sites.md` §5 S3); authored `sol_start/planet_2` is `independent`. Data only: no hostility rule reads it yet |
 | `system_position` | `Vector3` | Position on the system map, Y = 0. Used for the map and for warp time (§ warp spec). Not a physics position |
 | `radius` | `float` | Playable radius in world units. 0 = use `LocationsConfig.default_radius` |
 | `backdrop` | `Dictionary` | Visual placement of star(s), planets, nebula relative to the location origin: direction, distance, scale, ids into existing visual resources. Visual only |
@@ -170,7 +170,16 @@ Optional keys on any generated entry (2026-11-26): `entry_inset` (m) places the 
 that far inside one entry point, picked at random; `chance` (0–1) keeps the entry only with that
 probability. Both resolve at generation with an RNG seeded from the location id, so the system's
 generation sequence does not change. Belt count scaling by density applies to `asteroids` only.
-Default: `belt` locations get 3 pirates 1500 m inside an entry point with `chance` 0.6.
+Default: `belt` locations get 3 pirates 1500 m inside an entry point with `chance` 0.6, only when the
+belt has no owner (`owner: "none"`, S6).
+
+Optional keys resolved on activation by `LocationSpawner.tables_of` (S6, `system-sites.md` §10), on the
+server and the client from the definition, so both build the same list:
+
+| Key | Meaning |
+|---|---|
+| `owner` | `"none"`: the entry applies only when the location has no owner (`faction` empty). A faction id: only when that faction owns the location. Absent or empty: always |
+| `at_site` | A site id. The entry's `center` becomes the position of the location's first site with that id; no such site: `center` is kept |
 
 ### 4.5 Backdrop and star light (P3, reworked Q2 2026-11-26)
 
@@ -238,12 +247,14 @@ A new kind that uses an existing placement strategy needs only a new folder.
 | `spawn_tables` | `Array[Dictionary]` | Spawn-table entries (§4.4) added to every generated location of this kind |
 | `background_layers` | `Array[LocationBackgroundLayer]` | Background layers (§4.5). Each: `source` (layer type id or `res://` scene path), `scale`, `parallax` (0 = static like the sky, 1 = moves with the play plane), `tilt_follow` (sky layers: 0 = world rotation like the stars, 1 = camera rotation; default 0.5), `params` (source-specific extras) |
 | `site_table`, `population_factor` | `Array[SiteWeight]`, `float` | Sites a location of this kind may get, and its local population factor (`system-sites.md` §4.2, §5) |
+| `owner` | `StringName` | Fixed owner faction of every generated location of the kind, in any system (`system-sites.md` §4.2, S6). Empty = the system owner rule |
 | `override_light_elevation`, `light_min_elevation_deg` | `bool`, `float` | Replace the global star-light elevation (`LocationsConfig.light_min_elevation_deg`) for this kind (§4.5) |
 
 Shipped kinds: `deep_space` (near_star, 8000, population factor 0, natural sites; replaces the retired `arrival` kind, `system-sites.md` S2), `planet_orbit` (at_planet, 2500, small asteroid field),
 `moon_orbit` (at_moon, 800, chance 0.5, small asteroid field; 2026-11-30),
 `belt` (along_belt, 1–3 per belt, asteroids
-+ pirates at 0.6 chance), `site` (random, count 0: no site is generated; authored sites use the kind).
++ pirates at 0.6 chance in unowned belts), `pirate_hideout` (random, order 50, chance 0.1, owner `pirate`,
+raiders at the pirate station; `system-sites.md` §5.1 S6), `site` (random, count 0: no site is generated; authored sites use the kind).
 Authored locations are never generated from kinds; their own `spawn_tables` apply.
 Background layers (Q2): every kind had `nebula` and `star_body`; both move to the system sky
 (§4.7, 2026-11-30) and are removed from the kinds (planets and moons are system sky bodies too),
