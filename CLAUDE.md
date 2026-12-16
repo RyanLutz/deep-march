@@ -122,6 +122,8 @@ assets/         Shaders, fonts, Blender source files
 | **Spec** | How does it work? | How a system must work. Exact and authoritative. The code must agree with it. | `docs/spec/` |
 | **Todo** | What is next? | Work that must be done. One short line with a checkbox, linked to a spec or idea for details. | `docs/todo.md` |
 
+**Saved state:** state that must survive a restart goes in the register of `docs/spec/system-saving/system-saving.md` §3 (one row: what, owner spec, status). The owner spec gets a "Saved state" line that points to the row. Add the row when the state is decided, not when it is built.
+
 Flow: idea, spec, todo, code. A small bug or tuning task can go directly to the todo.
 
 **Remind the user:** when the user puts something in the wrong place, or does not know where it goes, name the correct place and the reason.
