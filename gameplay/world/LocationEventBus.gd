@@ -59,6 +59,11 @@ signal navigation_order_completed(ship_id: int)                                 
 signal request_group_move(group_id: int, ship_ids: Array, offsets: Array, speed: float)  # [I] F4; server GroupMove after request_tactical_move (ship_ids[0] = leader) → AIPilot
 signal group_path_changed(ship: Node, path: Array)                               # [I+M owner] F4; group leader's remaining waypoints, empty = order ended
 
+# ─── Cruise (system-cruise.md, S7) ────────────────────────────────────────────
+signal request_cruise(ship_id: int, destination: Vector3)                        # [I] RequestRouter (after the checks) → AIPilot, DockingService, AIController
+signal request_cruise_interrupt(ship_id: int, reason: StringName)               # [I] interrupt hook → AIPilot; no emitter by default (system-sites.md §12 point 2)
+signal cruise_changed(ship: Node, active: bool)                                  # [I+M owner] AIPilot; cruise on / off
+
 # ─── Warp drive ────────────────────────────────────────────────────────────────
 signal warp_state_changed(ship: Node, old_state: String, new_state: String)       # [I+M]
 signal warp_interrupted(ship: Node, reason: String)                               # [I+M]

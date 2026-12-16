@@ -28,3 +28,4 @@ visible_owners = Array[StringName]([&"independent"])
 cruise_speed_scale = 4.0
 cruise_thrust_scale = 3.0
 cruise_brake_margin_m = 2000.0
+cruise_interrupt_on_damage = false

@@ -266,6 +266,10 @@ it sets both values that define the feel:
   enforce `max_speed`; only the AIPilot caps its desired speed at `max_speed` and uses the lower
   of the two as cruise speed.
 - **Coast time**: with thrust released speed halves every `ln 2 / linear_drag` seconds.
+- **Cruise** (S7, `system-locations/system-cruise.md`): `Ship.set_cruise` scales `thruster_force` by
+  `cruise_thrust_scale` and `max_speed` by `cruise_speed_scale` (`SitesConfig`). The thruster budget,
+  the top speed above and the AIPilot cap follow from these fields. No velocity write. The runtime
+  guard uses the larger `thruster_force` of its two samples, since cruise can change it between them.
 
 As built: fighter `linear_drag` 0.8 (speed halves in ≈ 0.9 s), corvette 1.2
 (≈ 0.6 s). This contradicts the near drag-free target above. User decision B-6: a middle value so

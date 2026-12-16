@@ -61,6 +61,7 @@ func _ready() -> void:
 	_bus.repair_quote_requested.connect(_on_repair_quote_requested)
 	_bus.request_tactical_stop.connect(_on_stop)
 	_bus.request_tactical_move.connect(func(ids: Array, _dest: Vector3, _mode: String) -> void: _on_stop(ids))
+	_bus.request_cruise.connect(func(id: int, _dest: Vector3) -> void: _on_stop([id]))   # system-cruise.md
 	_bus.request_tactical_attack.connect(func(ids: Array, _target: int, _mode: String) -> void: _on_stop(ids))
 	_bus.ship_destroyed.connect(_on_ship_destroyed)
 	_bus.peer_ships_removed.connect(_on_peer_ships_removed)

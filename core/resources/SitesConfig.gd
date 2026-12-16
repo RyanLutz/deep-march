@@ -34,3 +34,5 @@ class_name SitesConfig
 @export var cruise_thrust_scale: float = 3.0
 ## Distance (m) before a site where cruise ends and the ship brakes.
 @export var cruise_brake_margin_m: float = 2000.0
+## Placeholder (system-cruise.md interrupt hook): damage to a cruising ship ends cruise. The rule is open (§12 point 2).
+@export var cruise_interrupt_on_damage: bool = false

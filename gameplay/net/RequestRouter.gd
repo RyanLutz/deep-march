@@ -24,6 +24,7 @@ func _ready() -> void:
 	sigs.append_array(ECONOMY)
 	sigs.append(&"request_warp")
 	sigs.append(&"request_warp_retarget")
+	sigs.append(&"request_cruise")
 	for sig: StringName in sigs:
 		GameEventBus.connect(sig, func(...args: Array) -> void: _forward(sig, args))
 
@@ -60,6 +61,9 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		return
 	if sig in ECONOMY:
 		_economy_request(rec, sig, args)
+		return
+	if sig == &"request_cruise":
+		_cruise(rec, args)
 		return
 	if sig == &"request_warp":
 		if rec.docked_at != "":   # a docked ship cannot warp (system-docking.md §8.1)
@@ -183,6 +187,47 @@ func _dock(rec: PlayerRecord, ids: Array, key: String) -> void:
 				mine.append(int(id))
 		if not mine.is_empty():
 			bus.dock_requested.emit(rec.peer_id, mine, key)
+
+
+## Cruise (system-cruise.md): the sender's controlled ship to a site it knows, stopping
+## nav_radius + cruise_brake_margin_m before the site centre. Emits request_cruise on its bus.
+func _cruise(rec: PlayerRecord, args: Array) -> void:
+	var ship := rec.controlled_ship()
+	var why := ""
+	if args.size() != 1 or not (args[0] is String or args[0] is StringName):
+		why = "bad arguments"
+	elif ship == null or rec.docked_at != "":
+		why = "no controlled ship in space"
+	elif ship.is_warp_active():
+		why = "warp active"
+	if why != "":
+		_reject(rec.peer_id, &"request_cruise", why)
+		return
+	var key := String(args[0])
+	var bus := LocationEventBus.of(ship)
+	var inst := bus.get_parent() as LocationInstance
+	var def := inst.definition if inst != null else null
+	var index := -1
+	if def != null:
+		for i in def.sites.size():
+			if SiteGenerator.site_key(def.id, i) == key:
+				index = i
+	if index < 0 or not DiscoveryService.is_visible(rec, def, index):
+		_reject(rec.peer_id, &"request_cruise", "site %s not known here" % key)
+		return
+	var centre := inst.to_global((def.sites[index] as Dictionary).get("position", Vector3.ZERO))
+	var radius := 0.0
+	for st in bus.registry.query(&"station"):
+		if (st as Station).site_key == key:
+			centre = (st as Station).nav_center()
+			radius = (st as Station).nav_radius
+	var p := Vector3(ship.global_position.x, 0.0, ship.global_position.z)
+	centre.y = 0.0
+	var stop := radius + SiteGenerator.config().cruise_brake_margin_m
+	if p.distance_to(centre) <= stop:
+		_reject(rec.peer_id, &"request_cruise", "already within the stop distance")
+		return
+	bus.request_cruise.emit(ship.net_id, centre + (p - centre).normalized() * stop)
 
 
 ## F4: a move order moves its ships as a unit, one group per instance (GroupMove).

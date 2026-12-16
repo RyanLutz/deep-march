@@ -80,6 +80,12 @@ func _ready() -> void:
 		_bus.request_formation_destination.connect(_on_formation_destination)
 		_bus.request_group_move.connect(_on_group_move)
 		_bus.request_dock_goal.connect(_on_dock_goal)
+		_bus.request_cruise.connect(_on_cruise)
+		_bus.request_cruise_interrupt.connect(_on_cruise_interrupt)
+		if SiteGenerator.config().cruise_interrupt_on_damage:   # placeholder rule (system-cruise.md)
+			_bus.ship_damaged.connect(func(victim: Node, _a: Node, _n: float) -> void:
+				if victim == _ship:
+					_on_cruise_interrupt(_id, &"damage"))
 
 
 # ─── Public API ────────────────────────────────────────────────────────────
@@ -421,10 +427,13 @@ func _complete() -> void:
 	_bus.navigation_order_completed.emit(EntityRegistry.id_of(_ship))
 
 
-## Clears the tactical order and its group state; a leader's path display ends.
+## Clears the tactical order and its group state; a leader's path display ends; cruise ends.
 func _end_order() -> void:
-	if _order and _gid != 0 and _lead_id == 0:
+	if _order and _lead_id == 0 and not _path.is_empty():
 		_bus.group_path_changed.emit(_ship, [])
+	if _ship.cruise:
+		_ship.set_cruise(false)
+		_bus.cruise_changed.emit(_ship, false)
 	_order = false
 	_gid = 0
 	_path = PackedVector3Array()
@@ -630,6 +639,30 @@ func _on_group_move(gid: int, ship_ids: Array, offsets: Array, speed: float) -> 
 	else:
 		_lead_id = int(ship_ids[0])
 		_offset = offsets[k]
+
+
+## Cruise order (system-cruise.md): a leader path at the cruise cap to the stop point.
+func _on_cruise(ship_id: int, destination: Vector3) -> void:
+	if not _mine([ship_id]):
+		return
+	_end_order()
+	_clear_dock()
+	_formation = false
+	_order_dest = Vector3(destination.x, 0.0, destination.z)
+	_order = true
+	_ship.set_cruise(true)
+	_bus.cruise_changed.emit(_ship, true)
+	_cap = cruise_speed()
+	_check_t = _BALANCE.group_replan_sec
+	_plan(_pos())
+
+
+## Interrupt hook: end cruise and brake with normal thrust. The rule that emits it is open.
+func _on_cruise_interrupt(ship_id: int, _reason: StringName) -> void:
+	if not _mine([ship_id]) or not _ship.cruise:
+		return
+	_end_order()
+	_brake = true
 
 
 func _clear_dock() -> void:

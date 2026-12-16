@@ -113,6 +113,13 @@ func _ready() -> void:
 		_event_bus.warp_forming_changed.connect(func(ship: Node, forming: bool) -> void:
 			if ship == _player_ship:
 				_warp_forming = forming)
+		# CRUISE indicator (system-cruise.md): a held toast, shown in Pilot and Tactical mode.
+		_event_bus.cruise_changed.connect(func(ship: Node, active: bool) -> void:
+			if ship == _player_ship:
+				if active:
+					_event_bus.toast_requested.emit(&"cruise", &"info", "CRUISE", true)
+				else:
+					_event_bus.toast_cleared.emit(&"cruise"))
 
 	# Bind to the player ship if it already exists (HUD added after spawn)
 	var player_state: Node = PlayerState
@@ -397,6 +404,8 @@ func _on_player_ship_changed(ship: Node) -> void:
 	_last_warp_state = ""
 	_warp_forming = false
 	_last_polled = Vector3(-1.0, -1.0, -1.0)
+	if _event_bus:
+		_event_bus.toast_cleared.emit(&"cruise")   # the new ship starts out of cruise
 
 	if _player_ship == null:
 		_vessel_name_label.text = "---"

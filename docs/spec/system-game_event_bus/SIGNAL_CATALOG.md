@@ -69,6 +69,8 @@ signal request_tactical_attack(ship_ids: Array, target_id: int, queue_mode: Stri
 signal request_tactical_mine(ship_ids: Array, asteroid_id: int, queue_mode: String)    # [G→I]
 signal request_tactical_dock(ship_ids: Array, station_key: String)                     # [G→I]
 signal request_tactical_stop(ship_ids: Array)                                          # [G→I]
+signal request_cruise(site_key: String)                                                # [G→I] S7; sender's controlled ship cruises to a known site; RequestRouter checks owner, dock, warp, discovery (system-cruise.md)
+signal cruise_changed(ship: Node, active: bool)                                        # [I+M owner] S7; client mirror; PilotHUD shows the CRUISE toast
 signal request_dock(station_key: String)                                               # [G→I] controlled ship + free escorts dock (autopilot)
 signal request_undock(ship_ids: Array)                                                 # [G→I] empty = the sender's controlled ship
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)           # [G owner] DockingService → owner (system-docking.md §8.3)
@@ -167,6 +169,11 @@ signal request_formation_destination(ship_id: int, destination: Vector3, facing:
 signal navigation_order_completed(ship_id: int)                                   # [I] P5; heard by the server fleet layer
 signal request_group_move(group_id: int, ship_ids: Array, offsets: Array, speed: float)  # [I] F4; server GroupMove after request_tactical_move: ship_ids[0] = leader, offsets = slot offsets (leader frame), speed = leader limit; heard by AIPilot
 signal group_path_changed(ship: Node, path: Array)                               # [I+M owner] F4; group leader AIPilot
+
+# ─── Cruise (system-cruise.md, S7) ────────────────────────────────────────────
+signal request_cruise(ship_id: int, destination: Vector3)                        # [I] RequestRouter (after the checks; destination = stop point) → AIPilot, DockingService, AIController
+signal request_cruise_interrupt(ship_id: int, reason: StringName)               # [I] interrupt hook → AIPilot (end cruise, brake); no emitter by default (system-sites.md §12 point 2)
+signal cruise_changed(ship: Node, active: bool)                                  # [I+M owner] AIPilot; cruise on / off
 
 # ─── Warp drive ────────────────────────────────────────────────────────────────
 signal warp_state_changed(ship: Node, old_state: String, new_state: String)       # [I+M]

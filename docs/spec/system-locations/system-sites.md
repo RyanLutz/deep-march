@@ -132,6 +132,7 @@ today (§11).
 | `planet_type_population` | Dictionary: planet type to population factor (0–1 or more). A terrestrial planet is highest. Values set in play |
 | `cruise_speed_scale`, `cruise_thrust_scale` | Cruise limits as a factor of normal (§9). First values set in play |
 | `cruise_brake_margin_m` | Distance before a site where cruise ends and the ship brakes |
+| `cruise_interrupt_on_damage` | Placeholder (default false): damage interrupts cruise (§12 point 2 open) |
 | `site_area_fraction` | Generated sites sit within `radius ×` this fraction (§5 step 4). 0.5 |
 | `hostile_owners` | Location owners never picked as the arrival (rule 10): `["pirate"]` |
 | `discover_radius_m` | Placeholder discovery (§6, S4): a site within this distance of a player's controlled ship is discovered. 5000 |
@@ -388,6 +389,9 @@ by force. The player may later populate a system by building (§12).
   ship still flies by the thrusters of the unified input interface (rule 8). No teleport.
 - Cruise ends at the destination, by the player, or by an interrupt. The interrupt rule (a hostile
   ship near, damage taken, both, or none) is open and must be settled (§12).
+- Built (S7, 2026-12-15): `system-cruise.md` "As built". The player picks a known station site on the
+  local map (CRUISE button). The server checks ownership and discovery. A hidden site cannot be a
+  target. The interrupt hook (`request_cruise_interrupt`) exists; nothing emits it by default.
 
 ---
 

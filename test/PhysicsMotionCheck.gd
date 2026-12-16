@@ -24,7 +24,7 @@ extends Node
 @export var spin_slack: float = 0.5          # rad/s² added to the bound
 @export var max_reports: int = 20
 
-var _prev: Dictionary = {}    # instance_id → [pos, yaw, vel, omega, had_contact]
+var _prev: Dictionary = {}    # instance_id → [pos, yaw, vel, omega, had_contact, thruster_force]
 var _checked: int = 0
 var _skipped: int = 0
 var _fails: int = 0
@@ -60,7 +60,7 @@ func _physics_process(delta: float) -> void:
 			s.contact_monitor = true
 			s.max_contacts_reported = 4
 		var now := [s.global_position, s.global_rotation.y, s.linear_velocity, s.angular_velocity.y,
-			s.get_contact_count() > 0]
+			s.get_contact_count() > 0, s.thruster_force]
 		if _prev.has(id):
 			var p: Array = _prev[id]
 			if p[4] or now[4]:
@@ -84,7 +84,8 @@ func _check(s: Ship, p: Array, now: Array, dt: float) -> void:
 	var yaw_err := absf(wrapf(float(now[1]) - float(p[1]) - float(now[3]) * dt, -PI, PI))
 	var dv := Vector3((now[2] as Vector3).x - (p[2] as Vector3).x, 0.0, (now[2] as Vector3).z - (p[2] as Vector3).z)
 	var speed := maxf(v_xz.length(), Vector3((p[2] as Vector3).x, 0.0, (p[2] as Vector3).z).length())
-	var acc_bound := (s.thruster_force / maxf(s.mass, 0.001)
+	# Thrust of either sample: cruise (system-cruise.md) changes thruster_force between two steps.
+	var acc_bound := (maxf(float(p[5]), float(now[5])) / maxf(s.mass, 0.001)
 		+ (s.linear_damp + s.alignment_drag_base) * speed) * accel_margin + accel_slack
 	var acc := dv.length() / dt
 	var inv := s.get_inverse_inertia_tensor()

@@ -191,7 +191,7 @@ Build slices (order):
 [x] S4 Discovery: hidden sites, allied visible, discovered set per player, snapshots send visible sites only
 [x] S5 Traffic and spawns: traffic paths, AI traders and patrols, the spawn table of system-sites.md §10 (placeholders; miners wait for a mining rig site)
 [x] S6 Pirates (first scope, 2026-12-15): `pirate_hideout` kind (owner pirate, pirate station, black market and minefield markers), raiders at the hideout, owned belts no pirates. Raids not built (system-pirates.md)
-[ ] S7 Cruise: autopilot to a site, thrust and speed scaled (interrupt rule later)
+[x] S7 Cruise (built 2026-12-15): autopilot to a known site (local map CRUISE button), thrust and speed scaled, interrupt hook only (rule open, system-cruise.md)
 [ ] S8 Population density map, start-system search, galaxy map reach of 3 to 6 systems (galaxy map spec change first)
 [ ] S9 Gates: common jump gate pairs, ancient gates, ruins and codes
 [ ] S10 Exploration kinds and experience (needs the experience design)
