@@ -21,3 +21,7 @@ The pirate faction (`data/factions/pirate.tres`) in the world: where pirates liv
 - Pirate station behaviour: docking rules for players, black market (`system-sites.md` §12 point 10), turret platforms, patrol checkpoint.
 - Minefield damage (`system-sites_hazard.md`).
 - Faction relations: hostility is the `enemies` group and the `player` detection group today, not faction data.
+
+## To confirm: raider repopulation (user idea, 2026-12-16)
+
+Raiders at a hideout may refill by economy tick, capped, with the same catch-up count as natural sites (`system-sites_natural.md` §4). Saved state: `system-saving.md` §3. Confirm when pirate presence is fleshed out.

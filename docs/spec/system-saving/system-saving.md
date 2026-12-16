@@ -1,0 +1,44 @@
+# Saving
+*Tier 2 — System Spec. Status: empty register, started 2026-12-16 (user). Nothing is built: no state is saved today. The world is generated from the galaxy seed; this spec lists only state that the seed cannot rebuild.*
+
+## 1. Purpose
+
+Lists everything that must survive a restart, which spec owns it, and when it is written and read. Design of the save file itself (format, slots, cloud, versioning) is open and comes after the register is filled.
+
+## 2. Rules (decided)
+
+| # | Rule |
+|---|---|
+| 1 | Generated content is never saved. It is rebuilt from `galaxy_seed` and ids (`system-locations.md` §5.1). Only **changes** to it are saved. |
+| 2 | State is saved by its owner system and listed in the register (§3). A system that adds state that must survive a restart adds a row in the same change. |
+| 3 | Idle world state is not simulated. It is stored as a value plus the tick when it was last written, and caught up when a player returns (`system-sites_natural.md` §4). |
+| 4 | Server owns saved state. The client saves nothing but its settings. |
+
+## 3. Register
+
+Each row: what, owner spec, status. "Not saved" means it exists in memory for the session only.
+
+| State | Owner spec | Status |
+|---|---|---|
+| Player record: ship identity, loadout, credits, cargo, fleet layer | `system-netcode.md` (`PlayerRecord`), `system-economy.md` | Not saved |
+| Discovered sites, visited locations, known gate codes | `system-discovery.md`, `system-sites_gate.md` | Not saved |
+| Shared and manually shared discoveries (group) | `system-discovery.md` | Not designed |
+| Site population and last-updated tick per repopulating site | `system-sites_natural.md` §4 | Not built |
+| Wrecks created by destruction (dynamic derelict sites) | `system-sites_derelict.md` | Not designed |
+| Station stock and prices | `system-economy.md` | Open: check the economy spec |
+| Built or captured stations, claims (RTS, station construction) | `docs/ideas/station-construction.md` | Idea only |
+| Chosen start system and difficulty | `system-start_systems.md` | Not saved |
+| Galaxy seed | `core_spec.md`, `world_config.tres` | Data, not saved state |
+
+## 4. Open
+
+- Save file format, slots, versioning and migration.
+- When the server writes (on location sleep, on timer, on exit).
+- Dedicated server versus single player: one store or two.
+- Multiplayer: which state is per player and which is per world.
+- Group state (shared discovery) and its lifetime.
+- Whether the economy tick counter is saved or derived from world time.
+
+## 5. Routing (how other specs point here)
+
+Every spec that holds state across visits has a **Saved state** line that points to the register row (`system-saving.md` §3). New rows are added when the state is decided, not when it is built. The register is the one place to answer "does this survive a restart".

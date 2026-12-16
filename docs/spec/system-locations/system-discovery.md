@@ -16,21 +16,6 @@ How locations and sites become known to a player.
 - Before a first visit the galaxy map shows only catalog facts (star type).
 - Exploration locations show a special marker after landing.
 
-## Placeholder first
-
-Discovery by approach: a site becomes discovered when the player ship is within a radius. A debug key reveals all.
-
-**Built (S4, placeholder, 2026-12-15):** the server checks each player's controlled ship every
-`SitesConfig.discover_check_interval_sec`; a site within `SitesConfig.discover_radius_m` (5000 m) is
-discovered once and `site_discovered(peer_id, location_id, site_key, discover_xp)` goes out (instance bus,
-and the discovering peer only). Allied = same faction or a `SitesConfig.visible_owners` owner (neutral, `independent`); no relation data yet. Visited locations moved
-to the server `PlayerRecord.visited_locations`. Not built: the debug key, scan, location discovery,
-saving. Details: `system-sites.md` §6.
-
-**Gate codes (S9):** discovering a site that carries `params.gate_code` (ancient ruin, ancient gate) adds the
-code to `PlayerRecord.known_gate_codes` for good; the server sends the list to the peer (`PlayerState.client_set_gate_codes`).
-A jump gate location is always on the system map; an ancient gate location once its code is known (`system-sites_gate.md` §4).
-
 ## Decisions (user, 2026-12-16)
 
 ### Finding a site: three tiers (both approach and scan)

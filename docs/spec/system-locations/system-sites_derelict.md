@@ -44,3 +44,7 @@ and a name label once known; the local map marker once discovered stays.
 - Salvage, tow and reverse-engineer rules (`salvage` and `towing` ideas).
 - Which ship classes appear, by owner and age.
 - Whether a derelict can hold loot, hazards or a trap (decoy).
+
+## To confirm: no repopulation, wrecks from war (user, 2026-12-16)
+
+Derelicts and graveyards do not repopulate. They are finite, and war and combat create new wrecks. Wrecks created by destruction are **dynamic sites** that must be saved (`system-saving.md` §3): how a wreck becomes a site, how long it lasts, and a cap per location are open. Confirm when this spec is fleshed out.

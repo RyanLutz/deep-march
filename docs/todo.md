@@ -200,7 +200,8 @@ Build slices (order):
 [x] S11 Rename Site Plane / Site Band / Free Site to Location Plane / Location Band / Free Location in the sky spec and code
 [x] S12 Site entities (natural, prop, derelict placeholders) (built 2026-12-16: system-sites.md §6.1; open: visibility of undiscovered bodies (§12 point 17), local map markers for non-gate sites, loot, mining, mines)
 Flesh out the starter specs (user 2026-12-15, after the foundations are laid; each spec has an Open section):
-[ ] system-sites_natural.md
+[x] system-sites_natural.md (fleshed out 2026-12-16)
+[ ] Build natural site repopulation: population and richness, tick catch-up, drops, `params.good` (system-sites_natural.md §4)
 [ ] system-sites_derelict.md
 [ ] system-sites_prop.md
 [ ] system-sites_traffic.md
@@ -208,6 +209,7 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [ ] system-sites_gate.md
 [ ] system-cruise.md (the interrupt rule first)
 [x] system-discovery.md (how a site and a location are found) (decisions 2026-12-16; scan, pips, sharing not built)
+[ ] system-saving.md: fill the register and design the save file (starter 2026-12-16; other specs add rows when they decide saved state)
 [ ] system-start_systems.md
 [ ] system-exploration.md
 [ ] system-pirates.md (flesh out pirate presence: raids, cap, source systems, Corsair ship roles)

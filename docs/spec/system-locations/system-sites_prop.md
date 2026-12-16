@@ -46,3 +46,7 @@ No loot, log text or rescue yet. A prop moves only by physics (a hit pushes it).
 - What each prop gives: loot, log text, reward, trigger.
 - How scan finds a smuggler cache.
 - Whether the decoy signal is visible to the player before the ambush.
+
+## To confirm: finite props (user, 2026-12-16)
+
+Props do not repopulate (containers, pods, caches are found once). Whether a looted prop stays gone after a restart is saved state (`system-saving.md` §3). Confirm when this spec is fleshed out.

@@ -33,3 +33,7 @@ The details are in `system-sites.md` §10 (S5). In short:
 - AI traffic behaviour: dock, trade, flee, react to the player and to pirates (`system-ai`).
 - Whether traffic is simulated while nobody is in the location (the economy idea: AI trade is raw).
 - Checkpoint turrets and range (`turrets.md`).
+
+## To confirm: repopulation and saved state (user idea, 2026-12-16)
+
+Idle traffic and patrol ships may use the same catch-up count as natural sites instead of being simulated: a site stores a ship count and a tick when the last player leaves, and refills by economy tick on the next visit (`system-sites_natural.md` §4). A location with a player in it is not updated. Saved state: `system-saving.md` §3. Confirm when this spec is fleshed out.
