@@ -52,38 +52,85 @@ static func _resolve(entry: Dictionary, def: LocationDefinition) -> Dictionary:
 	return e
 
 
-## One `traffic` entry per traffic site (system-sites.md §10, S5), after the spawn tables so their
-## draws do not move. Faction: site owner, else location owner, else params.default_faction; none =
-## no ships (a patrol checkpoint needs an owner). Route: params.waypoints points on a circle of
-## radius params.footprint_m around the site, from its heading. No RNG draw here.
+## One `traffic` entry per traffic site (system-sites_traffic.md), after the spawn tables so their
+## draws do not move. Type: params.traffic_type (TrafficType), which gives the ship class (first match
+## on kind and owner), AI profile, stop times and route rule. Faction: site owner, else location
+## owner, else params.default_faction; none = no ships (a patrol checkpoint needs an owner). Routes
+## (each a loop of nodes [x, z, dwell]): trade = entry point to station and station to station
+## (gates are nodes too); industry = station to the near edge of a resource site; patrol = a loop of
+## params.waypoints points on the params.footprint_m circle. Trade and industry need a station.
+## No RNG draw here.
 static func traffic_of(def: LocationDefinition) -> Array:
 	var out: Array = []
+	var stations: Array = []    # station site positions
+	var gates: Array = []       # gate site positions (trade nodes)
+	var resources: Array = []   # [site id, position, entity radius]
+	for s: Dictionary in def.sites:
+		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+		if sd == null:
+			continue
+		var p: Vector3 = s.get("position", Vector3.ZERO)
+		match sd.category:
+			"station": stations.append(p)
+			"gate": gates.append(p)
+			_: resources.append([sd.id, p, float((sd.params.get("entity", {}) as Dictionary).get("radius", 0.0))])
 	for s: Dictionary in def.sites:
 		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
 		if sd == null or sd.category != "traffic":
 			continue
 		var prm: Dictionary = sd.params.duplicate()
 		prm.merge(s.get("params", {}), true)
+		var tt: TrafficType = ContentRegistry.traffic_types.get(String(prm.get("traffic_type", "")))
 		var faction := StringName(s.get("owner", &""))
 		if faction == &"":
 			faction = def.faction if def.faction != &"" else StringName(prm.get("default_faction", ""))
 		var curve: Curve = prm.get("ships_curve")
-		if faction == &"" or curve == null:
+		if tt == null or faction == &"" or curve == null:
 			continue
+		var ship := {}
+		for c: Dictionary in tt.ships:
+			if String(c.get("kind", "")) in ["", String(def.kind)] and String(c.get("owner", "")) in ["", String(faction)]:
+				ship = c
+				break
 		var p: Vector3 = s.get("position", Vector3.ZERO)
-		var n := int(prm.get("waypoints", 0))
-		var r := float(prm.get("footprint_m", 0.0))
-		var h := deg_to_rad(float(s.get("heading_deg", 0.0)))
-		var route: Array = []
-		for k in n:
-			var a := h + TAU * k / n
-			route.append([p.x + cos(a) * r, p.z + sin(a) * r])
+		var routes: Array = []
+		var st := func(v: Vector3) -> Array: return [v.x, v.z, tt.station_dwell_sec]
+		var nd := func(v: Vector3) -> Array: return [v.x, v.z, tt.node_dwell_sec]
+		match tt.route:
+			"trade":
+				var nodes: Array = stations + gates
+				if not stations.is_empty():
+					for i in nodes.size() if nodes.size() > 2 else nodes.size() - 1:
+						routes.append([st.call(nodes[i]), st.call(nodes[(i + 1) % nodes.size()])])
+					for i in stations.size():
+						if not def.entry_points.is_empty():
+							var e: Vector3 = def.entry_points[i % def.entry_points.size()].get("position", Vector3.ZERO)
+							routes.append([nd.call(e), st.call(stations[i])])
+			"industry":
+				for r: Array in resources:
+					if not (StringName(r[0]) in tt.resource_sites):
+						continue
+					for sp: Vector3 in stations:
+						var rp: Vector3 = r[1]
+						routes.append([st.call(sp), nd.call(rp + (sp - rp).normalized() * float(r[2]))])
+			"patrol":
+				var n := int(prm.get("waypoints", 0))
+				var rad := float(prm.get("footprint_m", 0.0))
+				var h := deg_to_rad(float(s.get("heading_deg", 0.0)))
+				var loop: Array = []
+				for k in n:
+					var a := h + TAU * k / n
+					loop.append(nd.call(p + Vector3(cos(a), 0.0, sin(a)) * rad))
+				if not loop.is_empty():
+					routes.append(loop)
+		if ship.is_empty() or routes.is_empty():
+			continue
 		out.append({
-			"type": "traffic", "center": [p.x, p.z], "route": route,
+			"type": "traffic", "traffic_type": String(tt.id), "center": [p.x, p.z], "routes": routes,
 			"count": curve.sample(def.local_population),
 			"radius": float(prm.get("spawn_radius_m", 0.0)),
-			"ship_class": prm.get("ship_class", ""), "variant": prm.get("variant", ""),
-			"ai_profile": prm.get("ai_profile", "default"), "faction": faction,
+			"ship_class": ship.get("ship_class", ""), "variant": ship.get("variant", ""),
+			"ai_profile": tt.ai_profile, "faction": faction, "drop": String(tt.drop_flotsam),
 		})
 	return out
 
@@ -229,16 +276,42 @@ static func flotsam_of(def: LocationDefinition, store: SiteStateStore, rng: Rand
 		var objects: Array = []
 		for _k in n:
 			var at := SiteGenerator._place(rng, area, 0.0, feet, scfg, cfg.flotsam_place_tries)
-			var look := fd.entity.duplicate(true)
-			look["name"] = fd.display_name
-			look["label"] = false
-			look["flotsam_id"] = String(fd.id)
-			look["hidden_until_scanned"] = fd.hidden_until_scanned
-			look["loot"] = _roll_reward(rng, fd.reward)
+			var look := _flotsam_look(fd, rng)
 			objects.append({"x": at.x, "z": at.z, "yaw": rng.randf() * TAU, "tier": "medium", "look": look})
 		out.append({"type": "site_objects", "center": [0.0, 0.0], "objects": objects,
 				"flotsam": {"id": String(fd.id), "key": row}})
 	return out
+
+
+static func _flotsam_look(fd: FlotsamDefinition, rng: RandomNumberGenerator) -> Dictionary:
+	var look := fd.entity.duplicate(true)
+	look["name"] = fd.display_name
+	look["label"] = false
+	look["flotsam_id"] = String(fd.id)
+	look["hidden_until_scanned"] = fd.hidden_until_scanned
+	look["loot"] = _roll_reward(rng, fd.reward)
+	return look
+
+
+## Server, on the instance bus's ship_destroyed (system-sites_traffic.md, Interaction): a traffic ship
+## whose type has drop_flotsam leaves one flotsam body of that type where it died (not when lost past
+## the boundary). Contents rolled on a random stream. The drop is outside the flotsam_table, so it
+## is not counted or saved: it goes with the instance, like the ambient traffic.
+static func _drop_cargo(ship: Node, pos: Vector3, _faction: String, parent: Node3D) -> void:
+	if not is_instance_valid(ship) or not ship.has_meta(&"cargo_drop") or String(ship.get_meta(&"death_cause", "")) == "lost":
+		return
+	var fd: FlotsamDefinition = ContentRegistry.flotsam.get(String(ship.get_meta(&"cargo_drop")))
+	ship.remove_meta(&"cargo_drop")   # once
+	if fd == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var look := _flotsam_look(fd, rng)
+	var yaw := rng.randf() * TAU
+	(func() -> void:   # deferred: ship_destroyed can come from a physics callback
+		if is_instance_valid(parent):
+			spawn_asteroid(parent, Vector3(pos.x, 0.0, pos.z), "medium",
+					ResourceLoader.load("res://data/world_config.tres"), 0, look, yaw)).call_deferred()
 
 
 static func _roll_reward(rng: RandomNumberGenerator, r: Dictionary) -> Dictionary:
@@ -308,18 +381,25 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 						ship.add_to_group("enemies")
 						entities += 1
 						ships += 1
-			"traffic":   # non-hostile ships, flying the route by thrust (system-sites.md §10)
+			"traffic":   # non-hostile ships, flying their route by thrust (system-sites_traffic.md)
 				if factory == null:
 					continue
-				var route: Array = (entry.get("route", []) as Array).map(func(a: Array) -> Vector3: return _xz(a))
+				var routes: Array = entry.get("routes", [])
 				var e := float(entry.get("count", 0.0))
 				var n := int(floor(e)) + (1 if rng.randf() < e - floor(e) else 0)
 				var radius := float(entry.get("radius", 0.0))
+				var drop := String(entry.get("drop", ""))
+				if drop != "" and not parent.has_meta(&"cargo_drop_hooked"):
+					parent.set_meta(&"cargo_drop_hooked", true)
+					LocationEventBus.of(parent).ship_destroyed.connect(LocationSpawner._drop_cargo.bind(parent))
 				for k in n:
 					if entities >= max_entities or ships >= max_ships:
 						warned = _warn_once(warned, parent)
 						break
-					var at: Vector3 = route[k % route.size()] if not route.is_empty() else center
+					var route: Array = routes[k % routes.size()]
+					var j := (k / routes.size()) % route.size()
+					# Spawn mid-leg (never on a station node), heading for the next node.
+					var at := _xz(route[j]).lerp(_xz(route[(j + 1) % route.size()]), 0.5)
 					var ang := rng.randf() * TAU
 					var ship := factory.spawn_ship(String(entry.get("ship_class", "")),
 						String(entry.get("variant", "")),
@@ -328,10 +408,14 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 						String(entry.get("ai_profile", "default")), parent)
 					if ship == null:
 						continue
+					ship.set_meta(&"traffic_type", String(entry.get("traffic_type", "")))
+					if drop != "":
+						ship.set_meta(&"cargo_drop", drop)
 					var ai := ship.get_node_or_null("AIController") as AIController
-					if ai != null and not route.is_empty():
-						ai.route.assign(route)
-						ai.route_index = (k + 1) % route.size()
+					if ai != null:
+						ai.route.assign(route.map(func(a: Array) -> Vector3: return _xz(a)))
+						ai.route_dwell.assign(route.map(func(a: Array) -> float: return float(a[2])))
+						ai.route_index = (j + 1) % route.size()
 					entities += 1
 					ships += 1
 			"site_objects":   # site entities (system-sites.md §6.1); placed at spawn only

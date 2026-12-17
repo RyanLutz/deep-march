@@ -4375,3 +4375,14 @@ Many stars are out of jump reach until the player has a better ship or ship syst
 - Mines show on the map once their site is discovered (approach tier); the scan is not built.
 - `SiteCondition` got a text `value` and the stats `star_type` and `planet_type` (hazard weights: neutron star, blue giant, gas giant). Own-stream sites join `picked` for `has_site`.
 - Spec updated: yes (system-sites_hazard.md, SIGNAL_CATALOG.md, SYSTEMS.md)
+
+## 2026-12-17 — Traffic types, routes and stops built (sites Build 5)
+
+- Traffic types are data: `TrafficType` in `content/traffic_types/<id>/traffic_type.tres` (trade, industry, military). The site names its type (`params.traffic_type`); ship class, variant and AI profile moved from the site to the type.
+- Industry traffic needs its own site: new `mining_lane` (traffic, industry), added to `planet_orbit` and `moon_orbit` on its own stream so existing sites keep. Generator step 6 now also drops own-stream station and traffic weights in unpopulated systems. The belt has no station, so its traffic path spawns no ships until a station or mining rig is there.
+- Gates are trade nodes with stations, but a location needs a station site for trade or industry traffic (spec: no station, no trade or industry).
+- Route flight: per leg a `GroupPath` plan around stations and asteroids; the stop point is the node pushed out of the obstacle circle; then a hold of the node's dwell. Ships do not dock (docking autopilot bug in todo; not depended on).
+- Cargo drop: `cargo_drop` flotsam where a trade or industry ship is destroyed, through the instance bus `ship_destroyed`; outside any `flotsam_table`, so not counted or saved. No drop for a ship lost past the boundary.
+- Ambient layer simplification: traffic is made at instance creation; a sleeping instance freezes it and is freed after `sleep_timeout_sec`, after which the next entry makes it again. No saved state.
+- Not built: standing cost of attacking traffic and the patrol call (no standing system).
+- Spec updated: yes (system-sites_traffic.md, system-sites.md §10, system-sites_flotsam.md §5, system-ai_behavior.md §5, SYSTEMS.md, todo.md)

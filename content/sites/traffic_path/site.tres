@@ -13,14 +13,11 @@ id = &"traffic_path"
 display_name = "Traffic Lane"
 category = "traffic"
 params = {
-"ai_profile": "trader",
 "default_faction": "independent",
 "footprint_m": 3000.0,
-"ship_class": "axum-fighter-1",
 "ships_curve": SubResource("curve_ships"),
-"spawn_radius_m": 150.0,
-"variant": "axum_fighter_scout",
-"waypoints": 4
+"traffic_type": "trade",
+"spawn_radius_m": 150.0
 }
 discover_xp = 0
 population_driven = true

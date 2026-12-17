@@ -1,18 +1,18 @@
 # Graph Report - deep-march  (2026-12-17)
 
 ## Corpus Check
-- 198 files · ~384,463 words
+- 198 files · ~385,518 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 1850 file(s) not represented in the graph (top: .uid 649, .gd 623, .import 182)
-- WARNING: 1850 of 2369 files seen (78%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 1857 file(s) not represented in the graph (top: .uid 650, .gd 624, .import 182)
+- WARNING: 1857 of 2376 files seen (78%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 3158 nodes · 3647 edges · 315 communities (199 shown, 116 thin omitted)
+- 3159 nodes · 3649 edges · 315 communities (199 shown, 116 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 188 edges (avg confidence: 0.88)
 - Token cost: 168,663 input · 20,233 output
 
 ## Graph Freshness
-- Built from commit: `16a89e18`
+- Built from commit: `19190886`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -181,7 +181,7 @@
 - halos
 - zenith.py
 - shapes
-- bake_nose.py
+- numpy
 - nose_shell
 - Weapons — Damage Resolution Pipeline
 - All Space — Master System Review Summary
@@ -646,8 +646,8 @@ Cohesion: 0.18
 Nodes (10): 1. Purpose, 2. Decisions (user, 2026-12-07), 3. Region data, 4. Galaxy map, 5. System background, 6. Warp, 7. System foreground (later), 8. Reference (+2 more)
 
 ### Community 94 - "kit_engines_rear.py"
-Cohesion: 0.14
-Nodes (9): bake(), check(), main(), sheet(), clearance(), engine_surface(), fitted_halo(), directions() (+1 more)
+Cohesion: 0.22
+Nodes (6): bake(), check(), main(), sheet(), directions(), hull()
 
 ### Community 95 - "Stations System"
 Cohesion: 0.04
@@ -766,7 +766,7 @@ Cohesion: 0.10
 Nodes (18): nozzle(), ring(), parts(), parts(), at(), body(), box(), collar() (+10 more)
 
 ### Community 128 - "5. Key Behaviors"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (11): adapter(), build_kit(), build_part(), empty(), mesh_object(), mounts(), part_pieces(), turret() (+3 more)
 
 ### Community 129 - "Player death and respawn"
@@ -774,8 +774,8 @@ Cohesion: 0.40
 Nodes (4): Claude notes, Escorts after the owner dies, Player death and respawn, Respawn
 
 ### Community 130 - "crescents.py"
-Cohesion: 0.07
-Nodes (34): normal_map(), rays(), baked_material(), cut(), cut_core(), cut_ports(), glow_distance(), glow_shapes() (+26 more)
+Cohesion: 0.09
+Nodes (23): baked_material(), cut(), cut_core(), cut_ports(), glow_distance(), glow_shapes(), line(), tapered() (+15 more)
 
 ### Community 131 - "Effects System"
 Cohesion: 0.08
@@ -822,8 +822,8 @@ Cohesion: 0.40
 Nodes (5): Agent suggestions (not decided), Decided (user, 2026-12-11), Economy, Raw (not decided), Research (agent, 2026-12-11)
 
 ### Community 142 - "halos_rear.py"
-Cohesion: 0.17
-Nodes (10): barbette(), _bounds(), cone(), _dome(), dress(), _pipe(), _plate_rivets(), ring() (+2 more)
+Cohesion: 0.14
+Nodes (11): barbette(), _bounds(), cone(), _dome(), dress(), _pipe(), _plate_rivets(), ring() (+3 more)
 
 ### Community 143 - "on-foot-station.md"
 Cohesion: 0.25
@@ -874,8 +874,8 @@ Cohesion: 0.10
 Nodes (20): Architectural / Cross-System, Code Quality & Maintainability, Dead Code Analysis, Dead Variables / Nodes (in living files), Dev Tools, Entire Files, File Inventory, Missing Implementations (+12 more)
 
 ### Community 155 - "json"
-Cohesion: 0.09
-Nodes (9): write_normal_map(), append(), build(), build_accord(), build_sol(), core(), old_part_stats(), write_class_data() (+1 more)
+Cohesion: 0.10
+Nodes (8): append(), build(), build_accord(), build_sol(), core(), old_part_stats(), write_class_data(), run()
 
 ### Community 156 - "Weapons — Heat, Power & Framerate Independence"
 Cohesion: 0.12
@@ -913,9 +913,9 @@ Nodes (8): build(), dot_max(), engine_block(), flare(), halo_points(), paint(), 
 Cohesion: 0.20
 Nodes (13): circle_y(), glow(), field(), inside(), stand(), surface(), meridian(), along() (+5 more)
 
-### Community 165 - "bake_nose.py"
-Cohesion: 0.24
-Nodes (4): bake(), _glow_source(), _image_material(), unroll()
+### Community 165 - "numpy"
+Cohesion: 0.12
+Nodes (15): bake(), _glow_source(), _image_material(), unroll(), normal_map(), rays(), blur(), box() (+7 more)
 
 ### Community 166 - "nose_shell"
 Cohesion: 0.21
@@ -942,8 +942,8 @@ Cohesion: 0.04
 Nodes (45): Arrival Banner (both modes), Atoms, Attack Vectors, Buttons and fields, Constraints, Dependencies, Design Tokens, Dock panel (`ui/pilot/DockPanel.gd`, system-docking.md §12) (+37 more)
 
 ### Community 181 - "caps_rear.py"
-Cohesion: 0.31
-Nodes (6): add(), cap(), main(), outline(), reach(), size()
+Cohesion: 0.15
+Nodes (9): add(), cap(), main(), outline(), reach(), size(), clearance(), engine_surface() (+1 more)
 
 ### Community 182 - "math"
 Cohesion: 0.17
@@ -994,7 +994,7 @@ Cohesion: 0.67
 Nodes (3): Correction: flat infill face, Infill removed, Step 7 — Infill (2026-12-10)
 
 ### Community 201 - "kit_engines.py"
-Cohesion: 0.27
+Cohesion: 0.31
 Nodes (5): Engine motifs (user 2026-12-12), attach(), hardpoint_size(), motif_uv(), run()
 
 ### Community 203 - "Start systems"
@@ -1090,8 +1090,8 @@ Cohesion: 0.29
 Nodes (6): Decided, Open (to flesh out), Placeholder first (built S12, 2026-12-16), Prop Sites, Saved state, Scope
 
 ### Community 243 - "Traffic and Patrol Sites"
-Cohesion: 0.17
-Nodes (11): Decided, Decisions (user, 2026-12-17), Idle traffic, Interaction, Layers, Not built yet, Open (to flesh out), Placeholder first (built S5, 2026-12-15) (+3 more)
+Cohesion: 0.15
+Nodes (12): Built so far (Build 5, 2026-12-17), Decided, Decisions (user, 2026-12-17), Idle traffic, Interaction, Layers, Not built yet, Open (to flesh out) (+4 more)
 
 ### Community 255 - "Saving"
 Cohesion: 0.29
@@ -1170,7 +1170,7 @@ Nodes (3): Ancient gate codes as coordinates (user, 2026-12-17), Jump gates and 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `end()` connect `halos` to `PerformanceMonitor System Specification`, `Spec Deviations`, `All Space — Core Specification`?**
-  _High betweenness centrality (0.157) - this node is a cross-community bridge._
+  _High betweenness centrality (0.147) - this node is a cross-community bridge._
 - **Are the 31 inferred relationships involving `ProjectileManager` (e.g. with `Background` and `What to do`) actually correct?**
   _`ProjectileManager` has 31 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources` to the rest of the system?**
@@ -1178,8 +1178,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Weapons & Projectiles System Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
 - **Why does `PerformanceMonitor — System Specification` connect `PerformanceMonitor — System Specification` to `halos`?**
-  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+  _High betweenness centrality (0.090) - this node is a cross-community bridge._
 - **Should `UI Design Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
 - **Why does `Integration Contract` connect `halos` to `PerformanceMonitor — System Specification`?**
-  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+  _High betweenness centrality (0.089) - this node is a cross-community bridge._

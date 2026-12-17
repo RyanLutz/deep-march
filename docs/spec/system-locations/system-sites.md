@@ -510,6 +510,10 @@ First table (user, 2026-12-15: works for now, tuned later). Counts are data set 
   (`patrol.wander_radius`). Both fly by thrust only. Both profiles have empty `detection_groups`, and
   traffic ships are not in the `enemies` group: traffic is never hostile.
 - The belt pirate entry (60 % chance of 3 raiders) applies to unowned belts only since S6 (below).
+- **Superseded in part by traffic Build 5 (2026-12-17, `system-sites_traffic.md` "Built so far"):** ship
+  class, variant and AI profile come from the site's `TrafficType` (`params.traffic_type`); routes run
+  between stations, gates, entry points and resource sites with stops; patrols fly a loop with stops
+  instead of the wander; the new `mining_lane` site carries industry traffic.
 
 **Built in slice S6 (2026-12-15, pirates first scope; `system-pirates.md`).**
 

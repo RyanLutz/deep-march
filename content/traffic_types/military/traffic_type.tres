@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TrafficType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/TrafficType.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"military"
+route = "patrol"
+ships = Array[Dictionary]([{
+"ship_class": "axum-fighter-1",
+"variant": "axum_fighter_patrol"
+}])
+ai_profile = "patrol"
+station_dwell_sec = 15.0
+node_dwell_sec = 15.0
+

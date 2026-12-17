@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TrafficType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/TrafficType.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"industry"
+route = "industry"
+ships = Array[Dictionary]([{
+"ship_class": "axum-fighter-1",
+"variant": "axum_fighter_scout"
+}])
+ai_profile = "trader"
+station_dwell_sec = 20.0
+node_dwell_sec = 30.0
+resource_sites = Array[StringName]([&"asteroid_cluster_small", &"asteroid_cluster_dense", &"very_large_asteroid", &"ice_pocket"])
+drop_flotsam = &"cargo_drop"

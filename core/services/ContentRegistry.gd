@@ -11,6 +11,7 @@ var effect_atoms: Dictionary = {}      # id -> AtomResource subclass
 var effect_composites: Dictionary = {} # id -> EffectResource
 var locations: Dictionary = {}   # folder -> LocationDefinition (hand-authored, system-locations.md §5.2)
 var flotsam: Dictionary = {}          # flotsam id (folder) -> FlotsamDefinition (system-sites_flotsam.md §3)
+var traffic_types: Dictionary = {}    # traffic type id (folder) -> TrafficType (system-sites_traffic.md)
 var sites: Dictionary = {}            # site id (folder) -> SiteDefinition (system-sites.md §4.1)
 var location_kinds: Dictionary = {}   # kind id (folder) -> LocationKind (system-locations.md §4.6)
 var station_modules: Dictionary = {}  # id -> StationModuleDefinition (system-stations.md §6.1)
@@ -39,6 +40,7 @@ func _ready() -> void:
 	_scan_content_directory("res://content/location_kinds", location_kinds, "kind.tres")
 	_scan_content_directory("res://content/sites", sites, "site.tres")
 	_scan_content_directory("res://content/flotsam", flotsam, "flotsam.tres")
+	_scan_content_directory("res://content/traffic_types", traffic_types, "traffic_type.tres")
 	# station_modules/<faction>/<part>-<x>x<z>/: keyed by the definition's id, not the folder.
 	for faction in ResourceLoader.list_directory("res://content/station_modules"):
 		if faction.ends_with("/") and not faction.begins_with("."):

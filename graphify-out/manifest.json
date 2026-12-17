@@ -162,15 +162,15 @@
     "semantic_hash": ""
   },
   "docs/SYSTEMS.md": {
-    "mtime": 1797529097.3143215,
-    "seen": 1797529159.5684721,
-    "ast_hash": "4005b6d732201b42571453d9778f89fa",
+    "mtime": 1797530156.952198,
+    "seen": 1797530174.222877,
+    "ast_hash": "e225d6fc5366a4d40ecf18d3c76404f8",
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1797441533.8629754,
-    "seen": 1797526983.423075,
-    "ast_hash": "ad36b141f568d4cb4f6b1c0ba93fc6d6",
+    "mtime": 1797530171.0721965,
+    "seen": 1797530174.222878,
+    "ast_hash": "447cef5a8cb48024a5be7271531285ae",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1797529104.7221363,
-    "seen": 1797529159.568474,
-    "ast_hash": "a4d2f5de732e8c131c1218887ce07d60",
+    "mtime": 1797530164.2486286,
+    "seen": 1797530174.222879,
+    "ast_hash": "de053c88e25aed76ac5f77afec747b38",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -306,9 +306,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-ai/system-ai_behavior.md": {
-    "mtime": 1797389996.6720307,
-    "seen": 1797390501.601551,
-    "ast_hash": "a2aa32b1e302a8d34d07d6e2b4ccbe01",
+    "mtime": 1797530156.9511113,
+    "seen": 1797530174.222919,
+    "ast_hash": "36aabada0fe148a3ab4c90285e941da2",
     "semantic_hash": ""
   },
   "docs/spec/system-ai/system-ai_pilot.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1797529097.3144636,
-    "seen": 1797529159.568539,
-    "ast_hash": "d1500c76e1d758a50a6621595bbbb3fb",
+    "mtime": 1797530156.9524186,
+    "seen": 1797530174.222948,
+    "ast_hash": "7b42ce59594a025243a5f9b1535d07c8",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -3006,9 +3006,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites.md": {
-    "mtime": 1797523705.9487615,
-    "seen": 1797526983.423118,
-    "ast_hash": "be5efd876fea4358ceccb07d7efde0cc",
+    "mtime": 1797530156.9518704,
+    "seen": 1797530174.222927,
+    "ast_hash": "ddf0f1e3b058d3683f8acfe55ee6c9b4",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_derelict.md": {
@@ -3042,9 +3042,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_traffic.md": {
-    "mtime": 1797520007.5225766,
-    "seen": 1797526983.423123,
-    "ast_hash": "3ab3588b661f4444808c514130be554f",
+    "mtime": 1797530164.2459764,
+    "seen": 1797530174.222933,
+    "ast_hash": "56b7fb3f0308d024945b65a4b01fdb64",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-start_systems.md": {
@@ -3102,9 +3102,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_flotsam.md": {
-    "mtime": 1797528350.4424355,
-    "seen": 1797528358.417089,
-    "ast_hash": "2817d60e3add05fc641e416beb2593b5",
+    "mtime": 1797530156.9521167,
+    "seen": 1797530174.22293,
+    "ast_hash": "eb763332aae895207e50f5ad0a10b24c",
     "semantic_hash": ""
   },
   "docs/spec/system-saving/system-saving.md": {

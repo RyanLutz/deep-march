@@ -31,10 +31,14 @@ var _tactical_target: Node3D = null
 var _spawn_position: Vector3 = Vector3.ZERO
 var _wander_target: Vector3 = Vector3.ZERO
 var _wander_pause_timer: float = 0.0
-## Traffic route (system-ai_behavior.md §5, S5): set at spawn. Non-empty: IDLE flies the waypoints
-## in a loop instead of wandering.
+## Traffic route (system-ai_behavior.md §5, system-sites_traffic.md): set at spawn. Non-empty: IDLE
+## flies the nodes in a loop instead of wandering, around obstacles, and stops route_dwell[i] seconds
+## at node i.
 var route: Array[Vector3] = []
+var route_dwell: Array[float] = []
 var route_index: int = 0
+var _leg := PackedVector3Array()   # waypoints to route[route_index]; last = the stop point
+var _dwell_left := -1.0            # < 0: not stopped yet at the current node
 
 # ─── Engage ────────────────────────────────────────────────────────────────
 var _circle_direction: float = 1.0
@@ -146,9 +150,7 @@ func _idle_process(delta: float) -> void:
 		return   # move order / formation flies the ship; IDLE only watches for contacts
 
 	if not route.is_empty():
-		if _pilot.goal_arrived():
-			route_index = (route_index + 1) % route.size()
-		_pilot.set_reach(route[route_index], profile.wander_thrust_fraction, profile.wander_arrival_distance)
+		_fly_route(delta)
 		return
 
 	if _wander_pause_timer > 0.0 and _pilot.goal_arrived():
@@ -157,6 +159,33 @@ func _idle_process(delta: float) -> void:
 			_pick_new_wander_target()
 		return
 	_pilot.set_reach(_wander_target, profile.wander_thrust_fraction, profile.wander_arrival_distance)
+
+
+## Route leg: detour waypoints are passed within the arrival distance; the stop point (the node,
+## pushed out of any station or asteroid circle) is reached and held for the node's dwell.
+func _fly_route(delta: float) -> void:
+	if _leg.is_empty():
+		_plan_leg()
+	var p := (get_parent() as Node3D).global_position * Vector3(1, 0, 1)
+	if _leg.size() > 1 and p.distance_to(_leg[0]) < profile.wander_arrival_distance:
+		_leg.remove_at(0)
+	elif _leg.size() == 1 and _pilot.goal_arrived():
+		if _dwell_left < 0.0:
+			_dwell_left = route_dwell[route_index] if route_index < route_dwell.size() else 0.0
+		_dwell_left -= delta
+		if _dwell_left <= 0.0:
+			route_index = (route_index + 1) % route.size()
+			_plan_leg()
+	_pilot.set_reach(_leg[0], profile.wander_thrust_fraction, profile.wander_arrival_distance)
+
+
+func _plan_leg() -> void:
+	_dwell_left = -1.0
+	var p := (get_parent() as Node3D).global_position * Vector3(1, 0, 1)
+	var obs := GroupPath.obstacles(EntityRegistry.of(self), _BALANCE.group_obstacle_min_radius)
+	var node := route[route_index]
+	var stop := GroupPath.push_out(node + (p - node).normalized() * 0.01, obs, _BALANCE.group_path_clearance)
+	_leg = GroupPath.plan(p, stop, obs, _BALANCE.group_path_clearance, _BALANCE.group_path_max_depth)
 
 
 func _pick_new_wander_target() -> void:
@@ -398,6 +427,7 @@ func _on_enter_state(state: State) -> void:
 	match state:
 		State.IDLE:
 			_pick_new_wander_target()
+			_leg.clear()   # a route ship plans its leg again from where it is
 		State.PURSUE:
 			_event_bus.ai_target_acquired.emit(EntityRegistry.id_of(get_parent()), EntityRegistry.id_of(_target))
 		State.ENGAGE:

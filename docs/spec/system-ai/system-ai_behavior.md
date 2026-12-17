@@ -226,10 +226,14 @@ after a group move, `system-fleet_command.md §5.10`).
 - During the pause, no goal is set — the pilot idles with no thrust.
 - While the pilot runs a Fleet Command goal (move order, formation), IDLE sets no wander goal;
   it only checks for contacts.
-- **Route (S5, `system-sites.md` §10).** A ship with a non-empty `route` (waypoints, set at spawn by
-  `LocationSpawner` for traffic) does not wander: it sets REACH\_POSITION to `route[route_index]`
-  (`wander_thrust_fraction`, `wander_arrival_distance`); on arrival `route_index` moves to the next
-  waypoint (a loop), with no pause.
+- **Route (`system-sites_traffic.md`, built 2026-12-17).** A ship with a non-empty `route` (nodes, set at
+  spawn by `LocationSpawner` for traffic, with `route_dwell` per node) does not wander. Per leg it plans
+  waypoints to `route[route_index]` around stations and asteroids (`GroupPath.plan`, the group-move
+  clearance and depth); the stop point is the node pushed out of any obstacle circle
+  (`GroupPath.push_out`). It sets REACH\_POSITION to the next waypoint (`wander_thrust_fraction`,
+  `wander_arrival_distance`); a detour waypoint is passed within the arrival distance; at the stop point
+  it holds for `route_dwell[route_index]` seconds after arrival, then `route_index` moves to the next node
+  (a loop). On re-entering IDLE (after a fight) the leg is planned again from where the ship is.
 - Each frame, check the contacts against the stance (§4.1).
 - Do not fire in IDLE.
 

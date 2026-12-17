@@ -351,6 +351,8 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 		var orng := RandomNumberGenerator.new()
 		orng.seed = hash(str(galaxy_seed) + String(loc.id) + "/sites/" + String(w.site_id))
 		var n := _roll(orng, w, def, pop, stats, loc, picked)
+		if not stats.populated and kind.owner == &"" and def.category in ["station", "traffic"]:
+			n = 0   # step 6 for own-stream weights too (mining_lane)
 		for _k in n:
 			picked.append(w.site_id)   # later own-stream weights may use has_site (minefield near a wreck)
 			var r := footprint(def, scfg)

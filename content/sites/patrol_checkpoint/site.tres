@@ -13,13 +13,11 @@ id = &"patrol_checkpoint"
 display_name = "Patrol Checkpoint"
 category = "traffic"
 params = {
-"ai_profile": "patrol",
 "footprint_m": 1000.0,
-"ship_class": "axum-fighter-1",
 "ships_curve": SubResource("curve_ships"),
+"traffic_type": "military",
 "spawn_radius_m": 400.0,
-"variant": "axum_fighter_patrol",
-"waypoints": 0
+"waypoints": 4
 }
 discover_xp = 0
 population_driven = true
