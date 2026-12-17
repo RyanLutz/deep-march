@@ -73,9 +73,11 @@ The button `ANCIENT GATE · n CODES` opens the list of known codes (code and sys
 - The mystery sites and their seeded pick per gate.
 - Manual code sharing between players.
 
-## 7. Open (to flesh out in an interview)
+## 7. Open
 
-- What the ancient mysteries are (events, lore). What a ruin does when its gate is already known.
-- Placement: spread, relation to ruins, distance of the jump.
-- Travel: cost, charge, risks, arrival.
+- Which mysteries exist as content, their values, and the seeded pick per gate.
+- What a ruin does when its gate is already known (user: later).
+- Placement: spread (12 000 apart today) and how far a jump goes. Arrival and the charge time (3 s today).
+- The glyph system: alphabet, length, quantisation.
 - Gate model (the placeholder is a ring).
+- Waking (`docs/ideas/ancient-gate-waking.md`) and in-game decoding (later).
