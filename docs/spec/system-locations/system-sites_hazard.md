@@ -23,6 +23,14 @@ First hazard set, each acting through existing systems:
 | Radiation zone | Slow hull damage over time inside the zone, so a ship does not linger |
 | Gas or plasma cloud | Drag that slows a ship inside it. Near gas giants, where gas pockets live |
 
+### Mines (user, 2026-12-17)
+
+- A mine sits still and has a **trigger radius**. It explodes when a ship comes within that radius. Damage and blast radius are data.
+- Mines are hidden from the eye at long range and from the map. A **scan** shows them.
+- Shooting a mine sets it off early, so a patient player can clear a field from a distance.
+- Hideouts get dense fields near their station.
+- Exploded mines are not replaced at once. The field refills by tick catch-up like an asteroid cluster (`system-sites_natural.md` §4).
+
 The nebula itself is not a hazard site. The nebula spec owns the thick foreground cloud (`system-nebula.md` §7, "later"); the nebula spec is a draft with open points (§9) and must be settled with the events idea (todo).
 
 ## Placeholder first
