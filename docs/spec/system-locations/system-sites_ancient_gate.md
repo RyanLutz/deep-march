@@ -1,5 +1,5 @@
 # Ancient Gates
-*Tier 3 — Spec for the sites system. Status: built in S9 (2026-12-15, placeholder content); split from `system-sites_gate.md` on 2026-12-17; to be fleshed out in an interview. Parent: `system-sites.md`. Sibling: `system-sites_gate.md` (common jump gates). Source: `docs/ideas/jump-gates.md`.*
+*Tier 3 — Spec for the sites system. Status: built in S9 (2026-12-15, placeholder content); split from `system-sites_gate.md` on 2026-12-17; interview started 2026-12-17 (decisions below, more to come). Parent: `system-sites.md`. Sibling: `system-sites_gate.md` (common jump gates). Source: `docs/ideas/jump-gates.md`.*
 
 ## 1. Scope
 
@@ -14,6 +14,22 @@ The very rare `ancient_gate` location kind, the ancient ruin that gives access c
 - Each ancient ruin points to one gate, fixed by the generator.
 - Ancient ruins: a rare natural site in normal locations with `any_of` local population ≤ 0.1 or lawlessness ≥ 0.5, so ruins are away from civilised factions.
 - Ancient ruins may do other things too, when the player already knows a gate (user, to talk about later).
+
+## 2.1 Decisions (user, 2026-12-17)
+
+- **What spawns at an ancient gate location:** only natural sites and props. No people, no owner, no ships, no traffic, no stations.
+- **Each ancient gate has one mystery**, picked from a short list by the seed, so it is the same on every visit. All are natural sites or props:
+  1. A sealed vault that holds a technology (the same technology ids as wrecks, `system-sites_derelict.md`; learned once).
+  2. An artifact or monument that gives experience and a piece of lore.
+  3. A lead: a clue that points to another ancient gate or a ruin.
+  A fourth kind, a guarded place with ancient defences, is left for later (it needs weapons on a site).
+- **Where a code is learned:** only at an ancient ruin, and at an ancient gate (scanning it gives that gate's own code). There are no other places that give a code. Clues that lead to ruins and gates can come from conversations and from data on pods (flotsam), but they give a place, not a code.
+- A ruin's code is for a random gate (fixed by the seed, §4). With any one gate found, a ruin code gives somewhere to go.
+- **Sharing:** a player can share a code with another player, manually.
+- **Cost:** a jump costs nothing: no toll, no fuel. A drain on power or shields would only be an annoyance, because the far side is empty.
+- **Risk:** the destination. An ancient gate can land the player in a dangerous or hostile sector, where the systems around are hostile.
+- **Network:** an ancient gate can jump to any other ancient gate whose code the player knows.
+- **Waking** the gate is an idea for later (`docs/ideas/ancient-gate-waking.md`).
 
 ## 3. Galaxy pass (built S9)
 

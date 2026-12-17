@@ -31,3 +31,4 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Off-screen fleet battles](offscreen-fleet-battles.md) | raw | Late game: order a fleet into a system you are not in, see the wrecks when you return; reuses the derelict war catch-up |
 | [System events](system-events.md) | raw | Occurrences in a system: a comet crossing, storms, passing ships, fading signals; not decided |
 | [Traffic layers](traffic-layers.md) | in spec (ambient); tracked and story raw | Ambient, tracked and story traffic; trade, military and industry types; convoys are events |
+| [Waking an ancient gate](ancient-gate-waking.md) | raw | An ancient gate is woken before it opens; may cost something besides a code; for later |
