@@ -72,5 +72,5 @@ Cruise does not leave the location. Sites lie inside `site_area_fraction` × rad
 ## Open
 
 - The interrupt rule is **closed for this spec series** (user, 2026-12-17). It is not decided and not planned here. It is kept as an idea (`docs/ideas/sub-location-cruise.md`): a hostile ship near, damage taken, both, or none; for example pirates that pull a ship out of cruise. The hook stays and nothing emits it by default.
-- Fuel or heat cost, if any.
+- Fuel or heat cost: not now (user, 2026-12-17). There is no fuel yet and heat is only on weapons. Logged in `docs/ideas/fuel-and-heat.md`.
 - Whether AI traffic and escorts use cruise. As built, escorts fall behind a cruising player ship.
