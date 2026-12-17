@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="LocationKind" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="LocationKind" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
 [ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
 [ext_resource type="Script" path="res://core/resources/FlotsamWeight.gd" id="flw"]
 [ext_resource type="Script" path="res://core/resources/SiteCondition.gd" id="4"]
+[ext_resource type="Script" path="res://core/resources/SiteModifier.gd" id="hz_mod"]
 
 [sub_resource type="Resource" id="layer_dust"]
 script = ExtResource("2")
@@ -72,6 +73,44 @@ cap = 3
 repop_per_tick = 0.5
 start_fraction = 0.5
 
+[sub_resource type="Resource" id="hz_minefield_m0"]
+script = ExtResource("hz_mod")
+stat = "has_site"
+value = "graveyard"
+scale = 15.0
+
+[sub_resource type="Resource" id="hz_minefield_m1"]
+script = ExtResource("hz_mod")
+stat = "has_site"
+value = "derelict_ship"
+scale = 8.0
+
+[sub_resource type="Resource" id="hz_site_minefield"]
+script = ExtResource("3")
+site_id = &"minefield"
+base_count = 0.02
+max_per_location = 1
+modifiers = Array[ExtResource("hz_mod")]([SubResource("hz_minefield_m0"), SubResource("hz_minefield_m1")])
+own_stream = true
+
+[sub_resource type="Resource" id="hz_radiation_zone_c0"]
+script = ExtResource("4")
+stat = "star_type"
+value = "neutron_star"
+
+[sub_resource type="Resource" id="hz_radiation_zone_c1"]
+script = ExtResource("4")
+stat = "star_type"
+value = "blue_giant"
+
+[sub_resource type="Resource" id="hz_site_radiation_zone"]
+script = ExtResource("3")
+site_id = &"radiation_zone"
+base_count = 0.5
+max_per_location = 1
+any_of = Array[ExtResource("4")]([SubResource("hz_radiation_zone_c0"), SubResource("hz_radiation_zone_c1")])
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Deep Space"
@@ -81,6 +120,6 @@ id_format = "deep_space_{n}"
 name_format = "Deep Space"
 distance = 8000.0
 flotsam_table = Array[ExtResource("flw")]([SubResource("flotsam_container")])
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ancient_ruin"), SubResource("site_derelict_ship"), SubResource("site_graveyard")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ancient_ruin"), SubResource("site_derelict_ship"), SubResource("site_graveyard"), SubResource("hz_site_minefield"), SubResource("hz_site_radiation_zone")])
 population_factor = 0.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])

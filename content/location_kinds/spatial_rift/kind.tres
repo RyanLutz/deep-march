@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LocationKind" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="LocationKind" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
@@ -38,6 +38,13 @@ site_id = &"asteroid_cluster_small"
 base_count = 0.3
 max_per_location = 1
 
+[sub_resource type="Resource" id="hz_site_radiation_zone"]
+script = ExtResource("3")
+site_id = &"radiation_zone"
+base_count = 0.4
+max_per_location = 1
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Spatial Rift"
@@ -49,6 +56,6 @@ chance = 0.001
 distance = 20000.0
 distance_max = 80000.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_spatial_rift_landmark"), SubResource("site_debris_field"), SubResource("site_asteroid_cluster_small")])
+site_table = Array[ExtResource("3")]([SubResource("site_spatial_rift_landmark"), SubResource("site_debris_field"), SubResource("site_asteroid_cluster_small"), SubResource("hz_site_radiation_zone")])
 population_factor = 0.0
 exploration = true

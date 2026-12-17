@@ -1,5 +1,5 @@
 # Hazard Sites
-*Tier 3 — Starter spec for the sites system. Status: fleshed out 2026-12-17 (user interview); only the S6 minefield marker is built. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
+*Tier 3 — Starter spec for the sites system. Status: fleshed out 2026-12-17 (user interview). Build 4 built 2026-12-17: mines, radiation zone, gas cloud, site table entries. Ion storm not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
 
@@ -44,19 +44,27 @@ The nebula itself is not a hazard site. The nebula spec owns the thick foregroun
 
 Each hazard (except the ion storm) is a site in the site tables of the location kinds, so counts are data set by the same modifiers as other sites (star type, nebula strength, belt density). Natural locations away from people get more; populated locations get almost none. A hazard acts on every ship in its area, AI ships included.
 
-## Placeholder first
+## Built so far
 
-Built (S6): site `minefield` (category `hazard`, `params.placeholder = true`) in the `pirate_hideout` site table (`system-sites.md` §5.1). It is a marker only: no mines, no damage.
+Build 4 (2026-12-17). All values are placeholders in `.tres`.
+
+- **Damage path.** New instance bus signal `hazard_damage(target, amount, bypass_shields, source)` (server, `[I]`). `DamageResolver` is its only listener: shield first (unless `bypass_shields`), then hull, then `ship_damaged` and `ship_destroyed`, as for a weapon hit. Mines and zones never call `apply_damage` on a ship.
+- **Mines.** Site `minefield` has `params.entity` with `mine` {`trigger_radius_m` 100, `blast_radius_m` 120, `damage` 70, `visible_range_m` 600, `effect`} and `hidden_until_scanned`. It is a `site_objects` entry (12 bodies in radius 700) built as `Mine` (`gameplay/world/Mine.gd`, a still `SiteBody`; `LocationSpawner.spawn_asteroid` picks it when `look.mine` exists). Each physics tick a mine checks the ships of its instance; a ship inside the trigger radius, or any damage to the mine (a shot: `projectile_impact` on it), detonates it: every ship within the blast radius gets `hazard_damage`, then `explosion_triggered`, `effect_requested` and the mine is freed. A client replica is only a picture. The mesh is not drawn past `visible_range_m`. The local map shows a mine only when the player knows its site (`LocalMapView._query`).
+- **Refill.** The minefield has `repopulates`, `population_max`, `repop_per_tick` and `repop_flat` (richness 1: a hideout in a system with no belt still refills). Same store and `catch_up_sites` as asteroid clusters (`system-sites_natural.md` §4).
+- **Zones.** `radiation_zone` and `gas_cloud` have `params.zone` {`kind`, `radius_m`, ...}. `LocationSpawner.hazard_zones_of` makes one `hazard_zone` entry per site; `run` builds `HazardZone` (`gameplay/world/HazardZone.gd`, server only, a plain `center`). Radiation: every `interval_sec` each ship inside gets `dps x interval_sec` hull damage (`bypass_shields`). Gas cloud (`kind` "drag"): the zone writes `Ship.ambient_drag` (1/s) each tick; `Ship._apply_ambient_drag` turns it into `apply_central_force(-v x drag x mass)` and resets it (the same pattern as `alignment_drag_current`; no velocity write). Both act on every ship, AI included.
+- **Site tables.** Hazard weights are `own_stream` (no existing site moves), `max_per_location` 1: `minefield` in `deep_space` (0.02, x15 with a graveyard, x8 with a derelict ship) and `belt` (0.1, same modifiers) next to the hideout entry; `radiation_zone` in `deep_space`, `belt` (0.5), `planet_orbit`, `moon_orbit` (0.3) when the star is `neutron_star` or `blue_giant`, and in `spatial_rift` (0.4, any star); `gas_cloud` in `planet_orbit` (0.6) when the planet is a `gas_giant`. `SiteCondition` got `value` (text match) and the stats `star_type` and `planet_type` (`SiteGenerator` adds `planet_type` to the stats of a planet location). Own-stream sites now join `picked`, so a later own-stream weight can use `has_site`.
+- **Test.** `test/HazardCheck.tscn`.
+
+Not built: scan reveal (mines show to the player once their site is discovered at the approach tier, `discover_radius_m`; the scan itself is not built), zone look and map marker (a zone has no mesh), the nebula strength modifier (`nebula_strength` is still 0), the reactor wreck source of radiation (no such site yet), sparing a faction's own ships from its mines, the ion storm.
 
 
 A minefield is a ring of small bodies that deal damage on contact. A storm zone is a circle with a visual tint and a sensor range penalty.
 
 ## Not built yet
 
-1. Mines: bodies with a trigger radius, damage through the damage system, scan reveals them, shooting detonates them, refill by tick.
-2. The radiation zone and the gas or plasma cloud as site zones with their effects (hull damage over time; drag).
-3. Site table entries per kind (counts and modifiers) and the nebula strength modifier.
-4. The ion storm: with the events system and the nebula foreground.
+1. The scan reveal of mines (needs the scan).
+2. Zone look and map marker; the nebula strength modifier; the reactor wreck source.
+3. The ion storm: with the events system and the nebula foreground.
 
 ## Open
 

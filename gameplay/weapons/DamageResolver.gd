@@ -12,11 +12,36 @@ func _ready() -> void:
 	_content_registry = ContentRegistry
 	if _event_bus:
 		_event_bus.projectile_impact.connect(_on_projectile_impact)
+		_event_bus.hazard_damage.connect(_on_hazard_damage)
 
 func _on_projectile_impact(position: Vector3, weapon_id: String, owner_id: int, target: Node) -> void:
 	PerformanceMonitor.begin("HitDetection.component_resolve")
 	_resolve(position, weapon_id, owner_id, target)
 	PerformanceMonitor.end("HitDetection.component_resolve")
+
+
+## Hazard damage (system-sites_hazard.md): mine blast (shields absorb) and radiation (`bypass_shields`:
+## hull only). Same shield, hull, ship_damaged and ship_destroyed steps as a weapon hit.
+func _on_hazard_damage(target: Node, amount: float, bypass_shields: bool, _source: StringName) -> void:
+	if target == null or not is_instance_valid(target) or target.is_queued_for_deletion() or amount <= 0.0:
+		return
+	var hull := amount
+	var absorbed := 0.0
+	if not bypass_shields and "shield_hp" in target and target.shield_hp > 0.0:
+		absorbed = minf(amount, target.shield_hp)
+		hull = amount - absorbed
+		target.shield_hp -= absorbed
+		if "time_since_last_hit" in target:
+			target.time_since_last_hit = 0.0
+		if target is Node3D:
+			_event_bus.shield_hit.emit(target as Node3D, Vector3.ZERO)
+		if target.shield_hp <= 0.0:
+			_event_bus.shield_depleted.emit(target)
+	if hull > 0.0 and target.has_method("apply_damage"):
+		target.apply_damage(hull, 0)
+	_event_bus.ship_damaged.emit(target, null, absorbed + hull)
+	if is_instance_valid(target) and "hull_hp" in target and target.hull_hp <= 0.0:
+		_event_bus.ship_destroyed.emit(target, (target as Node3D).global_position, String(target.faction) if "faction" in target else "unknown")
 
 
 func _resolve(position: Vector3, weapon_id: String, owner_id: int, target: Node) -> void:

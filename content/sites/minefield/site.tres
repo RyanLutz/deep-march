@@ -8,7 +8,29 @@ id = &"minefield"
 display_name = "Minefield"
 category = "hazard"
 params = {
-"footprint_m": 2000.0,
-"placeholder": true
+"entity": {
+"count": 12,
+"hidden_until_scanned": true,
+"hp": 10.0,
+"label": false,
+"mine": {
+"blast_radius_m": 120.0,
+"damage": 70.0,
+"effect": "explosion_small",
+"trigger_radius_m": 100.0,
+"visible_range_m": 600.0
+},
+"radius": 700.0,
+"scale": 0.4,
+"shape": "sphere",
+"static": true,
+"tier": "small",
+"tint": Color(0.55, 0.2, 0.15, 1)
+},
+"footprint_m": 1500.0,
+"population_max": 12,
+"repop_flat": true,
+"repop_per_tick": 1.0,
+"repopulates": true
 }
 discover_xp = 10

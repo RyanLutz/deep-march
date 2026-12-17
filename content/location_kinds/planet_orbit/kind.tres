@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LocationKind" load_steps=16 format=3]
+[gd_resource type="Resource" script_class="LocationKind" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
@@ -129,6 +129,37 @@ cap = 1
 repop_per_tick = 0.2
 start_fraction = 0.5
 
+[sub_resource type="Resource" id="hz_radiation_zone_c0"]
+script = ExtResource("5")
+stat = "star_type"
+value = "neutron_star"
+
+[sub_resource type="Resource" id="hz_radiation_zone_c1"]
+script = ExtResource("5")
+stat = "star_type"
+value = "blue_giant"
+
+[sub_resource type="Resource" id="hz_site_radiation_zone"]
+script = ExtResource("3")
+site_id = &"radiation_zone"
+base_count = 0.3
+max_per_location = 1
+any_of = Array[ExtResource("5")]([SubResource("hz_radiation_zone_c0"), SubResource("hz_radiation_zone_c1")])
+own_stream = true
+
+[sub_resource type="Resource" id="hz_gas_cloud_c0"]
+script = ExtResource("5")
+stat = "planet_type"
+value = "gas_giant"
+
+[sub_resource type="Resource" id="hz_site_gas_cloud"]
+script = ExtResource("3")
+site_id = &"gas_cloud"
+base_count = 0.6
+max_per_location = 1
+any_of = Array[ExtResource("5")]([SubResource("hz_gas_cloud_c0")])
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Planet Orbit"
@@ -139,4 +170,4 @@ name_format = "{planet_type} Orbit {n}"
 distance = 2500.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
 flotsam_table = Array[ExtResource("flw")]([SubResource("flotsam_container"), SubResource("flotsam_escape_pod")])
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_hub_station"), SubResource("site_outpost"), SubResource("site_traffic_path"), SubResource("site_patrol_checkpoint"), SubResource("site_ancient_ruin"), SubResource("site_dead_satellite")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_hub_station"), SubResource("site_outpost"), SubResource("site_traffic_path"), SubResource("site_patrol_checkpoint"), SubResource("site_ancient_ruin"), SubResource("site_dead_satellite"), SubResource("hz_site_radiation_zone"), SubResource("hz_site_gas_cloud")])

@@ -32,6 +32,7 @@ static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -
 		out.append(_resolve(e, def) if e.has("owner") or e.has("at_site") else e)
 	out.append_array(traffic_of(def))
 	out.append_array(site_objects_of(def))
+	out.append_array(hazard_zones_of(def))
 	return out
 
 
@@ -133,8 +134,27 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 		if bool(prm.get("repopulates", false)):   # system-sites_natural.md §4: object k exists if k < population
 			entry["repop"] = {"key": SiteStateStore.key(def.id, "site", i),
 					"per_tick": float(prm.get("repop_per_tick", 0.0)),
-					"max": mini(int(prm.get("population_max", objects.size())), objects.size())}
+					"max": mini(int(prm.get("population_max", objects.size())), objects.size()),
+					"flat": bool(prm.get("repop_flat", false))}   # flat: richness 1 (mines refill in any location)
 		out.append(entry)
+	return out
+
+
+## One `hazard_zone` entry per site with `params.zone` {kind, radius_m, dps, interval_sec, drag}
+## (system-sites_hazard.md). No RNG draw. Built by `run` on the server only.
+static func hazard_zones_of(def: LocationDefinition) -> Array:
+	var out: Array = []
+	for i in def.sites.size():
+		var s: Dictionary = def.sites[i]
+		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+		if sd == null or not sd.params.has("zone"):
+			continue
+		var p: Vector3 = s.get("position", Vector3.ZERO)
+		var e: Dictionary = (sd.params["zone"] as Dictionary).duplicate()
+		e["type"] = "hazard_zone"
+		e["center"] = [p.x, p.z]
+		e["site_key"] = SiteGenerator.site_key(def.id, i)
+		out.append(e)
 	return out
 
 
@@ -151,7 +171,7 @@ static func catch_up_sites(tables: Array, def: LocationDefinition, store: SiteSt
 			rich = SiteGenerator.richness(def, SiteGenerator.system_stats(
 					LocationDirectory.bodies_of(sys), String(sys), StarField.get_galaxy_seed()))
 		var r: Dictionary = e["repop"]
-		var n := store.catch_up(r.key, r.max, r.per_tick, rich, r.max)
+		var n := store.catch_up(r.key, r.max, r.per_tick, 1.0 if r.get("flat", false) else rich, r.max)
 		e["objects"] = (e["objects"] as Array).slice(0, n)
 		out.append(e)
 	return out
@@ -322,6 +342,17 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 					spawn_asteroid(parent, Vector3(float(o["x"]), 0.0, float(o["z"])),
 							String(o.get("tier", "medium")), world_cfg, 0, o.get("look", {}), float(o.get("yaw", 0.0)))
 					entities += 1
+			"hazard_zone":
+				var z := HazardZone.new()
+				z.name = "HazardZone"
+				z.kind = String(entry.get("kind", "radiation"))
+				z.radius_m = float(entry.get("radius_m", 1000.0))
+				z.dps = float(entry.get("dps", 0.0))
+				z.interval_sec = float(entry.get("interval_sec", 1.0))
+				z.drag = float(entry.get("drag", 0.0))
+				z.site_key = String(entry.get("site_key", ""))
+				z.center = center
+				parent.add_child(z)
 			"station":
 				# `station_type` is the old stub key. It is ignored.
 				stations = int(entry.get("station_index", stations))
@@ -349,7 +380,7 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 ## `yaw`: spawn heading (radians).
 static func spawn_asteroid(parent: Node3D, pos: Vector3, tier: String, world_cfg: WorldConfig,
 		net_id: int = 0, look: Dictionary = {}, yaw: float = 0.0) -> Asteroid:
-	var asteroid: Asteroid = Asteroid.new() if look.is_empty() else SiteBody.new()
+	var asteroid: Asteroid = Asteroid.new() if look.is_empty() else (Mine.new() if look.has("mine") else SiteBody.new())
 	if not look.is_empty():
 		(asteroid as SiteBody).look = look
 	asteroid.net_id = net_id

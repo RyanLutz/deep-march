@@ -281,6 +281,8 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 		return out
 	var pop := local_population(loc, kind, manifest, float(stats.population_density))
 	loc.local_population = pop
+	stats = stats.duplicate()
+	stats["planet_type"] = _planet_type_of(loc, manifest)   # hazard conditions (any_of planet_type)
 	# Owner (§5): a kind's fixed owner first (S6); else a populated system owns every location
 	# with people (local population > 0).
 	if kind.owner != &"":
@@ -348,7 +350,9 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 			continue
 		var orng := RandomNumberGenerator.new()
 		orng.seed = hash(str(galaxy_seed) + String(loc.id) + "/sites/" + String(w.site_id))
-		for _k in _roll(orng, w, def, pop, stats, loc, picked):
+		var n := _roll(orng, w, def, pop, stats, loc, picked)
+		for _k in n:
+			picked.append(w.site_id)   # later own-stream weights may use has_site (minefield near a wreck)
 			var r := footprint(def, scfg)
 			var p := _place(orng, area, r, feet, scfg, scfg.generation_try_limit)
 			feet.append([p, r])
@@ -361,6 +365,15 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 			"self": out[i]["params"] = {"gate_code": GateNetwork.code_of(loc.system_id, galaxy_seed)}
 			"ruin": out[i]["params"] = {"gate_code": GateNetwork.ruin_code(loc.id, i, galaxy_seed)}
 	return out
+
+
+## Planet type of a planet location's body, else "".
+static func _planet_type_of(loc: LocationDefinition, manifest: Dictionary) -> String:
+	if not loc.owner_body.is_valid_int():
+		return ""
+	var planets: Array = manifest.get("planets", [])
+	var i := loc.owner_body.to_int()
+	return String(planets[i].get("planet_type", "")) if i < planets.size() else ""
 
 
 ## Step 4 placement pass: 0 other sites, 1 stations, 2 traffic.
@@ -410,6 +423,8 @@ static func _roll(rng: RandomNumberGenerator, w: SiteWeight, def: SiteDefinition
 		stats: Dictionary, loc: LocationDefinition, picked: Array[StringName]) -> int:
 	var r := rng.randf()
 	if not w.any_of.is_empty() and not w.any_of.any(func(c: SiteCondition) -> bool:
+			if c.value != "":
+				return str(stats.get(c.stat, "")) == c.value
 			var v := pop if c.stat == "local_population" else float(stats.get(c.stat, 0.0))
 			return v >= c.min_value and v <= c.max_value):
 		return 0

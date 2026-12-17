@@ -189,6 +189,7 @@ func _physics_process(delta: float) -> void:
 	_perf.begin("Physics.thruster_allocation")
 	_apply_thrust_forces()
 	_apply_alignment_drag()
+	_apply_ambient_drag()
 	_perf.end("Physics.thruster_allocation")
 
 	# Reset per-frame overrides — anything wanting elevated alignment drag
@@ -264,6 +265,17 @@ func _apply_alignment_drag() -> void:
 	# Drag force opposes lateral velocity, scaled by the current coefficient
 	var drag_force := -lateral * alignment_drag_current * mass
 	apply_central_force(drag_force)
+
+
+## Drag from a gas cloud (system-sites_hazard.md): a hazard zone writes `ambient_drag` (1/s) each
+## physics tick it holds the ship; it is applied as a force (physics-only rule) and reset here.
+var ambient_drag: float = 0.0
+
+
+func _apply_ambient_drag() -> void:
+	if ambient_drag > 0.0:
+		apply_central_force(-linear_velocity * Vector3(1.0, 0.0, 1.0) * ambient_drag * mass)
+		ambient_drag = 0.0
 
 
 # ─── Combat Resource Regen ────────────────────────────────────────────────────

@@ -141,7 +141,9 @@ static func _flat(v: Vector3) -> Vector2:
 func _query(kind: StringName) -> Array:
 	return EntityRegistry.of(self).query(kind).filter(func(n: Node) -> bool:
 		return n.is_inside_tree() and not n.is_queued_for_deletion() \
-				and (not n is Station or PlayerState.knows_site((n as Station).site_key)))   # hidden sites (system-sites.md §6)
+				and (not n is Station or PlayerState.knows_site((n as Station).site_key)) \
+				and (not n is SiteBody or not bool((n as SiteBody).look.get("hidden_until_scanned", false)) \
+				or PlayerState.knows_site(String((n as SiteBody).look.get("site_key", "")))))   # hidden sites (system-sites.md §6); mines: scan not built, so the site's discovery shows them
 
 
 func _ships() -> Array:

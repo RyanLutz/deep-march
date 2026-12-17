@@ -4366,3 +4366,12 @@ Many stars are out of jump reach until the player has a better ship or ship syst
 - New derelict sites `derelict_ship`, `dead_satellite`, `graveyard` (husks from axum-fighter-1 parts with their `-hitbox` collision, dull grey). Added on own streams (belt, deep_space, planet_orbit), so existing sites keep; `pirate_hideout` graveyard replaces its `debris_field` stand-in in the same table slot. `footprint_m` added to debris_field, ice_pocket and the two props (stations keep clear of the scatter).
 - Open point for the user (system-sites.md §12 point 17): visibility. Placeholder: every body is replicated and drawn whether discovered or not; discovery controls only the map marker, name label and discover_xp. This departs from §6 "the client never receives a hidden site" for site bodies. Options: keep; replicate an undiscovered body only within a sensor range; hide it fully until found.
 - Spec updated: yes (system-sites.md §5.1, §6, §6.1, §12; system-sites_natural.md, system-sites_prop.md, system-sites_derelict.md, system-sites_gate.md §6, §8; system-locations.md §4.4)
+
+## 2026-12-17 — Hazards built (sites Build 4)
+
+- Hazard damage uses a new instance signal `hazard_damage(target, amount, bypass_shields, source)`, handled only by `DamageResolver`. Reason: `projectile_impact` needs a weapon id, and mines and radiation are not weapons. Radiation bypasses shields (hull over time); the mine blast hits shields first.
+- Gas drag: `Ship.ambient_drag` (1/s), written by the zone each tick and applied as a force in `Ship._apply_ambient_drag` (physics-only rule kept; same pattern as `alignment_drag_current`).
+- Mines refill with `repop_flat` (richness 1), because richness is 0 in a system with no belt and a hideout would never refill.
+- Mines show on the map once their site is discovered (approach tier); the scan is not built.
+- `SiteCondition` got a text `value` and the stats `star_type` and `planet_type` (hazard weights: neutron star, blue giant, gas giant). Own-stream sites join `picked` for `has_site`.
+- Spec updated: yes (system-sites_hazard.md, SIGNAL_CATALOG.md, SYSTEMS.md)
