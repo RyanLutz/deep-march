@@ -201,6 +201,7 @@ Build slices (order):
 [x] S12 Site entities (natural, prop, derelict placeholders) (built 2026-12-16: system-sites.md §6.1; open: visibility of undiscovered bodies (§12 point 17), local map markers for non-gate sites, loot, mining, mines)
 Flesh out the starter specs (user 2026-12-15, after the foundations are laid; each spec has an Open section):
 [x] system-sites_natural.md (fleshed out 2026-12-16)
+[x] Build 1: SiteStateStore and tick catch-up
 [ ] Build natural site repopulation: population and richness, tick catch-up, drops, `params.good` (system-sites_natural.md §4)
 [x] system-sites_derelict.md (fleshed out 2026-12-16; trap question and salvage details open)
 [ ] Build derelict war rate and technology ids in wrecks (system-sites_derelict.md decisions)

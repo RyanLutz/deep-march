@@ -160,7 +160,11 @@ func _activate(id: StringName) -> LocationInstance:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(StarField.get_galaxy_seed()) + String(id))
 	var max_entities := def.entity_budget_override if def.entity_budget_override > 0 else _cfg.max_physics_entities
-	LocationSpawner.run(inst, LocationSpawner.tables_of(def), rng, _factory, max_entities, _cfg.max_active_ships)
+	var tables := LocationSpawner.tables_of(def)
+	var repop := LocationSpawner.catch_up_sites(tables, def, Session.site_state)   # natural §4 step 2
+	LocationSpawner.run(inst, tables, rng, _factory, max_entities, _cfg.max_active_ships)
+	if not repop.is_empty():
+		Session.site_state.watch(inst.bus, LocationSpawner.site_counts.bind(inst.registry, repop))
 	_perf.end("LocationManager.activate")
 	_report_counts()
 	return inst
@@ -289,6 +293,7 @@ func _update_occupancy() -> void:
 		if not now.has(inst) and is_instance_valid(inst):
 			_perf.begin("LocationManager.deactivate")
 			(inst as LocationInstance).set_state(LocationInstance.State.SLEEPING)
+			(inst as LocationInstance).bus.location_last_player_left.emit((inst as LocationInstance).definition.id)
 			_perf.end("LocationManager.deactivate")
 			print("[LocationManager] %s sleeps (no player)" % (inst as LocationInstance).definition.id)
 			_report_counts()

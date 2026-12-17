@@ -30,6 +30,10 @@ class_name SitesConfig
 ## Site the search start system gets when generation gave it no hub (§8, rule 9).
 @export var start_hub_site: StringName = &"hub_station"
 
+@export_group("Richness")
+## belt_density that gives richness 1 (system-sites_natural.md §4). Generated belts: 1.5 to 4.
+@export var richness_belt_density_ref: float = 4.0
+
 @export_group("Placement")
 ## Generated sites sit at a random point within radius x this fraction of the location (§5 step 4).
 @export_range(0.0, 1.0) var site_area_fraction: float = 0.5

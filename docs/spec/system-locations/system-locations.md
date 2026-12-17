@@ -489,8 +489,10 @@ DORMANT ──first ship or player enters──▶ ACTIVE ──last player leav
 | `ACTIVE` | Running | Kept | Only if it is the shown instance on this machine |
 | `SLEEPING` | Paused (`SubViewport` process mode disabled, physics space inactive) | Kept | Off |
 
-- **Activation** (`DORMANT → ACTIVE`): create the instance, run the spawn tables from a seed
+- **Activation** (`DORMANT → ACTIVE`): create the instance, catch up the repopulating sites
+  (`SiteStateStore`, `system-sites_natural.md` §4), run the spawn tables from a seed
   derived from `galaxy_seed + location id`, then place the arriving ship.
+- **Sleep** (`ACTIVE → SLEEPING`): the instance bus emits `location_last_player_left`; site counts are stored.
 - **Wake** (`SLEEPING → ACTIVE`): resume processing. Entity state is as it was when it slept.
 - **Free** (`SLEEPING → DORMANT`): free the instance. The next activation regenerates it.
   Player-owned objects left in a location are lost on free in this revision; save logic is a
@@ -569,6 +571,7 @@ volley of 250 ships (3000–4000 projectiles) costs 13–16 ms for a few seconds
 | `request_warp(location_id: StringName)` | G→I | SystemMap UI, galaxy-map flow | LocationManager |
 | `shown_location_changed(location_id: StringName)` | G | LocationManager (`_show`, client view) | HUD, Radar, GameCamera, StarField (sets `current_system`), Backdrop, EffectsService |
 | `location_boundary_warning(ship: Node, distance_outside: float)` | I+M(owner) | LocationBoundary | HUD |
+| `location_last_player_left(location_id: StringName)` | I | LocationManager (instance goes to sleep) | SiteStateStore `watch` consumers (`system-sites_natural.md` §4) |
 
 **System map UI (P3, redrawn Q3):** the SYSTEM tab of the map window (`system-galaxy_map.md
 §4.1`: M opens the window, 2 shows this tab) in Pilot and Tactical mode, instantly. It fills the

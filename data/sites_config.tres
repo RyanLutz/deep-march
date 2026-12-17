@@ -31,6 +31,7 @@ start_reach_max = 6
 start_score_jitter = 0.05
 start_hub_site = &"hub_station"
 site_area_fraction = 0.5
+richness_belt_density_ref = 4.0
 hostile_owners = Array[StringName]([&"pirate"])
 discover_radius_m = 5000.0
 discover_check_interval_sec = 1.0

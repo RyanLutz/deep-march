@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797390699.4282284,
-    "seen": 1797392189.536181,
-    "ast_hash": "f397026262368a13e75bf8d46b79ed94",
+    "mtime": 1797462003.4515653,
+    "seen": 1797526983.4230669,
+    "ast_hash": "d795f22d576942fde97b15a5607e4354",
     "semantic_hash": ""
   },
   "addons/godot_ai/README.md": {
@@ -162,15 +162,15 @@
     "semantic_hash": ""
   },
   "docs/SYSTEMS.md": {
-    "mtime": 1797385714.1526423,
-    "seen": 1797388418.085133,
-    "ast_hash": "863475936a34af46d9656598771d50c3",
+    "mtime": 1797526802.0492558,
+    "seen": 1797526983.423074,
+    "ast_hash": "ee7fccaf765e25a50dcaea4b194b9c6d",
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1797441147.8326073,
-    "seen": 1797441153.172409,
-    "ast_hash": "b4148798acb13acf5e8206983957ef34",
+    "mtime": 1797441533.8629754,
+    "seen": 1797526983.423075,
+    "ast_hash": "ad36b141f568d4cb4f6b1c0ba93fc6d6",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -330,15 +330,15 @@
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/SIGNAL_CATALOG.md": {
-    "mtime": 1797394239.9055037,
-    "seen": 1797394448.031662,
-    "ast_hash": "ef3f835774dc53c00596638d2bf89efa",
+    "mtime": 1797526792.5798972,
+    "seen": 1797526983.423114,
+    "ast_hash": "bfb15e325a47cb6d3c1aec7fa57b9890",
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/system-game_event_bus.md": {
-    "mtime": 1797394239.9061196,
-    "seen": 1797394448.0316632,
-    "ast_hash": "1dc39c62fe280cdda694dff05c6d2b84",
+    "mtime": 1797526792.5801272,
+    "seen": 1797526983.423114,
+    "ast_hash": "890484c6a8e60ca8b876f6f3fa244675",
     "semantic_hash": ""
   },
   "docs/spec/system-performance_monitor/system-performance_monitor.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1797441136.8802156,
-    "seen": 1797441153.1724641,
-    "ast_hash": "14bc148363edf634ecbbbeb04dc965b6",
+    "mtime": 1797526802.049448,
+    "seen": 1797526983.423135,
+    "ast_hash": "b67531167c8dc15b356c764c95f4e904",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-locations.md": {
-    "mtime": 1797440582.6360178,
-    "seen": 1797441153.172447,
-    "ast_hash": "513090c18a2e828f6fa1dcc66e8e53a9",
+    "mtime": 1797526792.5804832,
+    "seen": 1797526983.4231172,
+    "ast_hash": "f131694bdfe83245b27400924da60bf7",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-warp_transition.md": {
@@ -582,9 +582,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-netcode/system-netcode.md": {
-    "mtime": 1797389067.7038374,
-    "seen": 1797390501.601565,
-    "ast_hash": "4057132c7b8d46c43aa7dbb1ad47cd58",
+    "mtime": 1797526792.5807467,
+    "seen": 1797526983.423126,
+    "ast_hash": "bd81ce0b62d4a6671c05e1fe686d7c80",
     "semantic_hash": ""
   },
   "test/location_golden.txt": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "docs/ideas/README.md": {
-    "mtime": 1797394255.1142945,
-    "seen": 1797394448.031631,
-    "ast_hash": "0533d63573435253b138f87c32e2eff9",
+    "mtime": 1797526270.8912778,
+    "seen": 1797526983.423077,
+    "ast_hash": "811eb7a6f68e0fd415f1a3104accb7b1",
     "semantic_hash": ""
   },
   "docs/ideas/discovery.md": {
@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "docs/ideas/multiplayer-start-systems.md": {
-    "mtime": 1797355153.6913812,
-    "seen": 1797388418.085145,
-    "ast_hash": "2e06f7429d9b8116b20206cde2f10faa",
+    "mtime": 1797525526.3099334,
+    "seen": 1797526983.4230871,
+    "ast_hash": "994abfa70eef92fa071e770e5ab34587",
     "semantic_hash": ""
   },
   "docs/ideas/pirate-presence.md": {
@@ -2934,9 +2934,9 @@
     "semantic_hash": ""
   },
   "docs/ideas/jump-gates.md": {
-    "mtime": 1797394255.1148117,
-    "seen": 1797394448.031637,
-    "ast_hash": "b4f1ff26e2ee997e843593853cada5c5",
+    "mtime": 1797523124.4829502,
+    "seen": 1797526983.423085,
+    "ast_hash": "cd0de1c71c49c74c763ad4592ab5c377",
     "semantic_hash": ""
   },
   "docs/ideas/location-contents.md": {
@@ -2952,9 +2952,9 @@
     "semantic_hash": ""
   },
   "docs/ideas/ship-destruction-salvage.md": {
-    "mtime": 1797211386.5407836,
-    "seen": 1797388418.085147,
-    "ast_hash": "776a81e79ffa387898014ba780b2b907",
+    "mtime": 1797515820.6932013,
+    "seen": 1797526983.42309,
+    "ast_hash": "5bb1ff3bffd8a8c5eeed01ca1629eeab",
     "semantic_hash": ""
   },
   "docs/ideas/station-construction.md": {
@@ -2964,9 +2964,9 @@
     "semantic_hash": ""
   },
   "docs/ideas/sub-location-cruise.md": {
-    "mtime": 1797356102.98768,
-    "seen": 1797388418.0851488,
-    "ast_hash": "622af114664ec6f2094badc55752428f",
+    "mtime": 1797523705.949263,
+    "seen": 1797526983.423092,
+    "ast_hash": "62c770b1482cbfb617798ec8635a7694",
     "semantic_hash": ""
   },
   "docs/ideas/technology-research.md": {
@@ -2988,69 +2988,69 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-cruise.md": {
-    "mtime": 1797392488.0289264,
-    "seen": 1797394448.0316641,
-    "ast_hash": "726dde2d7803af34a76b61ce60966ed7",
+    "mtime": 1797526439.4420314,
+    "seen": 1797526983.423115,
+    "ast_hash": "4e64622e824c3d0e2e46976b4f2c8223",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-discovery.md": {
-    "mtime": 1797394239.904925,
-    "seen": 1797394448.0316641,
-    "ast_hash": "a3995d6b6478c9061a49935cf36c0417",
+    "mtime": 1797520717.7706356,
+    "seen": 1797526983.423116,
+    "ast_hash": "2fd48697c02fa1dc0e59f618c1fd01ac",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-exploration.md": {
-    "mtime": 1797432468.7730312,
-    "seen": 1797432682.318166,
-    "ast_hash": "6a0f2e52487288a5ea9a310a42475fe8",
+    "mtime": 1797526177.8421729,
+    "seen": 1797526983.423116,
+    "ast_hash": "c3aba2d7064c514f8ade09b5a3bb217d",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites.md": {
-    "mtime": 1797440727.0151145,
-    "seen": 1797441153.172448,
-    "ast_hash": "5e0291e0ac2df2e7081107de499cde11",
+    "mtime": 1797523705.9487615,
+    "seen": 1797526983.423118,
+    "ast_hash": "be5efd876fea4358ceccb07d7efde0cc",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_derelict.md": {
-    "mtime": 1797440625.5678775,
-    "seen": 1797441153.172449,
-    "ast_hash": "81ce494745c49ae9fe25c97c093a4c35",
+    "mtime": 1797526796.009672,
+    "seen": 1797526983.423119,
+    "ast_hash": "58fac2fbbe4096987ba386850763710e",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_gate.md": {
-    "mtime": 1797440563.2740667,
-    "seen": 1797441153.17245,
-    "ast_hash": "0b3d5d392667e8c67cd97aee897ba383",
+    "mtime": 1797520703.594417,
+    "seen": 1797526983.4231198,
+    "ast_hash": "8c3f31598abf930ea4f9b25a2ad67869",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_hazard.md": {
-    "mtime": 1797390920.1504242,
-    "seen": 1797392189.5362308,
-    "ast_hash": "068611544fd0fbe137d08df18f122dc6",
+    "mtime": 1797524832.7422488,
+    "seen": 1797526983.423121,
+    "ast_hash": "131883e0cfc27b1a3b06ba0893340b20",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_natural.md": {
-    "mtime": 1797440829.485526,
-    "seen": 1797441153.172451,
-    "ast_hash": "9e9cb70cdf7a747a1c44972c78bec03f",
+    "mtime": 1797526770.5358903,
+    "seen": 1797526983.423122,
+    "ast_hash": "33629f708afea9e5f63a6b5bf3ffc8b3",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_prop.md": {
-    "mtime": 1797440551.1711087,
-    "seen": 1797441153.1724522,
-    "ast_hash": "9231db1a70fcc8cf24b4c7bb58709b18",
+    "mtime": 1797518598.906357,
+    "seen": 1797526983.423122,
+    "ast_hash": "0c561d239d5d89f1258bc6a1dca67bf2",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_traffic.md": {
-    "mtime": 1797389996.6724505,
-    "seen": 1797390501.601562,
-    "ast_hash": "862b7c4c562e8f765c29cd2e065e72d4",
+    "mtime": 1797520007.5225766,
+    "seen": 1797526983.423123,
+    "ast_hash": "3ab3588b661f4444808c514130be554f",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-start_systems.md": {
-    "mtime": 1797424104.6815717,
-    "seen": 1797424106.339848,
-    "ast_hash": "4f9c51d1b126e3e9f81c821127f2829a",
+    "mtime": 1797526087.6138523,
+    "seen": 1797526983.423123,
+    "ast_hash": "4f875934c2163169a8e431a56d5de2cc",
     "semantic_hash": ""
   },
   "docs/ideas/faction-pirate-corsair-sheet.jpg": {
@@ -3060,9 +3060,57 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-pirates.md": {
-    "mtime": 1797390920.0786953,
-    "seen": 1797392189.5362282,
-    "ast_hash": "a8454fb547bd91fd8e6ed14f90b7e943",
+    "mtime": 1797461782.4123256,
+    "seen": 1797526983.4231172,
+    "ast_hash": "489e32aba419edec60963a1301a5a071",
+    "semantic_hash": ""
+  },
+  "docs/ideas/ancient-gate-waking.md": {
+    "mtime": 1797522390.8804014,
+    "seen": 1797526983.4230778,
+    "ast_hash": "dee617050d2f501a9a7d73365e8b5517",
+    "semantic_hash": ""
+  },
+  "docs/ideas/fuel-and-heat.md": {
+    "mtime": 1797526270.864109,
+    "seen": 1797526983.423084,
+    "ast_hash": "d8b6e0aa996675ca81fc33a8574be7e6",
+    "semantic_hash": ""
+  },
+  "docs/ideas/offscreen-fleet-battles.md": {
+    "mtime": 1797463237.8414106,
+    "seen": 1797526983.423088,
+    "ast_hash": "af215380550ed2aa748837ef1ddf1a08",
+    "semantic_hash": ""
+  },
+  "docs/ideas/system-events.md": {
+    "mtime": 1797523937.5201707,
+    "seen": 1797526983.423093,
+    "ast_hash": "a63d6088bc680c4a97f9c93cc872ef1f",
+    "semantic_hash": ""
+  },
+  "docs/ideas/traffic-layers.md": {
+    "mtime": 1797520007.522679,
+    "seen": 1797526983.423095,
+    "ast_hash": "c6dfc902d554862313992bcc3cc2f718",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-locations/system-sites_ancient_gate.md": {
+    "mtime": 1797523233.0609078,
+    "seen": 1797526983.423119,
+    "ast_hash": "10bb15b3c78c0edebe737d0004d78374",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-locations/system-sites_flotsam.md": {
+    "mtime": 1797526792.581376,
+    "seen": 1797526983.4231198,
+    "ast_hash": "5cbda3f23e76a3993324647476d9caea",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-saving/system-saving.md": {
+    "mtime": 1797526792.5811095,
+    "seen": 1797526983.4231281,
+    "ast_hash": "90d62994a70e130b61d534b424cf943d",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

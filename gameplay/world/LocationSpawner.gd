@@ -126,7 +126,44 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 			if radius <= 0.0:   # one object at the site faces the site heading (gate rings)
 				yaw = deg_to_rad(float(s.get("heading_deg", 0.0)))
 			objects.append({"x": at.x, "z": at.z, "yaw": yaw, "tier": tier, "look": look})
-		out.append({"type": "site_objects", "site_key": key, "center": [p.x, p.z], "objects": objects})
+		var entry := {"type": "site_objects", "site_key": key, "center": [p.x, p.z], "objects": objects}
+		if bool(prm.get("repopulates", false)):   # system-sites_natural.md §4: object k exists if k < population
+			entry["repop"] = {"key": SiteStateStore.key(def.id, "site", i),
+					"per_tick": float(prm.get("repop_per_tick", 0.0)),
+					"max": mini(int(prm.get("population_max", objects.size())), objects.size())}
+		out.append(entry)
+	return out
+
+
+## Server, on instance creation (system-sites_natural.md §4 step 2): each repopulating `site_objects`
+## entry of `tables` keeps its first N objects, N from the store's catch-up. Returns those entries.
+static func catch_up_sites(tables: Array, def: LocationDefinition, store: SiteStateStore) -> Array:
+	var out: Array = []
+	var rich := -1.0
+	for e: Dictionary in tables:
+		if not e.has("repop"):
+			continue
+		if rich < 0.0:
+			var sys := LocationDirectory.system_of(def.id)
+			rich = SiteGenerator.richness(def, SiteGenerator.system_stats(
+					LocationDirectory.bodies_of(sys), String(sys), StarField.get_galaxy_seed()))
+		var r: Dictionary = e["repop"]
+		var n := store.catch_up(r.key, r.max, r.per_tick, rich, r.max)
+		e["objects"] = (e["objects"] as Array).slice(0, n)
+		out.append(e)
+	return out
+
+
+## Snapshot for SiteStateStore.watch: {row key: live SiteBody count} of each entry's site.
+static func site_counts(registry: EntityRegistry, entries: Array) -> Dictionary:
+	var live: Dictionary = {}
+	for a in registry.query(&"asteroid"):
+		if a is SiteBody and not (a as Node).is_queued_for_deletion():
+			var sk := String((a as SiteBody).look.get("site_key", ""))
+			live[sk] = int(live.get(sk, 0)) + 1
+	var out: Dictionary = {}
+	for e: Dictionary in entries:
+		out[e["repop"]["key"]] = int(live.get(e["site_key"], 0))
 	return out
 
 

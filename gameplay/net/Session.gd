@@ -26,6 +26,7 @@ var router: RequestRouter
 var economy: EconomyService   # server wallets and markets (system-economy.md)
 var snapshots: SnapshotServer
 var discovery: DiscoveryService   # server: discovered sites, visited locations (system-sites.md §6)
+var site_state: SiteStateStore   # server: site counts and ticks (system-sites_natural.md §4)
 var client_snapshots: SnapshotClient
 
 # ─── Transport ────────────────────────────────────────────────────────────────
@@ -76,6 +77,9 @@ func _ready() -> void:
 	discovery = DiscoveryService.new()
 	discovery.name = "DiscoveryService"
 	add_child(discovery)
+	site_state = SiteStateStore.new()
+	site_state.name = "SiteStateStore"
+	add_child(site_state)
 	client_snapshots = SnapshotClient.new()
 	client_snapshots.name = "SnapshotClient"
 	add_child(client_snapshots)

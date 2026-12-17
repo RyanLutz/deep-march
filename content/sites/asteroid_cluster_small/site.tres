@@ -18,6 +18,9 @@ params = {
 "small": 0.55
 }
 },
+"population_max": 8,
+"repop_per_tick": 1.0,
+"repopulates": true,
 "footprint_m": 1500.0
 }
 discover_xp = 0

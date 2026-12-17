@@ -72,6 +72,7 @@ signal warp_forming_changed(ship: Node, forming: bool)                          
 
 # ─── Location ──────────────────────────────────────────────────────────────────
 signal location_boundary_warning(ship: Node, distance_outside: float)             # [I+M owner]
+signal location_last_player_left(location_id: StringName)                        # [I] LocationManager (sleep) → SiteStateStore.watch consumers (server)
 
 # ─── Station / docking (system-docking.md §8.2) ────────────────────────────────
 signal dock_requested(peer_id: int, ship_ids: Array, station_key: String)         # [I] RequestRouter → DockingService

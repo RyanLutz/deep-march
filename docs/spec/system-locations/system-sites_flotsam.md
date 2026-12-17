@@ -26,7 +26,7 @@ Not flotsam: asteroid clusters, very large asteroids, derelict ships, wreck clus
 ## 4. Rules
 
 1. **Placement:** random inside the location area, away from stations and sites. Positions are not deterministic across visits, by design. A test passes its own seed.
-2. **State:** per location and per flotsam type, only a **count** and a **last tick** are saved (`system-saving.md` §3). No positions. The exception is the war husk, which has an identity (ship class, owner, cargo left): it is saved as a record without a position.
+2. **State:** per location and per flotsam type, only a **count** and a **last tick** are saved (`system-saving.md` §3). Store built (Build 1): `SiteStateStore` row `<location id>#flotsam:<flotsam id>` (`system-sites_natural.md` §4); `start_fraction × cap` is the `start` argument. No positions. The exception is the war husk, which has an identity (ship class, owner, cargo left): it is saved as a record without a position.
 3. **Catch-up:** as for natural sites (`system-sites_natural.md` §4). When the last player leaves, the count and the tick are stored. On entry the count rises by `ticks × repop_per_tick` up to the cap, and the objects are scattered at random spots. A location with a player in it is not updated. A first visit starts at `start_fraction × cap`.
 4. **Taking:** taking an object lowers the count by one. An object is taken once.
 5. **No discovery record:** flotsam is not in `discovered_sites` and gives no `discover_xp`. A scan can show it as a pip. A hidden type (smuggler cache) shows only after a scan.
@@ -34,7 +34,7 @@ Not flotsam: asteroid clusters, very large asteroids, derelict ships, wreck clus
 
 ## 5. Built so far
 
-Nothing. In S12 the container and escape pod were built as **site** bodies (`content/sites/container_prop`, `escape_pod_prop`). They must move to flotsam when this is built (todo).
+The shared count and tick store (`SiteStateStore`, Build 1, `system-sites_natural.md` §4). No flotsam yet. In S12 the container and escape pod were built as **site** bodies (`content/sites/container_prop`, `escape_pod_prop`). They must move to flotsam when this is built (todo).
 
 ## 6. Open
 

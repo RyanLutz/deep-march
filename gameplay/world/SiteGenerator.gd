@@ -75,6 +75,14 @@ static func pick_arrival(locations: Array, system_id: String, galaxy_seed: int) 
 	(safe[rng.randi_range(0, safe.size() - 1)] as LocationDefinition).is_arrival = true
 
 
+## Richness 0-1 of a location (system-sites_natural.md §4). Placeholder: the kind's factor x the
+## system's belt_density over SitesConfig.richness_belt_density_ref. No belts: 0.
+static func richness(loc: LocationDefinition, stats: Dictionary) -> float:
+	var kind: LocationKind = ContentRegistry.get_location_kind(loc.kind)
+	var factor := kind.richness_factor if kind != null else 1.0
+	return clampf(factor * float(stats.get("belt_density", 0.0)) / config().richness_belt_density_ref, 0.0, 1.0)
+
+
 ## System stats of §5 step 2.
 static func system_stats(manifest: Dictionary, system_id: String, galaxy_seed: int) -> Dictionary:
 	var density := 0.0

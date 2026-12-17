@@ -55,11 +55,13 @@ They are separate because the husk takes its look from the ship and the site der
 
 ### Population and removal
 
-A derelict site keeps a **population count**, the same saved site record as the natural sites (`system-sites_natural.md` §4). Towing or mining a wreck away lowers it, and it stays gone. A wreck is not rebuilt from the seed.
+A derelict site keeps a **population count**, the same saved site record as the natural sites (`system-sites_natural.md` §4). Towing or mining a wreck away lowers it, and it stays gone. A wreck is not rebuilt from the seed. The store is built (`SiteStateStore`, Build 1, `system-sites_natural.md` §4): a derelict site uses row kind `site` with `per_tick` 0, so its count only falls. The derelict consumer is not wired yet.
 
 ### The war rate: simulated war without a war
 
 New wrecks appear by catch-up, not by simulation. They are war husks, which are flotsam: random positions, a cap per location. When a player returns to a location, the game adds wrecks from the ticks that passed, at the location's **war rate**, up to a cap. No AI fights, nothing runs while the player is away. A location with a player in it is not updated (as for natural sites).
+
+The catch-up uses the shared `SiteStateStore` (Build 1, `system-sites_natural.md` §4): `catch_up` with `per_tick` = the war rate and `richness` = 1. Not wired yet.
 
 - First war rate (placeholder): the system's lawlessness, plus whether a pirate hideout is in or near the system. Faction borders are added when factions have territory.
 - The new wrecks are a seeded mix of pirate and local faction ships.

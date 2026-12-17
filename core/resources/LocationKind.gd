@@ -44,6 +44,8 @@ class_name LocationKind
 @export var site_table: Array[SiteWeight] = []
 ## Local population factor when the location has no planet type (system-sites.md §5).
 @export var population_factor: float = 1.0
+## Richness factor of this kind (system-sites_natural.md §4, placeholder): scales the system's belt density.
+@export var richness_factor: float = 1.0
 ## Fixed owner faction of every generated location of this kind, in any system (system-sites.md
 ## §4.2, S6). Empty = the system owner rule.
 @export var owner: StringName = &""

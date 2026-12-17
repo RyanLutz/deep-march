@@ -143,6 +143,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `station_economy_changed` | I | `station_key, role, lines`; `Station.announce_economy` → `EconomyService` (server; connected to every server bus) |
 | `request_dock_goal` | I | `ship_id, goal`; `DockingService` → `AIPilot` (listener in D2; `{}` = no goal) |
 | `peer_ships_removed` | I | `peer_id`; `Session` at the end of the disconnect grace → `DockingService` |
+| `location_last_player_left` | I | `location_id`; server `LocationManager` when the last player leaves and the instance sleeps → the snapshots registered with `SiteStateStore.watch` (Build 1, `system-sites_natural.md` §4) |
 | `site_discovered` | I | `peer_id, location_id, site_key, discover_xp`; server `DiscoveryService` (S4, `system-sites.md` §6). No listener yet (experience is not designed) |
 | `site_discovered` | G (owner) | Same args; `DiscoveryService` → the discovering peer only (`Session.client_emit`) → `PlayerState` (visible set), client `LocationManager` (builds a discovered station in the replica) |
 | `loadout_changed` | I+M(owner) | Reserved (station and loadout) |
@@ -401,6 +402,7 @@ formation on the next tick.
 | `undock_requested` | `peer_id: int, ship_ids: Array` | RequestRouter | DockingService |
 | `request_dock_goal` | `ship_id: int, goal: Dictionary` | DockingService | AIPilot (D2) |
 | `peer_ships_removed` | `peer_id: int` | Session | DockingService |
+| `location_last_player_left` | `location_id: StringName` | LocationManager (server) | SiteStateStore (`watch` consumers) |
 | `site_discovered` (I and G owner) | `peer_id: int, location_id: StringName, site_key: String, discover_xp: int` | DiscoveryService (S4) | I: none yet; G: PlayerState, LocationManager (client replica) |
 | `request_dock` (G) | `station_key: String` | DockPanel (D3) | RequestRouter |
 | `request_undock` (G) | `ship_ids: Array` | DockPanel (D3) | RequestRouter |

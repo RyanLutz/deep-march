@@ -45,6 +45,7 @@ signal warp_forming_changed(ship: Node, forming: bool)                          
 signal group_path_changed(ship: Node, path: Array)                               # [I+M owner] F4; group leader's remaining waypoints (last = destination), empty = order ended → ShipPips path line
 signal loadout_changed(ship: Node, slot_id: String, item_id: String)              # [I+M owner]
 signal location_boundary_warning(ship: Node, distance_outside: float)             # [I+M owner]
+signal location_last_player_left(location_id: StringName)                        # [I] LocationManager (instance goes to sleep) → SiteStateStore.watch consumers (server; system-sites_natural.md §4)
 
 # ─── Game Mode / Maps ──────────────────────────────────────────────────────────
 signal game_mode_changed(old_mode: String, new_mode: String)                      # [G]

@@ -1,5 +1,5 @@
 # Saving
-*Tier 2 — System Spec. Status: empty register, started 2026-12-16 (user). Nothing is built: no state is saved today. The world is generated from the galaxy seed; this spec lists only state that the seed cannot rebuild.*
+*Tier 2 — System Spec. Status: empty register, started 2026-12-16 (user). Nothing is written to disk today; `SiteStateStore` holds site rows in memory (Build 1). The world is generated from the galaxy seed; this spec lists only state that the seed cannot rebuild.*
 
 ## 1. Purpose
 
@@ -23,10 +23,10 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 | Player record: ship identity, loadout, credits, cargo, fleet layer | `system-netcode.md` (`PlayerRecord`), `system-economy.md` | Not saved |
 | Discovered sites, visited locations, known gate codes | `system-discovery.md`, `system-sites_ancient_gate.md` | Not saved |
 | Shared and manually shared discoveries (group) | `system-discovery.md` | Not designed |
-| Site population and last-updated tick per repopulating site | `system-sites_natural.md` §4 | Not built |
-| Derelict site population count (same site record as natural sites) | `system-sites_derelict.md` | Decided, not built |
+| Site population and last-updated tick per repopulating site | `system-sites_natural.md` §4 | Built in memory (`SiteStateStore`, Build 1; `to_dict` / `from_dict` ready). Not written to disk |
+| Derelict site population count (same site record as natural sites) | `system-sites_derelict.md` | Store built (`SiteStateStore` row kind `site`); derelict consumer not built |
 | War husk list: ship class, owner, cargo left (no positions) | `system-sites_derelict.md` | Decided, not built |
-| Flotsam count and last tick per location and type | `system-sites_flotsam.md` §4 | Decided, not built |
+| Flotsam count and last tick per location and type | `system-sites_flotsam.md` §4 | Store built (`SiteStateStore` row kind `flotsam`); flotsam not built |
 | Station stock and prices | `system-economy.md` | Open: check the economy spec |
 | Built or captured stations, claims (RTS, station construction) | `docs/ideas/station-construction.md` | Idea only |
 | Chosen start system and difficulty | `system-start_systems.md` | Not saved |
@@ -39,7 +39,7 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 - Dedicated server versus single player: one store or two.
 - Multiplayer: which state is per player and which is per world.
 - Group state (shared discovery) and its lifetime.
-- Whether the economy tick counter is saved or derived from world time.
+- Whether the economy tick counter is saved or derived from world time. Today world time is the server process clock (`SiteStateStore.world_tick`, `system-sites_natural.md` §4); after a restart it starts at 0, so stored ticks from a save would be in the future (catch-up then counts 0 ticks). Saving needs a saved world time.
 
 ## 5. Routing (how other specs point here)
 

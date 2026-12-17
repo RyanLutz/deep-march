@@ -70,11 +70,21 @@ Which bodies exist at population N: the first N object indices of the site (posi
 | Ice pocket | Yes, volatiles |
 | Very large asteroid | Not destroyed, so no change |
 
+**Built so far (Build 1, 2026-12-17).** The shared mechanism and one consumer:
+
+- `SiteStateStore` (`gameplay/world/SiteStateStore.gd`), server child of `Session` (`Session.site_state`), like `DiscoveryService`. In memory only; nothing is written to disk (`system-saving.md` §3). A row key is `<location id>#<kind>:<key>` (kind `site` with the site index, or `flotsam` with the flotsam id); a row is `{count, tick}`. API: `world_tick()`, `get_count(key, max, start)`, `catch_up(key, max, per_tick, richness, start)` (step 2 exactly: `min(max, count + floor(ticks × per_tick × richness))`, ticks never below 0; a key with no row gives `start`; stores nothing), `store(key, count)` (stamps the current tick), `watch(bus, snapshot)`, `to_dict()` / `from_dict()` (plain, JSON-safe).
+- **World tick** = `floor(world_time / EconomyConfig.tick_sec)`. `world_time` = seconds of the server process clock (`Time.get_ticks_msec`), the clock the economy `Timer` runs on; there was no other world clock. Tests replace it with `SiteStateStore.clock` (a `Callable`). Whether world time is saved is open (`system-saving.md` §4).
+- **Catch-up** runs on instance creation only (`LocationManager._activate`, before the spawn tables run): `LocationSpawner.catch_up_sites` asks the store for each repopulating site and keeps the first N objects of its `site_objects` entry. A sleeping instance that wakes keeps its live bodies and is not caught up (ponytail: at most the ticks of one `sleep_timeout_sec`, 300 s, are lost; fewer than one tick).
+- **Store** on the last player leaving: `LocationManager` emits `location_last_player_left(location_id)` on the instance bus when the instance goes to sleep. Consumers register with `SiteStateStore.watch(bus, snapshot)`; `snapshot` returns `{row key: count}` and the store stores each row. For site bodies, `LocationSpawner.site_counts` counts the live `SiteBody` bodies of each site.
+- **Data:** `SiteDefinition.params.repopulates` (bool), `repop_per_tick` (float), `population_max` (int, capped by `entity.count`, since only those object indices exist). Set on `asteroid_cluster_small`, `asteroid_cluster_dense`, `debris_field`. Ice pocket is not wired yet.
+- **Richness** = `clamp(LocationKind.richness_factor × belt_density / SitesConfig.richness_belt_density_ref, 0, 1)` in `SiteGenerator.richness(loc, stats)`, computed at activation from the system stats. A system without belts has richness 0, so its clusters do not refill (placeholder).
+- Test: `test/SiteStateCheck.tscn`.
+
 Props do **not** repopulate: they are found once. Derelicts and graveyards gain new wrecks only by the war rate, not by richness (`system-sites_derelict.md`). Traffic and patrol ships use the same catch-up count (`system-sites_traffic.md`, to confirm).
 
 ## 5. Placeholder first
 
-Reuse `Asteroid` and `Debris`. Ice and gas pockets are tinted asteroid fields with a harvest flag that does nothing yet. Built in S12: `SiteBody` bodies from `params.entity`. Not built: `population`, repopulation, richness, drops, `params.good`, the saved site record.
+Reuse `Asteroid` and `Debris`. Ice and gas pockets are tinted asteroid fields with a harvest flag that does nothing yet. Built in S12: `SiteBody` bodies from `params.entity`. Built in Build 1: population, repopulation and richness (§4), in memory. Not built: drops, `params.good`, the saved site record on disk.
 
 ## 6. Open (to flesh out)
 

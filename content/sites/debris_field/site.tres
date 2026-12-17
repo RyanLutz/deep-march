@@ -16,6 +16,9 @@ params = {
 "size": [4.5, 1.5, 3.0],
 "tint": Color(0.4, 0.36, 0.3, 1)
 },
+"population_max": 20,
+"repop_per_tick": 0.5,
+"repopulates": true,
 "footprint_m": 1000.0
 }
 discover_xp = 0

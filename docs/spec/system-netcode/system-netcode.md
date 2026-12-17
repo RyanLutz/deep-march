@@ -70,7 +70,7 @@ StarField skybox. The editor MCP autoloads are excluded from release and server 
 | Part | Implementation |
 |---|---|
 | `Session` | Autoload `gameplay/net/Session.gd` (replaces the `StanceController` autoload). `_ready` sets `multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()` (peer 1), creates the peer-1 `PlayerRecord` from `world_config.orchestrator` (new game), emits `session_started(true)`. Owns the transport (§3.2), the server half of the command path (`system-command_input.md §3`), and two children: `RequestRouter` and `SnapshotServer`, plus the client-side `SnapshotClient` (not created on a dedicated server, P7) |
-| `PlayerRecord` | Node, child of `Session`. `peer_id`, `display_name`, ship identity (`ship_class`, `ship_variant`, `faction`, `loadout`), controlled ship (`net_id` + server node), owned ship ids, the instance bus the peer is in, `pilot` (latest command flag), and the fleet children `EscortQueue`, `StanceController`, `FormationController` (N-14). S4: `discovered_sites`, `visited_locations` (in memory, not saved); `Session` has a server child `DiscoveryService` (`system-sites.md` §6) |
+| `PlayerRecord` | Node, child of `Session`. `peer_id`, `display_name`, ship identity (`ship_class`, `ship_variant`, `faction`, `loadout`), controlled ship (`net_id` + server node), owned ship ids, the instance bus the peer is in, `pilot` (latest command flag), and the fleet children `EscortQueue`, `StanceController`, `FormationController` (N-14). S4: `discovered_sites`, `visited_locations` (in memory, not saved); `Session` has a server child `DiscoveryService` (`system-sites.md` §6). Build 1: server child `SiteStateStore` (`Session.site_state`, site counts and ticks in memory, `system-sites_natural.md` §4) |
 | Local player view | The `PlayerState` autoload keeps its name (every client file uses it). It holds the game mode (mode owner, N-13) and the controlled ship resolved from the `net_id` the server sends. The identity / loadout fields and `new_game()` moved to `PlayerRecord` |
 | Ownership (P5) | When `ship_spawned` arrives from any instance, a ship spawned with `is_player` becomes the controlled ship of the local peer, and it and every ship in group `player_fleet` become owned by the local peer. P6 spawn requests carry the owner peer instead |
 | Peer location | The peer is in the instance of its controlled ship (set at that ship's `ship_spawned`). Before it has one, the peer is put in the first instance that becomes ready. When the peer's instance changes, the server sends `ship_spawned` for every ship already there |
@@ -359,6 +359,7 @@ P7 records server ms, client ms and bandwidth per client at the D8 budget (§13)
 gameplay/net/Session.gd               new (P5)
 gameplay/net/PlayerRecord.gd          new (P5)
 gameplay/world/DiscoveryService.gd    new (S4, server child of Session; system-sites.md §6)
+gameplay/world/SiteStateStore.gd     new (Build 1, server child of Session; system-sites_natural.md §4)
 gameplay/net/RequestRouter.gd         new (P5)
 gameplay/net/SnapshotServer.gd        new (P5)
 gameplay/net/SnapshotClient.gd        new (P5)
