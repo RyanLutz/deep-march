@@ -204,7 +204,7 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [x] Build 1: SiteStateStore and tick catch-up
 [x] Build natural site repopulation: population and richness, tick catch-up, drops, `params.good` (system-sites_natural.md §4; built 2026-12-17; open: pickup of drops, harvesting)
 [x] system-sites_derelict.md (fleshed out 2026-12-16; trap question and salvage details open)
-[ ] Build derelict war rate and technology ids in wrecks (system-sites_derelict.md decisions)
+[x] Build derelict war rate, technology ids and traps (built 2026-12-17: WreckRoll, WreckConfig; open: war husk record with ship class and cargo, scan display, towing, salvage, reverse engineering, trap on towing)
 [x] system-sites_prop.md (fleshed out 2026-12-17; flotsam split out)
 [x] system-sites_flotsam.md: build flotsam (built 2026-12-17: FlotsamDefinition, flotsam_table, count and tick catch-up, container and escape pod moved; open: pickup, scan pips, smuggler cache, cargo drop, war husks)
 [x] system-sites_traffic.md (fleshed out 2026-12-17)

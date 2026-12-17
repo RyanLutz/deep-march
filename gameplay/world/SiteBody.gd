@@ -8,9 +8,12 @@ class_name SiteBody
 ## Look data (site params.entity with the site key and name filled in). Replicated as is.
 var look: Dictionary = {}
 var _label: Label3D
+## A client replica (spawned with the server's net id): a picture, no server rules (trap, mine).
+var _replica: bool = false
 
 
 func _ready() -> void:
+	_replica = net_id != 0   # the server gets its id in register, after this
 	super._ready()
 	if bool(look.get("static", false)) and net_id == 0:
 		freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
@@ -18,10 +21,32 @@ func _ready() -> void:
 	set_process(false)   # on once a name label exists (setup_mesh)
 
 
-## Natural §3: `look.destructible = false` (very large asteroid, ice pocket) takes no damage.
+## Derelict §Traps: working on a trapped wreck (a shot, mining) sets off its reactor once. Towing will call this.
 func apply_damage(amount: float, attacker_id: int = -1) -> void:
-	if bool(look.get("destructible", true)):
+	if look.has("trap") and not _replica:
+		var t: Dictionary = look["trap"]
+		look.erase("trap")   # once
+		blast(t, &"wreck_trap")
+	if bool(look.get("destructible", true)):   # natural §3: not destructible = no damage
 		super.apply_damage(amount, attacker_id)
+
+
+## Blast of `c` {blast_radius_m, damage, effect} at this body: ships in the radius take `damage` through
+## the DamageResolver (bus `hazard_damage`). Shared by Mine and the wreck trap. Server only.
+func blast(c: Dictionary, source: StringName) -> void:
+	if _event_bus == null:
+		return
+	var r2 := pow(float(c.get("blast_radius_m", 0.0)), 2.0)
+	for s: Node3D in EntityRegistry.of(self).query(&"ship"):
+		if is_instance_valid(s) and not s.is_queued_for_deletion() \
+				and _flat(s.global_position - global_position) <= r2:
+			_event_bus.hazard_damage.emit(s, float(c.get("damage", 0.0)), false, source)
+	_event_bus.effect_requested.emit(String(c.get("effect", "explosion_small")), global_position, {})
+	_event_bus.explosion_triggered.emit(global_position, float(c.get("blast_radius_m", 0.0)), 0.6)
+
+
+static func _flat(v: Vector3) -> float:
+	return v.x * v.x + v.z * v.z
 
 
 ## Natural §3: destroying drops `look.drops[tier]` units of `look.good` (a small amount, data).

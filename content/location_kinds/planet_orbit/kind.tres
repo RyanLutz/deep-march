@@ -172,6 +172,13 @@ curve = SubResource("curve_mining_lane")
 max_per_location = 1
 own_stream = true
 
+[sub_resource type="Resource" id="flotsam_war_husk"]
+script = ExtResource("flw")
+flotsam_id = &"war_husk"
+cap = 3
+repop_per_tick = 0.0
+start_fraction = 0.0
+
 [resource]
 script = ExtResource("1")
 display_name = "Planet Orbit"
@@ -181,5 +188,5 @@ id_format = "planet_{n}"
 name_format = "{planet_type} Orbit {n}"
 distance = 2500.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
-flotsam_table = Array[ExtResource("flw")]([SubResource("flotsam_container"), SubResource("flotsam_escape_pod")])
+flotsam_table = Array[ExtResource("flw")]([SubResource("flotsam_container"), SubResource("flotsam_escape_pod"), SubResource("flotsam_war_husk")])
 site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_hub_station"), SubResource("site_outpost"), SubResource("site_traffic_path"), SubResource("site_patrol_checkpoint"), SubResource("site_ancient_ruin"), SubResource("site_dead_satellite"), SubResource("hz_site_radiation_zone"), SubResource("hz_site_gas_cloud"), SubResource("site_mining_lane")])

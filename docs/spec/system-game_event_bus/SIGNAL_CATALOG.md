@@ -136,7 +136,7 @@ signal hardpoint_destroyed(ship: Node, hardpoint_id: String)                    
 signal shield_hit(ship: Node3D, hit_position_local: Vector3)                      # [I+M]
 signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
 signal explosion_triggered(position: Vector3, radius: float, intensity: float)    # [I+M]
-signal hazard_damage(target: Node, amount: float, bypass_shields: bool, source: StringName) # [I] Mine, HazardZone (server) -> DamageResolver (system-sites_hazard.md); radiation bypasses shields
+signal hazard_damage(target: Node, amount: float, bypass_shields: bool, source: StringName) # [I] Mine, HazardZone, trapped wreck (server) -> DamageResolver (system-sites_hazard.md); radiation bypasses shields
 
 # ─── Requests ──────────────────────────────────────────────────────────────────
 signal request_spawn_dumb(position: Vector3, velocity: Vector3, lifetime: float,

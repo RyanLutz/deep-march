@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="WreckConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/WreckConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+war_base = 0.0
+war_lawlessness_gain = 2.0
+war_hideout_bonus = 1.0
+war_noise = 0.1
+hideout_kind = &"pirate_hideout"
+war_pirate_share = 0.5
+site_wreck_faction = &"sol"
+tech_chance = 0.15
+size_bonus = 0.05
+technologies = {
+"independent": ["indep_cargo_frame", "indep_drive_tuning"],
+"pirate": ["pirate_boarding_gear", "pirate_stripped_hull"],
+"sol": ["sol_fusion_core", "sol_beam_focus", "sol_shield_lattice"]
+}
+trap_chance = 0.1
+trap = {
+"blast_radius_m": 400.0,
+"damage": 150.0,
+"effect": "explosion_small"
+}

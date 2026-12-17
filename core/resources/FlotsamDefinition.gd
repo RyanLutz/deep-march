@@ -13,3 +13,6 @@ class_name FlotsamDefinition
 @export var reward: Dictionary = {}
 ## True: shown only after a scan finds it (scan not built).
 @export var hidden_until_scanned: bool = false
+## True: a war husk (system-sites_derelict.md). Count per tick = the system's war rate (WreckRoll), not the
+## weight's repop_per_tick. Each gets a seeded owner, parts, technology id and trap.
+@export var war_driven: bool = false

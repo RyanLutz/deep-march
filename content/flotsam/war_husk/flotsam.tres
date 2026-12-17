@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FlotsamDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/FlotsamDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"war_husk"
+display_name = "War Husk"
+entity = {
+"hp": 400.0,
+"husk_parts_path": "res://content/ships/axum-fighter-1/parts.blend",
+"husks": [["core_2-barrel", "engine_3-slots", "appendage_2-donut"], ["core_1-steak", "engine_1-spike"], ["core_3-dagger", "appendage_1-sharps"]],
+"shape": "husk",
+"tint": Color(0.3, 0.26, 0.26, 1)
+}
+war_driven = true

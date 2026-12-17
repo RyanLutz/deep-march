@@ -55,13 +55,13 @@ They are separate because the husk takes its look from the ship and the site der
 
 ### Population and removal
 
-A derelict site keeps a **population count**, the same saved site record as the natural sites (`system-sites_natural.md` §4). Towing or mining a wreck away lowers it, and it stays gone. A wreck is not rebuilt from the seed. The store is built (`SiteStateStore`, Build 1, `system-sites_natural.md` §4): a derelict site uses row kind `site` with `per_tick` 0, so its count only falls. The derelict consumer is not wired yet.
+A derelict site keeps a **population count**, the same saved site record as the natural sites (`system-sites_natural.md` §4). Towing or mining a wreck away lowers it, and it stays gone. A wreck is not rebuilt from the seed. The store is built (`SiteStateStore`, Build 1, `system-sites_natural.md` §4): a derelict site uses row kind `site` with `per_tick` 0, so its count only falls. The derelict consumer is built (Built so far).
 
 ### The war rate: simulated war without a war
 
 New wrecks appear by catch-up, not by simulation. They are war husks, which are flotsam: random positions, a cap per location. When a player returns to a location, the game adds wrecks from the ticks that passed, at the location's **war rate**, up to a cap. No AI fights, nothing runs while the player is away. A location with a player in it is not updated (as for natural sites).
 
-The catch-up uses the shared `SiteStateStore` (Build 1, `system-sites_natural.md` §4): `catch_up` with `per_tick` = the war rate and `richness` = 1. Not wired yet.
+The catch-up uses the shared `SiteStateStore` (Build 1, `system-sites_natural.md` §4): `catch_up` with `per_tick` = the war rate and `richness` = 1. Built (Built so far).
 
 - First war rate (placeholder): the system's lawlessness, plus whether a pirate hideout is in or near the system. Faction borders are added when factions have territory.
 - The new wrecks are a seeded mix of pirate and local faction ships.
@@ -101,3 +101,13 @@ Registered in `system-saving.md` §3: the site population count (derelict sites)
 - Salvage, tow and reverse-engineer details (`docs/ideas/ship-destruction-salvage.md`, `towing.md`), and the lab size that allows reverse engineering on board.
 - Wreck cap per location, war rate values and the mix of ship classes.
 - Experience value for a known technology (waits for the experience design).
+
+## Built so far (Build 6, 2026-12-17)
+
+All values: `data/wreck_config.tres` (`WreckConfig`), placeholders. Rolls: `gameplay/world/WreckRoll.gd`. Check: `test/DerelictCheck.tscn`.
+
+- **Site wreck count.** Sites with `params.wreck` (`derelict_ship`, `graveyard`, `dead_satellite`) get a `repop` entry with `per_tick` 0, so `catch_up_sites` and `SiteStateStore.watch` keep a `site` row that only falls. The first N objects exist. A wreck removed (destroyed) is gone for good.
+- **War rate.** `WreckRoll.war_rate(system)` = `war_base` + `war_lawlessness_gain` x lawlessness (0 today) + `war_hideout_bonus` if a location of `hideout_kind` is in the system + seeded noise 0 to `war_noise` (own hash). Only a hideout in the system counts (not "near").
+- **War husks** are flotsam: `content/flotsam/war_husk` (`war_driven`), in the flotsam table of belt, deep_space, planet_orbit, moon_orbit (cap 3, `start_fraction` 0: none on a first visit). `flotsam_of` uses the war rate as `per_tick` (richness 1). Husk k has a seeded owner (pirate with `war_pirate_share`, else the location faction), part set, technology id and trap, the same on every visit. Positions stay random. The husk is a husk body with the placeholder look of the patrol fighter, not the look of a ship that died. The saved husk record (ship class, cargo) is not built: only the count is kept.
+- **Technology ids.** `WreckRoll.roll`: chance `tech_chance` + `size_bonus` x part count; the id comes from `technologies[owner faction]` (site wrecks: `site_wreck_faction`, sol). Stored in `look.tech` and `look.owner` only. No technology system, no scan display, no reverse engineering, towing or salvage.
+- **Traps.** Chance `trap_chance` (same roll). `look.trap` {blast_radius_m, damage, effect}. `SiteBody.apply_damage` sets it off once (a shot, mining, the wreck destroyed); `SiteBody.blast` sends `hazard_damage` (source `wreck_trap`) to ships in the radius, as a mine (`Mine` now uses the same `blast`). Towing will call `apply_damage` too. No proximity trigger. The scan warning is not built.

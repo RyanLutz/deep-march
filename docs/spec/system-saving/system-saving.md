@@ -24,8 +24,8 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 | Discovered sites, visited locations, known gate codes | `system-discovery.md`, `system-sites_ancient_gate.md` | Not saved |
 | Shared and manually shared discoveries (group) | `system-discovery.md` | Not designed |
 | Site population and last-updated tick per repopulating site | `system-sites_natural.md` §4 | Built in memory (`SiteStateStore`, Build 1; `to_dict` / `from_dict` ready). Not written to disk |
-| Derelict site population count (same site record as natural sites) | `system-sites_derelict.md` | Store built (`SiteStateStore` row kind `site`); derelict consumer not built |
-| War husk list: ship class, owner, cargo left (no positions) | `system-sites_derelict.md` | Decided, not built |
+| Derelict site population count (same site record as natural sites) | `system-sites_derelict.md` | Built in memory (`SiteStateStore` row kind `site`, per_tick 0; no disk) |
+| War husk list: ship class, owner, cargo left (no positions) | `system-sites_derelict.md` | Decided; only the count (flotsam row `war_husk`) is kept, the record is not built |
 | Flotsam count and last tick per location and type | `system-sites_flotsam.md` §4 | Store built (`SiteStateStore` row kind `flotsam`); flotsam not built |
 | Station stock and prices | `system-economy.md` | Open: check the economy spec |
 | Built or captured stations, claims (RTS, station construction) | `docs/ideas/station-construction.md` | Idea only |

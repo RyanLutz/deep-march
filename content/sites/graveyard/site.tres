@@ -20,6 +20,7 @@ params = {
 "shape": "husk",
 "tint": Color(0.28, 0.28, 0.3, 1)
 },
+"wreck": true,
 "footprint_m": 1500.0
 }
 discover_xp = 25

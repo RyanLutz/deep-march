@@ -172,13 +172,18 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 					look[f] = prm[f]
 			if not husks.is_empty():
 				look["parts"] = husks[k % husks.size()]
+			if bool(prm.get("wreck", false)):   # derelict §Technology, §Traps: own seed, same on every visit
+				_wreck_look(look, hash([galaxy_seed, String(def.id), i, k, "wreck"]), String(WreckRoll.config().site_wreck_faction))
 			var tier := String(ent.get("tier", "")) if ent.has("tier") else _pick(rng, ent.get("size_weights", {}))
 			var yaw := rng.randf() * TAU
 			if radius <= 0.0:   # one object at the site faces the site heading (gate rings)
 				yaw = deg_to_rad(float(s.get("heading_deg", 0.0)))
 			objects.append({"x": at.x, "z": at.z, "yaw": yaw, "tier": tier, "look": look})
 		var entry := {"type": "site_objects", "site_key": key, "center": [p.x, p.z], "objects": objects}
-		if bool(prm.get("repopulates", false)):   # system-sites_natural.md §4: object k exists if k < population
+		if bool(prm.get("wreck", false)):   # derelict §Population: a count that only falls (per_tick 0), first N exist
+			entry["repop"] = {"key": SiteStateStore.key(def.id, "site", i), "per_tick": 0.0,
+					"max": objects.size(), "flat": true}
+		elif bool(prm.get("repopulates", false)):   # system-sites_natural.md §4: object k exists if k < population
 			entry["repop"] = {"key": SiteStateStore.key(def.id, "site", i),
 					"per_tick": float(prm.get("repop_per_tick", 0.0)),
 					"max": mini(int(prm.get("population_max", objects.size())), objects.size()),
@@ -272,15 +277,40 @@ static func flotsam_of(def: LocationDefinition, store: SiteStateStore, rng: Rand
 				scale *= m.scale
 		var cap := int(floor(w.cap * scale))
 		var row := SiteStateStore.key(def.id, "flotsam", w.flotsam_id)
-		var n := store.catch_up(row, cap, w.repop_per_tick, 1.0, roundi(w.start_fraction * cap))
+		var per_tick := WreckRoll.war_rate(sys, StarField.get_galaxy_seed()) if fd.war_driven else w.repop_per_tick
+		var n := store.catch_up(row, cap, per_tick, 1.0, roundi(w.start_fraction * cap))
 		var objects: Array = []
-		for _k in n:
+		for k in n:
 			var at := SiteGenerator._place(rng, area, 0.0, feet, scfg, cfg.flotsam_place_tries)
 			var look := _flotsam_look(fd, rng)
+			if fd.war_driven:
+				_war_husk_look(look, fd, def, k, stats)
 			objects.append({"x": at.x, "z": at.z, "yaw": rng.randf() * TAU, "tier": "medium", "look": look})
 		out.append({"type": "site_objects", "center": [0.0, 0.0], "objects": objects,
 				"flotsam": {"id": String(fd.id), "key": row}})
 	return out
+
+
+## War husk k (derelict §war rate): seeded owner (pirate or the local faction) and parts; same k, same wreck.
+static func _war_husk_look(look: Dictionary, fd: FlotsamDefinition, def: LocationDefinition, k: int, _stats: Dictionary) -> void:
+	var seed_v := hash([StarField.get_galaxy_seed(), String(def.id), "war_husk", k])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v
+	var c := WreckRoll.config()
+	var faction := "pirate" if rng.randf() < c.war_pirate_share else String(def.faction)
+	var husks: Array = fd.entity.get("husks", [])
+	if not husks.is_empty():
+		look["parts"] = husks[rng.randi() % husks.size()]
+	_wreck_look(look, seed_v, faction)
+
+
+## Fills `look` with the roll of one wreck (tech id, trap) from `roll_seed`.
+static func _wreck_look(look: Dictionary, roll_seed: int, faction: String) -> void:
+	var r := WreckRoll.roll([roll_seed], faction, (look.get("parts", []) as Array).size())
+	look["owner"] = faction
+	look["tech"] = r["tech"]
+	if not (r["trap"] as Dictionary).is_empty():
+		look["trap"] = r["trap"]
 
 
 static func _flotsam_look(fd: FlotsamDefinition, rng: RandomNumberGenerator) -> Dictionary:

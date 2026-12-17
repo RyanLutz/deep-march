@@ -7,12 +7,6 @@ class_name Mine
 ## Server only: a replica (net_id != 0) is a picture. Built by LocationSpawner.spawn_asteroid.
 
 var _detonated: bool = false
-var _replica: bool = false
-
-
-func _ready() -> void:
-	_replica = net_id != 0   # a client replica is spawned with the server's id; the server gets its id in register
-	super._ready()
 
 
 func _physics_process(delta: float) -> void:
@@ -37,15 +31,7 @@ func detonate() -> void:
 	if _detonated:
 		return
 	_detonated = true
-	var c := _cfg()
-	var r2 := pow(float(c.get("blast_radius_m", 0.0)), 2.0)
-	if _event_bus != null:
-		for s: Node3D in EntityRegistry.of(self).query(&"ship"):
-			if is_instance_valid(s) and not s.is_queued_for_deletion() \
-					and _flat(s.global_position - global_position) <= r2:
-				_event_bus.hazard_damage.emit(s, float(c.get("damage", 0.0)), false, &"mine")
-		_event_bus.effect_requested.emit(String(c.get("effect", "explosion_small")), global_position, {})
-		_event_bus.explosion_triggered.emit(global_position, float(c.get("blast_radius_m", 0.0)), 0.6)
+	blast(_cfg(), &"mine")
 	queue_free()
 
 
@@ -58,7 +44,3 @@ func setup_mesh(scale_factor: float) -> void:
 
 func _cfg() -> Dictionary:
 	return look.get("mine", {})
-
-
-static func _flat(v: Vector3) -> float:
-	return v.x * v.x + v.z * v.z

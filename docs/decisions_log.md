@@ -4386,3 +4386,6 @@ Many stars are out of jump reach until the player has a better ship or ship syst
 - Ambient layer simplification: traffic is made at instance creation; a sleeping instance freezes it and is freed after `sleep_timeout_sec`, after which the next entry makes it again. No saved state.
 - Not built: standing cost of attacking traffic and the patrol call (no standing system).
 - Spec updated: yes (system-sites_traffic.md, system-sites.md §10, system-sites_flotsam.md §5, system-ai_behavior.md §5, SYSTEMS.md, todo.md)
+
+## 2026-12-17 — Build 6 derelicts (war rate, technology ids, traps)
+War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; site wrecks use a `repop` entry with per_tick 0. Trap triggers on damage (shot, mining, destroyed), not on approach: towing and "working on it" are not built. Only a hideout in the system counts for the war rate ("near" waits). Values in `data/wreck_config.tres`. Spec updated: yes
