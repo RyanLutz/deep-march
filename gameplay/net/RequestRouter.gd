@@ -26,7 +26,6 @@ func _ready() -> void:
 	sigs.append(&"request_warp_retarget")
 	sigs.append(&"request_cruise")
 	sigs.append(&"request_gate_jump")
-	sigs.append(&"request_gate_auto_pay")
 	for sig: StringName in sigs:
 		GameEventBus.connect(sig, func(...args: Array) -> void: _forward(sig, args))
 
@@ -69,13 +68,6 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		return
 	if sig == &"request_gate_jump":
 		_gate_jump(rec, args)
-		return
-	if sig == &"request_gate_auto_pay":
-		if args.size() == 1 and args[0] is bool:   # client data: check shape
-			rec.gate_auto_pay = args[0]
-			DiscoveryService.send_gate_codes(rec)   # echo the setting
-		else:
-			_reject(peer_id, sig, "bad arguments")
 		return
 	if sig == &"request_warp":
 		if rec.docked_at != "":   # a docked ship cannot warp (system-docking.md §8.1)

@@ -5,7 +5,7 @@ extends Node
 ## (beyond the base jump range), deterministic, ancient gates only in unpopulated systems and
 ## far apart, unique codes. Generation: gate locations and sites in gate systems only, ruin codes
 ## map to real ancient gates. Dead ends served by gates (report). Then boots Main at a common gate
-## with a toll: hidden gate refused, toll data, galaxy link data, short funds refused, auto-pay on/off,
+## with a toll: hidden gate refused, toll data, galaxy link data, short funds refused, prompt text,
 ## the auto fly-through crosses the ring and jumps with the gate charge, one toll for the fleet,
 ## arrival past the partner ring, escorts pass, the known codes persist over the jump.
 ## Godot --headless --path . res://test/GateCheck.tscn
@@ -189,16 +189,10 @@ func _jump(pairs: Dictionary, anc: Array[StringName], gs: int) -> void:
 		and GateNetwork.known_links(PlayerState.found_gates, gs).size() == 1, "found gate: galaxy link and the partner reachable through it")
 	var near := DockPanel.near_gate(def, ship.position)
 	_expect(near.get("dest", &"") == to_sys and int(near.get("toll", 0)) == toll, "near prompt: destination and toll %s" % [near])
-	# Auto-pay setting (server record, echoed to the client); the prompt asks only when it is off.
-	_expect(not rec.gate_auto_pay, "auto-pay off by default (data)")
-	GameEventBus.request_gate_auto_pay.emit(true)
-	await _frames(5)
-	var on_text := DockPanel.gate_prompt_text("G", to_sys, toll, PlayerState.gate_auto_pay)
-	GameEventBus.request_gate_auto_pay.emit(false)
-	await _frames(5)
-	var off_text := DockPanel.gate_prompt_text("G", to_sys, toll, PlayerState.gate_auto_pay)
-	_expect(not rec.gate_auto_pay and on_text.contains("AUTO-PAY") and off_text.contains("FLY THROUGH TO PAY")
-		and on_text.contains(String(to_sys).to_upper()), "auto-pay on/off: record and prompt [%s] [%s]" % [on_text, off_text])
+	# The prompt shows the destination and the toll; the toll is paid by flying through.
+	var ptext := DockPanel.gate_prompt_text("G", to_sys, toll)
+	_expect(ptext.contains(String(to_sys).to_upper()) and ptext.contains("%d CR" % toll) and ptext.contains("FLY THROUGH TO PAY"),
+		"prompt text has the destination and the toll [%s]" % ptext)
 	# Short funds: no warp, a message, credits unchanged.
 	_rejects.clear()
 	Session.economy.wallets[acct] = toll - 1
@@ -207,7 +201,6 @@ func _jump(pairs: Dictionary, anc: Array[StringName], gs: int) -> void:
 	_expect(_rejects.has("no_credits") and _charges.is_empty() and Session.economy.balance(acct) == toll - 1,
 		"short funds: refused, no warp, credits unchanged %s" % [_rejects])
 	# Fly-through: the dock-key request flies the ship through the ring by thrust; the crossing jumps.
-	GameEventBus.request_gate_auto_pay.emit(true)
 	Session.economy.wallets[acct] = toll + 1000
 	_rejects.clear()
 	GameEventBus.request_gate_jump.emit("")

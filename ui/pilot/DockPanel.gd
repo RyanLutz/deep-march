@@ -164,7 +164,7 @@ func _update_gate_prompt() -> void:
 			and not ship.is_warp_active() and ship.get_parent() is LocationInstance:
 		var g := near_gate((ship.get_parent() as LocationInstance).definition, ship.position)
 		if not g.is_empty():
-			text = gate_prompt_text(_dock_key_name(), g.dest, g.toll, PlayerState.gate_auto_pay)
+			text = gate_prompt_text(_dock_key_name(), g.dest, g.toll)
 	if text == _gate_text:
 		return
 	_gate_text = text
@@ -190,10 +190,9 @@ static func near_gate(def: LocationDefinition, pos: Vector3) -> Dictionary:
 	return {"dest": GateNetwork.partner_of(def.system_id, gs), "toll": GateNetwork.toll_of(def.system_id, gs)}
 
 
-## Prompt text: the destination always; the toll asks (auto-pay off) or says it is paid (auto-pay on).
-static func gate_prompt_text(key: String, dest: StringName, toll: int, auto_pay: bool) -> String:
-	var t := UITokens.GATE_TEXT_NO_TOLL if toll <= 0 \
-		else (UITokens.GATE_TEXT_TOLL_AUTO if auto_pay else UITokens.GATE_TEXT_TOLL_ASK) % toll
+## Prompt text: the destination and the toll (paid by flying through).
+static func gate_prompt_text(key: String, dest: StringName, toll: int) -> String:
+	var t := UITokens.GATE_TEXT_NO_TOLL if toll <= 0 else UITokens.GATE_TEXT_TOLL_PAY % toll
 	return UITokens.GATE_TEXT_PROMPT % [key, String(dest).to_upper(), t]
 
 

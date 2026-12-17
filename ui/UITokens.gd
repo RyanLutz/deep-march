@@ -116,9 +116,7 @@ const WARP_REASON_TEXT := {
 const GATE_TEXT_PROMPT    := "%s  GATE → %s · %s"            # Near prompt: key, destination, toll part
 const GATE_TEXT_NO_TOLL   := "NO TOLL"
 const GATE_TEXT_TOLL      := "TOLL %d CR"
-const GATE_TEXT_TOLL_ASK  := "TOLL %d CR · FLY THROUGH TO PAY"   # Auto-pay off: the prompt asks
-const GATE_TEXT_TOLL_AUTO := "TOLL %d CR · AUTO-PAY"
-const GATE_TEXT_AUTO_PAY  := "AUTO-PAY TOLL: %s"              # Local map setting button: ON / OFF
+const GATE_TEXT_TOLL_PAY  := "TOLL %d CR · FLY THROUGH TO PAY"   # Near prompt: the toll is paid by flying through
 const GATE_TEXT_VIA       := "VIA GATE"                       # Galaxy map: the selected star is a found gate partner
 const GATE_TEXT_GO        := "FLY THROUGH THE GATE TO %s"     # Toast after VIA GATE
 

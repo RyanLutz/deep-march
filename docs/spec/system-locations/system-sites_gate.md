@@ -70,9 +70,9 @@ Cost: the toll, and the drive drains `charge_energy_rate` only while charging, s
 
 ## 7. UI (placeholder; `UITokens` only)
 
-- **Near prompt** (`DockPanel`, held toast `gate_prompt`): a free ship in Pilot mode within `use_radius_m` of a known common gate. Text `G  GATE → <PARTNER SYSTEM> · <toll>`: `NO TOLL`, `TOLL n CR · FLY THROUGH TO PAY` (auto-pay off) or `TOLL n CR · AUTO-PAY` (on). The destination is the partner system id, as the galaxy map names systems; the prompt shows only for a found gate.
+- **Near prompt** (`DockPanel`, held toast `gate_prompt`): a free ship in Pilot mode within `use_radius_m` of a known common gate. Text `G  GATE → <PARTNER SYSTEM> · <toll>`: `NO TOLL` or `TOLL n CR · FLY THROUGH TO PAY`. The destination is the partner system id, as the galaxy map names systems; the prompt shows only for a found gate.
 - **Dock key** (`dock`, G): with no station in the dock request range and a gate prompt up, it sends `request_gate_jump("")` (auto fly-through). A station in range keeps the key.
-- **Local map** (`LocalMapView`): known gate sites draw as a ring marker with the site name. Top right while the shown location's gate is known: `GATE → <PARTNER> · <toll>`; beyond `use_radius_m` it adds the distance and cruises to the gate (`request_cruise`, stops 2 km away), inside it starts the auto fly-through. Under it `AUTO-PAY TOLL: ON / OFF` sends `request_gate_auto_pay`.
+- **Local map** (`LocalMapView`): known gate sites draw as a ring marker with the site name. Top right while the shown location's gate is known: `GATE → <PARTNER> · <toll>`; beyond `use_radius_m` it adds the distance and cruises to the gate (`request_cruise`, stops 2 km away), inside it starts the auto fly-through.
 - **Galaxy map** (`GalaxyMapUI`): a line (`ACCENT_DIM`) from each found gate system to its partner (`GateNetwork.known_links(PlayerState.found_gates)`). No line before a gate is found; none for ancient gates. A found gate's partner counts as reachable (route line). Selected: `CHARGE` = the gate charge and the button `VIA GATE`, which shows `FLY THROUGH THE GATE TO <PARTNER>` and returns to Pilot.
 
 ## 8. Not built yet

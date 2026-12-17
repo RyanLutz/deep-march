@@ -162,15 +162,15 @@
     "semantic_hash": ""
   },
   "docs/SYSTEMS.md": {
-    "mtime": 1797532289.7629838,
-    "seen": 1797533013.7961879,
-    "ast_hash": "bdbdc6ac77e22299500107e5ff5b5a36",
+    "mtime": 1797534588.9508915,
+    "seen": 1797534649.9311528,
+    "ast_hash": "5af462ed3221b052be0f226b33f66ec7",
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1797530171.0721965,
-    "seen": 1797530174.222878,
-    "ast_hash": "447cef5a8cb48024a5be7271531285ae",
+    "mtime": 1797533018.4291966,
+    "seen": 1797534649.931154,
+    "ast_hash": "9dfa27d082fd9ddf270025cfaf4fb2c7",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1797532303.117145,
-    "seen": 1797533013.79619,
-    "ast_hash": "f87439dd21220b660eaabd41a85d9a24",
+    "mtime": 1797534588.9509609,
+    "seen": 1797534649.931155,
+    "ast_hash": "d310914d2977d36424ff26a790d4a98b",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -330,15 +330,15 @@
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/SIGNAL_CATALOG.md": {
-    "mtime": 1797532242.260211,
-    "seen": 1797533013.796232,
-    "ast_hash": "2deecdf4c4e5adfda7ecc6546c525b1f",
+    "mtime": 1797534588.9503784,
+    "seen": 1797534649.931194,
+    "ast_hash": "76f824e6f3bb8c813dc088496d9e45e8",
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/system-game_event_bus.md": {
-    "mtime": 1797532242.2603824,
-    "seen": 1797533013.796232,
-    "ast_hash": "e8b555fdb88bfd02c940b5b793b8b486",
+    "mtime": 1797534588.950575,
+    "seen": 1797534649.931194,
+    "ast_hash": "eff5cbb08eaface55eaf1eb217220947",
     "semantic_hash": ""
   },
   "docs/spec/system-performance_monitor/system-performance_monitor.md": {
@@ -582,9 +582,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-netcode/system-netcode.md": {
-    "mtime": 1797532289.7622843,
-    "seen": 1797533013.796244,
-    "ast_hash": "514750c2d490cfaf4505deaf4d9f95a2",
+    "mtime": 1797534588.950185,
+    "seen": 1797534649.931207,
+    "ast_hash": "c16a5538d1edccd1d21b2d54d6290156",
     "semantic_hash": ""
   },
   "test/location_golden.txt": {
@@ -2934,9 +2934,9 @@
     "semantic_hash": ""
   },
   "docs/ideas/jump-gates.md": {
-    "mtime": 1797523124.4829502,
-    "seen": 1797526983.423085,
-    "ast_hash": "cd0de1c71c49c74c763ad4592ab5c377",
+    "mtime": 1797534547.0918794,
+    "seen": 1797534649.931165,
+    "ast_hash": "353bf4d4f02bbbaa061619e647cc4b31",
     "semantic_hash": ""
   },
   "docs/ideas/location-contents.md": {
@@ -3018,9 +3018,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_gate.md": {
-    "mtime": 1797532268.7958653,
-    "seen": 1797533013.7962382,
-    "ast_hash": "f25b28f2cfdbd2486bf4e602a10010d7",
+    "mtime": 1797534594.4842896,
+    "seen": 1797534649.931201,
+    "ast_hash": "69f5f3b56e2282cf17f1108bb6bed468",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_hazard.md": {
@@ -3108,9 +3108,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-saving/system-saving.md": {
-    "mtime": 1797532242.260751,
-    "seen": 1797533013.796245,
-    "ast_hash": "0b3ba819e225b5dc911087c7f20b838f",
+    "mtime": 1797534547.0918076,
+    "seen": 1797534649.931208,
+    "ast_hash": "689ec6e415a12e183aa5d728a2ca623e",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

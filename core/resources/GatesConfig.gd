@@ -43,5 +43,3 @@ class_name GatesConfig
 ## Toll = toll_base_cr + toll_per_unit_cr × galaxy distance of the pair (rises with distance).
 @export var toll_base_cr: int = 50
 @export var toll_per_unit_cr: float = 0.05
-## Auto-pay setting of a new player (PlayerRecord.gate_auto_pay).
-@export var auto_pay_default: bool = false

@@ -20,4 +20,3 @@ pass_speed_mps = 120.0
 toll_share = 0.5
 toll_base_cr = 50
 toll_per_unit_cr = 0.05
-auto_pay_default = false

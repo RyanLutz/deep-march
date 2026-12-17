@@ -71,7 +71,6 @@ signal request_tactical_mine(ship_ids: Array, asteroid_id: int, queue_mode: Stri
 signal request_tactical_dock(ship_ids: Array, station_key: String)                     # [G→I]
 signal request_tactical_stop(ship_ids: Array)                                          # [G→I]
 signal request_gate_jump(code: String)                                                  # [G→I] S9, Step 7; use the gate of the shown location: "" = common gate: the auto fly-through (dock key, map button), else a known ancient gate code (jump at once); RequestRouter checks ship, visible gate, use radius, code, toll funds (system-sites_gate.md §6)
-signal request_gate_auto_pay(on: bool)                                                 # [G→I] Step 7; LocalMapView setting button → RequestRouter → PlayerRecord.gate_auto_pay, echoed by PlayerState.client_set_gate_codes (system-sites_gate.md §3)
 signal request_cruise(site_key: String)                                                # [G→I] S7; sender's controlled ship cruises to a known site; RequestRouter checks owner, dock, warp, discovery (system-cruise.md)
 signal cruise_changed(ship: Node, active: bool)                                        # [I+M owner] S7; client mirror; PilotHUD shows the CRUISE toast
 signal request_dock(station_key: String)                                               # [G→I] controlled ship + free escorts dock (autopilot)

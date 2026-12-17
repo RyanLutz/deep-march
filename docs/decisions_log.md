@@ -4398,3 +4398,9 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - Jump heading = ring axis in the crossing direction; arrival `pass_exit_m` past the partner ring on its axis (spawn placement only), then the thrust brake. Escorts form up and fold with the lead (no teleport); they do not thread the hole one by one (not built, spec §8).
 - Galaxy map: lines between found gate pairs (`PlayerRecord.found_gates`, sent with the gate codes); none for ancient gates; partner reachable via the gate (`VIA GATE` toast, no warp).
 - Spec updated: yes (system-sites_gate.md, system-galaxy_map.md, system-warp_transition.md, system-economy.md §6.3, system-docking.md §12.1, system-netcode.md, system-saving.md §3, SIGNAL_CATALOG.md, system-game_event_bus.md, SYSTEMS.md, todo.md)
+
+## 2026-12-17 — Gate toll auto-pay always on (setting removed)
+
+- Flying through a toll gate always pays. No setting, no confirmation. Not enough credits: no jump (`no_credits`). The near prompt shows the toll (`TOLL n CR · FLY THROUGH TO PAY`).
+- Removed: `gate_auto_pay` (PlayerRecord, PlayerState), `request_gate_auto_pay`, `GatesConfig.auto_pay_default`, the local map auto-pay button, `UITokens` `GATE_TEXT_AUTO_PAY` / `TOLL_ASK` / `TOLL_AUTO` (one `GATE_TEXT_TOLL_PAY`), the `auto_pay` argument of `client_set_gate_codes`. Supersedes the auto-pay entries above.
+- Spec updated: yes (system-sites_gate.md §3, system-netcode.md, SIGNAL_CATALOG.md, system-game_event_bus.md, SYSTEMS.md)

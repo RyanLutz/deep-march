@@ -54,9 +54,9 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 	send_gate_codes(rec)
 
 
-## Ancient gate codes, found common gates and the auto-pay setting to the client (system-sites_gate.md §3, §4).
+## Ancient gate codes, found common gates to the client (system-sites_gate.md §3, §4).
 static func send_gate_codes(rec: PlayerRecord) -> void:
-	var args := [rec.known_gate_codes.keys(), rec.found_gates.keys(), rec.gate_auto_pay]
+	var args := [rec.known_gate_codes.keys(), rec.found_gates.keys()]
 	Session.to_peer(rec.peer_id, PlayerState.client_set_gate_codes, args, true, var_to_bytes(args).size())
 
 

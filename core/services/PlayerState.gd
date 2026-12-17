@@ -30,9 +30,8 @@ var visited_locations: Dictionary = {}   # String location id → true
 var visible_sites: Dictionary = {}       # site key → true
 ## Server-sent ancient gate codes (system-sites_gate.md §4, S9): code → true.
 var known_gate_codes: Dictionary = {}
-## Server-sent found common gates (system id → true) and the auto-pay setting (system-sites_gate.md §3).
+## Server-sent found common gates (system id → true) (system-sites_gate.md §3).
 var found_gates: Dictionary = {}
-var gate_auto_pay: bool = false
 
 func _ready() -> void:
 	_event_bus = GameEventBus
@@ -137,16 +136,15 @@ func client_set_discovery(visited: Array, sites: Array) -> void:
 		visible_sites[String(k)] = true
 
 
-## Server → client: every ancient gate code the player knows, the found common gates and the
-## auto-pay setting (on entry, when one is found, when the setting changes).
-func client_set_gate_codes(codes: Array, gates: Array = [], auto_pay: bool = false) -> void:
+## Server → client: every ancient gate code the player knows, the found common gates
+## (on entry, when one is found).
+func client_set_gate_codes(codes: Array, gates: Array = []) -> void:
 	known_gate_codes.clear()
 	for c in codes:
 		known_gate_codes[String(c)] = true
 	found_gates.clear()
 	for g in gates:
 		found_gates[StringName(g)] = true
-	gate_auto_pay = auto_pay
 
 
 func get_active_ship() -> RigidBody3D:
