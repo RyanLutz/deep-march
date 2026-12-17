@@ -554,7 +554,7 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | # | Question | Notes |
 |---|---|---|
 | 1 | How is a site found: scan, approach, both | Decided 2026-12-16: both, in three tiers (contact, approach, scan). `system-discovery.md` |
-| 2 | Cruise interrupt: stop on a hostile near, on damage, both, none | Must be settled; user wants to develop it |
+| 2 | Cruise interrupt: stop on a hostile near, on damage, both, none | Closed for this spec series (user, 2026-12-17). Not decided and not done now. It lives in `docs/ideas/sub-location-cruise.md` as an idea to come back to. The hook stays, and nothing emits it by default |
 | 4 | Station count per system: decided, it follows from local population and the planets (§5). Open: the curves and the planet-type factors, set in play | |
 | 5 | Station construction: can a rival build in a location with a hub, or must it take over | `station-construction.md`; rule 3 is for generation only |
 | 6 | Experience design | `discover_xp` waits for it; landing rewards and the exploration marker too (S10b, `system-exploration.md`) |

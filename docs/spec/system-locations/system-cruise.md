@@ -69,8 +69,8 @@ Cruise does not leave the location. Sites lie inside `site_area_fraction` × rad
 
 `test/CruiseCheck.tscn` (headless; also wrapped by `PhysicsMotionCheck`): a station site at 40 km. Cruise stops within the brake margin, faster than the normal top speed allows, never above the scaled limits, ends with cruise off; a hidden site is refused.
 
-## Open (must be settled, user, later)
+## Open
 
-- The interrupt rule: a hostile ship near, damage taken, both, or none. The user finds it an interesting mechanic, for example pirates that pull a ship out of cruise. Idea: `docs/ideas/sub-location-cruise.md`.
+- The interrupt rule is **closed for this spec series** (user, 2026-12-17). It is not decided and not planned here. It is kept as an idea (`docs/ideas/sub-location-cruise.md`): a hostile ship near, damage taken, both, or none; for example pirates that pull a ship out of cruise. The hook stays and nothing emits it by default.
 - Fuel or heat cost, if any.
 - Whether AI traffic and escorts use cruise. As built, escorts fall behind a cruising player ship.

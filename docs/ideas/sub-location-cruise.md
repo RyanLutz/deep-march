@@ -1,6 +1,6 @@
 # Sub-location cruise
 
-Status: raw. Cruise itself is in this iteration (user, 2026-12-15). The interrupt rule (open question below) must be settled, but not now. Come back to it.
+Status: raw. Cruise itself is in this iteration (user, 2026-12-15). The interrupt rule (open question below) must be settled, but not now. Come back to it. Closed for the spec series on 2026-12-17: not part of the sites specs; this idea stays as the place to return to.
 
 Moving between sites inside one location (user, 2026-12-15):
 
