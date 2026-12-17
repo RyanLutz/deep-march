@@ -45,7 +45,8 @@ and a name label once known; the local map marker once discovered stays.
 
 | | Site derelict | War husk |
 |---|---|---|
-| Origin | Generated from the seed (old ships, satellites, graveyards) | A ship disabled in combat (`docs/ideas/ship-destruction-salvage.md`) |
+| Origin | Generated from the seed (old ships, satellites, graveyards) | A ship disabled in combat (`docs/ideas/ship-destruction-salvage.md`) or added by the war rate |
+| Kind | A site: fixed, same place every visit | Flotsam: placed randomly on each visit (`system-sites_flotsam.md`, user 2026-12-17) |
 | Look | Its own placeholder look | The look of the ship that died |
 | Saved | Only a population count per site | A record per husk: ship class, owner, cargo left |
 | Rules | Mined for scrap; some hold technology | Salvaged, towed or captured; some hold technology |
@@ -58,7 +59,7 @@ A derelict site keeps a **population count**, the same saved site record as the 
 
 ### The war rate: simulated war without a war
 
-New wrecks appear by catch-up, not by simulation. When a player returns to a location, the game adds wrecks from the ticks that passed, at the location's **war rate**, up to a cap. No AI fights, nothing runs while the player is away. A location with a player in it is not updated (as for natural sites).
+New wrecks appear by catch-up, not by simulation. They are war husks, which are flotsam: random positions, a cap per location. When a player returns to a location, the game adds wrecks from the ticks that passed, at the location's **war rate**, up to a cap. No AI fights, nothing runs while the player is away. A location with a player in it is not updated (as for natural sites).
 
 - First war rate (placeholder): the system's lawlessness, plus whether a pirate hideout is in or near the system. Faction borders are added when factions have territory.
 - The new wrecks are a seeded mix of pirate and local faction ships.

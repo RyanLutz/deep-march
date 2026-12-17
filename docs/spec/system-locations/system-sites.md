@@ -42,6 +42,7 @@ move between sites inside a location by **cruise**, which is faster flight and n
 | Location kind | A template for a location (`content/location_kinds/<id>/kind.tres`). |
 | Site | A thing inside a location, described by a `SiteDefinition` (§4). |
 | Prop | A site of category `prop`: small, simple, often with no use except to be found. |
+| Flotsam | A loose thing placed at random on each visit. Not a site: no map marker, no discovery (`system-sites_flotsam.md`). |
 | Hub | The one large station of a location. |
 | Owner | The faction that owns a location (`LocationDefinition.faction`). |
 | Populated system | A system with stations and traffic (§7). Most systems are not. |

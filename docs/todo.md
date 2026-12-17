@@ -204,7 +204,8 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [ ] Build natural site repopulation: population and richness, tick catch-up, drops, `params.good` (system-sites_natural.md §4)
 [x] system-sites_derelict.md (fleshed out 2026-12-16; trap question and salvage details open)
 [ ] Build derelict war rate and technology ids in wrecks (system-sites_derelict.md decisions)
-[ ] system-sites_prop.md
+[x] system-sites_prop.md (fleshed out 2026-12-17; flotsam split out)
+[ ] system-sites_flotsam.md: build flotsam (FlotsamDefinition, flotsam_table, count and tick catch-up); move container_prop and escape_pod_prop from sites to flotsam
 [ ] system-sites_traffic.md
 [ ] system-sites_hazard.md
 [ ] system-sites_gate.md
