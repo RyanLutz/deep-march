@@ -641,6 +641,7 @@ move. `FleetCommand.right_click_dispatch` already wraps it.
 | Action | Key | In state | Effect |
 |---|---|---|---|
 | `dock` | G | free (own ship, Pilot mode, no cinematic, system map closed) | `request_dock(nearest_key)`: the autopilot docks the ship |
+| `dock` | G | free, no station in the request range, near a known common jump gate (its prompt is up) | `request_gate_jump("")`: the auto fly-through of the gate ring (`system-locations/system-sites_gate.md` §6, §7; Step 7) |
 | `dock` | G | requested / approaching | `request_tactical_stop([own id])`: cancel |
 | `dock` | G | docked | `request_undock([])` |
 | `station_overview` | F | docked, no module window open | Camera to the station overview (§12.3) |

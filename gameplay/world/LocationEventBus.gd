@@ -65,6 +65,7 @@ signal group_path_changed(ship: Node, path: Array)                              
 signal request_cruise(ship_id: int, destination: Vector3)                        # [I] RequestRouter (after the checks) → AIPilot, DockingService, AIController
 signal request_cruise_interrupt(ship_id: int, reason: StringName)               # [I] interrupt hook → AIPilot; no emitter by default (system-sites.md §12 point 2)
 signal cruise_changed(ship: Node, active: bool)                                  # [I+M owner] AIPilot; cruise on / off
+signal request_gate_pass(ship_id: int, points: Array)                            # [I] Step 7; RequestRouter (after the gate checks) → AIPilot: auto fly-through, [approach, exit] (system-sites_gate.md §6)
 
 # ─── Warp drive ────────────────────────────────────────────────────────────────
 signal warp_state_changed(ship: Node, old_state: String, new_state: String)       # [I+M]

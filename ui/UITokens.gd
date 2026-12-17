@@ -108,7 +108,19 @@ const WARP_REASON_TEXT := {
 	"combat": "IN COMBAT", "busy": "DRIVE BUSY", "unknown_location": "UNKNOWN DESTINATION",
 	"same_location": "ALREADY HERE", "out_of_range": "OUT OF RANGE", "full": "DESTINATION FULL",
 	"not_owner": "NOT YOUR SHIP", "not_in_transit": "NOT IN TRANSIT", "docked": "DOCKED",
+	"no_credits": "NOT ENOUGH CREDITS FOR THE TOLL", "gate_too_far": "GATE TOO FAR", "gate_unknown": "GATE NOT FOUND",
+	"no_gate": "NO GATE HERE",
 }
+
+# ─── Common jump gates (system-sites_gate.md §3, §7) ─────────────────────────
+const GATE_TEXT_PROMPT    := "%s  GATE → %s · %s"            # Near prompt: key, destination, toll part
+const GATE_TEXT_NO_TOLL   := "NO TOLL"
+const GATE_TEXT_TOLL      := "TOLL %d CR"
+const GATE_TEXT_TOLL_ASK  := "TOLL %d CR · FLY THROUGH TO PAY"   # Auto-pay off: the prompt asks
+const GATE_TEXT_TOLL_AUTO := "TOLL %d CR · AUTO-PAY"
+const GATE_TEXT_AUTO_PAY  := "AUTO-PAY TOLL: %s"              # Local map setting button: ON / OFF
+const GATE_TEXT_VIA       := "VIA GATE"                       # Galaxy map: the selected star is a found gate partner
+const GATE_TEXT_GO        := "FLY THROUGH THE GATE TO %s"     # Toast after VIA GATE
 
 # ─── Dock panel (system-docking.md §12) ──────────────────────────────────────
 const DOCK_LANE_WIDTH     := 1.5                                   # Lane line width, UI px

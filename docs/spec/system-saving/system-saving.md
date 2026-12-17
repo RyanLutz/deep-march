@@ -22,6 +22,8 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 |---|---|---|
 | Player record: ship identity, loadout, credits, cargo, fleet layer | `system-netcode.md` (`PlayerRecord`), `system-economy.md` | Not saved |
 | Discovered sites, visited locations, known gate codes | `system-discovery.md`, `system-sites_ancient_gate.md` | Not saved |
+| Found common gates (galaxy map links) | `system-sites_gate.md` §3 (`PlayerRecord.found_gates`) | Not saved |
+| Player setting: gate auto-pay | `system-sites_gate.md` §3 (`PlayerRecord.gate_auto_pay`; default `GatesConfig.auto_pay_default`) | Built in memory (Step 7); not written to disk. A player setting, so the server keeps it with the player record (rule 4) |
 | Shared and manually shared discoveries (group) | `system-discovery.md` | Not designed |
 | Site population and last-updated tick per repopulating site | `system-sites_natural.md` §4 | Built in memory (`SiteStateStore`, Build 1; `to_dict` / `from_dict` ready). Not written to disk |
 | Derelict site population count (same site record as natural sites) | `system-sites_derelict.md` | Built in memory (`SiteStateStore` row kind `site`, per_tick 0; no disk) |

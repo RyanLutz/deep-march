@@ -1,5 +1,5 @@
 # Common Jump Gates
-*Tier 3 — Spec for the sites system. Status: built in S9 (2026-12-15, placeholder content); decisions added 2026-12-17 (user interview), not built. Parent: `system-sites.md`. Sibling: `system-sites_ancient_gate.md` (ancient gates, ruins, codes). Source: `docs/ideas/jump-gates.md`.*
+*Tier 3 — Spec for the sites system. Status: built in S9 (2026-12-15, placeholder content); decisions of 2026-12-17 (user interview) built in Build Step 7 (2026-12-17: toll, fly-through, auto-pay, escorts, galaxy links); gate scene not built. Parent: `system-sites.md`. Sibling: `system-sites_ancient_gate.md` (ancient gates, ruins, codes). Source: `docs/ideas/jump-gates.md`.*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), population-driven sites follow local population (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play.
 
@@ -24,6 +24,15 @@ The common `jump_gate` location kind: a gate in a populated system that is one o
 - **Galaxy map.** Once a gate is found, a line from this system to the partner system shows on the galaxy map, and the partner counts as reachable through the gate. The line can be picked as a destination; picking it tells the player to go to the gate. Before the gate is found, nothing shows.
 - Dead ends: stars out of reach are by design (user, 2026-12-16); gates are not placed to fix them (§9).
 
+**Agent decisions (Step 7, 2026-12-17; the spec was silent; open for the user, §10):**
+- One toll per gate jump. The escorts that pass with the player pay nothing more.
+- The toll is a credit sink (`gate_toll`, `system-economy.md` §6.3). Nobody receives it yet.
+- Share and amount: `toll_share` 0.5 of the common gates; toll = `toll_base_cr` 50 + `toll_per_unit_cr` 0.05 × pair distance (about 135 to 250 credits; start credits 2 000). Data: `GatesConfig`.
+- Auto pay is off for a new player (`auto_pay_default`). It changes only the prompt: off, the prompt asks ("FLY THROUGH TO PAY"); on, it says the toll is paid. In both, flying through pays (§3: flying through while the prompt is up counts as yes). Short funds stop the jump in both.
+- "Found" for the galaxy map: the player discovered the gate site, or entered the gate location while the gate is visible to them (an allied owner).
+
+**Saved state:** found gates and the auto-pay setting, `system-saving.md` §3.
+
 ## 4. Galaxy pass (`gameplay/world/GateNetwork.gd`, built S9)
 
 Built once per galaxy seed, in memory, from the catalog (80 000 systems) and seeded hashes only; it never builds a system. Measured 2026-12-15: about 100 ms (seed 8675309: 1 000 pairs, 100 ancient gates). Data: `GatesConfig` (`data/gates_config.tres`, `SitesConfig.gates`).
@@ -42,22 +51,34 @@ Built once per galaxy seed, in memory, from the catalog (80 000 systems) and see
 
 `jump_gate` also has: `patrol_checkpoint`, `traffic_path`, `outpost` (flat curves 1, max 1), `debris_field` 0.3, a container as flotsam (`system-sites_flotsam.md`). Placeholder model (S12): a frozen torus ring standing upright at the site (outer radius 300 m, tube 40 m, steel grey), trimesh collision, facing the site heading. Ships at Y = 0 pass through the hole.
 
-## 6. Use (server authoritative, built S9 as a local map button)
+## 6. Use (server authoritative; built S9, way in rebuilt in Step 7)
 
-Client: `GameEventBus.request_gate_jump("")`. `RequestRouter.gate_jump_check` refuses (`warp_request_rejected` reason) unless: the sender has a controlled ship in space with no warp active (`no_ship`, `busy`); its location is a gate kind with a gate site (`no_gate`); the gate site is visible to the player (`gate_unknown`); the ship is within `use_radius_m` (4 000 m) of the gate site (`gate_too_far`). Target: the partner system's gate location. Then `gate_jump_requested(peer_id, ship, location_id)` goes to `LocationManager`, which runs the interstellar jump flow (`system-warp_transition.md` §2.4, §2.5) with two changes: no jump range or arrival rule, and the charge is `jump_gate_charge_sec` (2 s) instead of the distance charge (4–10 s). Arrival is the normal fold arrival at the partner gate location's entry ring (3 km from the gate) and the thrust brake; nothing is placed except the spawn of the arriving ships.
+**Checks.** `RequestRouter.gate_jump_check` refuses (`warp_request_rejected` reason) unless: the sender has a controlled ship in space with no warp active (`no_ship`, `busy`); its location is a gate kind with a gate site (`no_gate`); the gate site is visible to the player (`gate_unknown`); the ship is within `use_radius_m` (4 000 m) of the gate site (`gate_too_far`). Target: the partner system's gate location. A common gate whose toll (`GateNetwork.toll_of`) is more than the player's wallet refuses with `no_credits`: no warp, no charge, the HUD shows `WARP REJECTED: NOT ENOUGH CREDITS FOR THE TOLL`.
 
-Cost today: the drive drains `charge_energy_rate` only while charging, so the shorter charge is the cheaper jump. The credit toll (§3) is not built.
+**Ring.** `GateNetwork.ring_of(def)`: the gate site position, the hole axis (site heading; the torus faces local +Z) and the hole radius (`entity.inner_m`, 260 m).
 
-## 7. UI (placeholder, `LocalMapView`)
+**Fly-through (the way in).** Server, each physics frame (`RequestRouter._physics_process`): for each player's controlled ship in a common gate location whose gate is visible to the player, the signed distance to the ring plane and the distance from the axis. When the sign changes and the distance from the axis is within the hole, the crossing starts the jump (`gate_jump_requested`). A ship that passes outside the hole does nothing. Only the controlled ship triggers it.
 
-Known gate sites of the shown location draw as a ring marker with the site name. A button at the top right while the shown location's gate site is known: `GATE JUMP → <partner system id>`. Beyond `use_radius_m` it is disabled and shows the distance. The galaxy map does not show gates yet (§3 decides it should).
+**Auto fly-through.** `request_gate_jump("")` at a common gate (dock key, or the map button inside `use_radius_m`) passes the same checks and the funds check, then sends `request_gate_pass(ship_id, [approach, exit])` on the ship's bus: `approach` = `pass_approach_m` (2 500 m) in front of the ring on its axis, on the ship's side; `exit` = `pass_exit_m` (1 000 m) past it. `AIPilot` flies it as a leader path (no braking at the approach point) at `min(cruise speed, pass_speed_mps)` (120 m/s), thrust only. Like a dock goal, a pilot command without thrust does not cancel it (`Session`); pilot thrust does (N-20). The crossing then starts the jump; the jump request ends the pass order. Ancient gates: a code request jumps at once (unchanged, `system-sites_ancient_gate.md`).
 
-## 8. Not built yet (to build, in this order)
+**Jump.** `LocationManager` runs the interstellar jump flow (`system-warp_transition.md` §2.4, §2.5) with these changes: no jump range or arrival rule; the charge is `jump_gate_charge_sec` (2 s); the toll is taken from the wallet when the jump is accepted (one toll for the fleet; given back if the charge ends without a jump); the travel heading is the ring axis in the direction the ship crossed, so the lead keeps its heading and the escorts form up on the far side of the ring. Escorts within `escort_warp_radius` fly to their warp slots by thrust and jump with the lead (§2.5); nothing is placed.
 
-1. Toll per gate (data, seeded roll), credit payment, the auto-pay setting, no jump without funds.
-2. The ring as the way in: the near prompt, fly-through trigger, escorts, the docking key auto fly-through.
-3. The galaxy map link line and a gate destination.
-4. The gate scene to replace the placeholder ring.
+**Arrival.** At the partner gate location, `pass_exit_m` past the partner ring on its axis, facing out along it, at the fleet exit speed; then the thrust brake (§5 of the warp spec). Only the spawn of the arriving ships is placed. Other arrivals at a gate location (an in-system warp) use the entry ring as before.
+
+Cost: the toll, and the drive drains `charge_energy_rate` only while charging, so the shorter charge is the cheaper jump.
+
+## 7. UI (placeholder; `UITokens` only)
+
+- **Near prompt** (`DockPanel`, held toast `gate_prompt`): a free ship in Pilot mode within `use_radius_m` of a known common gate. Text `G  GATE → <PARTNER SYSTEM> · <toll>`: `NO TOLL`, `TOLL n CR · FLY THROUGH TO PAY` (auto-pay off) or `TOLL n CR · AUTO-PAY` (on). The destination is the partner system id, as the galaxy map names systems; the prompt shows only for a found gate.
+- **Dock key** (`dock`, G): with no station in the dock request range and a gate prompt up, it sends `request_gate_jump("")` (auto fly-through). A station in range keeps the key.
+- **Local map** (`LocalMapView`): known gate sites draw as a ring marker with the site name. Top right while the shown location's gate is known: `GATE → <PARTNER> · <toll>`; beyond `use_radius_m` it adds the distance and cruises to the gate (`request_cruise`, stops 2 km away), inside it starts the auto fly-through. Under it `AUTO-PAY TOLL: ON / OFF` sends `request_gate_auto_pay`.
+- **Galaxy map** (`GalaxyMapUI`): a line (`ACCENT_DIM`) from each found gate system to its partner (`GateNetwork.known_links(PlayerState.found_gates)`). No line before a gate is found; none for ancient gates. A found gate's partner counts as reachable (route line). Selected: `CHARGE` = the gate charge and the button `VIA GATE`, which shows `FLY THROUGH THE GATE TO <PARTNER>` and returns to Pilot.
+
+## 8. Not built yet
+
+1. The gate scene to replace the placeholder ring.
+2. Escorts do not fly through the hole one by one: they fly to their warp slots past the ring (they cross the ring plane near the lead; the tube has collision).
+3. The local map does not draw the galaxy link; the system map does not mark the gate as a way out.
 
 ## 9. Dead ends
 
@@ -65,8 +86,8 @@ Measured (`GateCheck`, seed 8675309, base jump range 1 500, 2026-12-16): 6 023 o
 
 ## 10. Open
 
-- Toll amounts and the share of gates with a toll; who receives it.
+- Toll amounts and the share of gates with a toll (placeholder values, §3); who receives it (today a sink); whether escorts pay per ship.
 - Whether a toll buys faction standing, and what an attacker at the gate does.
-- Gate model and prompt design (`UITokens`).
+- Gate model and prompt design (placeholder prompt built, §7).
 - Whether a hostile or pirate-held gate can be closed.
 - Routing on the galaxy map: whether reach counts gates for planning only or also for the route line.

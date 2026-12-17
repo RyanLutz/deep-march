@@ -373,9 +373,21 @@ func _on_warp_requested(peer_id: int, ship_node: Node, location_id: StringName, 
 		return
 	var here := (ship.get_parent() as LocationInstance).definition
 	var target := LocationDirectory.get_definition(location_id)
+	var dir := _travel_dir(here, target)
+	var toll := 0
 	if gate:
 		var gk: LocationKind = ContentRegistry.get_location_kind(here.kind)
 		var gc := GateNetwork.config()
+		if gk.galaxy_pass == "jump_gate":
+			# Common gate (system-sites_gate.md §3, §6): one toll for the fleet, taken now and given
+			# back if the charge ends without a jump; the fleet leaves along the ring axis it crossed.
+			toll = GateNetwork.toll_of(here.system_id, StarField.get_galaxy_seed())
+			if toll > 0 and not Session.economy.debit(EconomyService.account_of(peer_id), toll, &"gate_toll"):
+				_reject(peer_id, "no_credits")
+				return
+			var ring := GateNetwork.ring_of(here)
+			var axis: Vector3 = ring.axis
+			dir = axis if (ship.position - (ring.pos as Vector3)).dot(axis) >= 0.0 else -axis
 		warp.begin_charge(gc.ancient_gate_charge_sec if gk.galaxy_pass == "ancient_gate" else gc.jump_gate_charge_sec, true)
 	elif target.system_id == here.system_id:
 		warp.begin_charge()
@@ -390,9 +402,8 @@ func _on_warp_requested(peer_id: int, ship_node: Node, location_id: StringName, 
 		if owner.escort.is_away(id):
 			stop.append(id)
 	Session.router.emit_server(&"request_tactical_stop", stop, [])
-	var fu := WarpFormUp.create(ship, owner, ids, _travel_dir(here, target), _warp_cfg,
-		_BALANCE.formation_tick_interval)
-	_pending[ship.net_id] = [location_id, peer_id, fu]
+	var fu := WarpFormUp.create(ship, owner, ids, dir, _warp_cfg, _BALANCE.formation_tick_interval)
+	_pending[ship.net_id] = [location_id, peer_id, fu, toll]
 	warp.hold = true
 	LocationEventBus.of(ship).warp_forming_changed.emit(ship, true)
 	print("[LocationManager] %s forming up (%d escorts)" % [ship.display_name, ids.size()])
@@ -506,6 +517,8 @@ func _on_warp_state_changed(ship: Node, old_state: String, new_state: String) ->
 		_pending.erase(id)
 	elif old_state == "CHARGING" and new_state == "IDLE":
 		fu.end()
+		if int(_pending[id][3]) > 0:   # no jump: the gate toll goes back (system-sites_gate.md §6)
+			Session.economy.credit(EconomyService.account_of(int(_pending[id][1])), int(_pending[id][3]), &"gate_toll")
 		LocationEventBus.of(ship).warp_forming_changed.emit(ship, false)
 		_pending.erase(id)
 
@@ -543,7 +556,17 @@ func _depart(ship: Ship, target_id: StringName, peer_id: int, fu: WarpFormUp) ->
 		ship.display_name, from.definition.id, target_id, records.size(), travel])
 	Session.to_peer(peer_id, Session.client_emit, [&"warp_transition_started", [target_id, travel]], true, 24)
 	get_tree().create_timer(travel, false).timeout.connect(
-		_arrive.bind(records, target_id, _travel_dir(from.definition, to_def)), CONNECT_ONE_SHOT)
+		_arrive.bind(records, target_id, _travel_dir(from.definition, to_def), true), CONNECT_ONE_SHOT)
+
+
+## Common gate arrival (system-sites_gate.md §3, §6): pass_exit_m past the partner ring on its axis,
+## flying out along it; [position, direction] (location-local), or [] for any other arrival.
+static func gate_exit(def: LocationDefinition) -> Array:
+	var k: LocationKind = ContentRegistry.get_location_kind(def.kind)
+	var ring := GateNetwork.ring_of(def) if k != null and k.galaxy_pass == "jump_gate" else {}
+	if ring.is_empty():
+		return []
+	return [ring.pos + ring.axis * GateNetwork.config().pass_exit_m, ring.axis]
 
 
 ## In-system flip-and-burn (Q4, system-warp_transition.md §2.1): the server keeps the transit
@@ -610,11 +633,16 @@ func _broadcast(sig: StringName, args: Array, size: int) -> void:
 
 ## `dir`: direction of travel (map / galaxy, XZ); the fleet arrives on the side it came from,
 ## facing and moving along `dir` at the fleet exit speed, then brakes (§5, _update_arrivals).
-func _arrive(records: Array, target_id: StringName, dir: Vector3) -> void:
+func _arrive(records: Array, target_id: StringName, dir: Vector3, jump := false) -> void:
 	var inst := _activate(target_id)
 	_perf.begin("LocationManager.warp_transfer")
-	var entry := _pick_entry(inst.definition, -dir)
-	var pos := _scatter(inst, entry)
+	var pos: Vector3
+	var exit := gate_exit(inst.definition) if jump else []   # a jump to a common gate location is a gate jump
+	if not exit.is_empty():
+		pos = exit[0]
+		dir = exit[1]
+	else:
+		pos = _scatter(inst, _pick_entry(inst.definition, -dir))
 	var yaw := atan2(-dir.x, -dir.z)
 	var arrive_basis := Basis(Vector3.UP, yaw)
 	var speed := _warp_cfg.arrival_speed

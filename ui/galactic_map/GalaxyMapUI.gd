@@ -80,6 +80,7 @@ func _draw_markers() -> void:
 		return
 	var font := UITokens.get_font_data()
 	_draw_range(cam, cur, font)
+	_draw_gate_links(cam)
 	var sel := _map.get_active_selection()
 	var hov := _map.hovered_star
 	var p: Variant = _screen(cam, cur)
@@ -122,6 +123,22 @@ func _draw_brackets(p: Vector2) -> void:
 		var corner: Vector2 = p + c * r
 		_overlay.draw_line(corner, corner - Vector2(c.x * a, 0.0), UITokens.ACCENT, UITokens.MAP_LINE_WIDTH)
 		_overlay.draw_line(corner, corner - Vector2(0.0, c.y * a), UITokens.ACCENT, UITokens.MAP_LINE_WIDTH)
+
+
+## Found common gates (system-sites_gate.md §3): a line from each gate system to its partner.
+## None before a gate is found; ancient gates have no line.
+func _draw_gate_links(cam: Camera3D) -> void:
+	for pair: Array in GateNetwork.known_links(PlayerState.found_gates, StarField.get_galaxy_seed()):
+		var a: Variant = _screen(cam, StarField.record_for(pair[0]))
+		var b: Variant = _screen(cam, StarField.record_for(pair[1]))
+		if a != null and b != null:
+			_overlay.draw_line(a, b, UITokens.ACCENT_DIM, UITokens.MAP_LINE_WIDTH)
+
+
+## True when `sel` is the partner of a found common gate in `cur`: reachable through the gate.
+static func via_gate(cur: SFStarRecord, sel: SFStarRecord) -> bool:
+	return cur != null and sel != null and PlayerState.found_gates.has(cur.system_id) \
+		and GateNetwork.partner_of(cur.system_id, StarField.get_galaxy_seed()) == sel.system_id
 
 
 ## Dashed circle in the galaxy plane around the current system, radius = its jump range.
@@ -197,7 +214,10 @@ func _build_panel() -> void:
 	UITokens.style_button(_jump, true)
 	_jump.pressed.connect(func() -> void:
 		var sel := _map.get_active_selection()
-		if sel != null:
+		if sel != null and via_gate(StarField.current_system, sel):   # the gate is the way (system-sites_gate.md §3)
+			GameEventBus.toast_requested.emit(&"gate_go", &"info", UITokens.GATE_TEXT_GO % _name(sel), false)
+			PlayerState.request_mode("pilot")
+		elif sel != null:
 			GameEventBus.warp_destination_selected.emit(sel.system_id)
 			PlayerState.request_mode("pilot"))
 	_sel_box.add_child(_jump)
@@ -265,11 +285,12 @@ func _show_selection(sel: SFStarRecord) -> void:
 	_sel_facts["DISTANCE"].text = _fmt(_dist(sel))
 	var here := cur != null and sel.id == cur.id
 	var reach := cur != null and not here and cur.can_reach(sel)
-	_sel_facts["CHARGE"].text = "%.1f S" % cur.jump_charge_time(sel, _warp_cfg.jump_charge_min_sec,
-		_warp_cfg.jump_charge_max_sec) if reach else "—"
-	_jump.disabled = not reach
-	_jump.text = "JUMP" if reach else ("YOU ARE HERE" if here else "OUT OF RANGE")
-	UITokens.style_button(_jump, reach)
+	var gate := not here and via_gate(cur, sel)
+	_sel_facts["CHARGE"].text = "%.1f S" % GateNetwork.config().jump_gate_charge_sec if gate \
+		else ("%.1f S" % cur.jump_charge_time(sel, _warp_cfg.jump_charge_min_sec, _warp_cfg.jump_charge_max_sec) if reach else "—")
+	_jump.disabled = not (reach or gate)
+	_jump.text = UITokens.GATE_TEXT_VIA if gate else ("JUMP" if reach else ("YOU ARE HERE" if here else "OUT OF RANGE"))
+	UITokens.style_button(_jump, reach or gate)
 
 
 func _name(star: SFStarRecord) -> String:

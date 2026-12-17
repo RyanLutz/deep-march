@@ -4389,3 +4389,12 @@ Many stars are out of jump reach until the player has a better ship or ship syst
 
 ## 2026-12-17 — Build 6 derelicts (war rate, technology ids, traps)
 War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; site wrecks use a `repop` entry with per_tick 0. Trap triggers on damage (shot, mining, destroyed), not on approach: towing and "working on it" are not built. Only a hideout in the system counts for the war rate ("near" waits). Values in `data/wreck_config.tres`. Spec updated: yes
+
+## 2026-12-17 — Build 7 common jump gates (toll, fly-through, auto-pay, escorts, galaxy links)
+
+- Toll per gate from the seed (`GateNetwork.toll_of`): `toll_share` 0.5; amount `toll_base_cr` 50 + `toll_per_unit_cr` 0.05 × pair distance. Agent decision (spec silent): one toll per gate jump, escorts free; the toll is a sink (`gate_toll`), nobody receives it. Taken when `LocationManager` accepts the jump, given back if the charge ends without a jump. Short funds: `no_credits`, no warp.
+- Fly-through: server plane test per player per physics frame (`RequestRouter._physics_process`): crossing the ring plane inside the hole (260 m) starts the jump. The near prompt counts as yes, so auto-pay off does not block a fly-through; the setting only changes the prompt (asks / says paid). Default off (`auto_pay_default`). Setting by `request_gate_auto_pay`, kept on `PlayerRecord`, register row added.
+- Auto fly-through: `request_gate_jump("")` at a common gate no longer jumps at once; it sends `request_gate_pass` (new instance signal) and `AIPilot` flies approach → exit at `pass_speed_mps`, thrust only. Exempt from the N-20 pilot cancel like a dock goal. Dock key near a gate (no station in range) and the map button inside `use_radius_m` use it; beyond it the map button cruises to the gate (spec §3: the map button is a shortcut).
+- Jump heading = ring axis in the crossing direction; arrival `pass_exit_m` past the partner ring on its axis (spawn placement only), then the thrust brake. Escorts form up and fold with the lead (no teleport); they do not thread the hole one by one (not built, spec §8).
+- Galaxy map: lines between found gate pairs (`PlayerRecord.found_gates`, sent with the gate codes); none for ancient gates; partner reachable via the gate (`VIA GATE` toast, no warp).
+- Spec updated: yes (system-sites_gate.md, system-galaxy_map.md, system-warp_transition.md, system-economy.md §6.3, system-docking.md §12.1, system-netcode.md, system-saving.md §3, SIGNAL_CATALOG.md, system-game_event_bus.md, SYSTEMS.md, todo.md)

@@ -86,6 +86,7 @@ func _ready() -> void:
 		_event_bus.request_tactical_stop.connect(_on_request_tactical_stop)
 		_event_bus.request_tactical_move.connect(_on_request_tactical_move)
 		_event_bus.request_cruise.connect(func(id: int, dest: Vector3) -> void: _on_request_tactical_move([id], dest, ""))
+		_event_bus.request_gate_pass.connect(func(id: int, _p: Array) -> void: _on_request_tactical_move([id], Vector3.ZERO, ""))
 		_event_bus.navigation_order_completed.connect(_on_order_completed)
 		_event_bus.ship_stance_changed.connect(func(id: int, stance: int) -> void:
 			if id == EntityRegistry.id_of(get_parent()):

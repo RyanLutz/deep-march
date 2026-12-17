@@ -181,7 +181,11 @@ route animation plays during the jump.
 **Gate jump (S9, `system-sites_gate.md` §5).** A gate jump is a fold with two changes: the target is a
 gate location (not the arrival) with no jump range rule, and the charge is `GatesConfig.jump_gate_charge_sec`
 or `ancient_gate_charge_sec` instead of the distance charge. Request `request_gate_jump` → RequestRouter
-checks → `gate_jump_requested` → LocationManager. Forming up, flash, dark and arrival are unchanged.
+checks → `gate_jump_requested` → LocationManager. Forming up, flash and dark are unchanged.
+Common gate (Step 7, `system-sites_gate.md` §6): the ship flying through the ring starts the request;
+the travel heading is the ring axis in the crossing direction (escorts form up past the ring, by
+thrust); the toll is taken when the jump is accepted; the fleet arrives `pass_exit_m` past the partner
+ring on its axis instead of at an entry point, then brakes as usual.
 
 ### 2.5 Forming up (pre-merge fix, user decision 2026-11-27)
 

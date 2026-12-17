@@ -257,6 +257,13 @@ unshaded box child of the container, so it follows the map pan and tilt). Colour
 for an unreachable star or with no selection; the line is removed when the map closes.
 No route animation plays during the jump (the fold plays instead).
 
+**Gate links (Step 7, 2026-12-17; `system-locations/system-sites_gate.md` §3, §7):** `GalaxyMapUI`
+draws a screen line (`ACCENT_DIM`, `MAP_LINE_WIDTH`) from each found common gate system to its
+partner (`GateNetwork.known_links(PlayerState.found_gates)`). Nothing shows before a gate is found;
+ancient gates have no line. The partner of a found gate in the current system counts as reachable
+(route line). Selected, its `CHARGE` is the gate charge and the button reads `VIA GATE`: it shows
+the toast `FLY THROUGH THE GATE TO <PARTNER>` and returns to Pilot (the gate is the way; no warp).
+
 ### 11.1 Map interface (user, 2026-12-05; Figma "Galaxy Map" page, `GalaxyMapScreen v2`)
 
 `ui/galactic_map/GalaxyMapUI.gd` (a `CanvasLayer` at `UITokens.MAP_CANVAS_LAYER`) is a child of

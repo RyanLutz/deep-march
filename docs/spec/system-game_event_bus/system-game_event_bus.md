@@ -124,7 +124,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `navigation_order_completed` | I | Heard by `AIController` and by the server fleet layer through `Session`; not mirrored |
 | `ship_stance_changed` | I | `ship_id: int, stance: int`. Emitted by the owner's server `StanceController` on the ship's instance bus; `AIController` keeps the value |
 | `instance_bus_ready` | G server | `bus: Node`. Emitted by each `LocationEventBus` in `_ready`; `Session` connects to the instance signals it needs |
-| `gate_jump_requested` | G server | `peer_id: int, ship: Node, location_id: StringName`. S9: `RequestRouter` → `LocationManager` after the gate checks (`system-sites_gate.md` §5) |
+| `gate_jump_requested` | G server | `peer_id: int, ship: Node, location_id: StringName`. S9: `RequestRouter` → `LocationManager` after the gate checks; a common gate sends it on the ring crossing (Step 7, `system-sites_gate.md` §6) |
 | `warp_requested` | G server | `peer_id: int, ship: Node, location_id: StringName`. `RequestRouter` → `LocationManager` after the ownership check |
 | `warp_retarget_requested` | G server | `peer_id: int, location_id: StringName`. `RequestRouter` → `LocationManager`; it checks that the sender has a transit (Q4) |
 | `ship_damaged` | I+M | |
@@ -161,7 +161,9 @@ Defined here before implementation (spec-before-code). Owners are the listed spe
 | Signal | Args | Scope | Phase | Emitted By | Listened By |
 |---|---|---|---|---|---|
 | `system_map_toggled` | `open: bool` | G | P3 | SystemMap UI (map window open, any tab; system-galaxy_map.md §4.1) | InputManager (neutral command while open, B-11), PlayerState (no Pilot ↔ Tactical toggle while open), NetPanel / EscortPanel / ArrivalBanner (hidden while open) |
-| `request_gate_jump` | `code: String` | G→I | S9 | LocalMapView gate button / code list | RequestRouter (gate checks) → `gate_jump_requested` → LocationManager. "" = common gate partner (`system-sites_gate.md` §5) |
+| `request_gate_jump` | `code: String` | G→I | S9, Step 7 | LocalMapView gate button / code list, DockPanel (dock key near a common gate) | RequestRouter (gate checks, toll funds). "" = common gate: `request_gate_pass` on the ship's bus (auto fly-through); the ring crossing then sends `gate_jump_requested`. A code = ancient gate: `gate_jump_requested` at once (`system-sites_gate.md` §6) |
+| `request_gate_auto_pay` | `on: bool` | G→I | Step 7 | LocalMapView auto-pay button | RequestRouter → `PlayerRecord.gate_auto_pay`; echoed to the peer (`PlayerState.client_set_gate_codes`) (`system-sites_gate.md` §3) |
+| `request_gate_pass` | `ship_id: int, points: Array` | I | Step 7 | RequestRouter (after the gate checks) | AIPilot (leader path [approach, exit] at `pass_speed_mps`, thrust only), AIController (ends an attack order) (`system-sites_gate.md` §6) |
 | `request_warp` | `location_id: StringName` | G→I | P3 | SystemMap UI (also for a galaxy-map jump) | RequestRouter → `warp_requested` → LocationManager. An empty id cancels the requester's charge (`warp_interrupted` reason `"input"`) |
 | `warp_request_rejected` | `reason: String` | G | P3 | LocationManager, RequestRouter (to the requesting client) | PilotHUD (`WARP REJECTED: <reason>`) |
 | `warp_transition_started` | `to_location_id: StringName, travel_time: float` | G | P3 | LocationManager (to the warping ship's owner; interstellar jumps only; `travel_time` = fold flash + dark, Q5) | WarpEffect (fold) |

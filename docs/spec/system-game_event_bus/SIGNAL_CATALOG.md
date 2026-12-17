@@ -70,7 +70,8 @@ signal request_tactical_attack(ship_ids: Array, target_id: int, queue_mode: Stri
 signal request_tactical_mine(ship_ids: Array, asteroid_id: int, queue_mode: String)    # [G→I]
 signal request_tactical_dock(ship_ids: Array, station_key: String)                     # [G→I]
 signal request_tactical_stop(ship_ids: Array)                                          # [G→I]
-signal request_gate_jump(code: String)                                                  # [G→I] S9; use the gate of the shown location: "" = common gate partner, else a known ancient gate code; RequestRouter checks ship, visible gate, use radius, code (system-sites_gate.md §5)
+signal request_gate_jump(code: String)                                                  # [G→I] S9, Step 7; use the gate of the shown location: "" = common gate: the auto fly-through (dock key, map button), else a known ancient gate code (jump at once); RequestRouter checks ship, visible gate, use radius, code, toll funds (system-sites_gate.md §6)
+signal request_gate_auto_pay(on: bool)                                                 # [G→I] Step 7; LocalMapView setting button → RequestRouter → PlayerRecord.gate_auto_pay, echoed by PlayerState.client_set_gate_codes (system-sites_gate.md §3)
 signal request_cruise(site_key: String)                                                # [G→I] S7; sender's controlled ship cruises to a known site; RequestRouter checks owner, dock, warp, discovery (system-cruise.md)
 signal cruise_changed(ship: Node, active: bool)                                        # [I+M owner] S7; client mirror; PilotHUD shows the CRUISE toast
 signal request_dock(station_key: String)                                               # [G→I] controlled ship + free escorts dock (autopilot)
@@ -111,7 +112,7 @@ signal peer_left(peer_id: int)                                                  
 
 # ─── Server-only (P5) ──────────────────────────────────────────────────────────
 signal instance_bus_ready(bus: Node)                                              # [G server] each LocationEventBus
-signal gate_jump_requested(peer_id: int, ship: Node, location_id: StringName)     # [G server] S9; RequestRouter (after the gate checks) → LocationManager (jump flow, gate charge)
+signal gate_jump_requested(peer_id: int, ship: Node, location_id: StringName)     # [G server] S9; RequestRouter (after the gate checks; common gate: on the fly-through of the ring) → LocationManager (toll, jump flow, gate charge)
 signal warp_requested(peer_id: int, ship: Node, location_id: StringName)          # [G server] RequestRouter → LocationManager
 signal warp_retarget_requested(peer_id: int, location_id: StringName)             # [G server] Q4; RequestRouter → LocationManager
 
@@ -178,6 +179,7 @@ signal group_path_changed(ship: Node, path: Array)                              
 signal request_cruise(ship_id: int, destination: Vector3)                        # [I] RequestRouter (after the checks; destination = stop point) → AIPilot, DockingService, AIController
 signal request_cruise_interrupt(ship_id: int, reason: StringName)               # [I] interrupt hook → AIPilot (end cruise, brake); no emitter by default (system-sites.md §12 point 2)
 signal cruise_changed(ship: Node, active: bool)                                  # [I+M owner] AIPilot; cruise on / off
+signal request_gate_pass(ship_id: int, points: Array)                            # [I] Step 7; RequestRouter (after the gate checks) → AIPilot, AIController: auto fly-through of a common gate ring, points = [approach, exit] (system-sites_gate.md §6)
 
 # ─── Warp drive ────────────────────────────────────────────────────────────────
 signal warp_state_changed(ship: Node, old_state: String, new_state: String)       # [I+M]

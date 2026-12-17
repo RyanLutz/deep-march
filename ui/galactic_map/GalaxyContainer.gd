@@ -368,7 +368,7 @@ func _clear_mesh_nodes() -> void:
 
 func _is_reachable(star: SFStarRecord) -> bool:
 	var current: SFStarRecord = StarField.current_system
-	return current != null and current.can_reach(star)
+	return current != null and (current.can_reach(star) or GalaxyMapUI.via_gate(current, star))   # found gate partner (system-sites_gate.md §3)
 
 
 func select_star(star: SFStarRecord) -> void:

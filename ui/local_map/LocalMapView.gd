@@ -21,6 +21,7 @@ var _buttons := HBoxContainer.new()      # DOCK, CRUISE
 var _def: LocationDefinition = null      # shown location (gate and code site markers, S9)
 var _gate_box := VBoxContainer.new()     # gate button, then the ancient code list (system-sites_gate.md §6)
 var _gate_button := Button.new()
+var _auto_pay_button := Button.new()     # common gate: the auto-pay setting (system-sites_gate.md §3)
 var _codes := VBoxContainer.new()
 
 
@@ -48,7 +49,12 @@ func _ready() -> void:
 	_codes.add_theme_constant_override("separation", UITokens.SPACE_SM)
 	_codes.visible = false
 	_gate_box.visible = false
+	UITokens.style_button(_auto_pay_button)
+	_auto_pay_button.focus_mode = Control.FOCUS_NONE
+	_auto_pay_button.pressed.connect(func() -> void:
+		GameEventBus.request_gate_auto_pay.emit(not PlayerState.gate_auto_pay))
 	_gate_box.add_child(_gate_button)
+	_gate_box.add_child(_auto_pay_button)
 	_gate_box.add_child(_codes)
 	add_child(_gate_box)
 	_gate_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # top right corner, grows left
@@ -265,10 +271,18 @@ func _gate_role() -> String:
 	return k.galaxy_pass if k else "none"
 
 
-## GATE button: a common gate jumps to its partner; an ancient gate opens the list of known codes.
+## GATE button: a common gate is a shortcut (system-sites_gate.md §3): beyond use_radius_m the ship
+## cruises to the gate (then the near prompt asks), inside it the auto fly-through starts. An ancient
+## gate opens the list of known codes.
 func gate_pressed() -> void:
 	if _gate_role() == "jump_gate":
-		GameEventBus.request_gate_jump.emit("")
+		var me := _controlled()
+		var i := gate_index()
+		if me != null and i >= 0 and _flat(me.global_position).distance_to(_flat((_def.sites[i] as Dictionary).get("position", Vector3.ZERO))) \
+				> GateNetwork.config().use_radius_m:
+			GameEventBus.request_cruise.emit(SiteGenerator.site_key(_def.id, i))
+		else:
+			GameEventBus.request_gate_jump.emit("")
 		return
 	_codes.visible = not _codes.visible
 	for c in _codes.get_children():
@@ -306,10 +320,17 @@ func _update_gate_button() -> void:
 		return
 	var p: Vector3 = (_def.sites[i] as Dictionary).get("position", Vector3.ZERO)
 	var d := _flat(me.global_position).distance_to(_flat(p))
-	_gate_button.disabled = d > GateNetwork.config().use_radius_m
-	var text := "GATE JUMP → %s" % String(GateNetwork.partner_of(_def.system_id, StarField.get_galaxy_seed())) \
-		if _gate_role() == "jump_gate" else "ANCIENT GATE · %d CODES" % PlayerState.known_gate_codes.size()
-	_gate_button.text = text + (" · %.1f km" % (d / 1000.0) if _gate_button.disabled else "")
+	var far := d > GateNetwork.config().use_radius_m
+	var common := _gate_role() == "jump_gate"
+	_gate_button.disabled = far and not common   # a common gate far away: the button cruises there
+	_auto_pay_button.visible = common
+	_auto_pay_button.text = UITokens.GATE_TEXT_AUTO_PAY % ("ON" if PlayerState.gate_auto_pay else "OFF")
+	var gs := StarField.get_galaxy_seed()
+	var toll := GateNetwork.toll_of(_def.system_id, gs)
+	var text := "GATE → %s · %s" % [String(GateNetwork.partner_of(_def.system_id, gs)).to_upper(),
+		UITokens.GATE_TEXT_TOLL % toll if toll > 0 else UITokens.GATE_TEXT_NO_TOLL] \
+		if common else "ANCIENT GATE · %d CODES" % PlayerState.known_gate_codes.size()
+	_gate_button.text = text + (" · %.1f km" % (d / 1000.0) if far else "")
 	if _gate_button.disabled:
 		_codes.visible = false
 	_gate_box.reset_size()

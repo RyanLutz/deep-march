@@ -50,6 +50,7 @@ var _heading := Vector3.ZERO          # leader: path heading; follower: last rea
 var _fixed := false                   # follower: the slot is fixed in _order_dest
 var _dodge := Vector3.INF             # follower: avoidance point (INF = none)
 var _check_t := 0.0                   # leader re-plan / follower avoidance timer
+var _gate_pass := false               # the order is an auto fly-through of a gate ring
 
 # ─── Dock goal (DOCK_APPROACH, system-docking.md §11.1) ───────────────────
 var _dock: Dictionary = {}                # goal from request_dock_goal ({} = none)
@@ -82,6 +83,7 @@ func _ready() -> void:
 		_bus.request_dock_goal.connect(_on_dock_goal)
 		_bus.request_cruise.connect(_on_cruise)
 		_bus.request_cruise_interrupt.connect(_on_cruise_interrupt)
+		_bus.request_gate_pass.connect(_on_gate_pass)
 		if SiteGenerator.config().cruise_interrupt_on_damage:   # placeholder rule (system-cruise.md)
 			_bus.ship_damaged.connect(func(victim: Node, _a: Node, _n: float) -> void:
 				if victim == _ship:
@@ -106,6 +108,12 @@ func has_tactical_order() -> bool:
 
 func has_dock_goal() -> bool:
 	return not _dock.is_empty()
+
+
+## Auto fly-through of a gate ring (system-sites_gate.md §6): like a dock goal, a pilot command
+## without thrust does not cancel it (Session).
+func has_gate_pass() -> bool:
+	return _order and _gate_pass
 
 
 ## Cruise speed under autopilot thrust: max_speed, or the speed where drag equals thrust.
@@ -435,6 +443,7 @@ func _end_order() -> void:
 		_ship.set_cruise(false)
 		_bus.cruise_changed.emit(_ship, false)
 	_order = false
+	_gate_pass = false
 	_gid = 0
 	_path = PackedVector3Array()
 	_cap = INF
@@ -655,6 +664,25 @@ func _on_cruise(ship_id: int, destination: Vector3) -> void:
 	_cap = cruise_speed()
 	_check_t = _BALANCE.group_replan_sec
 	_plan(_pos())
+
+
+## Gate auto fly-through (system-sites_gate.md §6): a leader path through `points` (approach on the
+## ring axis, then past the ring) at the pass speed cap; thrust only. The fly-through check
+## (RequestRouter) starts the jump when the ship crosses the ring.
+func _on_gate_pass(ship_id: int, points: Array) -> void:
+	if not _mine([ship_id]) or points.is_empty():
+		return
+	_end_order()
+	_clear_dock()
+	_formation = false
+	_order_dest = points[-1]
+	_order = true
+	_gate_pass = true
+	_cap = minf(cruise_speed(), GateNetwork.config().pass_speed_mps)
+	_check_t = _BALANCE.group_replan_sec
+	_path = PackedVector3Array(points)
+	_seg_from = _pos()
+	_next_segment()
 
 
 ## Interrupt hook: end cruise and brake with normal thrust. The rule that emits it is open.

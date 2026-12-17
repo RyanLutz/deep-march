@@ -175,7 +175,7 @@ ledger:  Dictionary          # reason (StringName) -> total credits moved since 
 
 - `account key` for a player is `"player:" + str(peer_id)` for now (A4). Other kinds (`"org:…"`, `"faction:…"`) are allowed later with no change to the API.
 - API (server only): `balance(key) -> int`, `credit(key, amount, reason)`, `debit(key, amount, reason) -> bool` (false and no change when the balance is too low). `amount` > 0.
-- `reason` is one of `start`, `trade_sell`, `trade_buy`, `repair` (later: `quest`, and more). `credit` adds to `ledger[reason]`; `debit` subtracts. The ledger is for balance monitoring (§6.3), not for gameplay.
+- `reason` is one of `start`, `trade_sell`, `trade_buy`, `repair`, `gate_toll` (later: `quest`, and more). `credit` adds to `ledger[reason]`; `debit` subtracts. The ledger is for balance monitoring (§6.3), not for gameplay.
 
 ### 4.6 `StationMarket` (server)
 
@@ -263,6 +263,7 @@ Units are priced one at a time, and the stock moves after each unit:
 | `trade_sell` | faucet | A sale to a station adds credits that no player lost. |
 | `trade_buy` | sink | A purchase removes credits. |
 | `repair` | sink | §8. |
+| `gate_toll` | sink | Common jump gate toll (`system-sites_gate.md` §3, §6): one toll per gate jump, taken when the jump is accepted, given back (same reason) if the charge ends without a jump. |
 | `quest` | faucet | Later (quest spec). The main faucet; it needs a cap. |
 
 At every tick `EconomyService` prints `[Economy] ledger` with the totals and the net (faucets − sinks) since the last tick. This is how balance is watched while tuning.

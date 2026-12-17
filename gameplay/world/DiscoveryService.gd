@@ -48,13 +48,25 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 	rec.visited_locations[String(def.id)] = true
 	var args := [rec.visited_locations.keys(), visible_keys(rec, def)]
 	Session.to_peer(rec.peer_id, PlayerState.client_set_discovery, args, true, var_to_bytes(args).size())
+	var gi := GateNetwork.gate_site_index(def)
+	if gi >= 0 and is_visible(rec, def, gi):   # an allied gate is found on entry
+		note_gate(rec, def)
 	send_gate_codes(rec)
 
 
-## Ancient gate codes to the client (system-sites_gate.md §4).
+## Ancient gate codes, found common gates and the auto-pay setting to the client (system-sites_gate.md §3, §4).
 static func send_gate_codes(rec: PlayerRecord) -> void:
-	var codes := [rec.known_gate_codes.keys()]
-	Session.to_peer(rec.peer_id, PlayerState.client_set_gate_codes, codes, true, var_to_bytes(codes).size())
+	var args := [rec.known_gate_codes.keys(), rec.found_gates.keys(), rec.gate_auto_pay]
+	Session.to_peer(rec.peer_id, PlayerState.client_set_gate_codes, args, true, var_to_bytes(args).size())
+
+
+## A common gate of `def` is found (system-sites_gate.md §3): its galaxy link shows. True when new.
+static func note_gate(rec: PlayerRecord, def: LocationDefinition) -> bool:
+	var k: LocationKind = ContentRegistry.get_location_kind(def.kind)
+	if k == null or k.galaxy_pass != "jump_gate" or rec.found_gates.has(def.system_id):
+		return false
+	rec.found_gates[def.system_id] = true
+	return true
 
 
 ## A discovered site with params.gate_code (ancient gate, ancient ruin; S9) gives its code for good.
@@ -98,7 +110,8 @@ func check(rec: PlayerRecord) -> Array:
 			continue
 		rec.discovered_sites[key] = true
 		found.append(key)
-		if learn_code(rec, s):
+		var new_gate := i == GateNetwork.gate_site_index(def) and note_gate(rec, def)
+		if learn_code(rec, s) or new_gate:
 			send_gate_codes(rec)
 		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
 		var xp := sd.discover_xp if sd != null else 0

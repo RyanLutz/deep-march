@@ -217,6 +217,9 @@ Per-player events go from the server to the owner peer and are re-emitted on `Ga
 S4 (`system-sites.md` §6): `site_discovered` (owner only), and on each instance entry, before
 `client_enter`, `PlayerState.client_set_discovery(visited, sites)`: visited location ids and the
 visible site keys of the entered location. The server never sends a hidden site.
+Gates (S9, Step 7, `system-sites_gate.md` §3): `PlayerState.client_set_gate_codes(codes, gates, auto_pay)`:
+the known ancient gate codes, the found common gate systems and the auto-pay setting; sent on each
+entry, when a code or gate is found, and as the echo of `request_gate_auto_pay`.
 
 Transit events (Q4) go from the server to **every** peer and are re-emitted on `GameEventBus`:
 `warp_transit_changed(transit)` on an in-system transit's start and on each retarget, and

@@ -80,6 +80,54 @@ static func gate_site_index(def: LocationDefinition) -> int:
 	return -1
 
 
+## Credit toll of the common gate in `system_id` (system-sites_gate.md §3): 0 for no toll or no gate.
+## Per gate, from the seed: toll_share of the gates have one; the amount rises with the pair distance.
+static func toll_of(system_id: StringName, galaxy_seed: int) -> int:
+	var to := partner_of(system_id, galaxy_seed)
+	if to == &"":
+		return 0
+	var c := config()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(galaxy_seed) + String(system_id) + "/gate_toll")
+	if rng.randf() >= c.toll_share:
+		return 0
+	var d := StarField.record_for(system_id).galaxy_position.distance_to(StarField.record_for(to).galaxy_position)
+	return roundi(c.toll_base_cr + c.toll_per_unit_cr * d)
+
+
+## The ring of the gate site of `def` (location-local): {pos, axis (unit, XZ: the hole faces it),
+## hole (hole radius, m)}; {} when `def` has no gate site. The ring stands at the site with its
+## heading (LocationSpawner: yaw = heading_deg; SiteBody torus: hole axis = local +Z).
+static func ring_of(def: LocationDefinition) -> Dictionary:
+	var i := gate_site_index(def) if def != null else -1
+	if i < 0:
+		return {}
+	var s: Dictionary = def.sites[i]
+	var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+	var ent: Dictionary = sd.params.get("entity", {})
+	var p: Vector3 = s.get("position", Vector3.ZERO)
+	p.y = 0.0
+	return {"pos": p, "axis": Basis(Vector3.UP, deg_to_rad(float(s.get("heading_deg", 0.0)))) * Vector3.BACK,
+		"hole": float(ent.get("inner_m", 0.0))}
+
+
+## Found common gates as galaxy links (system-sites_gate.md §3): [[a, b]] once per pair, a < b.
+## `found`: system id → true (PlayerState.found_gates). Ancient gates have no partner: no link.
+static func known_links(found: Dictionary, galaxy_seed: int) -> Array:
+	var out: Array = []
+	var seen := {}
+	for a: StringName in found:
+		var b := partner_of(a, galaxy_seed)
+		if b == &"":
+			continue
+		var pair := [a, b] if String(a) < String(b) else [b, a]
+		var key := "%s|%s" % pair
+		if not seen.has(key):
+			seen[key] = true
+			out.append(pair)
+	return out
+
+
 static func _ensure(galaxy_seed: int) -> void:
 	if _built and _seed == galaxy_seed:
 		return

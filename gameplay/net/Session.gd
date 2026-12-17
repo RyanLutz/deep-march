@@ -470,7 +470,7 @@ func _physics_process(_delta: float) -> void:
 
 func _has_dock_goal(ship: Ship) -> bool:
 	var pilot := ship.get_node_or_null("AIPilot") as AIPilot
-	return pilot != null and pilot.has_dock_goal()
+	return pilot != null and (pilot.has_dock_goal() or pilot.has_gate_pass())   # gate auto fly-through too
 
 
 func _has_order(ship: Ship) -> bool:

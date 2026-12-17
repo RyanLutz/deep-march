@@ -33,6 +33,12 @@ var visited_locations: Dictionary = {}    # String location id → true
 ## Ancient gate access codes the player found (system-sites_gate.md §4, S9): code → true. Kept for
 ## good (never removed); in memory until PlayerRecord is saved.
 var known_gate_codes: Dictionary = {}
+## Common gates the player found (system-sites_gate.md §3): system id → true. The galaxy map links
+## each to its partner. In memory until PlayerRecord is saved (system-saving.md §3).
+var found_gates: Dictionary = {}
+## Player setting (system-sites_gate.md §3): a gate jump pays its toll without the prompt asking.
+## Set by request_gate_auto_pay; saved state (system-saving.md §3).
+var gate_auto_pay: bool = false
 
 var escort: EscortQueue
 var stance: Node                           # StanceController.gd
@@ -50,6 +56,7 @@ func setup(peer: int, cfg: Dictionary) -> void:
 	ship_variant = cfg.get("player_ship_variant", "axum_fighter_patrol")
 	faction = cfg.get("player_faction", "independent")
 	loadout = cfg.get("player_starting_loadout", {}).duplicate(true)
+	gate_auto_pay = GateNetwork.config().auto_pay_default
 
 	escort = EscortQueue.new()
 	escort.name = "EscortQueue"

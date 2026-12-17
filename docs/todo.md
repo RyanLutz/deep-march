@@ -215,7 +215,7 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [x] system-sites_gate.md (common jump gates, fleshed out 2026-12-17)
 [x] system-sites_ancient_gate.md (fleshed out 2026-12-17; mystery values and placement still open)
 [ ] Build ancient gate: coordinate-glyph codes, blind jump list, mystery sites, manual code sharing, fly-through (system-sites_ancient_gate.md §6.1)
-[ ] Build common gate toll, fly-through prompt, auto-pay setting, galaxy map link lines (system-sites_gate.md §8)
+[x] Build common gate toll, fly-through prompt, auto-pay setting, galaxy map link lines (built 2026-12-17: system-sites_gate.md §6, §7; open: gate scene, toll values and receiver, escorts through the hole one by one)
 [x] system-cruise.md (interrupt and fuel or heat closed for this series, 2026-12-17)
 [ ] Build escorts in cruise: escorts cruise with the player (system-cruise.md)
 [x] system-discovery.md (how a site and a location are found) (decisions 2026-12-16; scan, pips, sharing not built)

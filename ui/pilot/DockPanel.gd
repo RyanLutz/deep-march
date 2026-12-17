@@ -13,6 +13,7 @@ var _state: StringName = &"free"
 var _info: Dictionary = {}
 var _own_id: int = 0                 # ship id of the last controlled-ship event
 var _prompt_key: String = ""         # station of the shown dock prompt ("" = none)
+var _gate_text: String = ""          # shown gate prompt ("" = none, system-sites_gate.md §7)
 var _panel: PanelContainer
 var _labels: Array[Label] = []
 var _lines: Array[String] = []
@@ -153,8 +154,52 @@ static func _station_name(st: Node) -> String:
 	return n.to_upper()
 
 
+# ─── Gate prompt (system-sites_gate.md §3, §7) ───────────────────────────────
+
+## Held toast while a free ship in Pilot mode is near a known common gate: destination, toll, dock key.
+func _update_gate_prompt() -> void:
+	var text := ""
+	var ship := _local_ship()
+	if _state == &"free" and PlayerState.game_mode == "pilot" and ship != null and ship.is_inside_tree() \
+			and not ship.is_warp_active() and ship.get_parent() is LocationInstance:
+		var g := near_gate((ship.get_parent() as LocationInstance).definition, ship.position)
+		if not g.is_empty():
+			text = gate_prompt_text(_dock_key_name(), g.dest, g.toll, PlayerState.gate_auto_pay)
+	if text == _gate_text:
+		return
+	_gate_text = text
+	if text == "":
+		GameEventBus.toast_cleared.emit(&"gate_prompt")
+	else:
+		GameEventBus.toast_requested.emit(&"gate_prompt", &"info", text, true)
+
+
+## {dest: partner system id, toll: int} of the known common gate of `def` within use_radius_m of
+## `pos` (location-local), else {}.
+static func near_gate(def: LocationDefinition, pos: Vector3) -> Dictionary:
+	var k: LocationKind = ContentRegistry.get_location_kind(def.kind) if def != null else null
+	if k == null or k.galaxy_pass != "jump_gate":
+		return {}
+	var i := GateNetwork.gate_site_index(def)
+	if i < 0 or not PlayerState.knows_site(SiteGenerator.site_key(def.id, i)):
+		return {}
+	var ring := GateNetwork.ring_of(def)
+	if Vector3(pos.x, 0.0, pos.z).distance_to(ring.pos) > GateNetwork.config().use_radius_m:
+		return {}
+	var gs := StarField.get_galaxy_seed()
+	return {"dest": GateNetwork.partner_of(def.system_id, gs), "toll": GateNetwork.toll_of(def.system_id, gs)}
+
+
+## Prompt text: the destination always; the toll asks (auto-pay off) or says it is paid (auto-pay on).
+static func gate_prompt_text(key: String, dest: StringName, toll: int, auto_pay: bool) -> String:
+	var t := UITokens.GATE_TEXT_NO_TOLL if toll <= 0 \
+		else (UITokens.GATE_TEXT_TOLL_AUTO if auto_pay else UITokens.GATE_TEXT_TOLL_ASK) % toll
+	return UITokens.GATE_TEXT_PROMPT % [key, String(dest).to_upper(), t]
+
+
 func _process(_delta: float) -> void:
 	_update_prompt()
+	_update_gate_prompt()
 	if _state == &"approaching":
 		_refresh()
 	if _state in [&"requested", &"approaching", &"undocking"]:
@@ -184,7 +229,10 @@ func on_dock_key() -> void:
 			var ship := PlayerState.get_active_ship()
 			var key := nearest_station_key(ship.global_position, EntityRegistry.of(ship).query(&"station")) \
 					if ship != null else ""
-			if key == "":
+			if key == "" and ship != null and ship.get_parent() is LocationInstance \
+					and not near_gate((ship.get_parent() as LocationInstance).definition, ship.position).is_empty():
+				GameEventBus.request_gate_jump.emit("")   # auto fly-through (system-sites_gate.md §3)
+			elif key == "":
 				_toast(&"dock_no_station", &"warning", UITokens.DOCK_TEXT_NO_STATION)
 			else:
 				GameEventBus.request_dock.emit(key)

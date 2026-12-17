@@ -26,6 +26,7 @@ func _ready() -> void:
 	sigs.append(&"request_warp_retarget")
 	sigs.append(&"request_cruise")
 	sigs.append(&"request_gate_jump")
+	sigs.append(&"request_gate_auto_pay")
 	for sig: StringName in sigs:
 		GameEventBus.connect(sig, func(...args: Array) -> void: _forward(sig, args))
 
@@ -68,6 +69,13 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		return
 	if sig == &"request_gate_jump":
 		_gate_jump(rec, args)
+		return
+	if sig == &"request_gate_auto_pay":
+		if args.size() == 1 and args[0] is bool:   # client data: check shape
+			rec.gate_auto_pay = args[0]
+			DiscoveryService.send_gate_codes(rec)   # echo the setting
+		else:
+			_reject(peer_id, sig, "bad arguments")
 		return
 	if sig == &"request_warp":
 		if rec.docked_at != "":   # a docked ship cannot warp (system-docking.md §8.1)
@@ -234,16 +242,79 @@ func _cruise(rec: PlayerRecord, args: Array) -> void:
 	bus.request_cruise.emit(ship.net_id, centre + (p - centre).normalized() * stop)
 
 
-## Gate jump (system-sites_gate.md §5, S9): the sender's controlled ship, within use_radius_m of
-## the visible gate site of its location. Common gate: the partner gate location ("" code). Ancient
-## gate: the gate of a code the player knows. Then LocationManager runs the jump flow.
-func _gate_jump(rec: PlayerRecord, args: Array) -> void:
+## Gate jump (system-sites_gate.md §6): the sender's controlled ship, within use_radius_m of the
+## visible gate site of its location. Ancient gate: the gate of a code the player knows; the jump
+## starts at once. Common gate: a request starts the auto fly-through (AIPilot path through the
+## ring, thrust only); `crossed` (the ship flew through the ring, _physics_process) starts the jump.
+## A common gate with a toll the player cannot pay refuses with `no_credits`; LocationManager takes
+## the toll when it accepts the jump. Then LocationManager runs the jump flow.
+func _gate_jump(rec: PlayerRecord, args: Array, crossed := false) -> void:
 	var why := gate_jump_check(rec, args)
+	var ship := rec.controlled_ship()
+	var inst := ship.get_parent() as LocationInstance if ship != null else null
+	var common := not why.begins_with("!") and inst != null \
+		and ContentRegistry.get_location_kind(inst.definition.kind).galaxy_pass == "jump_gate"
+	if common and not can_pay(rec, inst.definition.system_id):
+		why = "!no_credits"
 	if why.begins_with("!"):
 		_reject(rec.peer_id, &"request_gate_jump", why.substr(1))
 		Session.to_peer(rec.peer_id, Session.client_emit, [&"warp_request_rejected", [why.substr(1)]], true, 32)
 		return
-	GameEventBus.gate_jump_requested.emit(rec.peer_id, rec.controlled_ship(), StringName(why))
+	if common and not crossed:
+		var ring := GateNetwork.ring_of(inst.definition)
+		var c := GateNetwork.config()
+		var at := inst.to_local(ship.global_position)
+		var pos: Vector3 = ring.pos
+		var axis: Vector3 = ring.axis
+		var side := 1.0 if (at - pos).dot(axis) >= 0.0 else -1.0
+		var pts := [inst.to_global(pos + axis * side * c.pass_approach_m),
+			inst.to_global(pos - axis * side * c.pass_exit_m)]
+		LocationEventBus.of(ship).request_gate_pass.emit(ship.net_id, pts)
+		return
+	GameEventBus.gate_jump_requested.emit(rec.peer_id, ship, StringName(why))
+
+
+## True when the player can pay the toll of the common gate in `system_id` (0 = no toll).
+static func can_pay(rec: PlayerRecord, system_id: StringName) -> bool:
+	var toll := GateNetwork.toll_of(system_id, StarField.get_galaxy_seed())
+	return toll <= 0 or Session.economy.balance(EconomyService.account_of(rec.peer_id)) >= toll
+
+
+## Fly-through (system-sites_gate.md §3, §6), server: a controlled ship that crosses the ring plane of
+## a common gate inside the hole starts the gate jump (the near prompt is up whenever the ship is
+## that close, so the crossing counts as yes). Previous signed distance to the ring plane per peer.
+var _gate_side: Dictionary = {}
+
+
+func _physics_process(_delta: float) -> void:
+	if Session.is_client():
+		return
+	for rec: PlayerRecord in Session.records.values():
+		var s := gate_side(rec)
+		var prev: float = _gate_side.get(rec.peer_id, NAN)
+		_gate_side[rec.peer_id] = s.x
+		if not is_nan(s.x) and not is_nan(prev) and (s.x >= 0.0) != (prev >= 0.0) and s.y <= s.z:
+			_gate_jump(rec, [""], true)
+
+
+## (signed distance to the ring plane, distance from the axis, hole radius) of the controlled ship in
+## a common gate location, x = NAN when none (docked, warping, other kind, gate not visible).
+static func gate_side(rec: PlayerRecord) -> Vector3:
+	var none := Vector3(NAN, 0.0, 0.0)
+	var ship := rec.controlled_ship()
+	if ship == null or rec.docked_at != "" or ship.is_warp_active() or not ship.is_inside_tree():
+		return none
+	var inst := ship.get_parent() as LocationInstance
+	if inst == null or ContentRegistry.get_location_kind(inst.definition.kind).galaxy_pass != "jump_gate":
+		return none
+	var ring := GateNetwork.ring_of(inst.definition)
+	if ring.is_empty() or not DiscoveryService.is_visible(rec, inst.definition, GateNetwork.gate_site_index(inst.definition)):
+		return none
+	var axis: Vector3 = ring.axis
+	var d: Vector3 = inst.to_local(ship.global_position) - ring.pos
+	d.y = 0.0
+	var along := d.dot(axis)
+	return Vector3(along, (d - axis * along).length(), ring.hole)
 
 
 ## The target location id, or "!" + the refusal reason.
