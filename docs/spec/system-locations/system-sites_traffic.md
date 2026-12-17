@@ -94,7 +94,7 @@ The details are in `system-sites.md` §10 (S5). In short:
 - **Ambient layer.** Traffic is made when the instance is created and has no saved state (no row in
   `system-saving.md` §3). A sleeping instance is frozen (not simulated) and freed after
   `sleep_timeout_sec`; the next entry makes the traffic again. A player who returns before the timeout
-  finds the traffic where it was (accepted simplification).
+  finds the traffic where it was (accepted by the user, 2026-12-17).
 - Test: `test/TrafficCheck.tscn` (generation of all three types, determinism, counts by population, no
   station no trade, routes per type, legs and stops of the dwell, ships near their route, cargo drop).
 
