@@ -18,6 +18,10 @@ Whole locations that exist to be found: natural wonder, strange planet, rogue bo
 - **Hidden.** The system map shows an exploration location only when the player has visited it (`PlayerState.knows_location`). Its sites are hidden until discovered (§6).
 - A double star view is not discoverable: double stars exist in every background.
 
+- **Props in exploration locations (user, 2026-12-17).** Exploration locations may hold a few props from the normal prop list (`system-sites_prop.md`): a research probe, a memorial buoy, a dead probe with a log. They add flavour and clues where the place already feels special; a dead probe can hint at the next wonder. They are entries in the kinds' site tables with small counts, so it is data only, and they follow the normal discovery rules. (Ancient gate locations stay natural only.)
+- **Experience comes later (user, 2026-12-17).** Nothing here awards experience yet. `discover_xp` only rides on the signal.
+- **Finding an exploration location** is the normal location discovery of `system-discovery.md`: a long scan pip, a clue, faction data. The special marker shows only after landing (decided before). Nothing separate (Claude's reading of the discovery spec; confirm).
+
 ## Generation (built S10a)
 
 **Planet type to location kind.** `SolarSystemArchetype.planet_type_kinds` (`data/solar_system_archetypes.tres`): planet type → location kind id. A planet whose type is in the map gets only that `at_planet` kind. A planet whose type is not in the map gets every `at_planet` kind that is not a value of the map (today `planet_orbit`). So the default kind of a planet stays `planet_orbit`. Moons of a strange planet keep their `moon_orbit` locations.
@@ -48,11 +52,15 @@ A system that rolls nothing is byte-identical to before. The golden file of `Loc
 
 The landmark is the first weight of each table (`base_count` 1, at most 1), so it is site index 0.
 
+## Not built yet
+
+- Prop entries in the four kinds' site tables (small counts, placeholder).
+- The landing reward and the special marker (with the experience design).
+
 ## Open (S10b and later)
 
 - **Landing reward.** "Landing gives points" (user). What a landing is and what it gives wait for the experience design (`system-sites.md` §12 point 6).
 - **Special marker** after landing: waits for the same design.
 - Experience design (points, what they unlock). `discover_xp` rides on the signal; nothing awards it.
-- How the player finds an exploration location before the first visit (scan, rumour, signal).
 - The wonders: art, background, events, landmark scenes.
 - Strange moons (the idea says "strange planet or moon"): not generated.
