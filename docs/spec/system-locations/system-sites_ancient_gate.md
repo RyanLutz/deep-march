@@ -28,6 +28,7 @@ The very rare `ancient_gate` location kind, the ancient ruin that gives access c
 - **Sharing:** a player can share a code with another player, manually.
 - **Cost:** a jump costs nothing: no toll, no fuel. A drain on power or shields would only be an annoyance, because the far side is empty.
 - **Risk:** the destination. An ancient gate can land the player in a dangerous or hostile sector, where the systems around are hostile.
+- **Blind jump:** the destination is completely unknown before the jump. No danger hint, no region info, no system id in the code list. The player learns where a code leads only by arriving. A code is just a code (the destination is still the gate that owns it).
 - **Network:** an ancient gate can jump to any other ancient gate whose code the player knows.
 - **Waking** the gate is an idea for later (`docs/ideas/ancient-gate-waking.md`).
 
@@ -60,7 +61,14 @@ Part of `gameplay/world/GateNetwork.gd`, after the common gates. Data: `GatesCon
 
 ## 6. UI (placeholder, `LocalMapView`)
 
-The button `ANCIENT GATE · n CODES` opens the list of known codes (code and system id), except the gate's own; a row sends `request_gate_jump(code)`. No codes: one disabled row `NO ACCESS CODES`. Gate model: a frozen torus ring (dark teal, S12).
+The button `ANCIENT GATE · n CODES` opens the list of known codes (code and system id, placeholder; the 2026-12-17 decision is a blind jump, so the system id must go), except the gate's own; a row sends `request_gate_jump(code)`. No codes: one disabled row `NO ACCESS CODES`. Gate model: a frozen torus ring (dark teal, S12).
+
+## 6.1 Not built yet
+
+- The blind jump in the list: show only the code, not the system id.
+- The mystery sites and their seeded pick per gate.
+- Manual code sharing between players.
+- Hostile destination (what makes a sector hostile is open, below).
 
 ## 7. Open (to flesh out in an interview)
 
