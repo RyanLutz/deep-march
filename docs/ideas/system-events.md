@@ -7,6 +7,7 @@ Status: raw (user, 2026-12-17). Not decided. Nobody builds from it yet.
 - A comet flying across a location could be one of them. It is an event, not a natural site and not flotsam (flotsam is passive; see `system-sites_flotsam` when written).
 - The user wants to hold off on defining the comet until events are defined.
 - Examples of things that move across the screen are open (user asked what else there could be).
+- An ion storm is an event inside a nebula cloud (user, 2026-12-17): it cuts sensor range and weakens shield recharge while it lasts (`system-sites_hazard.md`).
 - A trade convoy is an event (user, 2026-12-17): it has a beginning and an end and exists only during the event.
 
 ## Links

@@ -49,7 +49,7 @@ User 2026-12-02: the galaxy map is a mess and needs improvements.
 [ ] Start systems for multiplayer: spec first (docs/ideas/multiplayer-start-systems.md)
 
 ## Nebulae
-Spec: docs/spec/system-nebula/system-nebula.md (draft; settle the open points in §9 first). User 2026-12-07.
+Spec: docs/spec/system-nebula/system-nebula.md (draft; settle the open points in §9 first). User 2026-12-07. 2026-12-17: ion storms are events inside nebula clouds (system-sites_hazard.md); settle the nebula foreground (§7) with the events idea.
 [ ] Region data: every system has a region (colour) and a nebula strength 0–1
 [ ] Galaxy map: 3D nebula clouds in region colours
 [ ] System background: detailed, varied nebula sky (styles, movement, lightning), no parallax, weak light tint

@@ -1,5 +1,5 @@
 # Hazard Sites
-*Tier 3 — Starter spec for the sites system. Status: starter, written 2026-12-15. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
+*Tier 3 — Starter spec for the sites system. Status: interview started 2026-12-17. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
 
@@ -11,6 +11,19 @@ Sites that hurt or hinder: minefield, radiation or ion storm zone. Category `haz
 
 - A minefield is a field of mines that explode near a ship. Pirate hideouts use it as a defense. Damage goes through the damage system (`system-weapons`).
 - A radiation or ion storm zone affects sensors and shields inside its area. It overlaps the system nebula foreground (`system-nebula.md` §9, a thick cloud that affects detection radius). Settle which owns it before building.
+
+## Decisions (user, 2026-12-17)
+
+First hazard set, each acting through existing systems:
+
+| Hazard | Effect |
+|---|---|
+| Minefield | Small bodies that explode when a ship comes close. Damage goes through the damage system. Used by pirate hideouts and some wreck fields. A scan shows the mines |
+| Ion storm | **An event inside a nebula cloud**, not a site (user). While it lasts, in the storm area, it cuts sensor range and weakens shield recharge. See `docs/ideas/system-events.md` and `system-nebula.md` |
+| Radiation zone | Slow hull damage over time inside the zone, so a ship does not linger |
+| Gas or plasma cloud | Drag that slows a ship inside it. Near gas giants, where gas pockets live |
+
+The nebula itself is not a hazard site. The nebula spec owns the thick foreground cloud (`system-nebula.md` §7, "later"); the nebula spec is a draft with open points (§9) and must be settled with the events idea (todo).
 
 ## Placeholder first
 
