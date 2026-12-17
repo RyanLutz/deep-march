@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="FlotsamDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/FlotsamDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"container"
+display_name = "Container"
+entity = {
+"hp": 60.0,
+"shape": "box",
+"size": [4.0, 2.5, 2.5],
+"tint": Color(0.85, 0.45, 0.15, 1)
+}
+reward = {
+"goods": ["scrap_metal", "ration_packs", "circuit_boards", "steel_ingots"],
+"units_max": 4,
+"units_min": 1
+}

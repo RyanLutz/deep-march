@@ -162,7 +162,11 @@ func _activate(id: StringName) -> LocationInstance:
 	var max_entities := def.entity_budget_override if def.entity_budget_override > 0 else _cfg.max_physics_entities
 	var tables := LocationSpawner.tables_of(def)
 	var repop := LocationSpawner.catch_up_sites(tables, def, Session.site_state)   # natural §4 step 2
+	var flotsam := LocationSpawner.flotsam_of(def, Session.site_state)   # flotsam §4, own stream
+	tables.append_array(flotsam)
 	LocationSpawner.run(inst, tables, rng, _factory, max_entities, _cfg.max_active_ships)
+	if not flotsam.is_empty():
+		Session.site_state.watch(inst.bus, LocationSpawner.flotsam_counts.bind(inst.registry, flotsam))
 	if not repop.is_empty():
 		Session.site_state.watch(inst.bus, LocationSpawner.site_counts.bind(inst.registry, repop))
 	_perf.end("LocationManager.activate")

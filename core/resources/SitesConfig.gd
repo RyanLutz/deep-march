@@ -62,3 +62,9 @@ class_name SitesConfig
 @export var cruise_brake_margin_m: float = 2000.0
 ## Placeholder (system-cruise.md interrupt hook): damage to a cruising ship ends cruise. The rule is open (§12 point 2).
 @export var cruise_interrupt_on_damage: bool = false
+
+@export_group("Flotsam")
+## Flotsam sits at a random point within radius x this fraction of the location (system-sites_flotsam.md §4).
+@export_range(0.0, 1.0) var flotsam_area_fraction: float = 0.8
+## Random points tried per flotsam object to keep clear of sites and asteroid areas.
+@export var flotsam_place_tries: int = 8

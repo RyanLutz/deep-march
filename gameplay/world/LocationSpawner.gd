@@ -170,6 +170,81 @@ static func site_counts(registry: EntityRegistry, entries: Array) -> Dictionary:
 	return out
 
 
+## Server, on instance creation (system-sites_flotsam.md §4): one `site_objects` entry per flotsam id of
+## the location kind, to append to the tables. Count: store.catch_up (first visit start_fraction x cap).
+## Placement and contents: random on `rng` (the flotsam's own stream; null = randomized), never the
+## location's spawn stream. Flotsam is not a site: no site_key, no discovery. Entry `flotsam`: {id, key}.
+static func flotsam_of(def: LocationDefinition, store: SiteStateStore, rng: RandomNumberGenerator = null) -> Array:
+	var out: Array = []
+	var kind: LocationKind = ContentRegistry.get_location_kind(def.kind)
+	if kind == null or kind.flotsam_table.is_empty():
+		return out
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var cfg := SiteGenerator.config()
+	var scfg := ContentRegistry.get_station_config()
+	var sys := LocationDirectory.system_of(def.id)
+	var stats := SiteGenerator.system_stats(LocationDirectory.bodies_of(sys), String(sys), StarField.get_galaxy_seed())
+	var area := LocationDirectory.radius_of(def) * cfg.flotsam_area_fraction
+	var feet := SiteGenerator._feet(def)
+	for s: Dictionary in def.sites:
+		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+		if sd != null:
+			feet.append([s.get("position", Vector3.ZERO), SiteGenerator.footprint(sd, scfg)])
+	for w: FlotsamWeight in kind.flotsam_table:
+		var fd: FlotsamDefinition = ContentRegistry.flotsam.get(String(w.flotsam_id))
+		if fd == null:
+			continue
+		var scale := 1.0
+		for m: SiteModifier in w.modifiers:
+			var v: Variant = String(def.faction) if m.stat == "owner" else stats.get(m.stat, "")
+			var hit := (float(v) >= m.min_value and float(v) <= m.max_value) if m.use_range \
+				else str(v) == m.value and m.value != ""
+			if hit:
+				scale *= m.scale
+		var cap := int(floor(w.cap * scale))
+		var row := SiteStateStore.key(def.id, "flotsam", w.flotsam_id)
+		var n := store.catch_up(row, cap, w.repop_per_tick, 1.0, roundi(w.start_fraction * cap))
+		var objects: Array = []
+		for _k in n:
+			var at := SiteGenerator._place(rng, area, 0.0, feet, scfg, cfg.flotsam_place_tries)
+			var look := fd.entity.duplicate(true)
+			look["name"] = fd.display_name
+			look["label"] = false
+			look["flotsam_id"] = String(fd.id)
+			look["hidden_until_scanned"] = fd.hidden_until_scanned
+			look["loot"] = _roll_reward(rng, fd.reward)
+			objects.append({"x": at.x, "z": at.z, "yaw": rng.randf() * TAU, "tier": "medium", "look": look})
+		out.append({"type": "site_objects", "center": [0.0, 0.0], "objects": objects,
+				"flotsam": {"id": String(fd.id), "key": row}})
+	return out
+
+
+static func _roll_reward(rng: RandomNumberGenerator, r: Dictionary) -> Dictionary:
+	if r.has("goods"):
+		var goods: Array = r["goods"]
+		return {"good": goods[rng.randi_range(0, goods.size() - 1)],
+				"units": rng.randi_range(int(r.get("units_min", 1)), int(r.get("units_max", 1)))}
+	if r.has("credits_min"):
+		return {"credits": rng.randi_range(int(r["credits_min"]), int(r.get("credits_max", r["credits_min"])))}
+	return {}
+
+
+## Snapshot for SiteStateStore.watch: {row key: live flotsam body count} of each flotsam entry.
+static func flotsam_counts(registry: EntityRegistry, entries: Array) -> Dictionary:
+	var live: Dictionary = {}
+	for a in registry.query(&"asteroid"):
+		if a is SiteBody and not (a as Node).is_queued_for_deletion():
+			var id := String((a as SiteBody).look.get("flotsam_id", ""))
+			if id != "":
+				live[id] = int(live.get(id, 0)) + 1
+	var out: Dictionary = {}
+	for e: Dictionary in entries:
+		out[e["flotsam"]["key"]] = int(live.get(e["flotsam"]["id"], 0))
+	return out
+
+
 ## Spawns every entry of `tables` under `parent`. Stops at the budgets and warns
 ## once. `factory` is needed only for "ships" entries.
 static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,

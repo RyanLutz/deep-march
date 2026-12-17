@@ -32,11 +32,9 @@ A prop is a small body with collision (a primitive mesh with a tint) and a name 
 
 | Site | Entity |
 |---|---|
-| `container_prop` | 1 box 4 x 2.5 x 2.5 m, orange, hp 60, at the site, static (no start velocity) |
-| `escape_pod_prop` | 1 cylinder radius 1.2 m, height 3 m, white, hp 40, at the site, static |
 | `black_market` | No entity (a marker site, S6) |
 
-No loot, log text or rescue yet. A prop moves only by physics (a hit pushes it). `container_prop` and `escape_pod_prop` are flotsam by the 2026-12-17 decision and must move to `system-sites_flotsam.md` when that is built.
+No loot, log text or rescue yet. A prop moves only by physics (a hit pushes it). `container_prop` and `escape_pod_prop` moved to flotsam (`system-sites_flotsam.md`, built 2026-12-17) and are deleted from the site list.
 
 ## Open (to flesh out)
 

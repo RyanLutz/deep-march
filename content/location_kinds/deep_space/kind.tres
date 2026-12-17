@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
 [ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
+[ext_resource type="Script" path="res://core/resources/FlotsamWeight.gd" id="flw"]
 [ext_resource type="Script" path="res://core/resources/SiteCondition.gd" id="4"]
 
 [sub_resource type="Resource" id="layer_dust"]
@@ -31,12 +32,6 @@ max_per_location = 1
 script = ExtResource("3")
 site_id = &"debris_field"
 base_count = 0.3
-max_per_location = 1
-
-[sub_resource type="Resource" id="site_container_prop"]
-script = ExtResource("3")
-site_id = &"container_prop"
-base_count = 0.1
 max_per_location = 1
 
 [sub_resource type="Resource" id="cond_ruin_pop"]
@@ -70,6 +65,13 @@ base_count = 0.05
 max_per_location = 1
 own_stream = true
 
+[sub_resource type="Resource" id="flotsam_container"]
+script = ExtResource("flw")
+flotsam_id = &"container"
+cap = 3
+repop_per_tick = 0.5
+start_fraction = 0.5
+
 [resource]
 script = ExtResource("1")
 display_name = "Deep Space"
@@ -78,6 +80,7 @@ placement = "near_star"
 id_format = "deep_space_{n}"
 name_format = "Deep Space"
 distance = 8000.0
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_container_prop"), SubResource("site_ancient_ruin"), SubResource("site_derelict_ship"), SubResource("site_graveyard")])
+flotsam_table = Array[ExtResource("flw")]([SubResource("flotsam_container")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_ancient_ruin"), SubResource("site_derelict_ship"), SubResource("site_graveyard")])
 population_factor = 0.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])

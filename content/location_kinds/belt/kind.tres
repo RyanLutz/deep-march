@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
 [ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
+[ext_resource type="Script" path="res://core/resources/FlotsamWeight.gd" id="flw"]
 [ext_resource type="Script" path="res://core/resources/SiteCondition.gd" id="4"]
 
 [sub_resource type="Resource" id="layer_asteroid_field"]
@@ -59,18 +60,6 @@ site_id = &"ice_pocket"
 base_count = 0.2
 max_per_location = 1
 
-[sub_resource type="Resource" id="site_container_prop"]
-script = ExtResource("3")
-site_id = &"container_prop"
-base_count = 0.01
-max_per_location = 1
-
-[sub_resource type="Resource" id="site_escape_pod_prop"]
-script = ExtResource("3")
-site_id = &"escape_pod_prop"
-base_count = 0.03
-max_per_location = 1
-
 
 [sub_resource type="Curve" id="curve_checkpoint"]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 0), 0.0, 0.0, 0, 0, Vector2(1, 0.6), 0.0, 0.0, 0, 0]
@@ -123,6 +112,20 @@ base_count = 0.05
 max_per_location = 1
 own_stream = true
 
+[sub_resource type="Resource" id="flotsam_container"]
+script = ExtResource("flw")
+flotsam_id = &"container"
+cap = 3
+repop_per_tick = 0.5
+start_fraction = 0.5
+
+[sub_resource type="Resource" id="flotsam_escape_pod"]
+script = ExtResource("flw")
+flotsam_id = &"escape_pod"
+cap = 1
+repop_per_tick = 0.2
+start_fraction = 0.5
+
 [resource]
 script = ExtResource("1")
 display_name = "Asteroid Belt"
@@ -145,4 +148,5 @@ spawn_tables = Array[Dictionary]([{
 "variant": "axum_fighter_patrol"
 }])
 background_layers = Array[ExtResource("2")]([SubResource("layer_asteroid_field"), SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_dense"), SubResource("site_very_large_asteroid"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_container_prop"), SubResource("site_escape_pod_prop"), SubResource("site_patrol_checkpoint"), SubResource("site_traffic_path"), SubResource("site_ancient_ruin"), SubResource("site_derelict_ship"), SubResource("site_graveyard")])
+flotsam_table = Array[ExtResource("flw")]([SubResource("flotsam_container"), SubResource("flotsam_escape_pod")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_cluster_dense"), SubResource("site_very_large_asteroid"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_patrol_checkpoint"), SubResource("site_traffic_path"), SubResource("site_ancient_ruin"), SubResource("site_derelict_ship"), SubResource("site_graveyard")])

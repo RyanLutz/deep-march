@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/resources/LocationKind.gd" id="1"]
 [ext_resource type="Script" path="res://core/resources/LocationBackgroundLayer.gd" id="2"]
 [ext_resource type="Script" path="res://core/resources/SiteWeight.gd" id="3"]
+[ext_resource type="Script" path="res://core/resources/FlotsamWeight.gd" id="flw"]
 
 [sub_resource type="Resource" id="layer_dust"]
 script = ExtResource("2")
@@ -54,11 +55,12 @@ site_id = &"debris_field"
 base_count = 0.3
 max_per_location = 1
 
-[sub_resource type="Resource" id="site_container_prop"]
-script = ExtResource("3")
-site_id = &"container_prop"
-base_count = 0.1
-max_per_location = 1
+[sub_resource type="Resource" id="flotsam_container"]
+script = ExtResource("flw")
+flotsam_id = &"container"
+cap = 3
+repop_per_tick = 0.5
+start_fraction = 0.5
 
 [resource]
 script = ExtResource("1")
@@ -71,6 +73,7 @@ distance = 20000.0
 distance_max = 60000.0
 galaxy_pass = "jump_gate"
 entry_ring_m = 3000.0
-site_table = Array[ExtResource("3")]([SubResource("site_gate"), SubResource("site_patrol_checkpoint"), SubResource("site_traffic_path"), SubResource("site_outpost"), SubResource("site_debris_field"), SubResource("site_container_prop")])
+flotsam_table = Array[ExtResource("flw")]([SubResource("flotsam_container")])
+site_table = Array[ExtResource("3")]([SubResource("site_gate"), SubResource("site_patrol_checkpoint"), SubResource("site_traffic_path"), SubResource("site_outpost"), SubResource("site_debris_field")])
 population_factor = 0.5
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])

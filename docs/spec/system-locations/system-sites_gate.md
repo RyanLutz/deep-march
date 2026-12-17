@@ -40,7 +40,7 @@ Built once per galaxy seed, in memory, from the catalog (80 000 systems) and see
 |---|---|---|---|
 | `jump_gate_structure` | gate | `jump_gate`, count 1, at the centre (`params.at_center`) | `owner_required`: the location owner. Visible to the owner's allies (S4 rule) |
 
-`jump_gate` also has: `patrol_checkpoint`, `traffic_path`, `outpost` (flat curves 1, max 1), `debris_field` 0.3, `container_prop` 0.1 (to become flotsam, `system-sites_flotsam.md`). Placeholder model (S12): a frozen torus ring standing upright at the site (outer radius 300 m, tube 40 m, steel grey), trimesh collision, facing the site heading. Ships at Y = 0 pass through the hole.
+`jump_gate` also has: `patrol_checkpoint`, `traffic_path`, `outpost` (flat curves 1, max 1), `debris_field` 0.3, a container as flotsam (`system-sites_flotsam.md`). Placeholder model (S12): a frozen torus ring standing upright at the site (outer radius 300 m, tube 40 m, steel grey), trimesh collision, facing the site heading. Ships at Y = 0 pass through the hole.
 
 ## 6. Use (server authoritative, built S9 as a local map button)
 

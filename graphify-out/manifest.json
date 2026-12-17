@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "docs/SYSTEMS.md": {
-    "mtime": 1797528153.119429,
-    "seen": 1797528154.608889,
-    "ast_hash": "1780c650441c9c070a173e87dbb783c3",
+    "mtime": 1797528356.8665557,
+    "seen": 1797528358.4170449,
+    "ast_hash": "4612cf2c994d1c6c622634964e116cf7",
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1797528153.1188974,
-    "seen": 1797528154.608951,
-    "ast_hash": "cbd7ee8639706dfc34b2b23e00f6527c",
+    "mtime": 1797528350.4434636,
+    "seen": 1797528358.417109,
+    "ast_hash": "a4a90b967181a636a2f7e4d3f8ab9fb6",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-locations.md": {
-    "mtime": 1797526792.5804832,
-    "seen": 1797526983.4231172,
-    "ast_hash": "f131694bdfe83245b27400924da60bf7",
+    "mtime": 1797528350.4437413,
+    "seen": 1797528358.417086,
+    "ast_hash": "4b3953cde286f0e655f717b8d2095c4a",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-warp_transition.md": {
@@ -3018,9 +3018,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_gate.md": {
-    "mtime": 1797520703.594417,
-    "seen": 1797526983.4231198,
-    "ast_hash": "8c3f31598abf930ea4f9b25a2ad67869",
+    "mtime": 1797528350.4432092,
+    "seen": 1797528358.41709,
+    "ast_hash": "f723637bc9b6502be4361feb0ee9bb06",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_hazard.md": {
@@ -3036,9 +3036,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_prop.md": {
-    "mtime": 1797518598.906357,
-    "seen": 1797526983.423122,
-    "ast_hash": "0c561d239d5d89f1258bc6a1dca67bf2",
+    "mtime": 1797528350.4428787,
+    "seen": 1797528358.417092,
+    "ast_hash": "0bc2e08a13c98b4eb8fcad5f1cd44523",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_traffic.md": {
@@ -3102,9 +3102,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_flotsam.md": {
-    "mtime": 1797526792.581376,
-    "seen": 1797526983.4231198,
-    "ast_hash": "5cbda3f23e76a3993324647476d9caea",
+    "mtime": 1797528350.4424355,
+    "seen": 1797528358.417089,
+    "ast_hash": "2817d60e3add05fc641e416beb2593b5",
     "semantic_hash": ""
   },
   "docs/spec/system-saving/system-saving.md": {

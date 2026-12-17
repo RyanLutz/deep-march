@@ -42,6 +42,8 @@ class_name LocationKind
 @export_group("Sites")
 ## What sites a location of this kind may get (system-sites.md §4.2).
 @export var site_table: Array[SiteWeight] = []
+## What flotsam a location of this kind may hold (system-sites_flotsam.md §3). Not sites.
+@export var flotsam_table: Array[FlotsamWeight] = []
 ## Local population factor when the location has no planet type (system-sites.md §5).
 @export var population_factor: float = 1.0
 ## Richness factor of this kind (system-sites_natural.md §4, placeholder): scales the system's belt density.

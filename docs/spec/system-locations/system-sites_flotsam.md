@@ -1,5 +1,5 @@
 # Flotsam
-*Tier 3 — Starter spec for the sites system. Status: decided 2026-12-17 (user interview), not built. Parent: `system-sites.md`. Related: `system-sites_prop.md`, `system-sites_derelict.md`, `system-sites_natural.md` §4 (the tick catch-up), `system-saving/system-saving.md`, `docs/ideas/system-events.md`.*
+*Tier 3 — Starter spec for the sites system. Status: decided 2026-12-17 (user interview). Built 2026-12-17 (Build 3): container and escape pod. Parent: `system-sites.md`. Related: `system-sites_prop.md`, `system-sites_derelict.md`, `system-sites_natural.md` §4 (the tick catch-up), `system-saving/system-saving.md`, `docs/ideas/system-events.md`.*
 
 ## 1. What flotsam is
 
@@ -34,7 +34,7 @@ Not flotsam: asteroid clusters, very large asteroids, derelict ships, wreck clus
 
 ## 5. Built so far
 
-The shared count and tick store (`SiteStateStore`, Build 1, `system-sites_natural.md` §4). No flotsam yet. In S12 the container and escape pod were built as **site** bodies (`content/sites/container_prop`, `escape_pod_prop`). They must move to flotsam when this is built (todo).
+Build 3 (2026-12-17): `FlotsamDefinition` (`core/resources`), `FlotsamWeight`, `LocationKind.flotsam_table`, `ContentRegistry.flotsam` (scan of `content/flotsam/`), `SitesConfig.flotsam_area_fraction` and `flotsam_place_tries`. Content: `container` and `escape_pod` (moved from the sites `container_prop` and `escape_pod_prop`, which are deleted). `LocationSpawner.flotsam_of(def, store, rng)` runs in `LocationManager._activate` after `catch_up_sites`: count = `SiteStateStore.catch_up` (row `<location id>#flotsam:<id>`, richness 1, start `round(start_fraction x cap)`), cap = `floor(cap x product of matching modifiers)`. Each object gets a random point within radius x `flotsam_area_fraction`, kept clear of site footprints and asteroid areas (`SiteGenerator._place`), a random yaw and rolled `look.loot` (`{good, units}` or `{credits}`). It uses its own RNG (randomized; a test passes a seed), never the location's spawn stream. The entry is a `site_objects` entry with `flotsam: {id, key}` and no `site_key`, so there is no label, no discovery and no `discover_xp`; `flotsam_counts` feeds `SiteStateStore.watch`. Server only; bodies replicate as asteroids. Not built: pickup, scan pips, hidden types (smuggler cache), cargo drop, war husks. Test: `test/FlotsamCheck.tscn`.
 
 ## 6. Open
 

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://test/FlotsamCheck.gd" id="1_fc"]
+
+[node name="FlotsamCheck" type="Node"]
+script = ExtResource("1_fc")
