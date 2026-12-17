@@ -14,7 +14,6 @@ Small, simple sites, often with no use except to be found. Category `prop`.
 | Escape pod | A survivor, a rescue contact or a body |
 | Smuggler cache | Found by scanning only |
 | Shrine or memorial buoy | A faction marker (for example a Sol sun-cult beacon) |
-| Salvage claim marker | A faction or player beacon on a wreck |
 | Decoy or ambush bait | A fake distress signal. Pirates use it to ambush (spawn table, `system-sites.md` §10) |
 | Dead probe with a log | Tells a short story and hints at another site |
 | Ancient ruin or monument | Rare. Spawns only where local population ≤ 0.1 or lawlessness ≥ 0.5 (`any_of`). Each ruin points to one ancient gate (`system-sites_gate.md`) |

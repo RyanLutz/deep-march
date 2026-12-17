@@ -32,3 +32,9 @@ Status: raw (user 2026-12-13).
 - **Fully destroyed:** the core flashes and bursts. The other parts drift apart, spin, cool and fade. Visual only.
 - **How the preview worked:** all in Godot at run time, no baked textures. Noise cuts the skin. A script builds struts from each mesh's edges sharper than 28 degrees.
 - **For the real build (Claude's suggestion):** the ship factory builds one merged frame mesh per part on first use and caches it. The damage pattern comes from the ship ID, so all clients see the same holes. The dedicated server skips it.
+
+## Salvage beacons (user, 2026-12-17)
+- A salvage beacon is a marker that a ship drops on a wreck to claim it. It comes from the old "salvage claim marker" prop idea, which was dropped from `system-sites_prop.md`.
+- Use as a salvage surveyor: mark wrecks and cargo so that your other ships come and pick them up. This could be a new gameplay dynamic.
+- A beacon is also dropped on death (user): when a ship dies, it leaves a beacon on its own wreck.
+- Claude's note, not decided: a husk already records its owner, so a beacon would add the "mark and send others" part and a warning to other players. Fleet orders to collect a marked wreck are open.
