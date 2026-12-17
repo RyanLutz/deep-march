@@ -23,7 +23,7 @@ Small, simple sites, often with no use except to be found. Category `prop`.
 ## Decided
 
 - Props are hidden until found. Finding one gives `discover_xp` once.
-- Some props are `population_driven` (working satellite, claim marker, memorial); the rest are natural.
+- Some props are `population_driven` (working satellite, memorial); the rest are natural.
 - Ancient ruins may do other things too, for example when the player already knows a gate (user, to talk about later).
 
 ## Placeholder first (built S12, 2026-12-16)
