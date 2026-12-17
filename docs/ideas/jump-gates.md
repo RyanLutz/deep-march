@@ -23,3 +23,7 @@ Status: in spec (`docs/spec/system-locations/system-sites_gate.md`, built S9 202
 
 ## Ancient gate codes as coordinates (user, 2026-12-17)
 - A code is the destination's coordinates in an unknown character system. Players can learn to read it by studying it. For now decoding is left to the players. It may expand later: for example an in-game decoding knowledge that grows with ruins and monuments (Claude's suggestion, not decided).
+
+## Gate toll (user, 2026-12-17)
+- Low priority: a faction receives the toll. Today it is a credit sink.
+- Later: the toll is the distance cost with the faction standing factored in. Today it is distance only.

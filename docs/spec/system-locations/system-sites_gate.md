@@ -19,19 +19,20 @@ The common `jump_gate` location kind: a gate in a populated system that is one o
 - **Toll.** A gate can cost a credit toll. The toll is **per gate**, set in its data, rolled from the seed: some gates have a toll and some do not, whoever owns them. The amount is data, and may rise with the distance of the pair. A jump the player cannot pay for does not start. The normal jump remains.
 - **Way in: fly through.** The ring is the real way in. A prompt shows whenever the ship is near the gate. It names the destination and the toll, if any. Flying through the hole while the prompt is up counts as yes. Flying past the ring without going through does nothing. After the jump the ship arrives at the partner gate and flies out through its ring. Escorts do the same.
 - **Dock key.** Near a gate, the docking key flies the ship through for you (auto fly through).
-- **Auto pay.** A setting pays the toll without a prompt. If the player has not enough credits, there is no jump.
+- **Toll payment (user, 2026-12-17).** Auto pay is always on; there is no setting and no confirmation. Flying through a toll gate pays the toll. With not enough credits there is no jump (no money, no go). When the ship comes near the gate, the toast that tells the player to fly through also shows the toll.
+- **Toll amount.** The toll is based on distance. Later the faction standing is factored in with the distance (idea, not built).
 - **Local map.** The map button is only a shortcut: it flies the ship to the gate, then asks.
 - **Galaxy map.** Once a gate is found, a line from this system to the partner system shows on the galaxy map, and the partner counts as reachable through the gate. The line can be picked as a destination; picking it tells the player to go to the gate. Before the gate is found, nothing shows.
 - Dead ends: stars out of reach are by design (user, 2026-12-16); gates are not placed to fix them (§9).
 
 **Agent decisions (Step 7, 2026-12-17; the spec was silent; open for the user, §10):**
 - One toll per gate jump. The escorts that pass with the player pay nothing more.
-- The toll is a credit sink (`gate_toll`, `system-economy.md` §6.3). Nobody receives it yet.
+- The toll is a credit sink (`gate_toll`, `system-economy.md` §6.3). Nobody receives it yet. A faction receiving it is a low priority idea (`docs/ideas/jump-gates.md`).
 - Share and amount: `toll_share` 0.5 of the common gates; toll = `toll_base_cr` 50 + `toll_per_unit_cr` 0.05 × pair distance (about 135 to 250 credits; start credits 2 000). Data: `GatesConfig`.
-- Auto pay is off for a new player (`auto_pay_default`). It changes only the prompt: off, the prompt asks ("FLY THROUGH TO PAY"); on, it says the toll is paid. In both, flying through pays (§3: flying through while the prompt is up counts as yes). Short funds stop the jump in both.
+- Auto pay is always on (user, 2026-12-17): no setting, no confirmation. Short funds stop the jump.
 - "Found" for the galaxy map: the player discovered the gate site, or entered the gate location while the gate is visible to them (an allied owner).
 
-**Saved state:** found gates and the auto-pay setting, `system-saving.md` §3.
+**Saved state:** found gates, `system-saving.md` §3.
 
 ## 4. Galaxy pass (`gameplay/world/GateNetwork.gd`, built S9)
 
