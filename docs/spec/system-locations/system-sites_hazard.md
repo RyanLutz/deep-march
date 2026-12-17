@@ -1,5 +1,5 @@
 # Hazard Sites
-*Tier 3 — Starter spec for the sites system. Status: interview started 2026-12-17. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
+*Tier 3 — Starter spec for the sites system. Status: fleshed out 2026-12-17 (user interview); only the S6 minefield marker is built. Not built. Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/location-contents.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
 
@@ -33,6 +33,17 @@ First hazard set, each acting through existing systems:
 
 The nebula itself is not a hazard site. The nebula spec owns the thick foreground cloud (`system-nebula.md` §7, "later"); the nebula spec is a draft with open points (§9) and must be settled with the events idea (todo).
 
+### Where hazards appear (user, 2026-12-17)
+
+| Hazard | Where |
+|---|---|
+| Minefield | Pirate hideouts, wreck fields, a few belts: places where something is worth protecting |
+| Radiation zone | Near neutron stars and blue giants, in some spatial rifts, near a reactor wreck |
+| Gas or plasma cloud | Locations around gas giants, where gas pockets live |
+| Ion storm | An event inside nebula clouds. Only in systems with a nebula strength above 0; a stronger nebula gets more |
+
+Each hazard (except the ion storm) is a site in the site tables of the location kinds, so counts are data set by the same modifiers as other sites (star type, nebula strength, belt density). Natural locations away from people get more; populated locations get almost none. A hazard acts on every ship in its area, AI ships included.
+
 ## Placeholder first
 
 Built (S6): site `minefield` (category `hazard`, `params.placeholder = true`) in the `pirate_hideout` site table (`system-sites.md` §5.1). It is a marker only: no mines, no damage.
@@ -40,8 +51,16 @@ Built (S6): site `minefield` (category `hazard`, `params.placeholder = true`) in
 
 A minefield is a ring of small bodies that deal damage on contact. A storm zone is a circle with a visual tint and a sensor range penalty.
 
-## Open (to flesh out)
+## Not built yet
 
-- Mine behaviour: proximity, arming, detection by scan.
-- Storm effects and values.
-- Overlap with the nebula foreground spec.
+1. Mines: bodies with a trigger radius, damage through the damage system, scan reveals them, shooting detonates them, refill by tick.
+2. The radiation zone and the gas or plasma cloud as site zones with their effects (hull damage over time; drag).
+3. Site table entries per kind (counts and modifiers) and the nebula strength modifier.
+4. The ion storm: with the events system and the nebula foreground.
+
+## Open
+
+- Values: trigger and blast radius, damage, drag and hull damage rates, counts per kind.
+- How a zone looks (tint, particles) and how it shows on the map.
+- Overlap with the nebula foreground and who owns the storm effect (`system-nebula.md` §7, §9).
+- Whether a hazard can be seen before a scan, other than mines.

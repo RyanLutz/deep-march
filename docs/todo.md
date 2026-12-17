@@ -208,7 +208,8 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [ ] system-sites_flotsam.md: build flotsam (FlotsamDefinition, flotsam_table, count and tick catch-up); move container_prop and escape_pod_prop from sites to flotsam
 [x] system-sites_traffic.md (fleshed out 2026-12-17)
 [ ] Build traffic types and routes: trade, military, industry; stops at nodes; flotsam drop (system-sites_traffic.md)
-[ ] system-sites_hazard.md
+[x] system-sites_hazard.md (fleshed out 2026-12-17)
+[ ] Build hazards: mines, radiation zone, gas cloud, site table entries (system-sites_hazard.md)
 [x] system-sites_gate.md (common jump gates, fleshed out 2026-12-17)
 [x] system-sites_ancient_gate.md (fleshed out 2026-12-17; mystery values and placement still open)
 [ ] Build ancient gate: coordinate-glyph codes, blind jump list, mystery sites, manual code sharing, fly-through (system-sites_ancient_gate.md §6.1)
