@@ -221,7 +221,7 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [x] system-discovery.md (how a site and a location are found) (decisions 2026-12-16; scan, pips, sharing not built)
 [ ] system-saving.md: fill the register and design the save file (starter 2026-12-16; other specs add rows when they decide saved state)
 [x] system-start_systems.md (basic start, 2026-12-17)
-[ ] Build start: hub market and repair role, default start_mode search, several starts apart (system-start_systems.md)
+[x] Build start: hub market and repair role, default start_mode search, several starts apart (system-start_systems.md) (9a)
 [ ] Authored test systems (hub, belt, hideout, wreck field, gates, exploration, hazard); move tests off sol_start, then remove sol_start
 [x] system-exploration.md (props allowed; experience later, 2026-12-17)
 [ ] Add props to the four exploration kinds' site tables (system-exploration.md)

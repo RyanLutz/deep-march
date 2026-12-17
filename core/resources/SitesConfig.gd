@@ -25,6 +25,11 @@ class_name SitesConfig
 ## Reachable systems the start system must have (§8, user: 3 to 6).
 @export var start_reach_min: int = 3
 @export var start_reach_max: int = 6
+## Start systems of a server (start_systems.md): how many, the least distance between two
+## (galaxy units) and the player count at which a start is crowded.
+@export var start_count: int = 4
+@export var start_min_spacing: float = 30000.0
+@export var start_crowded_limit: int = 4
 ## Weight of the seeded tie-break in the start score.
 @export var start_score_jitter: float = 0.05
 ## Site the search start system gets when generation gave it no hub (§8, rule 9).

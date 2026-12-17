@@ -49,6 +49,10 @@ var _hooked_bus: LocationEventBus = null
 var _transits: Dictionary = {}         # Q4: lead net_id → WarpTransit seen on this side
 
 
+func _enter_tree() -> void:   # before the Main child boots: sol_start stays the authored test start
+	SiteGenerator.set_start_mode("authored")
+
+
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var i := args.find("--shots")

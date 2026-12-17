@@ -67,7 +67,7 @@ orchestrator = {
 },
 "start_difficulty": 0.0,
 "start_location_id": "sol_start/planet_2",
-"start_mode": "authored",
+"start_mode": "search",
 "start_station_role": "trade_hub",
 "starting_system_id": "sol_start"
 }

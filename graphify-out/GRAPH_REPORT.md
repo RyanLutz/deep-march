@@ -1,18 +1,18 @@
 # Graph Report - deep-march  (2026-12-17)
 
 ## Corpus Check
-- 198 files · ~389,072 words
+- 198 files · ~389,534 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 1870 file(s) not represented in the graph (top: .uid 654, .gd 628, .import 182)
 - WARNING: 1870 of 2389 files seen (78%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 3164 nodes · 3657 edges · 313 communities (196 shown, 117 thin omitted)
+- 3165 nodes · 3658 edges · 313 communities (196 shown, 117 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 188 edges (avg confidence: 0.88)
 - Token cost: 168,663 input · 20,233 output
 
 ## Graph Freshness
-- Built from commit: `3d0d8b61`
+- Built from commit: `9e7ce534`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1032,8 +1032,8 @@ Cohesion: 0.29
 Nodes (6): Claude's answer to the user's questions (not decided), Claude's proposal (not decided), Now (as built, for reference), Open questions (Claude's), Turrets, User's idea
 
 ### Community 219 - "Built (S8)"
-Cohesion: 0.17
-Nodes (11): Built (S8), Check, Decided, Not built yet (to build, in this order), Open (to flesh out), Population density map, Scope, Search (`SiteGenerator.find_start(galaxy_seed, difficulty)`) (+3 more)
+Cohesion: 0.15
+Nodes (12): Built (S8), Check, Decided, Not built yet (to build, in this order), Open (to flesh out), Population density map, Scope, Search (`SiteGenerator.find_start(galaxy_seed, difficulty)`) (+4 more)
 
 ### Community 221 - "Iron Accord"
 Cohesion: 0.33
@@ -1149,14 +1149,14 @@ Nodes (4): Ancient gate codes as coordinates (user, 2026-12-17), Gate toll (user
 
 ## Knowledge Gaps
 - **119 isolated node(s):** `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources`, `code:block1 (godot-mono --headless --check-only --quit res://path/to/File)`, `code:block2 (graphify update .)` (+114 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2316 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2317 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **117 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `end()` connect `halos` to `PerformanceMonitor System Specification`, `Spec Deviations`, `All Space — Core Specification`?**
-  _High betweenness centrality (0.160) - this node is a cross-community bridge._
+  _High betweenness centrality (0.159) - this node is a cross-community bridge._
 - **Are the 31 inferred relationships involving `ProjectileManager` (e.g. with `Background` and `What to do`) actually correct?**
   _`ProjectileManager` has 31 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources` to the rest of the system?**
@@ -1164,8 +1164,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Weapons & Projectiles System Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
 - **Why does `PerformanceMonitor — System Specification` connect `PerformanceMonitor — System Specification` to `halos`?**
-  _High betweenness centrality (0.109) - this node is a cross-community bridge._
+  _High betweenness centrality (0.113) - this node is a cross-community bridge._
 - **Should `UI Design Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
 - **Why does `Integration Contract` connect `halos` to `PerformanceMonitor — System Specification`?**
-  _High betweenness centrality (0.108) - this node is a cross-community bridge._
+  _High betweenness centrality (0.112) - this node is a cross-community bridge._

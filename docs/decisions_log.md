@@ -4413,3 +4413,11 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - `LocationKind.allowed_site_categories` enforces natural sites and props (and the gate) in the `ancient_gate` kind.
 - Sharing: `request_share_gate_code(code, to_peer)`; agent decision (spec said only "manual"): same location instance is the group (no group system yet); request only, no UI. `code_shared` goes to both.
 - Spec updated: yes (system-sites_ancient_gate.md, system-sites_gate.md, SIGNAL_CATALOG.md, system-game_event_bus.md, system-saving.md §3, SYSTEMS.md, todo.md)
+
+## 2026-12-17 — Start systems (Build Step 9a)
+
+- Default `start_mode` is `search`. `sol_start` stays authored and populated (`is_populated` keeps the authored `starting_system_id`) so test content and the LocationKindCheck golden do not change; tests that boot Main call `SiteGenerator.set_start_mode("authored")` (new test hook).
+- `start_systems(seed, count)`: same score order, spacing check before the reach scan (cost), 4 starts at 30000 units, crowded at 4 players (`SitesConfig`, placeholders). Ancient gates avoid every start.
+- Search hub role: `LocationSpawner.tables_of` sets `first_role` (`start_station_role`) on the first large station of the start location of a search start.
+- Join: unchanged for a joiner of a host (the host's location). Only a server with no host ship (dedicated) uses `assign_start`; all crowded gives the least crowded (agent decision, spec was silent). No new signals.
+- Spec updated: yes (system-start_systems.md, system-stations.md, SYSTEMS.md, todo.md)

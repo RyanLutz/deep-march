@@ -162,15 +162,15 @@
     "semantic_hash": ""
   },
   "docs/SYSTEMS.md": {
-    "mtime": 1797535475.3815155,
-    "seen": 1797535778.9835432,
-    "ast_hash": "dafbcacdedc87bffc537f2c6998da858",
+    "mtime": 1797536855.8844383,
+    "seen": 1797536857.442179,
+    "ast_hash": "6f27a4fe600e2211003c5d19fcb42a48",
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1797533018.4291966,
-    "seen": 1797534649.931154,
-    "ast_hash": "9dfa27d082fd9ddf270025cfaf4fb2c7",
+    "mtime": 1797536855.884327,
+    "seen": 1797536857.4421802,
+    "ast_hash": "ef846beac7108cce10806b9a9f0561b4",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1797535475.3823476,
-    "seen": 1797535778.983545,
-    "ast_hash": "83be08a734286e500a6997607d357eaa",
+    "mtime": 1797536855.8845196,
+    "seen": 1797536857.442181,
+    "ast_hash": "88890f823ea0708c041bf4f70cfdf47e",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1797535475.3816545,
-    "seen": 1797535778.983605,
-    "ast_hash": "a540c090bcfa555658c6cfde9225121a",
+    "mtime": 1797536855.8841243,
+    "seen": 1797536857.442243,
+    "ast_hash": "34fefbd160165c596350fda02bd23ee1",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-stations/system-stations.md": {
-    "mtime": 1797388273.9388976,
-    "seen": 1797388418.085184,
-    "ast_hash": "c06f4212aa016daf408cfdecf5fb4f46",
+    "mtime": 1797536849.1080291,
+    "seen": 1797536857.442239,
+    "ast_hash": "1e7fb8269a6298d3c23c90e0b6ff41bc",
     "semantic_hash": ""
   },
   "tools/blender/independent_station_wave2.py": {
@@ -3048,9 +3048,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-start_systems.md": {
-    "mtime": 1797526087.6138523,
-    "seen": 1797526983.423123,
-    "ast_hash": "4f875934c2163169a8e431a56d5de2cc",
+    "mtime": 1797536849.1076162,
+    "seen": 1797536857.4422321,
+    "ast_hash": "87737fcb15bc344ef8f0566dc2d4ec74",
     "semantic_hash": ""
   },
   "docs/ideas/faction-pirate-corsair-sheet.jpg": {

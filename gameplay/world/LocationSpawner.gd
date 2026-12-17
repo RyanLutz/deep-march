@@ -11,6 +11,7 @@ class_name LocationSpawner
 static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -> Array:
 	var out: Array = []
 	var index := 0
+	var hub_role := SiteGenerator.start_hub_role(def)   # search start: its first large station (system-start_systems.md)
 	for i in def.sites.size():
 		var s: Dictionary = def.sites[i]
 		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
@@ -24,6 +25,9 @@ static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -
 		e["faction"] = StringName(s.get("owner", &""))
 		e["site_key"] = SiteGenerator.site_key(def.id, i)
 		e["station_index"] = index
+		if hub_role != &"" and sd.size_class == "large":
+			e["first_role"] = hub_role
+			hub_role = &""
 		index += 1
 		if visible.is_valid() and not visible.call(e["site_key"]):
 			e["hidden"] = true

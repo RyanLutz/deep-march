@@ -59,7 +59,50 @@ func _ready() -> void:
 	var hub := loc != null and loc.sites.any(_is_hub)
 	_check("search start location has a hub", hub, String(loc.id) if loc else "none")
 	_check("hub location has an owner", loc != null and loc.faction != &"", String(loc.faction) if loc else "")
+	# Several starts (start_systems.md): count, spacing, reach, populated, determinism, hubs with the role.
+	var starts := SiteGenerator.start_systems(gs)
+	t = Time.get_ticks_usec()
+	_log("starts: %s in %.0f ms" % [starts, (Time.get_ticks_usec() - t) / 1000.0])
+	_check("start count 3 to 6", starts.size() >= 3 and starts.size() <= 6, "%d" % starts.size())
+	_check("first start is start_system", starts[0] == start and starts[0] == SiteGenerator.find_start(gs, 0.0), "")
+	SiteGenerator._start_cache.clear()
+	_check("starts deterministic", SiteGenerator.start_systems(gs) == starts, "")
+	var spaced := true
+	for a in starts.size():
+		var ra := StarField.record_for(starts[a])
+		var n := SiteGenerator.reach_count(ra)
+		_check("start %s reach and populated" % starts[a], n >= cfg.start_reach_min and n <= cfg.start_reach_max
+			and SiteGenerator.is_populated(String(starts[a]), gs, String(ra.star_type)), "%d" % n)
+		for b in range(a + 1, starts.size()):
+			spaced = spaced and ra.galaxy_position.distance_to(StarField.record_for(starts[b]).galaxy_position) >= cfg.start_min_spacing
+		var hl := LocationDirectory.get_definition(SiteGenerator.start_location(starts[a]))
+		var role := SiteGenerator.start_hub_role(hl)
+		_check("start %s hub location has the market and repair role" % starts[a],
+			role != &"" and ContentRegistry.station_roles.has(role) and not LocationSpawner.tables_of(hl).filter(
+				func(e: Dictionary) -> bool: return e.get("first_role", &"") == role).is_empty(), String(role))
+	_check("starts spaced apart", spaced, "")
+	# Crowded fallback.
+	var lim := cfg.start_crowded_limit
+	_check("assign: empty goes to the first", SiteGenerator.assign_start(gs, {}) == starts[0], "")
+	_check("assign: first crowded goes to the second", SiteGenerator.assign_start(gs, {starts[0]: lim}) == starts[1], "")
+	_check("assign: below the limit stays", SiteGenerator.assign_start(gs, {starts[0]: lim - 1}) == starts[0], "")
+	var full := {}
+	for id in starts:
+		full[id] = lim
+	full[starts[2]] = lim - 0   # all crowded: the least crowded wins, first on a tie
+	full[starts[1]] = lim
+	_check("assign: all crowded gives the first", SiteGenerator.assign_start(gs, full) == starts[0], "")
+	full[starts[1]] = lim - 0
+	full[starts[3 if starts.size() > 3 else 2]] = lim + 1
+	full[starts[0]] = lim + 2
+	_check("assign: all crowded gives the least crowded", SiteGenerator.assign_start(gs, full) == starts[1], "")
+	# Authored mode: one start, the authored system.
+	SiteGenerator.set_start_mode("authored")
+	_check("authored mode has one start", SiteGenerator.start_systems(gs) == [&"sol_start"], "")
+	# Friend join: the joiner spawns in the host ship's location (LocationManager._on_peer_joined); no code
+	# picks a start for it, so a friend's system is kept by construction (live check: HostedSessionTest).
 	SiteGenerator._orch = saved
+	SiteGenerator._start_cache.clear()
 
 	# Forced hub: a populated system's locations with their large stations removed get one back.
 	var locs: Array[LocationDefinition] = []

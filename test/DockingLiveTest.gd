@@ -20,6 +20,7 @@ func _ready() -> void:
 	var i := args.find("--undock-after")
 	if i >= 0 and i + 1 < args.size():
 		_undock_after = float(args[i + 1])
+	SiteGenerator.set_start_mode("authored")   # sol_start stays the authored test start
 	add_child(_MAIN.instantiate())
 	GameEventBus.dock_state_changed.connect(func(id: int, state: StringName, info: Dictionary) -> void:
 		print("[DockingLive] t %.1f %d %s %s berth %s" % [_t, id, state, info.get("reason", info.get("ahead", "")), info.get("berth", "-")])

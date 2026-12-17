@@ -72,6 +72,21 @@ func _resolve_start(id: StringName) -> StringName:
 	return LocationDirectory.arrival_of(_start_system)
 
 
+## Start location for a new peer: the first start system with fewer than start_crowded_limit
+## players. Authored mode has one start.
+func _assigned_start(peer_id: int) -> StringName:
+	var gs := StarField.get_galaxy_seed()
+	if not SiteGenerator.is_searched_start(String(_start_system), gs):
+		return _start_location
+	var players: Dictionary = {}
+	for pid: int in Session.records:
+		var ship: Ship = (Session.records[pid] as PlayerRecord).controlled_ship() if pid != peer_id else null
+		var at := ship.get_parent() as LocationInstance if ship else null
+		if at != null:
+			players[at.definition.system_id] = int(players.get(at.definition.system_id, 0)) + 1
+	return SiteGenerator.start_location(SiteGenerator.assign_start(gs, players))
+
+
 ## New game: the player appears at the start location, at its first entry point.
 func _start() -> void:
 	var inst := _activate(_start_location)
@@ -125,8 +140,8 @@ func _on_peer_joined(peer_id: int) -> void:
 	var host := Session.local_record()
 	var host_ship := host.controlled_ship() if host else null
 	var inst := host_ship.get_parent() as LocationInstance if host_ship else null
-	if inst == null:
-		inst = _activate(_start_location)
+	if inst == null:   # dedicated server: the first start with room (system-start_systems.md)
+		inst = _activate(_assigned_start(peer_id))
 	if rec == null or inst == null:
 		return
 	var entry := _pick_entry(inst.definition, host_ship.position if host_ship else Vector3.ZERO)

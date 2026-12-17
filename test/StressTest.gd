@@ -46,6 +46,10 @@ const METRICS := ["AIController.state_updates", "Physics.thruster_allocation", "
 	"Net.apply_commands", "Net.snapshot_apply"]
 
 
+func _enter_tree() -> void:   # before the Main child boots: sol_start stays the authored test start
+	SiteGenerator.set_start_mode("authored")
+
+
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var i := args.find("--quit-after-sec")

@@ -22,6 +22,7 @@ var _arrivals := 0
 
 
 func _ready() -> void:
+	SiteGenerator.set_start_mode("authored")   # sol_start stays the authored test start
 	add_child(_MAIN.instantiate())
 	GameEventBus.shown_location_changed.connect(_on_shown)
 	GameEventBus.group_path_changed.connect(func(s: Node, p: Array) -> void:

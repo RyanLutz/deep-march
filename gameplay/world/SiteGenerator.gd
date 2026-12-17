@@ -136,7 +136,8 @@ static func nebula_strength(_system_id: String) -> float:
 ## (low 16 bits) and f (next 16 bits).
 ## Rule 9: the start system is always populated; so is a common jump gate system (S9).
 static func is_populated(system_id: String, galaxy_seed: int, star_type: String) -> bool:
-	if StringName(system_id) == start_system(galaxy_seed):
+	if StringName(system_id) in start_systems(galaxy_seed) \
+			or String(system_id) == String(_orch.get("starting_system_id", "")):   # the authored test system stays populated
 		return true
 	# Common jump gate systems are populated by force (system-sites_gate.md §3).
 	if GateNetwork.has_gate(StringName(system_id), "jump_gate", galaxy_seed):
@@ -154,29 +155,75 @@ static func _roll_chance(system_id: String, galaxy_seed: int, star_type: String,
 		* float(cfg.star_population_curve.get(star_type, 1.0)) * density)
 
 
-## Start system of the active mode (§8): world_config orchestrator start_mode "search" runs
-## find_start (cached per seed and difficulty), else the authored starting_system_id.
-static func start_system(galaxy_seed: int) -> StringName:
-	config()
+## Start systems of the active mode (system-start_systems.md): "search" gives `count` (default
+## SitesConfig.start_count) systems from the start search, spaced at least start_min_spacing apart
+## (cached per seed, difficulty and count); else the authored starting_system_id alone.
+static func start_systems(galaxy_seed: int, count: int = -1) -> Array[StringName]:
+	var cfg := config()
 	if String(_orch.get("start_mode", "authored")) != "search":
-		return StringName(_orch.get("starting_system_id", "sol_start"))
+		return [StringName(_orch.get("starting_system_id", "sol_start"))]
+	var n := count if count > 0 else cfg.start_count
 	var difficulty := float(_orch.get("start_difficulty", 0.0))
-	var key := "%d/%s" % [galaxy_seed, difficulty]
+	var key := "%d/%s/%d" % [galaxy_seed, difficulty, n]
 	if not _start_cache.has(key):
-		_start_cache[key] = find_start(galaxy_seed, difficulty)
+		_start_cache[key] = _search(galaxy_seed, difficulty, n, cfg.start_min_spacing)
 	return _start_cache[key]
+
+
+## The first start system: the single player's start.
+static func start_system(galaxy_seed: int) -> StringName:
+	var all := start_systems(galaxy_seed)
+	return all[0] if not all.is_empty() else &""
+
+
+## Server: the first start with fewer than start_crowded_limit players; all crowded: the least
+## crowded (first on a tie). `players` maps system id to player count.
+static func assign_start(galaxy_seed: int, players: Dictionary) -> StringName:
+	var all := start_systems(galaxy_seed)
+	var limit := config().start_crowded_limit
+	var best: StringName = &""
+	for id in all:
+		var n := int(players.get(id, 0))
+		if n < limit:
+			return id
+		if best == &"" or n < int(players.get(best, 0)):
+			best = id
+	return best
+
+
+## Role of the first large station of a search start system's hub location (`start_station_role`
+## of world_config), else "": the player starts at a market and repair (stations §13.7).
+static func start_hub_role(def: LocationDefinition) -> StringName:
+	var gs := StarField.get_galaxy_seed()
+	if def == null or not is_searched_start(String(def.system_id), gs) or start_location(def.system_id) != def.id:
+		return &""
+	return StringName(_orch.get("start_station_role", ""))
+
+
+## Test hook: switch the start mode ("authored" or "search") and drop the cached search.
+static func set_start_mode(mode: String) -> void:
+	config()
+	_orch["start_mode"] = mode
+	_start_cache.clear()
 
 
 static func is_searched_start(system_id: String, galaxy_seed: int) -> bool:
 	config()
 	return String(_orch.get("start_mode", "authored")) == "search" \
-		and StringName(system_id) == start_system(galaxy_seed)
+		and StringName(system_id) in start_systems(galaxy_seed)
 
 
 ## Start search (§8): candidates are the systems the §7 roll populates; score by chance
-## (difficulty 0 = high, 1 = low) plus a seeded tie-break; the first in score order with
+## (difficulty 0 = high, 1 = low) plus a seeded tie-break; in score order the first with
 ## start_reach_min..max reachable systems wins. Reads catalog data and hashes only.
 static func find_start(galaxy_seed: int, difficulty: float) -> StringName:
+	var r := _search(galaxy_seed, difficulty, 1, 0.0)
+	return r[0] if not r.is_empty() else &""
+
+
+## Up to `count` starts in score order, each with a valid reach and at least `spacing` galaxy
+## units from the ones already picked. The first falls back to the best candidate.
+static func _search(galaxy_seed: int, difficulty: float, count: int, spacing: float) -> Array[StringName]:
 	var cfg := config()
 	var top := cfg.populated_chance_max * cfg.density_max
 	var curve_max := 0.0
@@ -194,14 +241,25 @@ static func find_start(galaxy_seed: int, difficulty: float) -> StringName:
 		var c := rc.y / top
 		var j := float(hash(str(galaxy_seed) + id + "/start") & 0xffff) / 65536.0
 		cands.append([lerpf(c, 1.0 - c, difficulty) + cfg.start_score_jitter * j, i])
+	var out: Array[StringName] = []
 	if cands.is_empty():
-		return &""
+		return out
 	cands.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var picked: Array[Vector3] = []
+	var s2 := spacing * spacing
 	for cand: Array in cands:
-		var n := reach_count(cat[cand[1]])
+		if out.size() >= count:
+			break
+		var star := cat[cand[1]]
+		if picked.any(func(p: Vector3) -> bool: return p.distance_squared_to(star.galaxy_position) < s2):
+			continue   # cheap test first; reach_count scans the catalog
+		var n := reach_count(star)
 		if n >= cfg.start_reach_min and n <= cfg.start_reach_max:
-			return cat[cand[1]].system_id
-	return cat[cands[0][1]].system_id
+			out.append(star.system_id)
+			picked.append(star.galaxy_position)
+	if out.is_empty():
+		out.append(cat[cands[0][1]].system_id)
+	return out
 
 
 ## Systems reachable from `star` (can_reach). ponytail: linear scan of the catalog; use the

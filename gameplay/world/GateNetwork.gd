@@ -281,7 +281,7 @@ static func _build(galaxy_seed: int) -> void:
 		_partner[b] = a
 		made += 1
 	# Step 3: ancient gates in unpopulated systems, at least ancient_min_separation apart.
-	var start := SiteGenerator.start_system(galaxy_seed)
+	var start := SiteGenerator.start_systems(galaxy_seed)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(galaxy_seed) + "/ancient_gates")
 	var sep2 := c.ancient_min_separation * c.ancient_min_separation
@@ -291,7 +291,7 @@ static func _build(galaxy_seed: int) -> void:
 			break
 		var i := rng.randi_range(0, cat.size() - 1)
 		var s := cat[i]
-		if natural[i] or _partner.has(s.system_id) or s.system_id == start:
+		if natural[i] or _partner.has(s.system_id) or s.system_id in start:
 			continue
 		if at.any(func(q: Vector3) -> bool: return q.distance_squared_to(s.galaxy_position) < sep2):
 			continue
