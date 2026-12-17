@@ -228,3 +228,13 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [ ] system-pirates.md (flesh out pirate presence: raids, cap, source systems, Corsair ship roles)
 Open points: system-sites.md §12. Placeholders first, then play test the counts.
 
+## Art to build or buy (user, 2026-12-17: remember this)
+Everything in the sites build uses placeholder shapes. Each needs art, built in Blender (shipbuilding skill) or bought:
+[ ] Site bodies: asteroids by size, ice pocket, very large asteroid, debris, wreck husks (by faction), derelict ships, graveyard, dead satellite
+[ ] Props: container, escape pod, probes and buoys, research probe, salvage beacon later
+[ ] Hazards: mine, radiation zone, gas and plasma cloud, ion storm (effects and map markers)
+[ ] Gates: common jump gate ring, ancient gate structure, ancient ruin, the glyph set for ancient gate codes
+[ ] Traffic ships by type (trade, industry, military) and pirate hideout and station art
+[ ] Exploration wonders: strange planet, rogue body, natural wonder, spatial rift (background and landmark scenes)
+[ ] UI icons: site and location pips on the maps, gate link lines, toll prompt, discovery tiers
+
