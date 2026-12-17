@@ -20,3 +20,7 @@ Should a hard start still have a station, or can the player start in an empty sy
 ## Open questions
 - One shared galaxy per server?
 - Factions in the start choice?
+
+## Start difficulty levels (user, 2026-12-17, idea only, not for now)
+- Start levels of difficulty are not built now. The spec covers the basic start only. Logged for later.
+- Claude's suggestion (not decided), a ladder instead of a switch: easy = hub with market, repair and a patrol; normal = a hub; hard = a small outpost with repair and a thin market; hardest = no station, your ship in a quiet system with people in a neighbouring system within reach. Every start would still reach 3 to 6 systems.

@@ -1,5 +1,5 @@
 # Start Systems and Population Map
-*Tier 3 — Starter spec for the sites system. Status: built S8 (2026-12-15): population density map, start search, start reach. Parent: `system-sites.md` (rules, resources, generation; §7 population, §8 start systems). Source: user design session 2026-12-15 (`docs/ideas/multiplayer-start-systems.md`, `docs/ideas/galaxy-population-density.md`).*
+*Tier 3 — Starter spec for the sites system. Status: built S8 (2026-12-15): population density map, start search, start reach. Interview 2026-12-17: basic start only; difficulty levels are a later idea. Parent: `system-sites.md` (rules, resources, generation; §7 population, §8 start systems). Source: user design session 2026-12-15 (`docs/ideas/multiplayer-start-systems.md`, `docs/ideas/galaxy-population-density.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play.
 
@@ -8,6 +8,8 @@ Rules of the parent spec apply here: sites are hidden until found (§6), natural
 How the game picks a start system, and how population is spread over the galaxy.
 
 ## Decided
+
+- **Basic start only (user, 2026-12-17).** No start difficulty levels for now (`docs/ideas/multiplayer-start-systems.md`). Every start is a populated system with a hub and reach of 3 to 6. The `start_difficulty` setting and the harder score exist in the code from S8 but are not part of the spec until the idea is taken up.
 
 - Start search by criteria, for single and multiplayer. Not a fixed list; authored systems such as `sol_start` may be candidates. A harder start is a different score.
 - The search scans the catalog (80 000 systems) with catalog data and a seeded hash only. It never builds a system.
@@ -52,7 +54,6 @@ world_config `orchestrator`:
 
 - Criteria not built: security / lawlessness (`system-sites.md` §12, point 14), spread of several start systems for a server, factions in the start choice.
 - Whether belt density is in the catalog.
-- Hard start: station or not (`multiplayer-start-systems.md`). Today a hard start still gets a hub.
 - `start_station_role` (market and repair at the start hub) applies to the authored `start_location_id` only.
 - How reach grows (better ships, fuel, gates), and stars that reach no other star (7.5 percent of the catalog with the base range 1 500).
 - The occluded galaxy centre and the faction spread noise map (`galaxy-population-density.md`).
