@@ -31,6 +31,7 @@ The very rare `ancient_gate` location kind, the ancient ruin that gives access c
 - **Blind jump:** the destination is completely unknown before the jump. No danger hint, no region info, no system id in the code list. The player learns where a code leads only by arriving. A code is just a code (the destination is still the gate that owns it).
 - **Network:** an ancient gate can jump to any other ancient gate whose code the player knows.
 - **The code is a coordinate in an alien script.** The only hint of where a gate leads is its code: the destination's galaxy position, written in an unknown glyph system. A player who studies it can learn to read it. Decoding is **up to the players** for now: the game gives no decoding help (user, 2026-12-17; may expand later, `docs/ideas/jump-gates.md`). The game keeps one fixed glyph system, so a player can crack it by comparing codes with gate positions.
+- **In the world:** the same ring and fly-through as the common gate (`system-sites_gate.md` §3), with no toll. When the ship is near, a prompt shows the list of known codes (code only, no destination hint). Choosing a code while inside the zone and flying through the hole starts the jump. The docking key flies the ship through for you. The galaxy map shows no link lines for ancient gates, because the jump is blind.
 - **Waking** the gate is an idea for later (`docs/ideas/ancient-gate-waking.md`).
 
 ## 3. Galaxy pass (built S9)
@@ -67,6 +68,7 @@ The button `ANCIENT GATE · n CODES` opens the list of known codes (code and sys
 ## 6.1 Not built yet
 
 - The code format: today a hash in hex (`XXXX-XXXX`, §4). It must become the destination's galaxy position in a fixed glyph alphabet. Alphabet, length and quantisation are data and open. Codes stay unique per gate.
+- The ring as the way in, the near prompt with the code picker, fly-through and the docking key (as the common gate, `system-sites_gate.md` §8).
 - The blind jump in the list: show only the code, not the system id.
 - The mystery sites and their seeded pick per gate.
 - Manual code sharing between players.
@@ -76,5 +78,4 @@ The button `ANCIENT GATE · n CODES` opens the list of known codes (code and sys
 - What the ancient mysteries are (events, lore). What a ruin does when its gate is already known.
 - Placement: spread, relation to ruins, distance of the jump.
 - Travel: cost, charge, risks, arrival.
-- Galaxy map: whether known ancient links show.
-- Gate model and in-world interaction (the common gate decisions of 2026-12-17 may apply).
+- Gate model (the placeholder is a ring).
