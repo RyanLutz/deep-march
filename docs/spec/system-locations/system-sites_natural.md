@@ -13,7 +13,7 @@ Sites that are part of the place and need no people: asteroid cluster, very larg
 | Very large asteroid | A unique asteroid type. A drilling or extraction station (mining rig) can be placed on it. A derelict asteroid base can be inside one (`system-sites_derelict.md`) |
 | Debris field | A loose field of wreck fragments |
 | Ice or gas pocket | A small cloud to harvest. Gas pockets near gas giants |
-| Comet or ice chunk | A moving ice body. It moves by physics only |
+| Comet or ice chunk | Moved out of this spec (user, 2026-12-17): a comet is an event, not a site (`docs/ideas/system-events.md`). Until events exist it is not built |
 
 Natural sites are placed like asteroid fields (`system-locations.md` §4.4): an area around a centre, kept clear of stations.
 
@@ -26,7 +26,7 @@ Each natural site holds a raw good, named in `params.good` (a `content/goods` id
 | Asteroid cluster | `iron_ore` | The belt cluster is richer than the planet-orbit one |
 | Very large asteroid | `iron_ore` | Rich and large. The only place a mining rig attaches |
 | Debris field | `scrap_metal` | Salvage |
-| Ice pocket, comet | `water_ice` | Volatiles |
+| Ice pocket | `water_ice` | Volatiles. A comet would hold `water_ice` too, when events exist |
 | Gas pocket | none yet | Gas harvesting is a later mechanic (user). Add a good with it |
 
 `steel_ingots` is processed, made by manufacturing. It is not found in space. Each site also has a **richness** (§4) that scales how much it holds.
@@ -39,7 +39,6 @@ Each natural site holds a raw good, named in `params.good` (a `content/goods` id
 | Debris piece | Yes | A little `scrap_metal` drops |
 | Very large asteroid | **No**, not yet | It is a landmark and the rig mount |
 | Ice pocket | No | A cloud, harvested later |
-| Comet | Yes | A little `water_ice` drops |
 
 Destroying a body gives less than **harvesting** it properly. Harvest rules come with the mining design (`docs/ideas/mining.md`). Drop amounts are data.
 
@@ -68,7 +67,7 @@ Which bodies exist at population N: the first N object indices of the site (posi
 |---|---|
 | Asteroid cluster | Yes |
 | Debris field | Yes, slowly |
-| Ice pocket, comet | Yes, volatiles |
+| Ice pocket | Yes, volatiles |
 | Very large asteroid | Not destroyed, so no change |
 
 Props do **not** repopulate: they are found once. Derelicts and graveyards gain new wrecks only by the war rate, not by richness (`system-sites_derelict.md`). Traffic and patrol ships use the same catch-up count (`system-sites_traffic.md`, to confirm).
@@ -82,7 +81,7 @@ Reuse `Asteroid` and `Debris`. Ice and gas pockets are tinted asteroid fields wi
 - Hit points, scale and harvest amounts of the very large asteroid.
 - How a mining rig attaches to a very large asteroid (physics, no teleport).
 - Harvest rules (`mining.md`, `economy.md`).
-- Whether a comet moves along a path (a `traffic` site) or by free flight.
+- The comet: see `docs/ideas/system-events.md`.
 - Richness values and the seeded per-location value.
 - Values: `repop_per_tick`, `population_max` per site, drop amounts.
 - Whether the same hole is remembered when a player returns.

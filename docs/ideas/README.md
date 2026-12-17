@@ -29,3 +29,4 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Galaxy population density and reach](galaxy-population-density.md) | in spec (density and reach built S8) | Noise map for population and faction start, centre occluded; only 3 to 6 systems reachable at start |
 | [Jump gates](jump-gates.md) | in spec | About 100 gates, a network; access codes found at ancient ruins unlock destinations |
 | [Off-screen fleet battles](offscreen-fleet-battles.md) | raw | Late game: order a fleet into a system you are not in, see the wrecks when you return; reuses the derelict war catch-up |
+| [System events](system-events.md) | raw | Occurrences in a system: a comet crossing, storms, passing ships, fading signals; not decided |
