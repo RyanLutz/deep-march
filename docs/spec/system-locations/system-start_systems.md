@@ -9,6 +9,7 @@ How the game picks a start system, and how population is spread over the galaxy.
 
 ## Decided
 
+- **Several start systems apart (user, 2026-12-17).** The game picks a few start systems from the seed (about 3 to 6), spaced far apart. Each new player on a server is given one. When a start system is crowded, the next is used. A player who joins a friend starts in the friend's system. A single player gets the first. Count, spacing and the crowded limit are data. Not built (S8 finds one).
 - **Basic start only (user, 2026-12-17).** No start difficulty levels for now (`docs/ideas/multiplayer-start-systems.md`). Every start is a populated system with a hub and reach of 3 to 6. The `start_difficulty` setting and the harder score exist in the code from S8 but are not part of the spec until the idea is taken up.
 
 - Start search by criteria, for single and multiplayer. Not a fixed list; authored systems such as `sol_start` may be candidates. A harder start is a different score.
@@ -52,7 +53,7 @@ world_config `orchestrator`:
 
 ## Open (to flesh out)
 
-- Criteria not built: security / lawlessness (`system-sites.md` §12, point 14), spread of several start systems for a server, factions in the start choice.
+- Criteria not built: security / lawlessness (`system-sites.md` §12, point 14), factions in the start choice.
 - Whether belt density is in the catalog.
 - `start_station_role` (market and repair at the start hub) applies to the authored `start_location_id` only.
 - How reach grows (better ships, fuel, gates), and stars that reach no other star (7.5 percent of the catalog with the base range 1 500).
