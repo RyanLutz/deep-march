@@ -36,7 +36,7 @@ play. Visuals are placeholders.
 `content/sites/ancient_ruin`: category `derelict`, rare (`base_count` 0.01) in `planet_orbit`, `moon_orbit`,
 `belt`, `deep_space` with `any_of` local population ≤ 0.1 or lawlessness ≥ 0.5, rolled on its own stream.
 It carries the access code of one ancient gate, fixed by the generator; discovering it gives the code
-(`system-sites_gate.md` §4). Model (S12, placeholder): a dark frozen monolith box 20 x 40 x 20 m with collision
+(`system-sites_ancient_gate.md` §4). Model (S12, placeholder): a dark frozen monolith box 20 x 40 x 20 m with collision
 and a name label once known; the local map marker once discovered stays.
 
 ## Decisions (user, 2026-12-16)

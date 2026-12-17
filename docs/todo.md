@@ -209,7 +209,9 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [x] system-sites_traffic.md (fleshed out 2026-12-17)
 [ ] Build traffic types and routes: trade, military, industry; stops at nodes; flotsam drop (system-sites_traffic.md)
 [ ] system-sites_hazard.md
-[ ] system-sites_gate.md
+[x] system-sites_gate.md (common jump gates, fleshed out 2026-12-17)
+[ ] system-sites_ancient_gate.md (split from the gate spec 2026-12-17; flesh out in an interview)
+[ ] Build common gate toll, fly-through prompt, auto-pay setting, galaxy map link lines (system-sites_gate.md §8)
 [ ] system-cruise.md (the interrupt rule first)
 [x] system-discovery.md (how a site and a location are found) (decisions 2026-12-16; scan, pips, sharing not built)
 [ ] system-saving.md: fill the register and design the save file (starter 2026-12-16; other specs add rows when they decide saved state)

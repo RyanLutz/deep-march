@@ -58,7 +58,7 @@ saving. Details: `system-sites.md` §6.
 
 **Gate codes (S9):** discovering a site that carries `params.gate_code` (ancient ruin, ancient gate) adds the
 code to `PlayerRecord.known_gate_codes` for good; the server sends the list to the peer (`PlayerState.client_set_gate_codes`).
-A jump gate location is always on the system map; an ancient gate location once its code is known (`system-sites_gate.md` §4).
+A jump gate location is always on the system map; an ancient gate location once its code is known (`system-sites_ancient_gate.md` §4).
 
 ## Not built yet (to build, in this order)
 

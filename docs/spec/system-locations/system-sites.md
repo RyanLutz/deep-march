@@ -4,7 +4,7 @@
 `docs/ideas/multiplayer-start-systems.md`, `docs/ideas/station-construction.md`).*
 
 Sibling specs (starter, 2026-12-15): `system-sites_natural.md`, `system-sites_derelict.md`,
-`system-sites_prop.md`, `system-sites_traffic.md`, `system-sites_hazard.md`, `system-sites_gate.md`,
+`system-sites_prop.md`, `system-sites_traffic.md`, `system-sites_hazard.md`, `system-sites_gate.md`, `system-sites_ancient_gate.md`,
 `system-cruise.md`, `system-discovery.md`, `system-start_systems.md`, `system-exploration.md`,
 `system-pirates.md`.
 
@@ -286,7 +286,7 @@ Which sites a kind holds, not how many: the counts are data (curves, `base_count
 | `belt` | Pop: mining rig (on a very large asteroid), mining outposts, patrol checkpoint (owned). Nat: dense asteroid clusters, very large asteroid, debris field, derelict, dead ship graveyard, ice pocket, minefield, prop. No hub. Pirate raids and the hideout are a separate kind |
 | `deep_space` | Population factor 0, so no population-driven site. Nat: asteroid cluster, debris field, derelict, prop. Always at least one per system (rule 11). It is a quiet place with things to see |
 | `jump_gate` | Built S9 (`system-sites_gate.md`). Common gate in use (user, 2026-12-15), in populated systems. Pop: the gate, patrol checkpoint (owned), traffic path, a small outpost. Nat: a little debris, rare prop. No hub. A common gate comes in a pair: each gate has one partner, a faster, cheaper jump a little beyond the normal radius (§12, point 15) |
-| `ancient_gate` | Built S9 (`system-sites_gate.md`). Very rare kind: about 100 in the whole galaxy, placed by a galaxy-level pass, not a per-system chance. Nat only: the ancient gate, no people, hidden mysteries. Needs an access code from an ancient ruin. It jumps the player far across the galaxy (`jump-gates.md`) |
+| `ancient_gate` | Built S9 (`system-sites_ancient_gate.md`). Very rare kind: about 100 in the whole galaxy, placed by a galaxy-level pass, not a per-system chance. Nat only: the ancient gate, no people, hidden mysteries. Needs an access code from an ancient ruin. It jumps the player far across the galaxy (`jump-gates.md`) |
 | `wreck_field` | Nat: many derelicts, dead ship graveyard, debris field, cargo pods, escape pod, smuggler cache, derelict asteroid base (in a very large asteroid), small asteroid cluster. Pop: patrol checkpoint (owned). Decoy distress signal (ambush bait). No hub, no outposts |
 | `pirate_hideout` | Owner: pirate. Pop: one small pirate station or base (no hub), black market, patrol checkpoint, turret platforms. Nat: minefield, very large asteroid with a base inside, wreck graveyard, small asteroid cluster. Source of raids (§10). Pirates have no large hub. Built S6 (placeholder, below) |
 | `strange_planet`, `rogue_body` | Exploration kinds, one kind per wonder (user). Spawned by a body of that type (rule 12). One landmark site, a few natural sites, no population-driven sites. First landing gives points and a special marker (open, S10b). Built S10a (placeholder, `system-exploration.md`): bodies on their own streams (chance 0.002 and 0.001 per system), `SolarSystemArchetype.planet_type_kinds` names the kind, landmark site `<kind>_landmark` (marker only, `discover_xp` 100) |
@@ -355,7 +355,7 @@ back to the arrival when the configured one has a hostile owner (`LocationManage
 - **Maps.** The system map shows the arrival and the server-sent visited locations. The local map
   shows a station only when `PlayerState.knows_site(station.site_key)` (a station with no site key,
   from a spawn table or a test, is always shown). Non-station sites have entities since S12 (§6.1) but
-  no local map marker yet, except the gate and code sites (`system-sites_gate.md` §6).
+  no local map marker yet, except the gate and code sites (`system-sites_gate.md` §7, `system-sites_ancient_gate.md` §6).
 
 ### 6.1 Site entities (S12, 2026-12-16, placeholder)
 
@@ -563,7 +563,7 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | 9 | Traffic path placement | Placeholder (S5, §10): a loop around the site position, radius `footprint_m`, kept clear of stations by the step 4 traffic pass |
 | 10 | Black market and exotic market sites | `economy.md`. S6 places a `black_market` marker site (prop) in the pirate hideout, with no behaviour |
 | 11 | Population density map and reach of 3 to 6 systems built (S8, §7, §8, `system-galaxy_map.md` §11). Open: faction start spread, the occluded centre, how reach grows | `galaxy-population-density.md` |
-| 12 | Ancient gates built S9 (`system-sites_gate.md`): 100 by a galaxy pass in unpopulated systems 12 000 apart; codes from ruins and gate visits, kept on `PlayerRecord.known_gate_codes`; the gate shows the code list. Open: the mysteries, gate models, saving | `jump-gates.md` |
+| 12 | Ancient gates built S9 (`system-sites_ancient_gate.md`): 100 by a galaxy pass in unpopulated systems 12 000 apart; codes from ruins and gate visits, kept on `PlayerRecord.known_gate_codes`; the gate shows the code list. Open: the mysteries, gate models, saving | `jump-gates.md` |
 | 14 | Lawlessness (security level) per system: how it is computed (galaxy position, noise, faction presence) | `multiplayer-start-systems.md` |
 | 16 | Host view of hidden stations: the host's player draws the shared server world, so a hidden station's model is in it (maps hide it). Hide the model, or accept it | S4 |
 | 15 | Common jump gates built S9 (`system-sites_gate.md`): 1 000 pairs, partner 1 700–4 000 galaxy units away (beyond the base jump range, 1 500), 2 s charge; gate systems populated by force. Gates do not fix all dead ends (143 of 6 023 served). Open: fuel or credit cost, gates for dead ends | `jump-gates.md` |
