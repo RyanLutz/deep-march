@@ -4441,3 +4441,9 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - Group: no group system exists; `PlayerRecord.group_id` (0 = none) defines it, nothing sets it in play. Members in the same instance share sites, pips and scanned objects. Precious data (gate codes, technologies, lore, leads) is not shared by the group (user decision 2026-12-17 as relayed by the orchestrating agent); this replaced the 2026-12-16 spec sentence that listed gate codes among group shares.
 - Manual share `request_share_discovery(item, to_peer)`: site key gives the site (no xp, no precious data), a location id gives a pip; checks `bad_request`, `unknown`, `no_target`, `not_here`.
 - Spec updated: yes (system-discovery.md, system-local_map.md, system-locations.md, system-sites.md, system-sites_hazard.md, system-sites_flotsam.md, system-galaxy_map.md, system-netcode.md, system-saving.md, SIGNAL_CATALOG.md, system-game_event_bus.md, SYSTEMS.md, todo.md)
+
+## 2026-12-17 — Exploration props and escorts in cruise (Build Step 11)
+
+- Props: new prop sites `research_probe`, `memorial_buoy`, `dead_probe` (placeholder box or cylinder, `discover_xp` 10, no loot or log). Added to `strange_planet`, `rogue_body`, `natural_wonder`, `spatial_rift` with `own_stream`, `max_per_location` 1, base counts 0.2 to 0.3 (agent choice, tunable). One of each is authored in `test_hub` locations (strange_3, wonder_1, rift_1) for the coverage check. Ancient gate stays natural only.
+- Escorts cruise: `FormationController` mirrors the player ship's cruise state to queue escorts through the new instance signal `request_escort_cruise(ship_id, active)`; the escort `AIPilot` calls `Ship.set_cruise`. Thrust only; no motion writes. No `cruise_changed` for escorts.
+- Spec updated: yes (system-exploration.md, system-sites_prop.md, system-cruise.md, SIGNAL_CATALOG.md, SYSTEMS.md, todo.md)

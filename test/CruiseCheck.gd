@@ -10,6 +10,7 @@ extends Node
 
 @export var site_distance_m: float = 40000.0
 @export var max_sec: float = 240.0
+@export var escort_gap_m: float = 300.0   # escort slot error allowed in cruise
 @export var limit_tolerance: float = 1.03   # speed over the scaled limits (solver noise)
 
 var _fail: int = 0
@@ -84,7 +85,21 @@ func _ready() -> void:
 	_expect(not _ship.cruise, "stop order: cruise off")
 	await _until_slow()
 
-	# 4. Full cruise to the site.
+	# 4. Full cruise to the site, with two escorts in the queue (they cruise with the leader).
+	var escorts: Array[Ship] = []
+	for i in 2:
+		var e := factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", _ship.global_position + rec.formation.slot_offset(i),
+			rec.faction, false, {}, "fleet_default", inst) as Ship
+		e.owner_peer = rec.peer_id
+		e.add_to_group("player_fleet")
+		escorts.append(e)
+	await _frames(3)
+	for e in escorts:
+		GameEventBus.request_tactical_add_to_escort.emit(e.net_id)
+	var e_max := escorts[0].max_speed
+	var e_thrust := escorts[0].thruster_force
+	await _seconds(1.0)
+	_expect(not escorts[0].cruise, "escorts not in cruise while the leader is not")
 	var centre := station.nav_center() if station else Vector3(0, 0, -site_distance_m)
 	centre.y = 0.0
 	var stop := (station.nav_radius if station else 0.0) + scfg.cruise_brake_margin_m
@@ -98,11 +113,23 @@ func _ready() -> void:
 	var t := 0.0
 	var top := 0.0
 	var over := 0
+	var e_on := 0
+	var e_gap := 0.0
+	var e_top := 0.0
+	var e_scaled := true
 	while not done[0] and t < max_sec:
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
 		var v := _flat(_ship.linear_velocity).length()
 		top = maxf(top, v)
+		if _ship.cruise and t > 5.0 and not done[0]:
+			for k in escorts.size():
+				var e := escorts[k]
+				e_on += int(e.cruise)
+				e_top = maxf(e_top, _flat(e.linear_velocity).length())
+				e_scaled = e_scaled and is_equal_approx(e.max_speed, e_max * scfg.cruise_speed_scale) and is_equal_approx(e.thruster_force, e_thrust * scfg.cruise_thrust_scale)
+				if t > 20.0:   # after the escorts have formed up
+					e_gap = maxf(e_gap, _flat(e.global_position).distance_to(_flat(_ship.global_position) + rec.formation.slot_offset(k)))
 		if _ship.cruise:
 			var phys_top := _ship.thruster_force / (_ship.mass * _ship.linear_damp)
 			if v > minf(_ship.max_speed, phys_top) * limit_tolerance:
@@ -120,6 +147,13 @@ func _ready() -> void:
 	_expect(over == 0, "never above the scaled limits (%d frames over)" % over)
 	_expect(not _ship.cruise and is_equal_approx(_ship.thruster_force, base_thrust)
 		and is_equal_approx(_ship.max_speed, base_max), "ends with cruise off, normal limits back")
+	await _seconds(1.0)
+	_log("escorts: cruise frames %d, scaled %s, top %.0f m/s, max slot error %.0f m" % [e_on, e_scaled, e_top, e_gap])
+	_expect(e_on > 0 and e_scaled, "escorts cruise with scaled limits while the leader cruises")
+	_expect(e_top > normal_top, "escorts pass the normal top speed (%.0f > %.0f)" % [e_top, normal_top])
+	_expect(e_gap <= escort_gap_m, "escorts keep their slots (max error %.0f m <= %.0f)" % [e_gap, escort_gap_m])
+	for e in escorts:
+		_expect(not e.cruise and is_equal_approx(e.max_speed, e_max) and is_equal_approx(e.thruster_force, e_thrust), "escort cruise ends with the leader's, normal limits back")
 	_expect(_cruise_events.back() == false, "cruise_changed(false) emitted")
 
 	_log("RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])

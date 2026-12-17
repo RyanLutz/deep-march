@@ -223,7 +223,7 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [x] Build ancient gate: coordinate-glyph codes, blind jump list, mystery sites, manual code sharing, fly-through (built 2026-12-17: system-sites_ancient_gate.md; open: show learned tech/lore/leads, a share UI, real mystery content, guarded place)
 [x] Build common gate toll, fly-through prompt, auto-pay setting, galaxy map link lines (built 2026-12-17: system-sites_gate.md §6, §7; open: gate scene, toll values and receiver, escorts through the hole one by one)
 [x] system-cruise.md (interrupt and fuel or heat closed for this series, 2026-12-17)
-[ ] Build escorts in cruise: escorts cruise with the player (system-cruise.md)
+[x] Build escorts in cruise (built 2026-12-17): escorts cruise with the player (system-cruise.md)
 [x] system-discovery.md (how a site and a location are found) (decisions 2026-12-16; scan, pips, sharing not built)
 [ ] system-saving.md: fill the register and design the save file (starter 2026-12-16; other specs add rows when they decide saved state)
 [x] system-start_systems.md (basic start, 2026-12-17)
@@ -231,7 +231,7 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [x] Authored test systems `test_hub` and `test_gates` and TestSystemCoverageCheck (9b, system-start_systems.md); 8 checks moved off sol_start
 [ ] Move the remaining tests off sol_start (docking, station view, Main live tests, golden and seed checks), then remove sol_start
 [x] system-exploration.md (props allowed; experience later, 2026-12-17)
-[ ] Add props to the four exploration kinds' site tables (system-exploration.md)
+[x] Add props to the four exploration kinds' site tables (built 2026-12-17) (system-exploration.md)
 [ ] system-pirates.md (flesh out pirate presence: raids, cap, source systems, Corsair ship roles)
 Open points: system-sites.md §12. Placeholders first, then play test the counts.
 

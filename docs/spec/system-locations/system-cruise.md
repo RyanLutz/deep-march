@@ -37,7 +37,11 @@ The autopilot reuses the group-move and arrival braking of fleet command (`syste
 5. `AIPilot` ends the current order and dock goal, turns cruise on, and flies a group-move leader path (obstacle path, `group_path_changed` display) to the stop point. The speed cap is `cruise_speed()` with cruise on. The arrival braking of `_fly` brakes with the cruise thrust and stops the ship at the stop point.
 6. `DockingService` and `AIController` treat `request_cruise` as a move order: it cancels a dock and an attack order.
 
-Only the controlled ship cruises. Escorts keep their formation flight at normal limits and fall behind (open point below).
+Only the controlled ship gets a cruise order. Escorts follow its cruise state (next section).
+
+### Escorts cruise (built 2026-12-17)
+
+`FormationController` (server, per player) reads `player_ship.cruise` every tick, also in Tactical with no order and during a warp form-up. It emits `request_escort_cruise(ship_id, active)` on the instance bus for each escort in the queue that is not away. The escort's `AIPilot` calls `Ship.set_cruise` (same scale of thrust and max speed as the leader; no new values). The escort still flies its formation slot by thrust (`formation_thrust_fraction`). The controller remembers which escorts it started; when the player ship leaves cruise, or an escort leaves the queue or goes away, it emits `active = false`. An escort with its own order ignores the signal; its own `_end_order` ends its cruise. No `cruise_changed` for escorts (HUD shows the controlled ship only). Test: `CruiseCheck` (two escorts: scaled limits, top speed above normal, slot error under `escort_gap_m`, cruise off after the leader's).
 
 ### End of cruise
 
@@ -67,11 +71,11 @@ Cruise does not leave the location. Sites lie inside `site_area_fraction` × rad
 
 ### Test
 
-`test/CruiseCheck.tscn` (headless; also wrapped by `PhysicsMotionCheck`): a station site at 40 km. Cruise stops within the brake margin, faster than the normal top speed allows, never above the scaled limits, ends with cruise off; a hidden site is refused.
+`test/CruiseCheck.tscn` (headless; also wrapped by `PhysicsMotionCheck`): a station site at 40 km. Cruise stops within the brake margin, faster than the normal top speed allows, never above the scaled limits, ends with cruise off; a hidden site is refused. Two escorts cruise with the leader and keep their slots, and leave cruise with it.
 
 ## Open
 
 - The interrupt rule is **closed for this spec series** (user, 2026-12-17). It is not decided and not planned here. It is kept as an idea (`docs/ideas/sub-location-cruise.md`): a hostile ship near, damage taken, both, or none; for example pirates that pull a ship out of cruise. The hook stays and nothing emits it by default.
 - Fuel or heat cost: not now (user, 2026-12-17). There is no fuel yet and heat is only on weapons. Logged in `docs/ideas/fuel-and-heat.md`.
-- **Escorts cruise (user, 2026-12-17).** Escorts of the player's ship use cruise when the player does, so the fleet stays together. As built (S7) they fall behind. Not built.
+- **Escorts cruise (user, 2026-12-17).** Built 2026-12-17 (see "Escorts cruise" above).
 - Whether AI traffic uses cruise: open.

@@ -33,6 +33,7 @@ A prop is a small body with collision (a primitive mesh with a tint) and a name 
 | Site | Entity |
 |---|---|
 | `black_market` | No entity (a marker site, S6) |
+| `research_probe`, `memorial_buoy`, `dead_probe` | Small body with a name label, no loot, no log text (built 2026-12-17, placeholder values; used by the exploration kinds, `system-exploration.md`). `discover_xp` 10 |
 
 No loot, log text or rescue yet. A prop moves only by physics (a hit pushes it). `container_prop` and `escape_pod_prop` moved to flotsam (`system-sites_flotsam.md`, built 2026-12-17) and are deleted from the site list.
 

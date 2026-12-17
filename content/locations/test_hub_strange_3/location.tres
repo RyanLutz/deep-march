@@ -23,4 +23,9 @@ sites = Array[Dictionary]([{
 "owner": &"",
 "position": Vector3(8457.2, 0, 3078.2),
 "site_id": &"ice_pocket"
+}, {
+"heading_deg": 40.0,
+"owner": &"",
+"position": Vector3(-6000.0, 0, 2000.0),
+"site_id": &"research_probe"
 }])

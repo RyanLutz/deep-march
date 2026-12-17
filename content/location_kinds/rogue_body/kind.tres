@@ -38,6 +38,20 @@ site_id = &"debris_field"
 base_count = 0.3
 max_per_location = 1
 
+[sub_resource type="Resource" id="site_dead_probe"]
+script = ExtResource("3")
+site_id = &"dead_probe"
+base_count = 0.3
+max_per_location = 1
+own_stream = true
+
+[sub_resource type="Resource" id="site_research_probe"]
+script = ExtResource("3")
+site_id = &"research_probe"
+base_count = 0.2
+max_per_location = 1
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Rogue Body"
@@ -46,6 +60,6 @@ placement = "at_planet"
 id_format = "rogue_{n}"
 name_format = "Rogue Body {n}"
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_rogue_body_landmark"), SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field")])
+site_table = Array[ExtResource("3")]([SubResource("site_rogue_body_landmark"), SubResource("site_asteroid_cluster_small"), SubResource("site_debris_field"), SubResource("site_dead_probe"), SubResource("site_research_probe")])
 population_factor = 0.0
 exploration = true

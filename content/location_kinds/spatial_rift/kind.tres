@@ -45,6 +45,20 @@ base_count = 0.4
 max_per_location = 1
 own_stream = true
 
+[sub_resource type="Resource" id="site_research_probe"]
+script = ExtResource("3")
+site_id = &"research_probe"
+base_count = 0.3
+max_per_location = 1
+own_stream = true
+
+[sub_resource type="Resource" id="site_dead_probe"]
+script = ExtResource("3")
+site_id = &"dead_probe"
+base_count = 0.2
+max_per_location = 1
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Spatial Rift"
@@ -56,6 +70,6 @@ chance = 0.001
 distance = 20000.0
 distance_max = 80000.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_spatial_rift_landmark"), SubResource("site_debris_field"), SubResource("site_asteroid_cluster_small"), SubResource("hz_site_radiation_zone")])
+site_table = Array[ExtResource("3")]([SubResource("site_spatial_rift_landmark"), SubResource("site_debris_field"), SubResource("site_asteroid_cluster_small"), SubResource("hz_site_radiation_zone"), SubResource("site_research_probe"), SubResource("site_dead_probe")])
 population_factor = 0.0
 exploration = true

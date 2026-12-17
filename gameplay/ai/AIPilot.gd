@@ -83,6 +83,7 @@ func _ready() -> void:
 		_bus.request_dock_goal.connect(_on_dock_goal)
 		_bus.request_cruise.connect(_on_cruise)
 		_bus.request_cruise_interrupt.connect(_on_cruise_interrupt)
+		_bus.request_escort_cruise.connect(_on_escort_cruise)
 		_bus.request_gate_pass.connect(_on_gate_pass)
 		if SiteGenerator.config().cruise_interrupt_on_damage:   # placeholder rule (system-cruise.md)
 			_bus.ship_damaged.connect(func(victim: Node, _a: Node, _n: float) -> void:
@@ -683,6 +684,13 @@ func _on_gate_pass(ship_id: int, points: Array) -> void:
 	_path = PackedVector3Array(points)
 	_seg_from = _pos()
 	_next_segment()
+
+
+## An escort follows the player ship's cruise state (system-cruise.md). Only the cruise limits change;
+## the escort still flies its slot by thrust. An escort with its own order keeps it (FormationController skips it).
+func _on_escort_cruise(ship_id: int, active: bool) -> void:
+	if _mine([ship_id]) and not _order:
+		_ship.set_cruise(active)
 
 
 ## Interrupt hook: end cruise and brake with normal thrust. The rule that emits it is open.

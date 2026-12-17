@@ -30,6 +30,7 @@ var _perf: Node
 var _anchor_ship: int = 0   # 0 = no anchor: the next tick sets it
 var _anchor: Vector3 = Vector3.ZERO
 var _heading: Vector3 = Vector3.FORWARD
+var _cruising: Dictionary = {}   # escort ids that got cruise from the player ship
 
 
 func _ready() -> void:
@@ -95,16 +96,41 @@ static func frame(heading: Vector3) -> Basis:
 	return Basis(Vector3.UP, atan2(-heading.x, -heading.z))
 
 
+# ─── Escort cruise (system-cruise.md) ──────────────────────────────────────
+
+## Escorts that are not away use cruise while the player ship does; the rest leave it. Runs every tick,
+## also in Tactical with no order and during a warp form-up, so cruise always ends with the leader's.
+func _sync_escort_cruise(player_ship: Ship) -> void:
+	var bus := LocationEventBus.of(player_ship)
+	if bus == null:
+		return
+	var want := {}
+	if player_ship.cruise:
+		for id: int in record.escort.get_queue():
+			if not record.escort.is_away(id):
+				want[id] = true
+	for id: int in want:
+		if not _cruising.has(id):
+			bus.request_escort_cruise.emit(id, true)
+	for id: int in _cruising:
+		if not want.has(id):
+			bus.request_escort_cruise.emit(id, false)
+	_cruising = want
+
+
 # ─── Formation Tick ───────────────────────────────────────────────────────
 
 func _formation_tick() -> void:
 	var anchored := _anchor_ship
 	_anchor_ship = 0   # a skipped tick resets the heading
-	if record == null or record.warp_heading != Vector3.ZERO:
-		return   # forming up before a warp: WarpFormUp pushes the slots
+	if record == null:
+		return
 	var player_ship := record.controlled_ship()
 	if player_ship == null:
 		return
+	_sync_escort_cruise(player_ship)
+	if record.warp_heading != Vector3.ZERO:
+		return   # forming up before a warp: WarpFormUp pushes the slots
 	if not record.pilot:   # Tactical: only while the player ship has a move order (F4)
 		var pilot := player_ship.get_node_or_null("AIPilot") as AIPilot
 		if pilot == null or not pilot.has_tactical_order():

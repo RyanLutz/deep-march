@@ -38,6 +38,20 @@ site_id = &"ice_pocket"
 base_count = 0.4
 max_per_location = 1
 
+[sub_resource type="Resource" id="site_memorial_buoy"]
+script = ExtResource("3")
+site_id = &"memorial_buoy"
+base_count = 0.3
+max_per_location = 1
+own_stream = true
+
+[sub_resource type="Resource" id="site_dead_probe"]
+script = ExtResource("3")
+site_id = &"dead_probe"
+base_count = 0.2
+max_per_location = 1
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Natural Wonder"
@@ -49,6 +63,6 @@ chance = 0.003
 distance = 20000.0
 distance_max = 80000.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_natural_wonder_landmark"), SubResource("site_asteroid_cluster_small"), SubResource("site_ice_pocket")])
+site_table = Array[ExtResource("3")]([SubResource("site_natural_wonder_landmark"), SubResource("site_asteroid_cluster_small"), SubResource("site_ice_pocket"), SubResource("site_memorial_buoy"), SubResource("site_dead_probe")])
 population_factor = 0.0
 exploration = true
