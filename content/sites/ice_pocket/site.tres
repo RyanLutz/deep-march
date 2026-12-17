@@ -9,6 +9,7 @@ display_name = "Ice Pocket"
 category = "natural"
 params = {
 "entity": {
+"destructible": false,
 "count": 6,
 "harvest": true,
 "radius": 600.0,
@@ -19,6 +20,11 @@ params = {
 },
 "tint": Color(0.75, 0.88, 1, 1)
 },
+"good": &"water_ice",
+"harvest_mult": 3.0,
+"population_max": 6,
+"repop_per_tick": 0.5,
+"repopulates": true,
 "footprint_m": 800.0
 }
 discover_xp = 0

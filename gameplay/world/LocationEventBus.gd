@@ -15,6 +15,7 @@ var registry: EntityRegistry = null
 signal projectile_hit(position: Vector3, normal: Vector3, surface_type: String)   # [I+M]
 signal projectile_impact(position: Vector3, weapon_id: String, owner_id: int, target: Node) # [I]
 signal missile_detonated(position: Vector3, explosion_id: String)                 # [I+M]
+signal resource_dropped(position: Vector3, good: StringName, units: int, site_key: String)  # [I] SiteBody (server), natural §3; no listener yet (pickup is not designed)
 signal ship_destroyed(ship: Node, position: Vector3, faction: String)             # [I+M]
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
 signal hardpoint_state_changed(ship: Node, hardpoint_id: String, new_state: String) # [I+M]

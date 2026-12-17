@@ -76,15 +76,24 @@ Which bodies exist at population N: the first N object indices of the site (posi
 - **World tick** = `floor(world_time / EconomyConfig.tick_sec)`. `world_time` = seconds of the server process clock (`Time.get_ticks_msec`), the clock the economy `Timer` runs on; there was no other world clock. Tests replace it with `SiteStateStore.clock` (a `Callable`). Whether world time is saved is open (`system-saving.md` §4).
 - **Catch-up** runs on instance creation only (`LocationManager._activate`, before the spawn tables run): `LocationSpawner.catch_up_sites` asks the store for each repopulating site and keeps the first N objects of its `site_objects` entry. A sleeping instance that wakes keeps its live bodies and is not caught up (ponytail: at most the ticks of one `sleep_timeout_sec`, 300 s, are lost; fewer than one tick).
 - **Store** on the last player leaving: `LocationManager` emits `location_last_player_left(location_id)` on the instance bus when the instance goes to sleep. Consumers register with `SiteStateStore.watch(bus, snapshot)`; `snapshot` returns `{row key: count}` and the store stores each row. For site bodies, `LocationSpawner.site_counts` counts the live `SiteBody` bodies of each site.
-- **Data:** `SiteDefinition.params.repopulates` (bool), `repop_per_tick` (float), `population_max` (int, capped by `entity.count`, since only those object indices exist). Set on `asteroid_cluster_small`, `asteroid_cluster_dense`, `debris_field`. Ice pocket is not wired yet.
+- **Data:** `SiteDefinition.params.repopulates` (bool), `repop_per_tick` (float), `population_max` (int, capped by `entity.count`, since only those object indices exist). Set on `asteroid_cluster_small`, `asteroid_cluster_dense`, `debris_field` and `ice_pocket` (6 bodies, 0.5 per tick).
 - **Richness** = `clamp(LocationKind.richness_factor × belt_density / SitesConfig.richness_belt_density_ref, 0, 1)` in `SiteGenerator.richness(loc, stats)`, computed at activation from the system stats. A system without belts has richness 0, so its clusters do not refill (placeholder).
 - Test: `test/SiteStateCheck.tscn`.
+
+**Built so far (Build 2, 2026-12-17).** Resources and drops:
+
+- `SiteDefinition.params.good` (a goods id: `iron_ore` clusters and very large asteroid, `scrap_metal` debris, `water_ice` ice pocket), `params.drops` (units per size tier) and `params.harvest_mult` are data. `LocationSpawner.site_objects_of` copies them into each body's `look`.
+- Destroying a `SiteBody` with `drops[tier]` > 0 emits `resource_dropped(position, good, units, site_key)` on the instance bus (server, no listener: pickup and cargo are not designed). Drops: `iron_ore` small 1, medium 2, large 4; `scrap_metal` 1 per piece.
+- `SiteBody.harvest_units()` = `ceil(drop_units × harvest_mult)` (3.0), so harvesting gives more than destroying. Nothing calls it until mining exists.
+- `look.destructible = false` (very large asteroid, ice pocket, set in `params.entity`): `apply_damage` does nothing.
+- Ice pocket repopulates like the clusters. It cannot be destroyed, so its count only falls when harvesting exists (placeholder).
+- Test: `test/NaturalResourceCheck.tscn`.
 
 Props do **not** repopulate: they are found once. Derelicts and graveyards gain new wrecks only by the war rate, not by richness (`system-sites_derelict.md`). Traffic and patrol ships use the same catch-up count (`system-sites_traffic.md`, to confirm).
 
 ## 5. Placeholder first
 
-Reuse `Asteroid` and `Debris`. Ice and gas pockets are tinted asteroid fields with a harvest flag that does nothing yet. Built in S12: `SiteBody` bodies from `params.entity`. Built in Build 1: population, repopulation and richness (§4), in memory. Not built: drops, `params.good`, the saved site record on disk.
+Reuse `Asteroid` and `Debris`. Ice and gas pockets are tinted asteroid fields with a harvest flag that does nothing yet. Built in S12: `SiteBody` bodies from `params.entity`. Built in Build 1: population, repopulation and richness (§4), in memory. Built in Build 2: `params.good`, drops, ice pocket repopulation. Not built: pickup of drops, harvesting, gas pocket, the saved site record on disk.
 
 ## 6. Open (to flesh out)
 

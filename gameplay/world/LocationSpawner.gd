@@ -119,6 +119,9 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 			look["site_key"] = key
 			look["name"] = sd.display_name
 			look["label"] = bool(ent.get("label", false)) and k == 0
+			for f in ["good", "drops", "harvest_mult"]:   # natural §2-3: the good id and drop amounts are site data
+				if prm.has(f):
+					look[f] = prm[f]
 			if not husks.is_empty():
 				look["parts"] = husks[k % husks.size()]
 			var tier := String(ent.get("tier", "")) if ent.has("tier") else _pick(rng, ent.get("size_weights", {}))

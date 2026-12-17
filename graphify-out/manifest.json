@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "docs/SYSTEMS.md": {
-    "mtime": 1797526802.0492558,
-    "seen": 1797526983.423074,
-    "ast_hash": "ee7fccaf765e25a50dcaea4b194b9c6d",
+    "mtime": 1797528153.119429,
+    "seen": 1797528154.608889,
+    "ast_hash": "1780c650441c9c070a173e87dbb783c3",
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
@@ -330,15 +330,15 @@
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/SIGNAL_CATALOG.md": {
-    "mtime": 1797526792.5798972,
-    "seen": 1797526983.423114,
-    "ast_hash": "bfb15e325a47cb6d3c1aec7fa57b9890",
+    "mtime": 1797528153.1190739,
+    "seen": 1797528154.608928,
+    "ast_hash": "9ef8924d7230bd96ce2c21d3f95601d6",
     "semantic_hash": ""
   },
   "docs/spec/system-game_event_bus/system-game_event_bus.md": {
-    "mtime": 1797526792.5801272,
-    "seen": 1797526983.423114,
-    "ast_hash": "890484c6a8e60ca8b876f6f3fa244675",
+    "mtime": 1797528153.1192234,
+    "seen": 1797528154.608929,
+    "ast_hash": "99349596275698b206edcbae6743d09f",
     "semantic_hash": ""
   },
   "docs/spec/system-performance_monitor/system-performance_monitor.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1797526802.049448,
-    "seen": 1797526983.423135,
-    "ast_hash": "b67531167c8dc15b356c764c95f4e904",
+    "mtime": 1797528153.1188974,
+    "seen": 1797528154.608951,
+    "ast_hash": "cbd7ee8639706dfc34b2b23e00f6527c",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -3030,9 +3030,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_natural.md": {
-    "mtime": 1797526770.5358903,
-    "seen": 1797526983.423122,
-    "ast_hash": "33629f708afea9e5f63a6b5bf3ffc8b3",
+    "mtime": 1797528153.1184943,
+    "seen": 1797528154.608937,
+    "ast_hash": "0f307211b7066f92a6b22fed83619ff4",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_prop.md": {

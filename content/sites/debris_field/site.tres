@@ -19,6 +19,9 @@ params = {
 "population_max": 20,
 "repop_per_tick": 0.5,
 "repopulates": true,
+"good": &"scrap_metal",
+"drops": {"medium": 1},
+"harvest_mult": 3.0,
 "footprint_m": 1000.0
 }
 discover_xp = 0

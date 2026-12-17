@@ -18,6 +18,31 @@ func _ready() -> void:
 	set_process(false)   # on once a name label exists (setup_mesh)
 
 
+## Natural §3: `look.destructible = false` (very large asteroid, ice pocket) takes no damage.
+func apply_damage(amount: float, attacker_id: int = -1) -> void:
+	if bool(look.get("destructible", true)):
+		super.apply_damage(amount, attacker_id)
+
+
+## Natural §3: destroying drops `look.drops[tier]` units of `look.good` (a small amount, data).
+func _destroy() -> void:
+	var units := drop_units()
+	if units > 0 and _event_bus != null:
+		_event_bus.resource_dropped.emit(global_position, StringName(look.get("good", "")), units,
+				String(look.get("site_key", "")))
+	super._destroy()
+
+
+## Units dropped by destroying this body.
+func drop_units() -> int:
+	return int((look.get("drops", {}) as Dictionary).get(size_tier, 0))
+
+
+## Units a proper harvest of this body gives (more than destroying it, §3). Harvesting is not built.
+func harvest_units() -> int:
+	return int(ceil(float(drop_units()) * float(look.get("harvest_mult", 1.0))))
+
+
 func _process(_delta: float) -> void:
 	_label.visible = PlayerState.knows_site(String(look.get("site_key", "")))
 

@@ -145,6 +145,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `peer_ships_removed` | I | `peer_id`; `Session` at the end of the disconnect grace → `DockingService` |
 | `location_last_player_left` | I | `location_id`; server `LocationManager` when the last player leaves and the instance sleeps → the snapshots registered with `SiteStateStore.watch` (Build 1, `system-sites_natural.md` §4) |
 | `site_discovered` | I | `peer_id, location_id, site_key, discover_xp`; server `DiscoveryService` (S4, `system-sites.md` §6). No listener yet (experience is not designed) |
+| `resource_dropped` | I | `position, good, units, site_key`; server `SiteBody` on destruction (`system-sites_natural.md` §3). No listener yet |
 | `site_discovered` | G (owner) | Same args; `DiscoveryService` → the discovering peer only (`Session.client_emit`) → `PlayerState` (visible set), client `LocationManager` (builds a discovered station in the replica) |
 | `loadout_changed` | I+M(owner) | Reserved (station and loadout) |
 | `player_ship_changed` | G | Emitted after the ship is in the tree (N-08) |

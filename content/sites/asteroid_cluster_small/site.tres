@@ -21,6 +21,9 @@ params = {
 "population_max": 8,
 "repop_per_tick": 1.0,
 "repopulates": true,
+"good": &"iron_ore",
+"drops": {"small": 1, "medium": 2, "large": 4},
+"harvest_mult": 3.0,
 "footprint_m": 1500.0
 }
 discover_xp = 0
