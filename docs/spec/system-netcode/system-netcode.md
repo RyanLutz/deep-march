@@ -70,7 +70,7 @@ StarField skybox. The editor MCP autoloads are excluded from release and server 
 | Part | Implementation |
 |---|---|
 | `Session` | Autoload `gameplay/net/Session.gd` (replaces the `StanceController` autoload). `_ready` sets `multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()` (peer 1), creates the peer-1 `PlayerRecord` from `world_config.orchestrator` (new game), emits `session_started(true)`. Owns the transport (§3.2), the server half of the command path (`system-command_input.md §3`), and two children: `RequestRouter` and `SnapshotServer`, plus the client-side `SnapshotClient` (not created on a dedicated server, P7) |
-| `PlayerRecord` | Node, child of `Session`. `peer_id`, `display_name`, ship identity (`ship_class`, `ship_variant`, `faction`, `loadout`), controlled ship (`net_id` + server node), owned ship ids, the instance bus the peer is in, `pilot` (latest command flag), and the fleet children `EscortQueue`, `StanceController`, `FormationController` (N-14). S4: `discovered_sites`, `visited_locations` (in memory, not saved); `Session` has a server child `DiscoveryService` (`system-sites.md` §6). Build 1: server child `SiteStateStore` (`Session.site_state`, site counts and ticks in memory, `system-sites_natural.md` §4) |
+| `PlayerRecord` | Node, child of `Session`. `peer_id`, `display_name`, ship identity (`ship_class`, `ship_variant`, `faction`, `loadout`), controlled ship (`net_id` + server node), owned ship ids, the instance bus the peer is in, `pilot` (latest command flag), and the fleet children `EscortQueue`, `StanceController`, `FormationController` (N-14). S4: `discovered_sites`, `visited_locations` (in memory, not saved); Build 10: `location_pips`, `scanned_objects`, `scanning`, `group_id` (`system-discovery.md`); `Session` has a server child `DiscoveryService` (`system-sites.md` §6). Build 1: server child `SiteStateStore` (`Session.site_state`, site counts and ticks in memory, `system-sites_natural.md` §4) |
 | Local player view | The `PlayerState` autoload keeps its name (every client file uses it). It holds the game mode (mode owner, N-13) and the controlled ship resolved from the `net_id` the server sends. The identity / loadout fields and `new_game()` moved to `PlayerRecord` |
 | Ownership (P5) | When `ship_spawned` arrives from any instance, a ship spawned with `is_player` becomes the controlled ship of the local peer, and it and every ship in group `player_fleet` become owned by the local peer. P6 spawn requests carry the owner peer instead |
 | Peer location | The peer is in the instance of its controlled ship (set at that ship's `ship_spawned`). Before it has one, the peer is put in the first instance that becomes ready. When the peer's instance changes, the server sends `ship_spawned` for every ship already there |
@@ -220,6 +220,11 @@ visible site keys of the entered location. The server never sends a hidden site.
 Gates (S9, Step 7, `system-sites_gate.md` §3): `PlayerState.client_set_gate_codes(codes, gates)`:
 the known ancient gate codes, the found common gate systems; sent on each
 entry and when a code or gate is found.
+Discovery (Build 10, `system-discovery.md`): `client_set_discovery(visited, sites, pips)` carries the
+location pips; `PlayerState.client_set_scan(pips, objects)` after a scan or share (pips, hidden flotsam
+net ids of the instance); `scan_started`, `scan_completed`, `discovery_shared` (owner / both, `client_emit`).
+A group member or a share target gets `site_discovered` with `discover_xp` 0. Requests `request_scan`,
+`request_share_discovery` go through `RequestRouter` (shape check; the server decides range and time).
 
 Transit events (Q4) go from the server to **every** peer and are re-emitted on `GameEventBus`:
 `warp_transit_changed(transit)` on an in-system transit's start and on each retarget, and

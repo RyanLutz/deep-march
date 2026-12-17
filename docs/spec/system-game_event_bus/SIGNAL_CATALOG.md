@@ -73,6 +73,10 @@ signal request_tactical_stop(ship_ids: Array)                                   
 signal request_gate_jump(code: String)                                                  # [G→I] S9, Step 7, 8; use the gate of the shown location: "" = common gate: the auto fly-through (dock key, map button); at an ancient gate "" uses the chosen code, a code first becomes the choice; both start the auto fly-through, the ring crossing starts the jump; RequestRouter checks ship, visible gate, use radius, code, toll funds (system-sites_gate.md §6, system-sites_ancient_gate.md §5)
 signal request_gate_choose(code: String)                                               # [G→I] Step 8; choose a known ancient gate code for the next jump; RequestRouter checks it is known, sets PlayerRecord.gate_choice, tells the client (system-sites_ancient_gate.md §5)
 signal request_share_gate_code(code: String, to_peer: int)                             # [G→I] Step 8; send one known code to a player in the same location; RequestRouter → DiscoveryService.share_code (system-sites_ancient_gate.md §5.2)
+signal request_scan()                                                                  # [G→I] Build 10; scan from the controlled ship; RequestRouter → DiscoveryService.start_scan: no_ship, busy (system-discovery.md)
+signal request_share_discovery(item: String, to_peer: int)                             # [G→I] Build 10; send one site key or location id to a player in the same location; RequestRouter shape check → DiscoveryService.share_discovery (system-discovery.md)
+signal scan_started(duration_sec: float)                                               # [G owner] Build 10; server → the scanning peer; LocalMapView (SCANNING, scan ring)
+signal scan_completed(site_count: int, pip_count: int)                                 # [G owner] Build 10; server → the scanning peer: new sites and pips; LocalMapView
 signal request_cruise(site_key: String)                                                # [G→I] S7; sender's controlled ship cruises to a known site; RequestRouter checks owner, dock, warp, discovery (system-cruise.md)
 signal cruise_changed(ship: Node, active: bool)                                        # [I+M owner] S7; client mirror; PilotHUD shows the CRUISE toast
 signal request_dock(station_key: String)                                               # [G→I] controlled ship + free escorts dock (autopilot)
@@ -115,6 +119,7 @@ signal peer_left(peer_id: int)                                                  
 signal instance_bus_ready(bus: Node)                                              # [G server] each LocationEventBus
 signal gate_jump_requested(peer_id: int, ship: Node, location_id: StringName)     # [G server] S9; RequestRouter (after the gate checks; common gate: on the fly-through of the ring) → LocationManager (toll, jump flow, gate charge)
 signal code_shared(from_peer: int, to_peer: int)                                       # [G client] Step 8; server → both players after a code share; carries no code (system-sites_ancient_gate.md §5.2)
+signal discovery_shared(from_peer: int, to_peer: int, item: String)                    # [G client] Build 10; server → both players after a manual discovery share (system-discovery.md)
 signal warp_requested(peer_id: int, ship: Node, location_id: StringName)          # [G server] RequestRouter → LocationManager
 signal warp_retarget_requested(peer_id: int, location_id: StringName)             # [G server] Q4; RequestRouter → LocationManager
 

@@ -34,6 +34,10 @@ var known_gate_codes: Dictionary = {}
 var gate_choice: String = ""
 ## Server-sent found common gates (system id → true) (system-sites_gate.md §3).
 var found_gates: Dictionary = {}
+## Server-sent scan state (system-discovery.md Build 10): location pips (String id → true) and
+## hidden flotsam found by a scan in the shown instance (net id → true).
+var location_pips: Dictionary = {}
+var scanned_objects: Dictionary = {}
 
 func _ready() -> void:
 	_event_bus = GameEventBus
@@ -123,19 +127,40 @@ func knows_location(d: LocationDefinition) -> bool:
 		or known_gate_codes.has(GateNetwork.code_of(d.system_id, StarField.get_galaxy_seed()))
 
 
+## A pip (long scan): a position on the system map with no name or kind, until entered.
+func is_pip(d: LocationDefinition) -> bool:
+	return location_pips.has(String(d.id)) and not knows_location(d)
+
+
 ## A site the player may see; "" (a station from a spawn table, not a site) is always known.
 func knows_site(key: String) -> bool:
 	return key == "" or visible_sites.has(key)
 
 
 ## Server → client on each location entry (system-sites.md §6), before client_enter.
-func client_set_discovery(visited: Array, sites: Array) -> void:
+func client_set_discovery(visited: Array, sites: Array, pips: Array = []) -> void:
+	scanned_objects.clear()   # net ids of the instance left
+	_set_keys(location_pips, pips)
 	visited_locations.clear()
 	for id in visited:
 		visited_locations[String(id)] = true
 	visible_sites.clear()
 	for k in sites:
 		visible_sites[String(k)] = true
+
+
+## Server → client after a scan or a share (system-discovery.md Build 10).
+func client_set_scan(pips: Array, objects: Array) -> void:
+	_set_keys(location_pips, pips)
+	scanned_objects.clear()
+	for id in objects:
+		scanned_objects[int(id)] = true
+
+
+static func _set_keys(d: Dictionary, keys: Array) -> void:
+	d.clear()
+	for k in keys:
+		d[String(k)] = true
 
 
 ## Server → client: every ancient gate code the player knows, the found common gates

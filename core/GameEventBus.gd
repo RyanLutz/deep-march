@@ -97,6 +97,11 @@ signal instance_bus_ready(bus: Node)                                            
 signal request_gate_choose(code: String)                                               # [G→I] Step 8; choose a known ancient gate code for the next jump; RequestRouter checks it is known, sets PlayerRecord.gate_choice (system-sites_ancient_gate.md §5)
 signal request_share_gate_code(code: String, to_peer: int)                             # [G→I] Step 8; send one known code to a player in the same location (system-sites_ancient_gate.md §5.2)
 signal code_shared(from_peer: int, to_peer: int)                                       # [G client] Step 8; server → both players after a share; no code in it
+signal request_scan()                                                                  # [G→I] Build 10; scan from the controlled ship; RequestRouter → DiscoveryService.start_scan (system-discovery.md)
+signal scan_started(duration_sec: float)                                               # [G owner] Build 10; server → the scanning peer
+signal scan_completed(site_count: int, pip_count: int)                                 # [G owner] Build 10; server → the scanning peer: new sites and pips
+signal request_share_discovery(item: String, to_peer: int)                             # [G→I] Build 10; send one site key or location id to a player in the same location
+signal discovery_shared(from_peer: int, to_peer: int, item: String)                    # [G client] Build 10; server → both players after a manual share
 signal gate_jump_requested(peer_id: int, ship: Node, location_id: StringName)     # [G server] S9; RequestRouter (after the gate checks) → LocationManager
 signal warp_requested(peer_id: int, ship: Node, location_id: StringName)          # [G server] RequestRouter → LocationManager
 signal warp_retarget_requested(peer_id: int, location_id: StringName)             # [G server] Q4; RequestRouter → LocationManager

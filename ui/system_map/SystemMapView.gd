@@ -24,7 +24,8 @@ func _ready() -> void:
 
 ## Show one system. Data is cached by LocationDirectory; this only reads it.
 func set_system(system_id: StringName, current: StringName) -> void:
-	_defs.assign(LocationDirectory.get_system(system_id).filter(PlayerState.knows_location))
+	_defs.assign(LocationDirectory.get_system(system_id).filter(func(d: LocationDefinition) -> bool:
+		return PlayerState.knows_location(d) or PlayerState.is_pip(d)))   # pips: system-discovery.md Build 10
 	_bodies = LocationDirectory.bodies_of(system_id)
 	_current = current
 	_hovered = &""
@@ -139,11 +140,15 @@ func _draw() -> void:
 		var named := d.id == _hovered or d.id == _list_hovered
 		var hot := here or named or d.id == _selected
 		var col := UITokens.ACCENT if here else (UITokens.TEXT_PRIMARY if named or d.id == _selected else UITokens.TEXT_SECONDARY)
-		draw_circle(p, UITokens.MAP_DOT_RADIUS_HOT if hot else UITokens.MAP_DOT_RADIUS, col)
+		var pip := PlayerState.is_pip(d)   # a hollow dot with no name (long scan)
+		if pip:
+			draw_arc(p, UITokens.MAP_DOT_RADIUS_HOT if hot else UITokens.MAP_DOT_RADIUS, 0.0, TAU, 16, col, w, true)
+		else:
+			draw_circle(p, UITokens.MAP_DOT_RADIUS_HOT if hot else UITokens.MAP_DOT_RADIUS, col)
 		if here:
 			draw_arc(p, UITokens.MAP_RING_RADIUS, 0.0, TAU, 32, col, w, true)
 		if named:
-			draw_string(font, p + Vector2(UITokens.MAP_RING_RADIUS, fs * 0.5), d.display_name,
+			draw_string(font, p + Vector2(UITokens.MAP_RING_RADIUS, fs * 0.5), "Unknown signal" if pip else d.display_name,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 	for o: Dictionary in _overlays.values():

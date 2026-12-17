@@ -28,6 +28,8 @@ func _ready() -> void:
 	sigs.append(&"request_gate_jump")
 	sigs.append(&"request_gate_choose")
 	sigs.append(&"request_share_gate_code")
+	sigs.append(&"request_scan")
+	sigs.append(&"request_share_discovery")
 	for sig: StringName in sigs:
 		GameEventBus.connect(sig, func(...args: Array) -> void: _forward(sig, args))
 
@@ -81,6 +83,22 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 			return
 		for p: int in [peer_id, int(args[1])]:
 			Session.to_peer(p, Session.client_emit, [&"code_shared", [peer_id, int(args[1])]], true, 24)
+		return
+	if sig == &"request_scan":   # system-discovery.md Build 10
+		var why_scan := Session.discovery.start_scan(rec)
+		if why_scan != "":
+			_reject(peer_id, sig, why_scan)
+		return
+	if sig == &"request_share_discovery":
+		if not share_args_ok(args):   # client data: check shape before any use
+			_reject(peer_id, sig, "bad_request")
+			return
+		var why_share := DiscoveryService.share_discovery(rec, Session.records.get(int(args[1])), String(args[0]))
+		if why_share != "":
+			_reject(peer_id, sig, why_share)
+			return
+		for p: int in [peer_id, int(args[1])]:
+			Session.to_peer(p, Session.client_emit, [&"discovery_shared", [peer_id, int(args[1]), String(args[0])]], true, 32)
 		return
 	if sig == &"request_warp":
 		if rec.docked_at != "":   # a docked ship cannot warp (system-docking.md §8.1)
@@ -391,6 +409,11 @@ func _group(rec: PlayerRecord, ids: Array) -> void:
 				mine.append(int(id))
 		if not mine.is_empty():
 			GroupMove.order(rec, bus, mine)
+
+
+## request_share_discovery(item: String, to_peer: int): shape check of client data.
+static func share_args_ok(args: Array) -> bool:
+	return args.size() == 2 and args[0] is String and args[1] is int and String(args[0]) != ""
 
 
 func _reject(peer_id: int, sig: StringName, why: String) -> void:

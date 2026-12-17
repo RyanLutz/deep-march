@@ -22,6 +22,13 @@ var _def: LocationDefinition = null      # shown location (gate and code site ma
 var _gate_box := VBoxContainer.new()     # gate button, then the ancient code list (system-sites_gate.md §6)
 var _gate_button := Button.new()
 var _codes := VBoxContainer.new()
+var _scan_button := Button.new()         # top left (system-discovery.md Build 10)
+var _scanning := false
+
+## Discovery tiers of a body on the map (system-discovery.md Build 10).
+const TIER_HIDDEN := 0
+const TIER_CONTACT := 1
+const TIER_KNOWN := 2
 
 
 func _ready() -> void:
@@ -53,6 +60,20 @@ func _ready() -> void:
 	add_child(_gate_box)
 	_gate_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # top right corner, grows left
 	_gate_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, UITokens.SPACE_LG)
+	UITokens.style_button(_scan_button)
+	_scan_button.focus_mode = Control.FOCUS_NONE
+	_scan_button.text = "SCAN  [C]"
+	_scan_button.pressed.connect(func() -> void: GameEventBus.request_scan.emit())
+	add_child(_scan_button)
+	_scan_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, UITokens.SPACE_LG)
+	GameEventBus.scan_started.connect(func(_sec: float) -> void:
+		_scanning = true
+		_scan_button.disabled = true
+		_scan_button.text = "SCANNING")
+	GameEventBus.scan_completed.connect(func(sites: int, pips: int) -> void:
+		_scanning = false
+		_scan_button.disabled = false
+		_scan_button.text = "SCAN  [C]  ·  +%d SITES  +%d PIPS" % [sites, pips])
 	GameEventBus.group_path_changed.connect(func(ship: Node, path: Array) -> void:
 		if path.is_empty():
 			_paths.erase(ship)
@@ -103,7 +124,39 @@ func name_of(node: Node3D) -> String:
 	if node is Ship:
 		return "%s   [%s]" % [(node as Ship).display_name, "own" if _is_own(node)
 				else ("hostile" if node.is_in_group("enemies") else "ship")]
+	if node is SiteBody:
+		var look := (node as SiteBody).look
+		if tier_of(node) != TIER_KNOWN:
+			return "Contact   [unknown]"
+		var fd: FlotsamDefinition = ContentRegistry.flotsam.get(String(look.get("flotsam_id", "")))
+		if fd != null:
+			return "%s   [flotsam]" % fd.display_name
+		return "%s   [%s]" % [String(look.get("name", "Site")), _category(String(look.get("site_key", "")))]
 	return "Asteroid   [%s]" % String(node.get(&"size_tier"))
+
+
+## Category of a site key of the shown location ("site" when it is not found).
+func _category(key: String) -> String:
+	var i := int(key.get_slice("@", 1))
+	if _def == null or key == "" or i < 0 or i >= _def.sites.size():
+		return "site"
+	var sd: SiteDefinition = ContentRegistry.sites.get(String((_def.sites[i] as Dictionary).get("site_id", "")))
+	return sd.category if sd != null else "site"
+
+
+## Tier of a body (asteroid kind): KNOWN = a body of a known site or scanned hidden flotsam;
+## hidden types (mines, hidden flotsam) are HIDDEN until scanned; any other body is a CONTACT within
+## SitesConfig.contact_range_m of the controlled ship, else HIDDEN (system-local_map.md decision 3).
+func tier_of(n: Node3D) -> int:
+	var look: Dictionary = (n as SiteBody).look if n is SiteBody else {}
+	var key := String(look.get("site_key", ""))
+	if key != "" and PlayerState.knows_site(key):
+		return TIER_KNOWN
+	if bool(look.get("hidden_until_scanned", false)):
+		return TIER_KNOWN if key == "" and PlayerState.scanned_objects.has(EntityRegistry.id_of(n)) else TIER_HIDDEN
+	var me := _controlled()
+	var r := SiteGenerator.config().contact_range_m
+	return TIER_CONTACT if me != null and me.global_position.distance_squared_to(n.global_position) <= r * r else TIER_HIDDEN
 
 
 # ─── View transform ──────────────────────────────────────────────────────────
@@ -142,8 +195,7 @@ func _query(kind: StringName) -> Array:
 	return EntityRegistry.of(self).query(kind).filter(func(n: Node) -> bool:
 		return n.is_inside_tree() and not n.is_queued_for_deletion() \
 				and (not n is Station or PlayerState.knows_site((n as Station).site_key)) \
-				and (not n is SiteBody or not bool((n as SiteBody).look.get("hidden_until_scanned", false)) \
-				or PlayerState.knows_site(String((n as SiteBody).look.get("site_key", "")))))   # hidden sites (system-sites.md §6); mines: scan not built, so the site's discovery shows them
+				and (kind != &"asteroid" or tier_of(n) != TIER_HIDDEN))   # hidden sites and tiers (system-discovery.md)
 
 
 func _ships() -> Array:
@@ -429,8 +481,20 @@ func _draw() -> void:
 		draw_polyline(pts, UITokens.TAC_ACCENT_DIM, UITokens.GROUP_PATH_WIDTH, true)
 		draw_arc(pts[-1], UITokens.GROUP_PATH_DEST_RADIUS, 0.0, TAU, 24, UITokens.TAC_ACCENT, w, true)
 
+	var me := _controlled()
+	if me != null:   # contact range, and the scan range while a scan runs (system-discovery.md Build 10)
+		var c := world_to_view(me.global_position)
+		draw_arc(c, SiteGenerator.config().contact_range_m * k, 0.0, TAU, 128, UITokens.BORDER, w, true)
+		if _scanning:
+			draw_arc(c, SiteGenerator.config().scan_range_m * k, 0.0, TAU, 128, UITokens.TAC_ACCENT_DIM, w, true)
 	for a: Node3D in _query(&"asteroid"):
-		draw_circle(world_to_view(a.global_position), _marker(a), UITokens.TEXT_MUTED)
+		var ap := world_to_view(a.global_position)
+		if not a is SiteBody:
+			draw_circle(ap, _marker(a), UITokens.TEXT_MUTED)
+		elif tier_of(a) == TIER_KNOWN:
+			draw_circle(ap, _marker(a), UITokens.TEXT_SECONDARY)
+		else:
+			draw_arc(ap, _marker(a), 0.0, TAU, 12, UITokens.TEXT_MUTED, w, true)
 	for st: Node3D in _query(&"station"):
 		draw_arc(world_to_view(_pos(st)), _marker(st), 0.0, TAU, 48, UITokens.TEXT_PRIMARY, w, true)
 	# Known gate and code sites (S9): placeholder markers, no entity.
@@ -445,7 +509,6 @@ func _draw() -> void:
 			draw_arc(at, UITokens.MAP_RING_RADIUS, 0.0, TAU, 32, UITokens.TAC_ACCENT, w, true)
 			draw_string(font, at + Vector2(UITokens.MAP_RING_RADIUS + UITokens.SPACE_SM, fs * 0.5), sd.display_name,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITokens.TAC_ACCENT)
-	var me := _controlled()
 	for s: Node3D in _ships():
 		var col := UITokens.TEXT_SECONDARY
 		if s == me:

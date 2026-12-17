@@ -43,6 +43,13 @@ var gate_choice: String = ""
 var known_technologies: Dictionary = {}
 var known_lore: Dictionary = {}
 var known_leads: Dictionary = {}
+## Build 10 (system-discovery.md): location pips from the long scan (location id String → true; saved
+## state, in memory); hidden flotsam found by a scan in the current instance (net id → true; cleared on
+## each entry, not saved); a scan runs; the group (0 = none; no group system sets it yet, not saved).
+var location_pips: Dictionary = {}
+var scanned_objects: Dictionary = {}
+var scanning: bool = false
+var group_id: int = 0
 
 var escort: EscortQueue
 var stance: Node                           # StanceController.gd

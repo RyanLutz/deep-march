@@ -322,7 +322,7 @@ back to the arrival when the configured one has a hostile owner (`LocationManage
   (`friendly.md`).
 - The server sends the client only visible sites. The client never receives a hidden site.
 - Finding a site adds `discover_xp` once.
-- Open: how a site is found (scan, approach, both), see §12.
+- How a site is found: contact, approach and scan tiers (decided 2026-12-16, built Build 10, `system-discovery.md`).
 
 **Built in slice S4 (2026-12-15, `gameplay/world/DiscoveryService.gd`).**
 
@@ -384,7 +384,8 @@ Per-site values are in the sibling specs (`system-sites_natural.md`, `_prop.md`,
   is sent once like a sleeping one. A remote client's replica does not run `site_objects` entries itself.
 - **Name label.** Props, derelicts and gates with `label` show the site `display_name` on a `Label3D`
   only while `PlayerState.knows_site(site key)`.
-- **Visibility (placeholder, open point 17).** The objects physically exist and are drawn and targetable
+- **Visibility (Build 10).** Bodies replicate as before; the local map follows the tiers (`system-discovery.md`): a body of an unknown site is a contact within `contact_range_m`, hidden beyond it; hidden types show only after a scan.
+- **Visibility (S12 placeholder, open point 17, superseded on the map by Build 10).** The objects physically exist and are drawn and targetable
   up close like asteroids, for every player, discovered or not. Discovery (§6) controls only the map
   marker, the name label and `discover_xp`, not whether the body is replicated. This breaks "the client
   never receives a hidden site" for site bodies: a client could tell a body is there before discovery.

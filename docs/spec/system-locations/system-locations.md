@@ -585,7 +585,9 @@ Known locations only (`system-sites.md` S2, `system-discovery.md`): the list and
 a location only when it is the system's arrival location (`is_arrival`) or the player has been in
 it. On a first visit the map shows only the arrival location. The visited set is
 the server `PlayerRecord.visited_locations` (S4, `system-sites.md` §6), sent to the client as
-`PlayerState.visited_locations` on each location entry (not saved yet).
+`PlayerState.visited_locations` on each location entry (not saved yet). Build 10 (`system-discovery.md`):
+location pips from the long scan also show, as a hollow dot with no name (`Unknown signal   [pip]` in the
+list, with WARP); entering one makes it a visited, named location.
 
 The drawn map shows, scaled to fit the outermost body or location:
 - the star(s) at their manifest position (`position_offset`; a binary shows both);

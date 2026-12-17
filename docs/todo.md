@@ -63,7 +63,13 @@ User 2026-12-02.
 [ ] Location hover popover: location name and important discovered things there (for example stations)
 
 ## Discovery
-[ ] Design interview, then spec (docs/ideas/discovery.md)
+[x] Design interview, then spec (docs/ideas/discovery.md)
+[x] Build 10: contact / approach / scan tiers, basic scan, location pips, group share over PlayerRecord.group_id, manual share (built 2026-12-17, system-discovery.md)
+[ ] Group system: form a group, set PlayerRecord.group_id, UI (system-discovery.md Not built 3)
+[ ] Share UI for request_share_discovery and request_share_gate_code; cost of manual sharing (open)
+[ ] Scan upgrades by components, pip detail steps (kind, owner, size), separate long scan (needs ship systems design)
+[ ] Scan display of wreck contents and trap warning (system-sites_derelict.md)
+[ ] Server check that a warp target is a known location or pip (today any location id is accepted)
 
 ## Visuals
 [ ] Asteroid belts and asteroid generation need work; improve visual fidelity (user, 2026-12-02)

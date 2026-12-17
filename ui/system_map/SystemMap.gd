@@ -71,6 +71,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _open and event.is_action_pressed("toggle_map"):
 		_open_window()
 		get_viewport().set_input_as_handled()
+	elif not _open and event.is_action_pressed("scan"):   # system-discovery.md Build 10
+		GameEventBus.request_scan.emit()
+		get_viewport().set_input_as_handled()
 
 
 ## Captured focus (system-galaxy_map.md §4.1): every key ends here while the window is open.
@@ -84,6 +87,8 @@ func _on_focus_input(event: InputEvent) -> void:
 		return   # Esc / S on LOCAL with a selection stops the ships
 	if event.is_action("toggle_map") or (event is InputEventKey and event.keycode == KEY_ESCAPE):
 		_close()
+	elif event.is_action("scan"):
+		GameEventBus.request_scan.emit()
 	elif event.is_action("map_tab_1"):
 		_show_local_view()
 	elif event.is_action("map_tab_2"):
@@ -273,7 +278,7 @@ func _refresh() -> void:
 		else "WARP on a list row to travel.  1 / 2 / 3: tabs.  M / Esc: close."
 	_map.set_system(system_id, here)
 	for d in LocationDirectory.get_system(system_id):
-		if PlayerState.knows_location(d):
+		if PlayerState.knows_location(d) or PlayerState.is_pip(d):
 			_add_row(d, d.id == here)
 
 
@@ -296,8 +301,8 @@ func _refresh_local() -> void:
 func _add_row(d: LocationDefinition, is_here: bool) -> void:
 	var row := HBoxContainer.new()
 	_list.add_child(row)
-	var select := _list_button("%s   [%s]%s" % [d.display_name, String(d.kind).replace("_", " "),
-		"   (here)" if is_here else ""])
+	var select := _list_button("Unknown signal   [pip]" if PlayerState.is_pip(d) else "%s   [%s]%s" % [
+		d.display_name, String(d.kind).replace("_", " "), "   (here)" if is_here else ""])
 	select.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	select.clip_text = true
 	select.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -13,7 +13,7 @@ It is the third map view: **LOCAL**, SYSTEM, GALAXY.
 |---|---|
 | 1 | The local map is a full screen map. There is no corner minimap. |
 | 2 | The player can give orders on the map. |
-| 3 | All objects in the location are always known. There is no sensor range. |
+| 3 | ~~All objects in the location are always known. There is no sensor range.~~ Changed 2026-12-17 (Build 10, `system-discovery.md`): bodies are contacts; names and kinds follow discovery. A body (asteroid kind) of an unknown site, flotsam or a loose asteroid shows only within `SitesConfig.contact_range_m` of the controlled ship; a body of a known site shows at any distance. Stations show only when their site is known. Ships are unchanged (sensors not designed). |
 
 ## 3. Window
 
@@ -31,7 +31,12 @@ It is the third map view: **LOCAL**, SYSTEM, GALAXY.
 - The map opens centred on the controlled ship, with a half-height of `LOCAL_MAP_START_HALF_M` (5 km).
 - Mouse wheel: zoom at the cursor, from 1 km half-height to the full location.
 - Middle drag: pan.
-- It draws: the location boundary, a scale bar, asteroids, stations, and ships.
+- It draws: the location boundary, a scale bar, asteroids, stations, and ships; the contact range ring
+  around the controlled ship (`BORDER`) and, while a scan runs, the scan range ring (`TAC_ACCENT_DIM`).
+- Site bodies: a body of a known site is a filled `TEXT_SECONDARY` dot named `<site name>   [<category>]`;
+  a contact (unknown site) is a hollow `TEXT_MUTED` ring named `Contact   [unknown]`. Loose asteroids stay
+  filled `TEXT_MUTED`. Hidden types (`hidden_until_scanned`: mines, hidden flotsam) show only after a scan.
+- SCAN button (top right, `UITokens.style_button`) and the `scan` action (C): `request_scan` (`system-discovery.md` Build 10).
 - Ship colors: own ships `TAC_ACCENT`, controlled ship `ACCENT`, hostile `STATUS_DANGER`,
   all others `TEXT_SECONDARY`. Stations `TEXT_PRIMARY`. Asteroids `TEXT_MUTED`.
 - A marker has a minimum pixel size. A station draws at its true radius when that is larger.
@@ -78,7 +83,7 @@ button is disabled and shows the distance. Right-click orders do not change.
 
 ## 7. Not in this version
 
-Corner minimap, sensor range, order queue (Shift right click), context menu for own ships, waypoints.
+Corner minimap, sensor range for ships, order queue (Shift right click), context menu for own ships, waypoints.
 
 ## 8. Check
 
@@ -87,3 +92,5 @@ Corner minimap, sensor range, order queue (Shift right click), context menu for 
 - World to view and view to world agree after zoom and pan.
 - Each right click target emits the correct request with the selected ids.
 - A move point outside the boundary is clamped.
+
+The contact and known tiers are checked in `test/DiscoveryCheck.tscn` (`LocalMapView.tier_of`).

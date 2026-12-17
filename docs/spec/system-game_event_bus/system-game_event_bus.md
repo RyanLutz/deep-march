@@ -126,6 +126,9 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `instance_bus_ready` | G server | `bus: Node`. Emitted by each `LocationEventBus` in `_ready`; `Session` connects to the instance signals it needs |
 | `gate_jump_requested` | G server | `peer_id: int, ship: Node, location_id: StringName`. S9: `RequestRouter` → `LocationManager` after the gate checks; a common gate sends it on the ring crossing (Step 7, `system-sites_gate.md` §6) |
 | `code_shared` | G client | `from_peer: int, to_peer: int`. Step 8: server → both players after a code share; no code in it |
+| `discovery_shared` | G client | `from_peer: int, to_peer: int, item: String`. Build 10: server → both players after a manual discovery share (`system-discovery.md`). No listener yet |
+| `scan_started` | G owner | `duration_sec: float`. Build 10: server → the scanning peer; `LocalMapView` (SCANNING, scan range ring) |
+| `scan_completed` | G owner | `site_count: int, pip_count: int`. Build 10: server → the scanning peer after the scan; `LocalMapView` (result on the SCAN button) |
 | `warp_requested` | G server | `peer_id: int, ship: Node, location_id: StringName`. `RequestRouter` → `LocationManager` after the ownership check |
 | `warp_retarget_requested` | G server | `peer_id: int, location_id: StringName`. `RequestRouter` → `LocationManager`; it checks that the sender has a transit (Q4) |
 | `ship_damaged` | I+M | |
@@ -147,7 +150,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `location_last_player_left` | I | `location_id`; server `LocationManager` when the last player leaves and the instance sleeps → the snapshots registered with `SiteStateStore.watch` (Build 1, `system-sites_natural.md` §4) |
 | `site_discovered` | I | `peer_id, location_id, site_key, discover_xp`; server `DiscoveryService` (S4, `system-sites.md` §6). No listener yet (experience is not designed) |
 | `resource_dropped` | I | `position, good, units, site_key`; server `SiteBody` on destruction (`system-sites_natural.md` §3). No listener yet |
-| `site_discovered` | G (owner) | Same args; `DiscoveryService` → the discovering peer only (`Session.client_emit`) → `PlayerState` (visible set), client `LocationManager` (builds a discovered station in the replica) |
+| `site_discovered` | G (owner) | Same args; `DiscoveryService` → the discovering peer only (`Session.client_emit`) → `PlayerState` (visible set), client `LocationManager` (builds a discovered station in the replica). Build 10: also to a group member or manual share target with `discover_xp` 0 |
 | `loadout_changed` | I+M(owner) | Reserved (station and loadout) |
 | `player_ship_changed` | G | Emitted after the ship is in the tree (N-08) |
 | `cinematic_active_changed` | G | Input lock during the warp effect |
@@ -165,6 +168,8 @@ Defined here before implementation (spec-before-code). Owners are the listed spe
 | `request_gate_jump` | `code: String` | G→I | S9, Step 7 | LocalMapView gate button / code list, DockPanel (dock key near a common gate) | RequestRouter (gate checks, toll funds). "" = common gate: `request_gate_pass` on the ship's bus (auto fly-through); the ring crossing then sends `gate_jump_requested`. Ancient gate: the chosen code (or a code, which becomes the choice) starts the same auto fly-through; the crossing sends `gate_jump_requested` (`system-sites_ancient_gate.md` §5) |
 | `request_gate_choose` | `code: String` | G→I | Step 8 | LocalMapView code list | RequestRouter: the code must be known; sets `PlayerRecord.gate_choice`, `PlayerState.client_set_gate_choice` (`system-sites_ancient_gate.md` §5) |
 | `request_share_gate_code` | `code: String, to_peer: int` | G→I | Step 8 | none yet (request only) | RequestRouter → `DiscoveryService.share_code`: sender knows it, target in the same location (`system-sites_ancient_gate.md` §5.2) |
+| `request_scan` | none | G→I | Build 10 | LocalMapView SCAN button, SystemMap (`scan` action, C) | RequestRouter → `DiscoveryService.start_scan` (refused: `no_ship`, `busy`); after `SitesConfig.scan_time_sec` the scan (`system-discovery.md`) |
+| `request_share_discovery` | `item: String, to_peer: int` | G→I | Build 10 | none yet (request only) | RequestRouter (shape check, `bad_request`) → `DiscoveryService.share_discovery`: sender knows it (`unknown`), another player (`no_target`) in the same location (`not_here`) (`system-discovery.md`) |
 | `request_gate_pass` | `ship_id: int, points: Array` | I | Step 7 | RequestRouter (after the gate checks) | AIPilot (leader path [approach, exit] at `pass_speed_mps`, thrust only), AIController (ends an attack order) (`system-sites_gate.md` §6) |
 | `request_warp` | `location_id: StringName` | G→I | P3 | SystemMap UI (also for a galaxy-map jump) | RequestRouter → `warp_requested` → LocationManager. An empty id cancels the requester's charge (`warp_interrupted` reason `"input"`) |
 | `warp_request_rejected` | `reason: String` | G | P3 | LocationManager, RequestRouter (to the requesting client) | PilotHUD (`WARP REJECTED: <reason>`) |

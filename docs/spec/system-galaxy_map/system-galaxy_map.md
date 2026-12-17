@@ -96,6 +96,7 @@ while no map is open.
 | M (`toggle_map`), window closed | The window opens on LOCAL (SYSTEM while the own fleet is in an in-system transit; LOCAL is disabled then) |
 | M or Esc, window open | The window closes from any tab. The game mode goes back to the mode it had when the window opened (Pilot or Tactical) |
 | 1 / 2 / 3 (`map_tab_1..3`), or a click on a tab | LOCAL / SYSTEM / GALAXY |
+| C (`scan`), window open or closed | `request_scan` (`system-discovery.md` Build 10). The galaxy map shows no discovery data beyond catalog facts and found gate links |
 
 - **Tabs:** centred at the top of the screen. Each tab shows its key: `1  LOCAL`, `2  SYSTEM`,
   `3  GALAXY`. The shown tab is highlighted (`UITokens.style_button(active)`).
@@ -106,7 +107,7 @@ while no map is open.
 - **Captured focus:** while the window is open it takes every key. A full-screen Control of
   `SystemMap` (mouse filter IGNORE, so the mouse still reaches the map views and the galaxy
   camera) holds the keyboard focus and accepts every key event. Only the map keys act: M, Esc,
-  1, 2, 3, and on LOCAL `tactical_stop` (`system-local_map.md`). Esc on LOCAL stops the
+  1, 2, 3, `scan` (C, any tab; Build 10, `system-discovery.md`), and on LOCAL `tactical_stop` (`system-local_map.md`). Esc on LOCAL stops the
   selected ships when there is a selection, else closes. Tab, dock, tactical and other game keys
   do nothing. `PlayerState` ignores `toggle_mode` while the window is open.
 - `system_map_toggled(open)` now means "map window open, any tab". Ship input is neutral for

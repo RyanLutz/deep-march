@@ -54,6 +54,13 @@ class_name SitesConfig
 @export var discover_check_interval_sec: float = 1.0
 ## Owners whose sites every player sees (neutral counts as friendly, friendly.md). Placeholder until faction relations exist.
 @export var visible_owners: Array[StringName] = []
+## Build 10 (system-discovery.md), placeholders: contact tier range on the local map (m, from the controlled ship).
+@export var contact_range_m: float = 25000.0
+## Short scan range (m) and duration (s). One scan at a time per player.
+@export var scan_range_m: float = 40000.0
+@export var scan_time_sec: float = 4.0
+## Long scan range in system map units: locations of the system within it become pips.
+@export var long_scan_range: float = 40000.0
 
 @export_group("Gates")
 ## Gate settings (S9, system-sites_gate.md): data/gates_config.tres.

@@ -4431,3 +4431,13 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - `test/TestSystemCoverageCheck.tscn` fails when a location kind, site type or flotsam entry has no test location; exceptions in `data/test_systems.tres` (none today). It also builds every test location headless.
 - Eight checks moved to `test_hub` / `test_gates`; the Main-booting tests, golden and seed checks still use `sol_start` (removal is the later cleanup).
 - Spec updated: yes (system-start_systems.md, SYSTEMS.md, todo.md)
+
+## 2026-12-17 — Discovery tiers, scan, pips, sharing (Build Step 10)
+
+- Placeholder values as data in `SitesConfig` (Discovery group): `contact_range_m` 25000, `scan_range_m` 40000, `scan_time_sec` 4, `long_scan_range` 40000 (system map units). Approach range stays `discover_radius_m` 5000. Agent choice of values; spec left them open.
+- Contact tier is client-side (bodies are replicated since S12): the local map draws a body of an unknown site, flotsam or a loose asteroid only within `contact_range_m` of the controlled ship, as a hollow unnamed contact; a body of a known site at any distance with its name and category. Ships and stations unchanged (ships: sensors not designed; stations stay hidden until known). Local map decision 3 ("all objects known") replaced.
+- Approach never discovers a site with `hidden_until_scanned` (minefield); only a scan does.
+- One scan action (`request_scan`, SCAN button, key C) runs the short scan (sites incl. hidden types, hidden flotsam as `scanned_objects` net ids) and the long scan (location pips) together; it works in any location (agent choice: the spec named the arrival location as the usual case). Pips show on the system map as hollow unnamed dots and can be warp targets.
+- Group: no group system exists; `PlayerRecord.group_id` (0 = none) defines it, nothing sets it in play. Members in the same instance share sites, pips and scanned objects. Precious data (gate codes, technologies, lore, leads) is not shared by the group (user decision 2026-12-17 as relayed by the orchestrating agent); this replaced the 2026-12-16 spec sentence that listed gate codes among group shares.
+- Manual share `request_share_discovery(item, to_peer)`: site key gives the site (no xp, no precious data), a location id gives a pip; checks `bad_request`, `unknown`, `no_target`, `not_here`.
+- Spec updated: yes (system-discovery.md, system-local_map.md, system-locations.md, system-sites.md, system-sites_hazard.md, system-sites_flotsam.md, system-galaxy_map.md, system-netcode.md, system-saving.md, SIGNAL_CATALOG.md, system-game_event_bus.md, SYSTEMS.md, todo.md)
