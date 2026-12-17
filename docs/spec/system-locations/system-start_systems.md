@@ -10,6 +10,8 @@ How the game picks a start system, and how population is spread over the galaxy.
 ## Decided
 
 - **Several start systems apart (user, 2026-12-17).** The game picks a few start systems from the seed (about 3 to 6), spaced far apart. Each new player on a server is given one. When a start system is crowded, the next is used. A player who joins a friend starts in the friend's system. A single player gets the first. Count, spacing and the crowded limit are data. Not built (S8 finds one).
+- **The search is the default start (user, 2026-12-17)** for single and multiplayer. `sol_start` is kept only as an authored **test system**; no player starts there. Removing it is a later cleanup, once tests run on authored test systems or a fixed test seed (15 test files use it today). The search start hub needs the market and repair role (`start_station_role`) that only the authored hub has now.
+- **Authored test systems are needed (user, 2026-12-17):** a small set of hand-made systems and locations that tests use instead of a seed, so a test does not depend on what the seed generates. First candidates (Claude's list, to confirm): a hub location, a belt with asteroid clusters, a pirate hideout, a wreck field, a common gate and an ancient gate, an exploration location, and a hazard location.
 - **Basic start only (user, 2026-12-17).** No start difficulty levels for now (`docs/ideas/multiplayer-start-systems.md`). Every start is a populated system with a hub and reach of 3 to 6. The `start_difficulty` setting and the harder score exist in the code from S8 but are not part of the spec until the idea is taken up.
 
 - Start search by criteria, for single and multiplayer. Not a fixed list; authored systems such as `sol_start` may be candidates. A harder start is a different score.
@@ -51,10 +53,17 @@ world_config `orchestrator`:
 
 `test/StartSearchCheck.tscn` (headless): search deterministic and timed, the start system populated with a hub, harder difficulty gives a lower chance, start reach in range, reach symmetric over 500 random pairs, density in range and not flat.
 
+## Not built yet (to build, in this order)
+
+1. The market and repair role for the search start hub (`start_station_role`).
+2. Switch the default `start_mode` to `"search"` (a data setting) once the hub has its role.
+3. The authored test systems, then move the 15 tests off `sol_start`.
+4. Several start systems spaced apart for a server.
+5. Remove `sol_start` as a cleanup.
+
 ## Open (to flesh out)
 
 - Criteria not built: security / lawlessness (`system-sites.md` §12, point 14), factions in the start choice.
 - Whether belt density is in the catalog.
-- `start_station_role` (market and repair at the start hub) applies to the authored `start_location_id` only.
 - How reach grows (better ships, fuel, gates), and stars that reach no other star (7.5 percent of the catalog with the base range 1 500).
 - The occluded galaxy centre and the faction spread noise map (`galaxy-population-density.md`).
