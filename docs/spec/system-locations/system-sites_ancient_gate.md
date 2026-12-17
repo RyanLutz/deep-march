@@ -27,7 +27,7 @@ The very rare `ancient_gate` location kind, the ancient ruin that gives access c
 - A ruin's code is for a random gate (fixed by the seed, §4). With any one gate found, a ruin code gives somewhere to go.
 - **Sharing:** a player can share a code with another player, manually.
 - **Cost:** a jump costs nothing: no toll, no fuel. A drain on power or shields would only be an annoyance, because the far side is empty.
-- **Risk:** the destination. An ancient gate can land the player in a dangerous or hostile sector, where the systems around are hostile.
+- **Risk:** by chance only. The ancient gate location itself is always quiet (natural sites and props only). The system around it, or the systems near it, might be dangerous, but nothing in the code makes it so: no hostile flag, no marking, no share of gates set as dangerous. It is ordinary generation (pirates, lawlessness) that the player meets blind.
 - **Blind jump:** the destination is completely unknown before the jump. No danger hint, no region info, no system id in the code list. The player learns where a code leads only by arriving. A code is just a code (the destination is still the gate that owns it).
 - **Network:** an ancient gate can jump to any other ancient gate whose code the player knows.
 - **Waking** the gate is an idea for later (`docs/ideas/ancient-gate-waking.md`).
@@ -68,7 +68,6 @@ The button `ANCIENT GATE · n CODES` opens the list of known codes (code and sys
 - The blind jump in the list: show only the code, not the system id.
 - The mystery sites and their seeded pick per gate.
 - Manual code sharing between players.
-- Hostile destination (what makes a sector hostile is open, below).
 
 ## 7. Open (to flesh out in an interview)
 
