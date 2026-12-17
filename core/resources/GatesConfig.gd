@@ -26,6 +26,26 @@ class_name GatesConfig
 ## Charge of an ancient gate jump (s).
 @export var ancient_gate_charge_sec: float = 3.0
 
+@export_group("Ancient code glyphs")
+## The code is the gate position in this alphabet (system-sites_ancient_gate.md §4). Placeholder letters:
+## the UI fonts render no symbols.
+@export var glyphs: String = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+## Glyphs per axis: cells per axis = glyphs.length() ^ glyphs_per_axis.
+@export var glyphs_per_axis: int = 2
+## Quantisation step (galaxy units). Must stay below ancient_min_separation / sqrt(3) so codes are unique.
+@export var glyph_step: float = 1000.0
+## Galaxy position of cell 0 on each axis (below the catalog minimum).
+@export var glyph_origin: Vector3 = Vector3(-105000.0, -105000.0, -105000.0)
+## Between the x, y and z groups of a written code.
+@export var glyph_group_sep: String = "-"
+
+@export_group("Ancient mysteries")
+## One per ancient gate, picked by weight from the seed (system-sites_ancient_gate.md §5.1).
+## Entry: {kind: "vault" | "artifact" | "lead", weight, xp}.
+@export var mysteries: Array[Dictionary] = []
+## Lore ids an artifact can give (placeholder keys).
+@export var lore: Array[String] = []
+
 @export_group("Use")
 ## A ship uses a gate within this distance (m) of the gate site; the near prompt shows inside it.
 @export var use_radius_m: float = 4000.0

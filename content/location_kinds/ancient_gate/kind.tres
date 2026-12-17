@@ -32,6 +32,13 @@ site_id = &"debris_field"
 base_count = 0.5
 max_per_location = 1
 
+[sub_resource type="Resource" id="site_mystery"]
+script = ExtResource("3")
+site_id = &"ancient_mystery"
+base_count = 1.0
+max_per_location = 1
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 display_name = "Ancient Gate"
@@ -43,6 +50,7 @@ distance = 40000.0
 distance_max = 90000.0
 galaxy_pass = "ancient_gate"
 entry_ring_m = 3000.0
-site_table = Array[ExtResource("3")]([SubResource("site_gate"), SubResource("site_debris_field")])
+site_table = Array[ExtResource("3")]([SubResource("site_gate"), SubResource("site_debris_field"), SubResource("site_mystery")])
+allowed_site_categories = Array[String](["gate", "natural", "prop"])
 population_factor = 0.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])

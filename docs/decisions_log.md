@@ -4404,3 +4404,12 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - Flying through a toll gate always pays. No setting, no confirmation. Not enough credits: no jump (`no_credits`). The near prompt shows the toll (`TOLL n CR · FLY THROUGH TO PAY`).
 - Removed: `gate_auto_pay` (PlayerRecord, PlayerState), `request_gate_auto_pay`, `GatesConfig.auto_pay_default`, the local map auto-pay button, `UITokens` `GATE_TEXT_AUTO_PAY` / `TOLL_ASK` / `TOLL_AUTO` (one `GATE_TEXT_TOLL_PAY`), the `auto_pay` argument of `client_set_gate_codes`. Supersedes the auto-pay entries above.
 - Spec updated: yes (system-sites_gate.md §3, system-netcode.md, SIGNAL_CATALOG.md, system-game_event_bus.md, SYSTEMS.md)
+
+## 2026-12-17 — Ancient gate (Build Step 8)
+
+- Code = the gate's galaxy position in glyphs: 26 letters (the UI fonts render no symbols), 2 glyphs per axis, step 1 000, groups joined by `-` (`DK-DX-BW`). Unique by construction (step far below the 12 000 separation / sqrt 3); the salt rule is removed. `GateNetwork.encode_position` / `decode_code` are pure; `code_of` / `system_of_code` keep their API. No decode help in the game. Placeholder values, all in `GatesConfig`.
+- Blind jump: new request `request_gate_choose(code)` (stored on `PlayerRecord.gate_choice`); `request_gate_jump` at an ancient gate starts the common-gate auto fly-through with the choice, and the ring crossing starts the jump (no choice: nothing). Free, 3 s charge, arrival at the entry ring (unchanged). The code list shows the code only.
+- One mystery per ancient gate: site `ancient_mystery` (own stream); kinds vault (technology id from `wreck_config`), artifact (lore id), lead (another ancient gate system as a place). Placeholder weights, xp and lore keys in `GatesConfig`. Learned into `PlayerRecord.known_technologies/known_lore/known_leads`; nothing shows them yet (no tech system, no log).
+- `LocationKind.allowed_site_categories` enforces natural sites and props (and the gate) in the `ancient_gate` kind.
+- Sharing: `request_share_gate_code(code, to_peer)`; agent decision (spec said only "manual"): same location instance is the group (no group system yet); request only, no UI. `code_shared` goes to both.
+- Spec updated: yes (system-sites_ancient_gate.md, system-sites_gate.md, SIGNAL_CATALOG.md, system-game_event_bus.md, system-saving.md §3, SYSTEMS.md, todo.md)

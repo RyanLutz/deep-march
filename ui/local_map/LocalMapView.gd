@@ -287,16 +287,15 @@ func gate_pressed() -> void:
 	var codes: Array = PlayerState.known_gate_codes.keys()
 	codes.sort()
 	for code: String in codes:
-		var to := GateNetwork.system_of_code(code, gs)
-		if to == &"" or to == _def.system_id:
+		if code == GateNetwork.code_of(_def.system_id, gs):   # not the gate's own code; no destination shown (blind jump)
 			continue
 		var b := Button.new()
 		UITokens.style_button(b)
 		b.focus_mode = Control.FOCUS_NONE
-		b.text = "%s   %s" % [code, String(to)]
+		b.text = ("> " if code == PlayerState.gate_choice else "") + code
 		b.pressed.connect(func() -> void:
 			_codes.visible = false
-			GameEventBus.request_gate_jump.emit(code))
+			GameEventBus.request_gate_choose.emit(code))
 		_codes.add_child(b)
 	if _codes.get_child_count() == 0:
 		var none := Button.new()

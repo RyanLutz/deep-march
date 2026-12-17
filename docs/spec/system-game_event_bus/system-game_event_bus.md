@@ -125,6 +125,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `ship_stance_changed` | I | `ship_id: int, stance: int`. Emitted by the owner's server `StanceController` on the ship's instance bus; `AIController` keeps the value |
 | `instance_bus_ready` | G server | `bus: Node`. Emitted by each `LocationEventBus` in `_ready`; `Session` connects to the instance signals it needs |
 | `gate_jump_requested` | G server | `peer_id: int, ship: Node, location_id: StringName`. S9: `RequestRouter` → `LocationManager` after the gate checks; a common gate sends it on the ring crossing (Step 7, `system-sites_gate.md` §6) |
+| `code_shared` | G client | `from_peer: int, to_peer: int`. Step 8: server → both players after a code share; no code in it |
 | `warp_requested` | G server | `peer_id: int, ship: Node, location_id: StringName`. `RequestRouter` → `LocationManager` after the ownership check |
 | `warp_retarget_requested` | G server | `peer_id: int, location_id: StringName`. `RequestRouter` → `LocationManager`; it checks that the sender has a transit (Q4) |
 | `ship_damaged` | I+M | |
@@ -161,7 +162,9 @@ Defined here before implementation (spec-before-code). Owners are the listed spe
 | Signal | Args | Scope | Phase | Emitted By | Listened By |
 |---|---|---|---|---|---|
 | `system_map_toggled` | `open: bool` | G | P3 | SystemMap UI (map window open, any tab; system-galaxy_map.md §4.1) | InputManager (neutral command while open, B-11), PlayerState (no Pilot ↔ Tactical toggle while open), NetPanel / EscortPanel / ArrivalBanner (hidden while open) |
-| `request_gate_jump` | `code: String` | G→I | S9, Step 7 | LocalMapView gate button / code list, DockPanel (dock key near a common gate) | RequestRouter (gate checks, toll funds). "" = common gate: `request_gate_pass` on the ship's bus (auto fly-through); the ring crossing then sends `gate_jump_requested`. A code = ancient gate: `gate_jump_requested` at once (`system-sites_gate.md` §6) |
+| `request_gate_jump` | `code: String` | G→I | S9, Step 7 | LocalMapView gate button / code list, DockPanel (dock key near a common gate) | RequestRouter (gate checks, toll funds). "" = common gate: `request_gate_pass` on the ship's bus (auto fly-through); the ring crossing then sends `gate_jump_requested`. Ancient gate: the chosen code (or a code, which becomes the choice) starts the same auto fly-through; the crossing sends `gate_jump_requested` (`system-sites_ancient_gate.md` §5) |
+| `request_gate_choose` | `code: String` | G→I | Step 8 | LocalMapView code list | RequestRouter: the code must be known; sets `PlayerRecord.gate_choice`, `PlayerState.client_set_gate_choice` (`system-sites_ancient_gate.md` §5) |
+| `request_share_gate_code` | `code: String, to_peer: int` | G→I | Step 8 | none yet (request only) | RequestRouter → `DiscoveryService.share_code`: sender knows it, target in the same location (`system-sites_ancient_gate.md` §5.2) |
 | `request_gate_pass` | `ship_id: int, points: Array` | I | Step 7 | RequestRouter (after the gate checks) | AIPilot (leader path [approach, exit] at `pass_speed_mps`, thrust only), AIController (ends an attack order) (`system-sites_gate.md` §6) |
 | `request_warp` | `location_id: StringName` | G→I | P3 | SystemMap UI (also for a galaxy-map jump) | RequestRouter → `warp_requested` → LocationManager. An empty id cancels the requester's charge (`warp_interrupted` reason `"input"`) |
 | `warp_request_rejected` | `reason: String` | G | P3 | LocationManager, RequestRouter (to the requesting client) | PilotHUD (`WARP REJECTED: <reason>`) |

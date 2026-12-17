@@ -42,15 +42,96 @@ static func ancient_systems(galaxy_seed: int) -> Array[StringName]:
 	return _ancient
 
 
-## Access code of an ancient gate system (§4), "" when it has none.
+## Access code of an ancient gate system (system-sites_ancient_gate.md §4), "" when it has none.
 static func code_of(system_id: StringName, galaxy_seed: int) -> String:
 	_ensure(galaxy_seed)
 	return _code_of.get(system_id, "")
 
 
+## Glyph code of a galaxy position (system-sites_ancient_gate.md §4): per axis the cell index in
+## `glyphs_per_axis` glyphs, the axes joined by `glyph_group_sep`. "" when the position is off the grid.
+static func encode_position(pos: Vector3) -> String:
+	var c := config()
+	var base := c.glyphs.length()
+	var cells := int(pow(base, c.glyphs_per_axis))
+	var out: PackedStringArray = []
+	var v := (pos - c.glyph_origin) / c.glyph_step
+	for a in [v.x, v.y, v.z]:
+		var n := floori(a)
+		if n < 0 or n >= cells:
+			return ""
+		var g := ""
+		for _i in c.glyphs_per_axis:
+			g = c.glyphs[n % base] + g
+			n /= base
+		out.append(g)
+	return c.glyph_group_sep.join(out)
+
+
+## Inverse of encode_position: [centre of the cell] (Vector3), or [] for a malformed code, a glyph
+## outside the alphabet or a wrong group count or length.
+static func decode_code(code: String) -> Array:
+	var c := config()
+	var groups := code.split(c.glyph_group_sep) if c.glyph_group_sep != "" else PackedStringArray([code])
+	if groups.size() != 3:
+		return []
+	var axes: Array[float] = []
+	for g in groups:
+		if g.length() != c.glyphs_per_axis:
+			return []
+		var n := 0
+		for ch in g:
+			var k := c.glyphs.find(ch)
+			if k < 0:
+				return []
+			n = n * c.glyphs.length() + k
+		axes.append(n)
+	return [c.glyph_origin + Vector3(axes[0] + 0.5, axes[1] + 0.5, axes[2] + 0.5) * c.glyph_step]
+
+
 static func system_of_code(code: String, galaxy_seed: int) -> StringName:
 	_ensure(galaxy_seed)
-	return _system_of.get(code, &"")
+	var cell := decode_code(code)
+	if cell.is_empty():
+		return &""
+	return _system_of.get(encode_position(cell[0]), &"")
+
+
+## The mystery of the ancient gate in `system_id` (system-sites_ancient_gate.md §5.1): {kind, xp, tech |
+## lore | lead}. Seeded and own stream; {} when there is no gate or no data.
+static func mystery_of(system_id: StringName, galaxy_seed: int) -> Dictionary:
+	_ensure(galaxy_seed)
+	var c := config()
+	if not _code_of.has(system_id) or c.mysteries.is_empty():
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(galaxy_seed) + String(system_id) + "/mystery")
+	var total := 0.0
+	for m: Dictionary in c.mysteries:
+		total += float(m.get("weight", 0.0))
+	var roll := rng.randf() * total
+	var pick: Dictionary = c.mysteries[c.mysteries.size() - 1]
+	for m: Dictionary in c.mysteries:
+		roll -= float(m.get("weight", 0.0))
+		if roll < 0.0:
+			pick = m
+			break
+	var out := {"kind": String(pick.kind), "xp": int(pick.get("xp", 0))}
+	match out.kind:
+		"vault":
+			var techs: Array = []
+			var tl: Dictionary = ResourceLoader.load("res://data/wreck_config.tres").technologies
+			var keys := tl.keys()
+			keys.sort()
+			for k in keys:
+				techs.append_array(tl[k])
+			out["tech"] = String(techs[rng.randi_range(0, techs.size() - 1)]) if not techs.is_empty() else ""
+		"artifact":
+			out["lore"] = String(c.lore[rng.randi_range(0, c.lore.size() - 1)]) if not c.lore.is_empty() else ""
+		"lead":
+			var others := _ancient.filter(func(a: StringName) -> bool: return a != system_id)
+			out["lead"] = String(others[rng.randi_range(0, others.size() - 1)]) if not others.is_empty() else ""
+	return out
 
 
 ## Code an ancient ruin gives (§4): one ancient gate, fixed by the ruin's location and index.
@@ -216,13 +297,10 @@ static func _build(galaxy_seed: int) -> void:
 			continue
 		at.append(s.galaxy_position)
 		_ancient.append(s.system_id)
-		# Code (§4): 8 hex digits from the seed and system id; re-hashed on the rare clash.
-		var code := ""
-		var salt := 0
-		while code == "" or _system_of.has(code):
-			var h := hash(str(galaxy_seed) + String(s.system_id) + "/gate_code/" + str(salt))
-			code = "%04X-%04X" % [(h >> 16) & 0xffff, h & 0xffff]
-			salt += 1
+		# Code (system-sites_ancient_gate.md §4): the position in glyphs; unique by the step (checked in the tests).
+		var code := encode_position(s.galaxy_position)
+		if code == "" or _system_of.has(code):
+			push_warning("[GateNetwork] ancient gate code clash or out of grid: %s %s" % [s.system_id, code])
 		_code_of[s.system_id] = code
 		_system_of[code] = s.system_id
 

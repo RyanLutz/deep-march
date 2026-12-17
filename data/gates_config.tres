@@ -13,6 +13,25 @@ ancient_gates = 100
 ancient_min_separation = 12000.0
 ancient_tries = 20000
 ancient_gate_charge_sec = 3.0
+glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+glyphs_per_axis = 2
+glyph_step = 1000.0
+glyph_origin = Vector3(-105000, -105000, -105000)
+glyph_group_sep = "-"
+mysteries = Array[Dictionary]([{
+"kind": "vault",
+"weight": 1.0,
+"xp": 150
+}, {
+"kind": "artifact",
+"weight": 1.0,
+"xp": 200
+}, {
+"kind": "lead",
+"weight": 1.0,
+"xp": 100
+}])
+lore = Array[String](["lore_first_gate", "lore_the_silence", "lore_the_builders"])
 use_radius_m = 4000.0
 pass_approach_m = 2500.0
 pass_exit_m = 1000.0

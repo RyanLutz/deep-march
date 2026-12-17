@@ -66,7 +66,9 @@ func _ready() -> void:
 		codes[code] = true
 		if GateNetwork.system_of_code(code, gs) != s:
 			bad.append(s)
-	_expect(bad.is_empty() and codes.size() == anc.size(), "ancient gates unpopulated, far apart, unique codes (%d bad)" % bad.size())
+	_expect(bad.is_empty() and codes.size() == anc.size(), "ancient gates unpopulated, far apart, unique glyph codes (%d bad)" % bad.size())
+	var rx := RegEx.create_from_string("^[%s]{%d}(%s[%s]{%d}){2}$" % [c.glyphs, c.glyphs_per_axis, c.glyph_group_sep, c.glyphs, c.glyphs_per_axis])
+	_expect(codes.keys().all(func(k: String) -> bool: return rx.search(k) != null), "codes are glyphs in groups, no hex format")
 
 	# 2. Generation.
 	var a0: StringName = pairs.keys()[0]

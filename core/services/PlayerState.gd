@@ -30,6 +30,8 @@ var visited_locations: Dictionary = {}   # String location id → true
 var visible_sites: Dictionary = {}       # site key → true
 ## Server-sent ancient gate codes (system-sites_gate.md §4, S9): code → true.
 var known_gate_codes: Dictionary = {}
+## The ancient gate code chosen for the next jump (server tells: client_set_gate_choice).
+var gate_choice: String = ""
 ## Server-sent found common gates (system id → true) (system-sites_gate.md §3).
 var found_gates: Dictionary = {}
 
@@ -145,6 +147,11 @@ func client_set_gate_codes(codes: Array, gates: Array = []) -> void:
 	found_gates.clear()
 	for g in gates:
 		found_gates[StringName(g)] = true
+
+
+## Server → client: the chosen ancient gate code ("" = none).
+func client_set_gate_choice(code: String) -> void:
+	gate_choice = code
 
 
 func get_active_ship() -> RigidBody3D:

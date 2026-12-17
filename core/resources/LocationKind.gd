@@ -42,6 +42,8 @@ class_name LocationKind
 @export_group("Sites")
 ## What sites a location of this kind may get (system-sites.md §4.2).
 @export var site_table: Array[SiteWeight] = []
+## Step 8: site categories this kind may spawn; empty = any. The ancient gate allows gate, natural, prop only.
+@export var allowed_site_categories: Array[String] = []
 ## What flotsam a location of this kind may hold (system-sites_flotsam.md §3). Not sites.
 @export var flotsam_table: Array[FlotsamWeight] = []
 ## Local population factor when the location has no planet type (system-sites.md §5).

@@ -297,6 +297,11 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 	var hub := false
 	var own: Array[SiteWeight] = []
 	for w: SiteWeight in kind.site_table:
+		if not kind.allowed_site_categories.is_empty():   # Step 8: the ancient gate allows natural sites and props only
+			var wd: SiteDefinition = ContentRegistry.sites.get(String(w.site_id))
+			if wd != null and not kind.allowed_site_categories.has(wd.category):
+				push_warning("SiteGenerator: site %s not allowed in kind %s" % [w.site_id, loc.kind])
+				continue
 		if w.own_stream:   # S9: rolled after, on its own stream, so the other draws keep
 			own.append(w)
 			continue
@@ -366,6 +371,8 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 		match String(def.params.get("gives_gate_code", "")):
 			"self": out[i]["params"] = {"gate_code": GateNetwork.code_of(loc.system_id, galaxy_seed)}
 			"ruin": out[i]["params"] = {"gate_code": GateNetwork.ruin_code(loc.id, i, galaxy_seed)}
+		if def.params.get("gives_mystery", false):   # Step 8
+			out[i]["params"] = {"mystery": GateNetwork.mystery_of(loc.system_id, galaxy_seed)}
 	return out
 
 

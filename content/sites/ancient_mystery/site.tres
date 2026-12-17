@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ancient_mystery"
+display_name = "Ancient Mystery"
+category = "prop"
+params = {
+"entity": {
+"count": 1,
+"glow": Color(0.3, 0.5, 0.45, 1),
+"hp": 1000000.0,
+"label": true,
+"label_height_m": 60.0,
+"label_pixel_size": 0.002,
+"radius": 0.0,
+"shape": "box",
+"size": [30.0, 60.0, 30.0],
+"static": true,
+"tint": Color(0.15, 0.2, 0.2, 1)
+},
+"footprint_m": 600.0,
+"gives_mystery": true
+}
+discover_xp = 0
+population_driven = false
+owner_required = false

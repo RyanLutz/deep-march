@@ -80,6 +80,38 @@ static func learn_code(rec: PlayerRecord, site: Dictionary) -> bool:
 	return true
 
 
+## A discovered site with params.mystery (ancient gate; Step 8) gives its find for good: a technology,
+## a lore id or a lead place (never a code). Returns true when it is new.
+static func learn_mystery(rec: PlayerRecord, site: Dictionary) -> bool:
+	var m: Dictionary = (site.get("params", {}) as Dictionary).get("mystery", {})
+	var store: Dictionary
+	var id := ""
+	match String(m.get("kind", "")):
+		"vault": store = rec.known_technologies; id = String(m.get("tech", ""))
+		"artifact": store = rec.known_lore; id = String(m.get("lore", ""))
+		"lead": store = rec.known_leads; id = String(m.get("lead", ""))
+	if id == "" or store.has(id):
+		return false
+	store[id] = true
+	return true
+
+
+## Gives `to` the ancient gate code `code` from `from` (system-sites_ancient_gate.md §5.2). "" when it
+## works (also when `to` knows it), else the refusal reason.
+static func share_code(from: PlayerRecord, to: PlayerRecord, code: String) -> String:
+	if not from.known_gate_codes.has(code):
+		return "code_unknown"
+	if to == null or to == from:
+		return "no_target"
+	var a := from.controlled_ship()
+	var b := to.controlled_ship()
+	if a == null or b == null or a.get_parent() == null or a.get_parent() != b.get_parent():
+		return "not_here"
+	if learn_code(to, {"params": {"gate_code": code}}):
+		send_gate_codes(to)
+	return ""
+
+
 func _process(delta: float) -> void:
 	if Session.is_client():
 		return
@@ -115,6 +147,10 @@ func check(rec: PlayerRecord) -> Array:
 			send_gate_codes(rec)
 		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
 		var xp := sd.discover_xp if sd != null else 0
+		learn_mystery(rec, s)
+		var my: Dictionary = (s.get("params", {}) as Dictionary).get("mystery", {})
+		if not my.is_empty():
+			xp = int(my.get("xp", xp))
 		rec.bus.site_discovered.emit(rec.peer_id, def.id, key, xp)
 		var args := [rec.peer_id, def.id, key, xp]
 		Session.to_peer(rec.peer_id, Session.client_emit, [&"site_discovered", args], true, var_to_bytes(args).size())

@@ -36,6 +36,13 @@ var known_gate_codes: Dictionary = {}
 ## Common gates the player found (system-sites_gate.md §3): system id → true. The galaxy map links
 ## each to its partner. In memory until PlayerRecord is saved (system-saving.md §3).
 var found_gates: Dictionary = {}
+## Ancient gate code the player chose for the next jump (system-sites_ancient_gate.md §5). Not saved.
+var gate_choice: String = ""
+## Ancient mystery finds (system-sites_ancient_gate.md §5.1): technology id, lore id, lead place
+## (a system id, never a code) → true. Kept for good; in memory until PlayerRecord is saved.
+var known_technologies: Dictionary = {}
+var known_lore: Dictionary = {}
+var known_leads: Dictionary = {}
 
 var escort: EscortQueue
 var stance: Node                           # StanceController.gd

@@ -117,6 +117,10 @@ const GATE_TEXT_PROMPT    := "%s  GATE → %s · %s"            # Near prompt: k
 const GATE_TEXT_NO_TOLL   := "NO TOLL"
 const GATE_TEXT_TOLL      := "TOLL %d CR"
 const GATE_TEXT_TOLL_PAY  := "TOLL %d CR · FLY THROUGH TO PAY"   # Near prompt: the toll is paid by flying through
+const GATE_TEXT_ANCIENT   := "%s  ANCIENT GATE · %d CODES · %s"  # Near prompt at an ancient gate: key, codes, choice part
+const GATE_TEXT_PICK      := "PICK A CODE"
+const GATE_TEXT_CHOSEN    := "%s · FLY THROUGH"                  # the chosen code (code only, no destination)
+const GATE_TEXT_PICK_FIRST := "PICK A CODE FIRST"
 const GATE_TEXT_VIA       := "VIA GATE"                       # Galaxy map: the selected star is a found gate partner
 const GATE_TEXT_GO        := "FLY THROUGH THE GATE TO %s"     # Toast after VIA GATE
 
