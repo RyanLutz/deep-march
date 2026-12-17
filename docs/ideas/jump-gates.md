@@ -21,3 +21,5 @@ Status: in spec (`docs/spec/system-locations/system-sites_gate.md`, built S9 202
 
 ## Questions (Claude)
 
+## Ancient gate codes as coordinates (user, 2026-12-17)
+- A code is the destination's coordinates in an unknown character system. Players can learn to read it by studying it. For now decoding is left to the players. It may expand later: for example an in-game decoding knowledge that grows with ruins and monuments (Claude's suggestion, not decided).

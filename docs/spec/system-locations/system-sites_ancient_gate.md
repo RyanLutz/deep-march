@@ -30,6 +30,7 @@ The very rare `ancient_gate` location kind, the ancient ruin that gives access c
 - **Risk:** by chance only. The ancient gate location itself is always quiet (natural sites and props only). The system around it, or the systems near it, might be dangerous, but nothing in the code makes it so: no hostile flag, no marking, no share of gates set as dangerous. It is ordinary generation (pirates, lawlessness) that the player meets blind.
 - **Blind jump:** the destination is completely unknown before the jump. No danger hint, no region info, no system id in the code list. The player learns where a code leads only by arriving. A code is just a code (the destination is still the gate that owns it).
 - **Network:** an ancient gate can jump to any other ancient gate whose code the player knows.
+- **The code is a coordinate in an alien script.** The only hint of where a gate leads is its code: the destination's galaxy position, written in an unknown glyph system. A player who studies it can learn to read it. Decoding is **up to the players** for now: the game gives no decoding help (user, 2026-12-17; may expand later, `docs/ideas/jump-gates.md`). The game keeps one fixed glyph system, so a player can crack it by comparing codes with gate positions.
 - **Waking** the gate is an idea for later (`docs/ideas/ancient-gate-waking.md`).
 
 ## 3. Galaxy pass (built S9)
@@ -65,6 +66,7 @@ The button `ANCIENT GATE · n CODES` opens the list of known codes (code and sys
 
 ## 6.1 Not built yet
 
+- The code format: today a hash in hex (`XXXX-XXXX`, §4). It must become the destination's galaxy position in a fixed glyph alphabet. Alphabet, length and quantisation are data and open. Codes stay unique per gate.
 - The blind jump in the list: show only the code, not the system id.
 - The mystery sites and their seeded pick per gate.
 - Manual code sharing between players.
