@@ -30,8 +30,8 @@ func _ready() -> void:
 			if ContentRegistry.sites[String(w.site_id)].category == "hazard" and k != "pirate_hideout":
 				_expect(w.own_stream and w.base_count <= 1.0, "%s: %s is own stream, small count" % [k, w.site_id])
 
-	var def := (LocationDirectory.get_definition(&"sol_start/planet_2") as LocationDefinition).duplicate()
-	def.id = &"sol_start/zz_hazard"
+	var def := (LocationDirectory.get_definition(&"test_hub/planet_1") as LocationDefinition).duplicate()
+	def.id = &"test_hub/zz_hazard"
 	def.sites.assign([
 		{"site_id": &"minefield", "position": Vector3(50000, 0, 0), "heading_deg": 0.0, "owner": &""},
 		{"site_id": &"radiation_zone", "position": Vector3(-50000, 0, 0), "heading_deg": 0.0, "owner": &""},

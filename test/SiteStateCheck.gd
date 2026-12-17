@@ -53,14 +53,14 @@ func _ready() -> void:
 
 
 func _end_to_end(store: SiteStateStore, tick: float) -> void:
-	var def := (LocationDirectory.get_definition(&"sol_start/planet_2") as LocationDefinition).duplicate()
-	def.id = &"sol_start/zz_sitestate"
+	var def := (LocationDirectory.get_definition(&"test_hub/planet_1") as LocationDefinition).duplicate()
+	def.id = &"test_hub/zz_sitestate"
 	def.spawn_tables.clear()
 	def.sites.assign([{"site_id": &"asteroid_cluster_small", "position": Vector3(20000, 0, 0), "heading_deg": 0.0, "owner": &""}])
 	var sys := LocationDirectory.system_of(def.id)
 	var stats := SiteGenerator.system_stats(LocationDirectory.bodies_of(sys), String(sys), StarField.get_galaxy_seed())
 	var rich := SiteGenerator.richness(def, stats)
-	_expect(rich > 0.0 and rich <= 1.0, "richness of sol_start (belt_density %.2f): %.3f" % [stats.belt_density, rich])
+	_expect(rich > 0.0 and rich <= 1.0, "richness of test_hub (belt_density %.2f): %.3f" % [stats.belt_density, rich])
 	var full: Array = LocationSpawner.site_objects_of(def)[0].objects
 	var row := SiteStateStore.key(def.id, "site", 0)
 

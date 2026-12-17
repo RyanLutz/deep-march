@@ -15,7 +15,7 @@ func _ready() -> void:
 	Session.discovery.set_process(false)   # the test runs the checks itself
 	var rec1 := Session.local_record()
 	var cfg := LocationDirectory.config()
-	var def := (LocationDirectory.get_definition(&"sol_start/planet_2") as LocationDefinition).duplicate()
+	var def := (LocationDirectory.get_definition(&"test_hub/planet_1") as LocationDefinition).duplicate()
 	def.id = &"zz_discovery/test"
 	def.spawn_tables.clear()
 	var other := "axum" if rec1.faction != "axum" else "sol"

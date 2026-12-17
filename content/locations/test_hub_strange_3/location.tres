@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_hub/strange_3"
+system_id = &"test_hub"
+kind = &"strange_planet"
+display_name = "Test Strange World"
+system_position = Vector3(-62794.29, 0, -72296.18)
+owner_body = "2"
+owner_angle = -2.51879265820978
+owner_distance = 1143.55126953125
+radius = 0.0
+sites = Array[Dictionary]([{
+"heading_deg": 0.0,
+"owner": &"",
+"position": Vector3(0, 0, 0),
+"site_id": &"strange_planet_landmark"
+}, {
+"heading_deg": 20.0,
+"owner": &"",
+"position": Vector3(8457.2, 0, 3078.2),
+"site_id": &"ice_pocket"
+}])

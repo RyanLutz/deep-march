@@ -17,8 +17,8 @@ func _ready() -> void:
 			_expect(p.has("repop_per_tick") and p.has("population_max"), "%s repopulates with data" % id)
 	_expect(bool((ContentRegistry.sites[&"ice_pocket"] as SiteDefinition).params.get("repopulates", false)), "ice pocket repopulates")
 
-	var def := (LocationDirectory.get_definition(&"sol_start/planet_2") as LocationDefinition).duplicate()
-	def.id = &"sol_start/zz_natres"
+	var def := (LocationDirectory.get_definition(&"test_hub/planet_1") as LocationDefinition).duplicate()
+	def.id = &"test_hub/zz_natres"
 	def.spawn_tables.clear()
 	var sites: Array = []
 	for id: StringName in [&"asteroid_cluster_small", &"debris_field", &"ice_pocket", &"very_large_asteroid"]:

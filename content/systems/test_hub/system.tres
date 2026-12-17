@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SystemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+system_id = "test_hub"
+display_name = "Test Hub"
+archetype = "inhabited"
+galaxy_position = [-90000, 0, 90000]
+stars = [{"star_type": "yellow_dwarf", "position_offset": [0, 0, 0], "star_center_depth": 2000, "visual_radius": 3500, "exclusion_radius": 2800, "damage_per_second": 150, "light_energy": 3.0, "light_range": 100000}]
+planets = [{"planet_type": "terrestrial", "orbit_radius": 8000, "orbit_angle": 0.0, "orbit_speed": 0.006, "visual_radius": 600, "planet_depth": 800, "moons": [{"planet_type": "barren", "orbit_radius": 1800, "orbit_angle": 0, "orbit_speed": 0.02, "planet_depth": 300, "visual_radius": 200}], "stations": [{"station_type": "generic", "faction": "independent"}]}, {"planet_type": "gas_giant", "orbit_radius": 14000, "orbit_angle": 2.094, "orbit_speed": 0.003, "visual_radius": 850, "planet_depth": 1000, "moons": [], "stations": []}, {"planet_type": "strange_planet", "orbit_radius": 20000, "orbit_angle": 4.0, "orbit_speed": 0.002, "visual_radius": 500, "planet_depth": 700, "moons": [], "stations": []}, {"planet_type": "rogue_body", "orbit_radius": 26000, "orbit_angle": 5.2, "orbit_speed": 0.0, "visual_radius": 400, "planet_depth": 700, "moons": [], "stations": []}]
+belts = [{"inner_radius": 32000, "outer_radius": 36000, "density_multiplier": 2.5, "asteroid_type_weights": {"small": 0.5, "medium": 0.35, "large": 0.15}}]
+spawn_zones = []
+test_only = true
+populated = true
+jump_gate_partner = "test_gates"
+ancient_gate = true

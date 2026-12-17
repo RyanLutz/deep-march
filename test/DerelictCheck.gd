@@ -26,7 +26,7 @@ func _ready() -> void:
 		_expect(bool((ContentRegistry.sites[id] as SiteDefinition).params.get("wreck", false)), "%s is a wreck site" % id)
 
 	# War rate: seeded, follows the data.
-	var sys := &"sol_start"
+	var sys := &"test_gates"   # no hideout: base + noise only (test_hub has one)
 	var r0 := WreckRoll.war_rate(sys, gseed)
 	_expect(r0 == WreckRoll.war_rate(sys, gseed) and r0 >= wc.war_base and r0 <= wc.war_base + wc.war_noise, "war rate is deterministic, base + noise (%.3f)" % r0)
 	var old_base := wc.war_base
@@ -35,8 +35,8 @@ func _ready() -> void:
 	wc.war_base = 0.4
 
 	# War husks by catch-up (first visit none; then rate x ticks, capped).
-	var def := (LocationDirectory.get_definition(&"sol_start/planet_2") as LocationDefinition).duplicate()
-	def.id = &"sol_start/zz_derelict"
+	var def := (LocationDirectory.get_definition(&"test_hub/planet_1") as LocationDefinition).duplicate()
+	def.id = &"test_hub/zz_derelict"
 	def.kind = &"belt"
 	def.sites.clear()
 	var row := SiteStateStore.key(def.id, "flotsam", "war_husk")

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_hub/deep_space_1"
+system_id = &"test_hub"
+kind = &"deep_space"
+display_name = "Test Deep Space"
+system_position = Vector3(3831.824, 0, -7022.615)
+radius = 0.0
+sites = Array[Dictionary]([{
+"heading_deg": 20.0,
+"owner": &"",
+"position": Vector3(8457.2, 0, 3078.2),
+"site_id": &"asteroid_cluster_small"
+}, {
+"heading_deg": 140.0,
+"owner": &"",
+"position": Vector3(-6894.4, 0, 5785.1),
+"site_id": &"debris_field"
+}, {
+"heading_deg": 260.0,
+"owner": &"",
+"position": Vector3(-1562.8, 0, -8863.3),
+"site_id": &"ancient_ruin"
+}])

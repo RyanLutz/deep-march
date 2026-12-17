@@ -11,6 +11,10 @@ static var _partner: Dictionary = {}     # StringName system id → StringName p
 static var _ancient: Array[StringName] = []
 static var _code_of: Dictionary = {}     # StringName ancient system id → String code
 static var _system_of: Dictionary = {}   # String code → StringName ancient system id
+# Authored test gates (SystemData, 9b): kept apart, so pairs() and ancient_systems() stay the galaxy pass.
+static var _a_partner: Dictionary = {}
+static var _a_code_of: Dictionary = {}
+static var _a_system_of: Dictionary = {}
 ## Time of the last build (ms), for the report.
 static var build_ms: float = 0.0
 
@@ -23,15 +27,16 @@ static func config() -> GatesConfig:
 static func has_gate(system_id: StringName, role: String, galaxy_seed: int) -> bool:
 	_ensure(galaxy_seed)
 	if role == "jump_gate":
-		return _partner.has(system_id)
-	return role == "ancient_gate" and _code_of.has(system_id)
+		return _partner.has(system_id) or _a_partner.has(system_id)
+	return role == "ancient_gate" and (_code_of.has(system_id) or _a_code_of.has(system_id))
 
 
 static func partner_of(system_id: StringName, galaxy_seed: int) -> StringName:
 	_ensure(galaxy_seed)
-	return _partner.get(system_id, &"")
+	return _partner.get(system_id, _a_partner.get(system_id, &""))
 
 
+## The galaxy pass pairs only (authored test pairs are not in it).
 static func pairs(galaxy_seed: int) -> Dictionary:
 	_ensure(galaxy_seed)
 	return _partner
@@ -45,7 +50,7 @@ static func ancient_systems(galaxy_seed: int) -> Array[StringName]:
 ## Access code of an ancient gate system (system-sites_ancient_gate.md §4), "" when it has none.
 static func code_of(system_id: StringName, galaxy_seed: int) -> String:
 	_ensure(galaxy_seed)
-	return _code_of.get(system_id, "")
+	return _code_of.get(system_id, _a_code_of.get(system_id, ""))
 
 
 ## Glyph code of a galaxy position (system-sites_ancient_gate.md §4): per axis the cell index in
@@ -94,7 +99,8 @@ static func system_of_code(code: String, galaxy_seed: int) -> StringName:
 	var cell := decode_code(code)
 	if cell.is_empty():
 		return &""
-	return _system_of.get(encode_position(cell[0]), &"")
+	var key := encode_position(cell[0])
+	return _system_of.get(key, _a_system_of.get(key, &""))
 
 
 ## The mystery of the ancient gate in `system_id` (system-sites_ancient_gate.md §5.1): {kind, xp, tech |
@@ -102,7 +108,7 @@ static func system_of_code(code: String, galaxy_seed: int) -> StringName:
 static func mystery_of(system_id: StringName, galaxy_seed: int) -> Dictionary:
 	_ensure(galaxy_seed)
 	var c := config()
-	if not _code_of.has(system_id) or c.mysteries.is_empty():
+	if not (_code_of.has(system_id) or _a_code_of.has(system_id)) or c.mysteries.is_empty():
 		return {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(galaxy_seed) + String(system_id) + "/mystery")
@@ -227,6 +233,9 @@ static func _build(galaxy_seed: int) -> void:
 	_ancient = []
 	_code_of = {}
 	_system_of = {}
+	_a_partner = {}
+	_a_code_of = {}
+	_a_system_of = {}
 	var cat: Array[SFStarRecord] = StarField.get_destinations()
 	var natural := PackedByteArray()
 	natural.resize(cat.size())
@@ -303,6 +312,29 @@ static func _build(galaxy_seed: int) -> void:
 			push_warning("[GateNetwork] ancient gate code clash or out of grid: %s %s" % [s.system_id, code])
 		_code_of[s.system_id] = code
 		_system_of[code] = s.system_id
+	_add_authored()
+
+
+## Authored systems with a gate (SystemData.jump_gate_partner / ancient_gate, system-start_systems.md 9b):
+## added after the galaxy pass in their own tables, so a test pairing is seed independent and the
+## generated counts keep.
+static func _add_authored() -> void:
+	var ids: Array = ContentRegistry.systems.keys()
+	ids.sort()
+	for id: String in ids:
+		var d: SystemData = ContentRegistry.systems[id]
+		var sid := StringName(id)
+		if d.jump_gate_partner != "":
+			_a_partner[sid] = StringName(d.jump_gate_partner)
+			_a_partner[StringName(d.jump_gate_partner)] = sid
+		if d.ancient_gate:
+			var pos := Vector3(float(d.galaxy_position[0]), float(d.galaxy_position[1]), float(d.galaxy_position[2]))
+			var code := encode_position(pos)
+			if code == "" or _system_of.has(code) or _a_system_of.has(code):
+				push_warning("[GateNetwork] authored ancient gate code clash or out of grid: %s %s" % [id, code])
+				continue
+			_a_code_of[sid] = code
+			_a_system_of[code] = sid
 
 
 static func _cell(p: Vector3, size: float) -> Vector2i:

@@ -22,7 +22,7 @@ func _ready() -> void:
 	Session.discovery.set_process(false)
 	var rec := Session.local_record()
 	var scfg := SiteGenerator.config()
-	var def := (LocationDirectory.get_definition(&"sol_start/planet_2") as LocationDefinition).duplicate()
+	var def := (LocationDirectory.get_definition(&"test_hub/planet_1") as LocationDefinition).duplicate()
 	def.id = &"zz_cruise/test"
 	def.spawn_tables.clear()
 	var other := "axum" if rec.faction != "axum" else "sol"

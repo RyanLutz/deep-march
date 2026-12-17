@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_hub/planet_2"
+system_id = &"test_hub"
+kind = &"planet_orbit"
+display_name = "Test Gas Giant Orbit"
+faction = &"independent"
+system_position = Vector3(-30976.5, 0, 52095.25)
+owner_body = "1"
+owner_angle = -2.78276298875522
+owner_distance = 813.7216796875
+radius = 0.0
+sites = Array[Dictionary]([{
+"heading_deg": 20.0,
+"owner": &"",
+"position": Vector3(8457.2, 0, 3078.2),
+"site_id": &"gas_cloud"
+}, {
+"heading_deg": 200.0,
+"owner": &"",
+"position": Vector3(-8457.2, 0, -3078.2),
+"site_id": &"asteroid_cluster_small"
+}])

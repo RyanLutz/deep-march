@@ -178,6 +178,13 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 				look["parts"] = husks[k % husks.size()]
 			if bool(prm.get("wreck", false)):   # derelict §Technology, §Traps: own seed, same on every visit
 				_wreck_look(look, hash([galaxy_seed, String(def.id), i, k, "wreck"]), String(WreckRoll.config().site_wreck_faction))
+				var fw: Dictionary = prm.get("force_wreck", {})   # authored test site: fixed rolls (start_systems 9b)
+				if not fw.is_empty():
+					look["tech"] = String(fw.get("tech", ""))
+					if bool(fw.get("trap", false)):
+						look["trap"] = WreckRoll.config().trap.duplicate()
+					else:
+						look.erase("trap")
 			var tier := String(ent.get("tier", "")) if ent.has("tier") else _pick(rng, ent.get("size_weights", {}))
 			var yaw := rng.randf() * TAU
 			if radius <= 0.0:   # one object at the site faces the site heading (gate rings)

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_gates/jump_gate_1"
+system_id = &"test_gates"
+kind = &"jump_gate"
+display_name = "Test Jump Gate"
+faction = &"independent"
+system_position = Vector3(-26707.2, 0, -38286.61)
+radius = 0.0
+sites = Array[Dictionary]([{
+"heading_deg": 0.0,
+"owner": &"independent",
+"position": Vector3(0, 0, 0),
+"site_id": &"jump_gate_structure"
+}, {
+"heading_deg": 20.0,
+"owner": &"independent",
+"position": Vector3(8457.2, 0, 3078.2),
+"site_id": &"patrol_checkpoint"
+}, {
+"heading_deg": 110.0,
+"owner": &"",
+"position": Vector3(-3078.2, 0, 8457.2),
+"site_id": &"traffic_path"
+}, {
+"heading_deg": 200.0,
+"owner": &"independent",
+"position": Vector3(-8457.2, 0, -3078.2),
+"site_id": &"outpost"
+}, {
+"heading_deg": 290.0,
+"owner": &"",
+"position": Vector3(3078.2, 0, -8457.2),
+"site_id": &"debris_field"
+}])
+local_population = 0.5

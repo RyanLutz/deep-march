@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_gates/deep_space_1"
+system_id = &"test_gates"
+kind = &"deep_space"
+display_name = "Test Gates Deep Space"
+system_position = Vector3(-5827.529, 0, 5480.867)
+radius = 0.0
+sites = Array[Dictionary]([{
+"heading_deg": 0.0,
+"owner": &"",
+"position": Vector3(0, 0, 0),
+"site_id": &"debris_field"
+}])
+is_arrival = true

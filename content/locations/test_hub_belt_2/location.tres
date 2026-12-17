@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_hub/belt_2"
+system_id = &"test_hub"
+kind = &"belt"
+display_name = "Test Wreck Field"
+faction = &"independent"
+system_position = Vector3(18370.0, 0, 28600.0)
+radius = 0.0
+sites = Array[Dictionary]([{
+"heading_deg": 20.0,
+"owner": &"",
+"position": Vector3(9396.9, 0, 3420.2),
+"site_id": &"graveyard"
+}, {
+"heading_deg": 110.0,
+"owner": &"",
+"params": {"force_wreck": {"tech": "sol_fusion_core", "trap": false}},
+"position": Vector3(-3420.2, 0, 9396.9),
+"site_id": &"derelict_ship"
+}, {
+"heading_deg": 200.0,
+"owner": &"",
+"params": {"force_wreck": {"tech": "", "trap": true}},
+"position": Vector3(-9396.9, 0, -3420.2),
+"site_id": &"derelict_ship"
+}, {
+"heading_deg": 290.0,
+"owner": &"",
+"position": Vector3(3420.2, 0, -9396.9),
+"site_id": &"dead_satellite"
+}])

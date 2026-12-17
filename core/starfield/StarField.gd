@@ -67,6 +67,8 @@ func record_for(system_id: StringName) -> SFStarRecord:
 	record.galaxy_position = Vector3(float(manifest_pos[0]), float(manifest_pos[1]), float(manifest_pos[2])) \
 		if manifest_pos.size() >= 3 else Vector3.ZERO
 	record.star_type = _config.fallback_star_type
+	if res != null and not res.stars.is_empty():
+		record.star_type = StringName(res.stars[0].get("star_type", record.star_type))
 	record.color = _config.fallback_color
 	record.brightness = _config.fallback_brightness
 	record.apparent_size = _config.fallback_apparent_size
@@ -209,7 +211,7 @@ func _claim_authored_systems(star_types: Dictionary, color_core: Color, color_ou
 		if not ResourceLoader.exists(path):
 			continue
 		var data := ResourceLoader.load(path) as SystemData
-		if data == null or data.galaxy_position.size() < 3:
+		if data == null or data.galaxy_position.size() < 3 or data.test_only:
 			continue
 		var pos := Vector3(float(data.galaxy_position[0]), float(data.galaxy_position[1]),
 			float(data.galaxy_position[2]))

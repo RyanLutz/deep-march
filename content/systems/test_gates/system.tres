@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SystemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+system_id = "test_gates"
+display_name = "Test Gates"
+archetype = "inhabited"
+galaxy_position = [-80000, 0, 90000]
+stars = [{"star_type": "red_dwarf", "position_offset": [0, 0, 0], "star_center_depth": 2000, "visual_radius": 2500, "exclusion_radius": 2000, "damage_per_second": 100, "light_energy": 2.0, "light_range": 100000}]
+planets = [{"planet_type": "barren", "orbit_radius": 8000, "orbit_angle": 1.0, "orbit_speed": 0.006, "visual_radius": 400, "planet_depth": 600, "moons": [], "stations": []}]
+belts = []
+spawn_zones = []
+test_only = true
+populated = false
+jump_gate_partner = "test_hub"
+ancient_gate = true

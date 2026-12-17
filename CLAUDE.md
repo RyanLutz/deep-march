@@ -33,6 +33,7 @@ graphify update .
 - `test/LocationWarpTest.tscn` — location warps, system jump, escorts, edge hold and loss (test-only small radius)
 - `test/InstanceIsolationTest.tscn` — AI battle in one location while the player flies in another; checks isolation
 - `test/NetLagTest.tscn` — integrated server under artificial lag/loss (P5 exit run)
+- `test/TestSystemCoverageCheck.tscn` — headless check that every location kind, site type and flotsam entry has a test location in the authored test systems `test_hub` / `test_gates` (exceptions in `data/test_systems.tres`), gate pairing, and that every test location builds
 - `test/SiteGenCheck.tscn` — headless check of site generation (deterministic, hub cap, unpopulated systems, counts follow the curves)
 - `test/LocationSeedCheck.tscn` — headless check that authored locations do not change seeded generation
 - `test/TrafficCheck.tscn` — headless check of traffic sites and spawns (determinism, counts by population, path flight by thrust, no hostile traffic); wrap it in PhysicsMotionCheck for the physics-only rule

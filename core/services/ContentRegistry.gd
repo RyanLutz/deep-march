@@ -9,6 +9,7 @@ var weapons: Dictionary = {}     # id -> WeaponDefinition
 var modules: Dictionary = {}     # id -> ModuleDefinition
 var effect_atoms: Dictionary = {}      # id -> AtomResource subclass
 var effect_composites: Dictionary = {} # id -> EffectResource
+var systems: Dictionary = {}     # system id (folder) -> SystemData (authored systems)
 var locations: Dictionary = {}   # folder -> LocationDefinition (hand-authored, system-locations.md §5.2)
 var flotsam: Dictionary = {}          # flotsam id (folder) -> FlotsamDefinition (system-sites_flotsam.md §3)
 var traffic_types: Dictionary = {}    # traffic type id (folder) -> TrafficType (system-sites_traffic.md)
@@ -36,6 +37,7 @@ func _ready() -> void:
 	_scan_content_directory("res://content/modules", modules, "module.tres")
 	_scan_content_directory("res://content/effects/atoms", effect_atoms, "atom.tres")
 	_scan_content_directory("res://content/effects/composites", effect_composites, "effect.tres")
+	_scan_content_directory("res://content/systems", systems, "system.tres")
 	_scan_content_directory("res://content/locations", locations, "location.tres")
 	_scan_content_directory("res://content/location_kinds", location_kinds, "kind.tres")
 	_scan_content_directory("res://content/sites", sites, "site.tres")

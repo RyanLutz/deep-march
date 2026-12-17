@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_gates/ancient_gate_1"
+system_id = &"test_gates"
+kind = &"ancient_gate"
+display_name = "Test Ancient Gate"
+system_position = Vector3(-49140.97, 0, -73059.52)
+radius = 0.0
+sites = Array[Dictionary]([{
+"heading_deg": 0.0,
+"owner": &"",
+"position": Vector3(0, 0, 0),
+"site_id": &"ancient_gate_structure"
+}, {
+"heading_deg": 20.0,
+"owner": &"",
+"position": Vector3(8457.2, 0, 3078.2),
+"site_id": &"ancient_mystery"
+}, {
+"heading_deg": 200.0,
+"owner": &"",
+"position": Vector3(-8457.2, 0, -3078.2),
+"site_id": &"debris_field"
+}])

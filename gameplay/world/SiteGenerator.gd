@@ -139,6 +139,9 @@ static func is_populated(system_id: String, galaxy_seed: int, star_type: String)
 	if StringName(system_id) in start_systems(galaxy_seed) \
 			or String(system_id) == String(_orch.get("starting_system_id", "")):   # the authored test system stays populated
 		return true
+	var authored: SystemData = ContentRegistry.systems.get(system_id)   # 9b: an authored system may set it
+	if authored != null and authored.populated:
+		return true
 	# Common jump gate systems are populated by force (system-sites_gate.md §3).
 	if GateNetwork.has_gate(StringName(system_id), "jump_gate", galaxy_seed):
 		return true
@@ -423,15 +426,22 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 			feet.append([p, r])
 			out.append({"site_id": w.site_id, "position": p, "heading_deg": orng.randf() * 360.0,
 				"owner": loc.faction if def.owner_required else &""})
-	# Code sites (S9) carry their access code (system-sites_gate.md §4).
-	for i in out.size():
-		var def: SiteDefinition = ContentRegistry.sites[String(out[i].site_id)]
-		match String(def.params.get("gives_gate_code", "")):
-			"self": out[i]["params"] = {"gate_code": GateNetwork.code_of(loc.system_id, galaxy_seed)}
-			"ruin": out[i]["params"] = {"gate_code": GateNetwork.ruin_code(loc.id, i, galaxy_seed)}
-		if def.params.get("gives_mystery", false):   # Step 8
-			out[i]["params"] = {"mystery": GateNetwork.mystery_of(loc.system_id, galaxy_seed)}
+	fill_gate_params(out, loc, galaxy_seed)
 	return out
+
+
+## Code sites (S9) carry their access code (system-sites_gate.md §4); the mystery site its mystery (Step 8).
+## `sites` of `loc`, generated or authored (LocationDirectory fills authored ones the same way).
+static func fill_gate_params(sites: Array, loc: LocationDefinition, galaxy_seed: int) -> void:
+	for i in sites.size():
+		var def: SiteDefinition = ContentRegistry.sites.get(String((sites[i] as Dictionary).get("site_id", "")))
+		if def == null:
+			continue
+		match String(def.params.get("gives_gate_code", "")):
+			"self": sites[i]["params"] = {"gate_code": GateNetwork.code_of(loc.system_id, galaxy_seed)}
+			"ruin": sites[i]["params"] = {"gate_code": GateNetwork.ruin_code(loc.id, i, galaxy_seed)}
+		if def.params.get("gives_mystery", false):
+			sites[i]["params"] = {"mystery": GateNetwork.mystery_of(loc.system_id, galaxy_seed)}
 
 
 ## Planet type of a planet location's body, else "".

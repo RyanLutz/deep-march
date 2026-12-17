@@ -23,8 +23,8 @@ func _ready() -> void:
 			if w.site_id in [&"container_prop", &"escape_pod_prop"]:
 				_expect(false, "site table still lists %s" % w.site_id)
 
-	var def := (LocationDirectory.get_definition(&"sol_start/planet_2") as LocationDefinition).duplicate()
-	def.id = &"sol_start/zz_flotsam"
+	var def := (LocationDirectory.get_definition(&"test_hub/planet_1") as LocationDefinition).duplicate()
+	def.id = &"test_hub/zz_flotsam"
 	def.kind = &"belt"   # container cap 3, pod cap 1
 	def.sites.clear()
 	var kind := ContentRegistry.get_location_kind(def.kind)

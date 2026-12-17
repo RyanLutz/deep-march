@@ -92,6 +92,10 @@ static func _load_system(system_id: StringName) -> Dictionary:
 		if d.entry_points.is_empty():
 			d.entry_points = SolarSystemGenerator.make_entry_points(
 				radius_of(d) * config().entry_ring_fraction)
+		# Authored code and mystery sites get their params like generated ones (9b); on a copy, the seed may change.
+		d = d.duplicate()
+		d.sites = d.sites.duplicate(true)
+		SiteGenerator.fill_gate_params(d.sites, d, galaxy_seed)
 		by_id[d.id] = d
 	# Rule 10: an authored arrival wins; if an authored location replaced the picked one, pick again.
 	var flagged := by_id.values().filter(func(d: LocationDefinition) -> bool: return d.is_arrival)

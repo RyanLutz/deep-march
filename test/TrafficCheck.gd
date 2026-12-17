@@ -79,7 +79,7 @@ func _check_generation() -> void:
 
 ## Test location: two outposts, a small asteroid cluster, a trade lane, a mining lane and a checkpoint.
 func _test_def(id: StringName, pop: float, checkpoint_owner: StringName, stations := true, lanes := ["traffic_path", "mining_lane", "patrol_checkpoint"]) -> LocationDefinition:
-	var def := (LocationDirectory.get_definition(&"sol_start/planet_2") as LocationDefinition).duplicate()
+	var def := (LocationDirectory.get_definition(&"test_hub/planet_1") as LocationDefinition).duplicate()
 	def.id = id
 	def.faction = &""
 	def.spawn_tables.clear()

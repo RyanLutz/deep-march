@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_hub/belt_3"
+system_id = &"test_hub"
+kind = &"belt"
+display_name = "Test Props"
+faction = &"independent"
+system_position = Vector3(-31840.0, 0, -11930.0)
+radius = 0.0
+sites = Array[Dictionary]([{
+"heading_deg": 20.0,
+"owner": &"",
+"position": Vector3(8457.2, 0, 3078.2),
+"site_id": &"black_market"
+}, {
+"heading_deg": 200.0,
+"owner": &"",
+"position": Vector3(-8457.2, 0, -3078.2),
+"site_id": &"ancient_mystery"
+}])

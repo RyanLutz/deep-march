@@ -1,5 +1,5 @@
 # Start Systems and Population Map
-*Tier 3 — Starter spec for the sites system. Status: built S8 (2026-12-15): population density map, start search, start reach. Built 9a (2026-12-17): hub role, search as default, several starts. Interview 2026-12-17: basic start only; difficulty levels are a later idea. Parent: `system-sites.md` (rules, resources, generation; §7 population, §8 start systems). Source: user design session 2026-12-15 (`docs/ideas/multiplayer-start-systems.md`, `docs/ideas/galaxy-population-density.md`).*
+*Tier 3 — Starter spec for the sites system. Status: built S8 (2026-12-15): population density map, start search, start reach. Built 9a (2026-12-17): hub role, search as default, several starts. Built 9b (2026-12-17): authored test systems `test_hub` and `test_gates`, coverage check. Interview 2026-12-17: basic start only; difficulty levels are a later idea. Parent: `system-sites.md` (rules, resources, generation; §7 population, §8 start systems). Source: user design session 2026-12-15 (`docs/ideas/multiplayer-start-systems.md`, `docs/ideas/galaxy-population-density.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play.
 
@@ -11,7 +11,7 @@ How the game picks a start system, and how population is spread over the galaxy.
 
 - **Several start systems apart (user, 2026-12-17).** The game picks a few start systems from the seed (about 3 to 6), spaced far apart. Each new player on a server is given one. When a start system is crowded, the next is used. A player who joins a friend starts in the friend's system. A single player gets the first. Count, spacing and the crowded limit are data. Built 9a (see Several starts).
 - **The search is the default start (user, 2026-12-17)** for single and multiplayer. `sol_start` is kept only as an authored **test system**; no player starts there. Removing it is a later cleanup, once tests run on authored test systems or a fixed test seed (15 test files use it today). The search start hub has the market and repair role (`start_station_role`), built 9a.
-- **Authored test systems (user, 2026-12-17).** A small set of hand-made systems and locations that tests use instead of a seed, so a test does not depend on what the seed generates. They contain location and site type tests. **Rule:** together they cover every location kind and every site type; a check test fails when a kind or site type has no test location, so adding one forces adding its test location. Coverage list (Claude's, to confirm): a planet orbit with a hub, traffic and a patrol; a moon orbit; a deep space location; a belt with asteroid clusters, a very large asteroid and an ice pocket; a wreck field with a graveyard, a technology wreck and a trapped wreck; a pirate hideout; a location with each prop and a flotsam table; hazard locations (minefield, radiation zone, gas cloud); the four exploration kinds; a common gate; an ancient gate. A gate needs a partner, so the gates are in a second small test system (a common pair and two ancient gates).
+- **Authored test systems (user, 2026-12-17).** A small set of hand-made systems and locations that tests use instead of a seed, so a test does not depend on what the seed generates. They contain location and site type tests. **Rule:** together they cover every location kind and every site type (and every flotsam entry); a check test fails when a kind, site type or flotsam entry has no test location, so adding one forces adding its test location. Ids and layout are in "Authored test systems (9b)" below.
 - **Basic start only (user, 2026-12-17).** No start difficulty levels for now (`docs/ideas/multiplayer-start-systems.md`). Every start is a populated system with a hub and reach of 3 to 6. The `start_difficulty` setting and the harder score exist in the code from S8 but are not part of the spec until the idea is taken up.
 
 - Start search by criteria, for single and multiplayer. Not a fixed list; authored systems such as `sol_start` may be candidates. A harder start is a different score.
@@ -60,9 +60,54 @@ world_config `orchestrator`:
 
 `test/StartSearchCheck.tscn` (headless; 9a adds: start count 3 to 6, spacing, reach, determinism, hub role per start, crowded fallback, authored mode): search deterministic and timed, the start system populated with a hub, harder difficulty gives a lower chance, start reach in range, reach symmetric over 500 random pairs, density in range and not flat.
 
+## Authored test systems (9b)
+
+Content data only, under `content/systems/<id>/system.tres` (`SystemData`) and `content/locations/<folder>/location.tres`. An authored location replaces a generated one with the same id (`system-locations.md` §5.2); a location with a new id is added. The test locations are all authored, so none depends on the seed. A generated extra (a moon rolls at chance 0.3, a belt count 1 to 3) can exist beside them with random sites; no test reads it.
+
+**Flags (`SystemData`).**
+
+| Field | Meaning |
+|---|---|
+| `test_only` | Test system. It takes no catalog star (`StarField` does not claim one), so it is not a destination: not on the galaxy map, not in the start search, not in the gate pass, and the catalog and every golden stay as they are. Its record is the temporary one of `StarField.record_for` (position from `galaxy_position`, star type of its first star). Reached by id (tests, gates) only |
+| `populated` | The system counts as populated (`SiteGenerator.is_populated`), like the authored start |
+| `jump_gate_partner` | System id of the other end of this system's common gate. Both systems name each other |
+| `ancient_gate` | The system holds an ancient gate. Its code is the glyph code of `galaxy_position` (`system-sites_ancient_gate.md` §4) |
+
+**GateNetwork and authored systems.** The galaxy pass stays as it is: seeded, catalog only, and the same counts. After it, the authored systems with `jump_gate_partner` or `ancient_gate` are kept in their own tables, read by `partner_of`, `has_gate`, `code_of`, `system_of_code` and `mystery_of`. `pairs()` and `ancient_systems()` stay the galaxy pass (GateCheck counts keep), and `ruin_code` picks from the generated gates only. So a test pairing does not depend on the seed and does not take a place in the generated count. An authored gate site gets its code and mystery like a generated one (`LocationDirectory` fills `gives_gate_code` and `gives_mystery` params for authored sites).
+
+**Fixed wreck rolls.** A wreck site may set `params.force_wreck` `{tech: id, trap: bool}` to fix the seeded technology and trap rolls (authored test sites only).
+
+**`test_hub`** (populated, `test_only`, yellow dwarf; arrival `test_hub/planet_1`):
+
+| Location id | Kind | Sites and purpose |
+|---|---|---|
+| `planet_1` | planet_orbit | populated terrestrial orbit, faction independent, local population 0.8: `hub_station`, `outpost`, `traffic_path`, `patrol_checkpoint`, `mining_lane`, `dead_satellite` |
+| `moon_1` | moon_orbit | `asteroid_cluster_small`, `ice_pocket`, `outpost` |
+| `planet_2` | planet_orbit (gas giant) | `gas_cloud`, `asteroid_cluster_small` |
+| `deep_space_1` | deep_space | `asteroid_cluster_small`, `debris_field`, `ancient_ruin` (gives the code of the ancient gate) |
+| `belt_1` | belt | `asteroid_cluster_dense`, `very_large_asteroid`, `ice_pocket`, `debris_field`; flotsam table of the kind |
+| `belt_2` | belt | wreck field: `graveyard`, `derelict_ship` with a fixed technology, `derelict_ship` with a fixed trap, `dead_satellite` |
+| `belt_3` | belt | props: `black_market`, `ancient_mystery` |
+| `hideout_1` | pirate_hideout | `pirate_outpost`, `black_market`, `minefield`, `asteroid_cluster_small`, `graveyard` |
+| `minefield_1` | deep_space | `minefield` |
+| `radiation_1` | deep_space | `radiation_zone` |
+| `strange_3` | strange_planet | `strange_planet_landmark`, `ice_pocket` |
+| `rogue_4` | rogue_body | `rogue_body_landmark`, `debris_field` |
+| `wonder_1` | natural_wonder | `natural_wonder_landmark`, `asteroid_cluster_small` |
+| `rift_1` | spatial_rift | `spatial_rift_landmark`, `radiation_zone` |
+| `site_1` | site | no sites (generic kind) |
+| `jump_gate_1` | jump_gate | `jump_gate_structure`, `patrol_checkpoint`, `traffic_path`, `outpost` (partner: `test_gates`) |
+| `ancient_gate_1` | ancient_gate | `ancient_gate_structure`, `ancient_mystery`, `debris_field` |
+
+**`test_gates`** (not populated, `test_only`): `jump_gate_1` (jump_gate, partner `test_hub`) and `ancient_gate_1` (ancient_gate). A gate needs a partner, and an ancient gate needs its own system (its code is its position), so the two ancient gates are one in each system and the common pair is one gate in each. This is a change from the first coverage list (both ancient gates in the second system).
+
+**Coverage rule (`test/TestSystemCoverageCheck.tscn`).** Every id in `content/location_kinds/*` has a location of the test systems with that kind. Every id in `content/sites/*` is in the `sites` of a test location. Every id in `content/flotsam/*` is in the flotsam table of the kind of a test location, or is the `drop_flotsam` of a traffic type used by a traffic site of a test location. Exceptions are listed in `data/test_systems.tres` (`TestSystemsConfig.exceptions`: kind, site or flotsam id, with a reason); today none. The check also builds every test location (spawn tables, sites, traffic, hazard zones, site entities) without a script error.
+
+**Tests (9b).** Moved onto `test_hub` (base location `test_hub/planet_1`): DerelictCheck (war rate on `test_gates`, which has no hideout), HazardCheck, DiscoveryCheck, NaturalResourceCheck, FlotsamCheck, SiteStateCheck, TrafficCheck, CruiseCheck. Still on `sol_start`, by need: the golden and seed checks (LocationKindCheck, LocationSeedCheck, SiteGenCheck, BackdropCheck, StartSearchCheck: they use the authored start as a catalog-claiming sample), tests that boot Main in authored mode (DockingLiveTest, EconomyLiveTest, StationViewLiveTest, GroupMoveLiveTest, LocationWarpTest, InstanceIsolationTest, HostedSessionTest, StressTest: they rely on the `sol_start/planet_2` station and `starting_system_id`), DockingCheck, StationEntityCheck and StationGenerationCheck (`sol_start/planet_1`), and the gate checks (GateCheck, AncientGateCheck use `sol_start` only as the sample non-gate system). Built and checked: `test/TestSystemCoverageCheck.tscn`.
+
 ## Not built yet (to build, in this order)
 
-1. The authored test systems, then move the 15 tests off `sol_start`. (Until then, tests that boot Main call `SiteGenerator.set_start_mode("authored")`.)
+1. Move the tests that still need `sol_start` (see 9b, Tests) onto `test_hub` (or a fixed test seed): docking, station view, the Main-booting live tests, golden and seed checks, start search. Until then, tests that boot Main call `SiteGenerator.set_start_mode("authored")`.
 2. Remove `sol_start` as a cleanup.
 3. A real friend join (a joiner picks a friend by name). Today a joiner goes to the host.
 

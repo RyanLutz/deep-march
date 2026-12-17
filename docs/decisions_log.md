@@ -4421,3 +4421,13 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - Search hub role: `LocationSpawner.tables_of` sets `first_role` (`start_station_role`) on the first large station of the start location of a search start.
 - Join: unchanged for a joiner of a host (the host's location). Only a server with no host ship (dedicated) uses `assign_start`; all crowded gives the least crowded (agent decision, spec was silent). No new signals.
 - Spec updated: yes (system-start_systems.md, system-stations.md, SYSTEMS.md, todo.md)
+
+## 2026-12-17 — Authored test systems (Build Step 9b)
+
+- Two authored systems, `test_hub` (populated: hub, traffic, patrol, moon, deep space, three belts incl. wreck field and props, hideout, minefield, radiation, four exploration kinds, generic `site`, common gate, ancient gate) and `test_gates` (common gate, ancient gate, deep space). The ancient gates are one per system (an ancient gate code is the system's position), not both in the second system as the first coverage list said.
+- `SystemData` gets `test_only` (takes no catalog star: not a destination, not in the start search or the gate pass, golden and catalog unchanged), `populated`, `jump_gate_partner`, `ancient_gate`. `ContentRegistry.systems` indexes them.
+- `GateNetwork` adds authored gates after the galaxy pass in separate tables; `pairs()` and `ancient_systems()` stay the generated pass, so GateCheck counts hold. `LocationDirectory` fills `gate_code` / `mystery` params of authored sites (`SiteGenerator.fill_gate_params`, shared with generation).
+- `params.force_wreck` on a wreck site fixes the seeded technology and trap rolls (authored test sites).
+- `test/TestSystemCoverageCheck.tscn` fails when a location kind, site type or flotsam entry has no test location; exceptions in `data/test_systems.tres` (none today). It also builds every test location headless.
+- Eight checks moved to `test_hub` / `test_gates`; the Main-booting tests, golden and seed checks still use `sol_start` (removal is the later cleanup).
+- Spec updated: yes (system-start_systems.md, SYSTEMS.md, todo.md)

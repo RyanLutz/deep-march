@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_hub/hideout_1"
+system_id = &"test_hub"
+kind = &"pirate_hideout"
+display_name = "Test Hideout"
+faction = &"pirate"
+system_position = Vector3(90000.0, 0, 30000.0)
+radius = 0.0
+spawn_tables = Array[Dictionary]([{
+"ai_profile": "default",
+"at_site": "pirate_outpost",
+"count": 4,
+"faction": "pirate",
+"radius": 800.0,
+"ship_class": "axum-fighter-1",
+"type": "ships",
+"variant": "axum_fighter_patrol"
+}])
+sites = Array[Dictionary]([{
+"heading_deg": 0.0,
+"owner": &"pirate",
+"position": Vector3(0, 0, 0),
+"site_id": &"pirate_outpost"
+}, {
+"heading_deg": 20.0,
+"owner": &"",
+"position": Vector3(8457.2, 0, 3078.2),
+"site_id": &"black_market"
+}, {
+"heading_deg": 110.0,
+"owner": &"",
+"position": Vector3(-3078.2, 0, 8457.2),
+"site_id": &"minefield"
+}, {
+"heading_deg": 200.0,
+"owner": &"",
+"position": Vector3(-8457.2, 0, -3078.2),
+"site_id": &"asteroid_cluster_small"
+}, {
+"heading_deg": 290.0,
+"owner": &"",
+"position": Vector3(3078.2, 0, -8457.2),
+"site_id": &"graveyard"
+}])
