@@ -62,6 +62,17 @@ Status: specified, not built.
 - **Strange asteroids** in strange systems: `system-asteroids.md` (Types).
 - **Strange system:** a system with a planet of type `strange_planet`.
 
+## Rogue body: look and sites (Claude's design, user said "go with it", 2026-12-18)
+
+Status: specified, not built. Mood: cold, dark and silent (not strange, not dangerous).
+
+- **The planet is the landmark.** As for the strange planet: the body in the sky, drawn from its `rogue_body` profile, is what the player came to see. `rogue_body_landmark` keeps only its data (`discover_xp`, map label, discovery event) and has no 3D mesh; the cylinder goes.
+- **Planet look** (`data/planet_visuals.tres`, profile `rogue_body`, data only): almost black rock, a faint ice-blue shine on the limb (thin cold atmosphere shell, very low density, no glow), larger pale polar caps (`polar_extent` up from 0.3). No emissive features: glow belongs to the strange planet and the wonders.
+- **Light.** The kind sets `override_light_elevation` with `light_min_elevation_deg` 0 (`system-locations.md` §4.5): the star light runs along the play plane, so ships and rocks are dark silhouettes with a thin bright edge. Star light energy is lowered for this kind (data). No new code.
+- **Unique sites** (only in this kind's site table, small counts, own stream): **ice shard field** (a cluster of the `ice` asteroid type of `system-asteroids.md`, soft blue-white shine, good `water_ice`), **frozen wreck** (a derelict husk with a frost look: pale rim and specular, no lights; site `derelict_ship` with a `frost` look value), **vapor vent** (a slow plume of cold vapor `GPUParticles3D` drifting in the dark; no collision, no damage, no gameplay effect). Dust in the location is faint blue-white and slow.
+- **Sound.** None added. Silence is part of the mood.
+- **Data.** Planet profile values, the kind's lighting override and star energy, the three site `.tres` files and their entries in the kind's site table.
+
 ## Not built yet
 
 - Prop entries in the four kinds' site tables (small counts, placeholder).
