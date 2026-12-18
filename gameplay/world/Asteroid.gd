@@ -52,23 +52,50 @@ func apply_damage(amount: float, attacker_id: int = -1) -> void:
 		_destroy()
 
 
+## Generated mesh (system-asteroids.md): a shared mesh of the system at size 5 x tier scale, convex collision.
 func setup_mesh(scale_factor: float) -> void:
+	_build_generated(scale_factor, "rock", AsteroidMeshBuilder.config().plain_richness, "")
+
+
+## One of the system's shared meshes (or, with `unique_key`, the unique mesh of that key) at world radius
+## 5 x `scale_factor`. `type`: rock, ice or strange. nav_radius = that radius (the mesh has bounding radius 1).
+func _build_generated(scale_factor: float, type: String, richness: float, unique_key: String) -> void:
+	var galaxy_seed: int = StarField.get_galaxy_seed() if StarField != null else 0
+	var strange := type == "strange"
+	var mesh: ArrayMesh
+	if unique_key != "":
+		mesh = AsteroidMeshBuilder.large_mesh(unique_key, galaxy_seed, strange)
+	else:
+		var list := AsteroidMeshBuilder.meshes(_system_id(), galaxy_seed, strange)
+		mesh = list[posmod(_mesh_pick(), list.size())]
+	var radius := 5.0 * scale_factor
 	_mesh = MeshInstance3D.new()
 	_mesh.name = "MeshInstance3D"
+	_mesh.mesh = mesh
+	_mesh.scale = Vector3.ONE * radius
+	AsteroidMeshBuilder.apply_look(_mesh, type, richness)
+	add_child(_mesh)
+	var collision := CollisionShape3D.new()
+	collision.name = "CollisionShape3D"
+	collision.shape = AsteroidMeshBuilder.shape_for(mesh, radius)
+	nav_radius = radius
+	add_child(collision)
+	mass = 10.0 * scale_factor * scale_factor
 
+
+## The placeholder sphere (tinted site bodies that keep their own look).
+func _build_sphere(scale_factor: float) -> void:
+	_mesh = MeshInstance3D.new()
+	_mesh.name = "MeshInstance3D"
 	var sphere := SphereMesh.new()
 	sphere.radius = 5.0 * scale_factor
 	sphere.height = 10.0 * scale_factor
 	_mesh.mesh = sphere
-
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.45, 0.4, 0.35)
 	material.roughness = 0.9
 	_mesh.material_override = material
-
 	add_child(_mesh)
-
-	# Collision shape sized to match the mesh
 	var collision := CollisionShape3D.new()
 	collision.name = "CollisionShape3D"
 	var shape := SphereShape3D.new()
@@ -76,9 +103,22 @@ func setup_mesh(scale_factor: float) -> void:
 	nav_radius = shape.radius
 	collision.shape = shape
 	add_child(collision)
-
-	# Mass scales with size
 	mass = 10.0 * scale_factor * scale_factor
+
+
+## Id of the system this body is in ("" outside a location instance, e.g. a bare test scene).
+func _system_id() -> String:
+	var n := get_parent()
+	while n != null:
+		if n is LocationInstance and (n as LocationInstance).definition != null:
+			return String(LocationDirectory.system_of((n as LocationInstance).definition.id))
+		n = n.get_parent()
+	return ""
+
+
+## Picks the shared mesh: a hash that is the same on every peer (here the spawn position).
+func _mesh_pick() -> int:
+	return hash(Vector2i(roundi(position.x), roundi(position.z)))
 
 
 func _destroy() -> void:

@@ -119,6 +119,18 @@ static func richness(loc: LocationDefinition, stats: Dictionary) -> float:
 	return clampf(factor * float(stats.get("belt_density", 0.0)) / config().richness_belt_density_ref, 0.0, 1.0)
 
 
+## True when a planet or moon of the system is of type `strange_planet` (system-asteroids.md: strange
+## systems have strange asteroids). Read from the system manifest, so generated and authored systems agree.
+static func has_strange_planet(system_id: String) -> bool:
+	for p: Dictionary in LocationDirectory.bodies_of(StringName(system_id)).get("planets", []):
+		if String(p.get("planet_type", "")) == "strange_planet":
+			return true
+		for m: Dictionary in p.get("moons", []):
+			if String(m.get("planet_type", "")) == "strange_planet":
+				return true
+	return false
+
+
 ## System stats of §5 step 2.
 static func system_stats(manifest: Dictionary, system_id: String, galaxy_seed: int) -> Dictionary:
 	var density := 0.0

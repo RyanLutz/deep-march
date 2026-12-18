@@ -1,0 +1,134 @@
+extends Node
+
+## Asteroid generator (system-asteroids.md "Build checks"). Headless, prints [AsteroidMeshCheck] lines and RESULT.
+## Same seed same mesh, mesh_count in range, closed meshes under tri_max, convex shape size, metal_mask covers
+## 0..1, build time, site richness repeatable, drops rise with richness, strange system gives strange asteroids.
+## Godot --headless --path . res://test/AsteroidMeshCheck.tscn
+
+const CONVEX_POINTS_MAX := 600
+const BUILD_BUDGET_MS := 500.0   # spec: 12 meshes on worker threads
+const TEST_COUNT := 12
+
+var _fail: int = 0
+
+
+func _ready() -> void:
+	var cfg := AsteroidMeshBuilder.config()
+	_expect(cfg.mesh_count >= 8 and cfg.mesh_count <= 12, "mesh_count %d in 8..12" % cfg.mesh_count)
+
+	var a1 := AsteroidMeshBuilder.build_arrays(4242, cfg, false, cfg.grid_n)
+	var a2 := AsteroidMeshBuilder.build_arrays(4242, cfg, false, cfg.grid_n)
+	_expect(hash(a1[Mesh.ARRAY_VERTEX]) == hash(a2[Mesh.ARRAY_VERTEX]) and hash(a1[Mesh.ARRAY_INDEX]) == hash(a2[Mesh.ARRAY_INDEX]),
+			"same seed, same vertex hash")
+	var a3 := AsteroidMeshBuilder.build_arrays(4243, cfg, false, cfg.grid_n)
+	_expect(hash(a1[Mesh.ARRAY_VERTEX]) != hash(a3[Mesh.ARRAY_VERTEX]), "other seed, other shape")
+
+	# Build the system set on the workers; time it with TEST_COUNT meshes.
+	var keep := cfg.mesh_count
+	cfg.mesh_count = TEST_COUNT
+	AsteroidMeshBuilder.clear()
+	AsteroidMeshBuilder.request("check_sys", 99, false)
+	var meshes := AsteroidMeshBuilder.meshes("check_sys", 99, false)
+	cfg.mesh_count = keep
+	var wall := AsteroidMeshBuilder.last_build_ms
+	_expect(meshes.size() == TEST_COUNT, "%d meshes built" % TEST_COUNT)
+	_expect(wall <= BUILD_BUDGET_MS, "build time of %d meshes on workers: %.0f ms (budget %.0f)" % [TEST_COUNT, wall, BUILD_BUDGET_MS])
+	var mn := 1.0
+	var mx := 0.0
+	var bad := 0
+	var open := 0
+	var worst_pts := 0
+	var tris_max := 0
+	for m: ArrayMesh in meshes:
+		var arr := m.surface_get_arrays(0)
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var tris := idx.size() / 3
+		tris_max = maxi(tris_max, tris)
+		if tris > cfg.tri_max:
+			bad += 1
+		var edges: Dictionary = {}
+		for t in tris:
+			for e in 3:
+				var a := idx[t * 3 + e]
+				var b := idx[t * 3 + (e + 1) % 3]
+				var key := Vector2i(mini(a, b), maxi(a, b))
+				edges[key] = int(edges.get(key, 0)) + 1
+		for c: int in edges.values():
+			if c < 2:   # (an edge in four triangles is a surface nets pinch, not a hole)
+				open += 1
+				break
+		for col: Color in arr[Mesh.ARRAY_COLOR]:
+			mn = minf(mn, col.r)
+			mx = maxf(mx, col.r)
+		var pts := AsteroidMeshBuilder.shape_for(m, 5.0).points.size()
+		worst_pts = maxi(worst_pts, pts)
+		for v: Vector3 in arr[Mesh.ARRAY_VERTEX]:
+			if v.length() > 1.001:
+				bad += 1
+				break
+	_expect(bad == 0, "every mesh under tri_max %d (max %d) and inside radius 1" % [cfg.tri_max, tris_max])
+	_expect(open == 0, "every mesh is closed (no boundary edge)")
+	_expect(worst_pts <= CONVEX_POINTS_MAX, "convex shape points %d <= %d" % [worst_pts, CONVEX_POINTS_MAX])
+	_expect(mn < 0.1 and mx > 0.9, "metal_mask covers 0..1 (%.2f .. %.2f)" % [mn, mx])
+	_expect(AsteroidMeshBuilder.shape_for(meshes[0], 5.0) == AsteroidMeshBuilder.shape_for(meshes[0], 5.0), "convex shape cached per mesh and size")
+
+	var strange := AsteroidMeshBuilder.build_arrays(7, cfg, true, cfg.grid_n)
+	var vmax := 0.0
+	for c: Color in strange[Mesh.ARRAY_COLOR]:
+		vmax = maxf(vmax, c.g)
+	_expect(vmax > 0.9, "strange variant has vein_mask (max %.2f)" % vmax)
+
+	# Richness and types of the authored test systems.
+	var hub := _objects("test_hub")
+	var gates := _objects("test_gates")
+	_expect(not hub.is_empty() and not gates.is_empty(), "test systems have asteroid sites (%d, %d bodies)" % [hub.size(), gates.size()])
+	_expect(SiteGenerator.has_strange_planet("test_hub") and not SiteGenerator.has_strange_planet("test_gates"),
+			"test_hub has a strange planet, test_gates has none")
+	var again := _objects("test_hub")
+	var same := hub.size() == again.size()
+	for i in hub.size():
+		same = same and is_equal_approx(float(hub[i].richness), float(again[i].richness)) and hub[i].asteroid_type == again[i].asteroid_type
+	_expect(same, "richness and type are the same on two builds")
+	var rmin := 1.0
+	var rmax := 0.0
+	for l: Dictionary in hub:
+		rmin = minf(rmin, float(l.richness))
+		rmax = maxf(rmax, float(l.richness))
+	_expect(rmax > rmin, "richness varies (%.2f .. %.2f)" % [rmin, rmax])
+	var n_strange := hub.filter(func(l: Dictionary) -> bool: return l.asteroid_type == "strange").size()
+	_expect(n_strange > 0, "strange system: %d of %d asteroids strange" % [n_strange, hub.size()])
+	_expect(gates.filter(func(l: Dictionary) -> bool: return l.asteroid_type == "strange").is_empty(), "normal system: no strange asteroid")
+
+	# Drops rise with richness.
+	var poor := _drops(0.0)
+	var rich := _drops(1.0)
+	_expect(poor < rich and rich == 4 and poor >= 1, "drops of a large asteroid: %d at richness 0, %d at 1" % [poor, rich])
+
+	print("[AsteroidMeshCheck] RESULT %s (%d failed)" % ["PASS" if _fail == 0 else "FAIL", _fail])
+	get_tree().quit(1 if _fail > 0 else 0)
+
+
+## Looks of every generated asteroid of the system's locations.
+func _objects(system: String) -> Array:
+	var out: Array = []
+	for def in LocationDirectory.get_system(StringName(system)):
+		for e: Dictionary in LocationSpawner.site_objects_of(def):
+			for o: Dictionary in e.objects:
+				if (o.look as Dictionary).has("asteroid_type"):
+					out.append(o.look)
+	return out
+
+
+func _drops(richness: float) -> int:
+	var b := SiteBody.new()
+	b.size_tier = "large"
+	b.look = {"drops": {"large": 4}, "richness": richness}
+	var n := b.drop_units()
+	b.free()
+	return n
+
+
+func _expect(ok: bool, what: String) -> void:
+	if not ok:
+		_fail += 1
+	print("[AsteroidMeshCheck] %s: %s" % ["ok  " if ok else "FAIL", what])

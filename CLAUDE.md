@@ -48,6 +48,8 @@ graphify update .
 - `test/PhysicsOnlyCheck.tscn` — headless guard: fails on new ship-motion writes (position / rotation / velocity) past the reviewed per-file counts
 - `test/PhysicsMotionCheck.tscn` — runtime guard: wraps another test (`-- --target res://test/X.tscn [--max-sec N]`) and fails when a ship changes position, yaw or velocity by more than one physics step allows
 - `test/UIStyleCheck.tscn` — headless guard: fails on new color literals, own style boxes or number font sizes in UI files past the reviewed per-file counts
+- `test/AsteroidMeshCheck.tscn` — headless check of the asteroid generator (same seed same mesh, closed meshes under `tri_max`, convex shape size, metal mask range, build time, site richness, drops by richness, strange system rule)
+- `test/AsteroidLab.tscn` — windowed look lab for the asteroid meshes: R seed, +/- richness, [ ] count, T type, L view, Space reload `data/asteroid_gen.tres`; `-- --out <dir>` saves pictures of rock, ice and strange
 - `test/GroupMoveCheck.tscn` — headless check of group moves (speed, formation, obstacle path, follower dodge, player-only order, stop)
 - `test/GroupMoveLiveTest.tscn` — Main + warp to a belt + Tactical group move of the player and escorts (path line, formation)
 - `test/HostedSessionTest.tscn` — 2-player hosted session: run the host in the editor, then start a client with `/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot --path . res://test/HostedSessionTest.tscn -- --join 127.0.0.1 --bot`

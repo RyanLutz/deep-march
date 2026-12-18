@@ -58,14 +58,25 @@ func _destroy() -> void:
 	super._destroy()
 
 
-## Units dropped by destroying this body.
+## Units dropped by destroying this body: drops[tier] x (drop_min + (1 - drop_min) x richness)
+## (system-asteroids.md). A body without `richness` drops the plain amount.
 func drop_units() -> int:
-	return int((look.get("drops", {}) as Dictionary).get(size_tier, 0))
+	var base := float((look.get("drops", {}) as Dictionary).get(size_tier, 0))
+	if not look.has("richness"):
+		return int(base)
+	var dm := AsteroidMeshBuilder.config().drop_min
+	return roundi(base * (dm + (1.0 - dm) * float(look["richness"])))
 
 
 ## Units a proper harvest of this body gives (more than destroying it, §3). Harvesting is not built.
 func harvest_units() -> int:
 	return int(ceil(float(drop_units()) * float(look.get("harvest_mult", 1.0))))
+
+
+## The shared mesh: by site key and object index, the same on every peer.
+func _mesh_pick() -> int:
+	return hash([String(look.get("site_key", "")), int(look.get("obj_index", 0))]) if look.has("site_key") \
+			else super._mesh_pick()
 
 
 func _process(_delta: float) -> void:
@@ -80,7 +91,11 @@ func setup_mesh(scale_factor: float) -> void:
 	var col: Shape3D
 	match shape:
 		"sphere":
-			super.setup_mesh(s)
+			if look.has("asteroid_type") and not (look.has("tint") or look.has("glow")):
+				_build_generated(s, String(look["asteroid_type"]), float(look.get("richness", 0.5)),
+						String(look.get("site_key", "")) if bool(look.get("unique_mesh", false)) else "")
+			else:
+				_build_sphere(s)
 		"box":
 			var size := _vec3(look.get("size", [1.0, 1.0, 1.0])) * s
 			mesh = BoxMesh.new()

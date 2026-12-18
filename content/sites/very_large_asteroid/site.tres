@@ -16,7 +16,8 @@ params = {
 "radius": 0.0,
 "scale": 6.0,
 "shape": "sphere",
-"tier": "large"
+"tier": "large",
+"unique_mesh": true
 },
 "good": &"iron_ore",
 "harvest_mult": 3.0,

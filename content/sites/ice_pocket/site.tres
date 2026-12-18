@@ -18,7 +18,7 @@ params = {
 "medium": 0.4,
 "small": 0.6
 },
-"tint": Color(0.75, 0.88, 1, 1)
+"asteroid_type": "ice"
 },
 "good": &"water_ice",
 "harvest_mult": 3.0,

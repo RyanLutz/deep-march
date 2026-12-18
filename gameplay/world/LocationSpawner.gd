@@ -145,6 +145,8 @@ static func traffic_of(def: LocationDefinition) -> Array:
 static func site_objects_of(def: LocationDefinition) -> Array:
 	var out: Array = []
 	var galaxy_seed: int = StarField.get_galaxy_seed() if StarField != null else 0
+	var loc_rich := -1.0   # location richness and strange system flag, computed on first use
+	var strange_sys := false
 	for i in def.sites.size():
 		var s: Dictionary = def.sites[i]
 		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
@@ -160,6 +162,17 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 		var radius := float(ent.get("radius", 0.0))
 		var husks: Array = ent.get("husks", [])
 		var objects: Array = []
+		# Generated asteroids (system-asteroids.md): richness and type of each body, own streams.
+		var rocky := sd.category == "natural" and String(ent.get("shape", "sphere")) == "sphere" \
+				and not (ent.has("tint") or ent.has("glow"))
+		var lean := 0.0
+		if rocky:
+			if loc_rich < 0.0:
+				loc_rich = location_richness(def)
+				strange_sys = SiteGenerator.has_strange_planet(String(LocationDirectory.system_of(def.id)))
+			var lr := RandomNumberGenerator.new()
+			lr.seed = hash(key + "/lean")
+			lean = lr.randf_range(-1.0, 1.0)
 		for k in int(ent.get("count", 1)):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([galaxy_seed, String(def.id), i, k])
@@ -170,6 +183,17 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 				look.erase(drop)
 			look["site_key"] = key
 			look["name"] = sd.display_name
+			if rocky:
+				var ar := RandomNumberGenerator.new()
+				ar.seed = hash([key, k, "/asteroid"])
+				var gen := AsteroidMeshBuilder.config()
+				look["obj_index"] = k
+				look["richness"] = clampf(loc_rich + lean * gen.lean_gain + ar.randfn(0.0, gen.spread), 0.0, 1.0)
+				var type := String(ent.get("asteroid_type", "rock"))
+				var chance := ar.randf()
+				if def.kind == &"strange_planet" or (type == "rock" and strange_sys and chance < gen.strange_fraction):
+					type = "strange"
+				look["asteroid_type"] = type
 			look["label"] = bool(ent.get("label", false)) and k == 0
 			for f in ["good", "drops", "harvest_mult"]:   # natural §2-3: the good id and drop amounts are site data
 				if prm.has(f):
@@ -221,6 +245,35 @@ static func hazard_zones_of(def: LocationDefinition) -> Array:
 	return out
 
 
+## Richness L (0..1) of a location (system-sites_natural.md §4).
+static func location_richness(def: LocationDefinition) -> float:
+	var sys := LocationDirectory.system_of(def.id)
+	return SiteGenerator.richness(def, SiteGenerator.system_stats(
+			LocationDirectory.bodies_of(sys), String(sys), StarField.get_galaxy_seed()))
+
+
+## Starts the build of the system's asteroid meshes (worker threads) for the instance `parent` when `tables`
+## have generated asteroids; the first asteroid that needs them waits (system-asteroids.md).
+static func request_asteroid_meshes(parent: Node, tables: Array) -> void:
+	var inst := parent as LocationInstance
+	if inst == null or inst.definition == null:
+		return
+	var wanted := false
+	for e: Dictionary in tables:
+		if String(e.get("type", "")) == "asteroids":
+			wanted = true
+		elif String(e.get("type", "")) == "site_objects":
+			for o: Dictionary in e.get("objects", []):
+				wanted = wanted or (o.get("look", {}) as Dictionary).has("asteroid_type")
+	if not wanted:
+		return
+	var sys := String(LocationDirectory.system_of(inst.definition.id))
+	var gs: int = StarField.get_galaxy_seed() if StarField != null else 0
+	AsteroidMeshBuilder.request(sys, gs, false)
+	if SiteGenerator.has_strange_planet(sys):
+		AsteroidMeshBuilder.request(sys, gs, true)
+
+
 ## Server, on instance creation (system-sites_natural.md §4 step 2): each repopulating `site_objects`
 ## entry of `tables` keeps its first N objects, N from the store's catch-up. Returns those entries.
 static func catch_up_sites(tables: Array, def: LocationDefinition, store: SiteStateStore) -> Array:
@@ -230,9 +283,7 @@ static func catch_up_sites(tables: Array, def: LocationDefinition, store: SiteSt
 		if not e.has("repop"):
 			continue
 		if rich < 0.0:
-			var sys := LocationDirectory.system_of(def.id)
-			rich = SiteGenerator.richness(def, SiteGenerator.system_stats(
-					LocationDirectory.bodies_of(sys), String(sys), StarField.get_galaxy_seed()))
+			rich = location_richness(def)
 		var r: Dictionary = e["repop"]
 		var n := store.catch_up(r.key, r.max, r.per_tick, 1.0 if r.get("flat", false) else rich, r.max)
 		e["objects"] = (e["objects"] as Array).slice(0, n)
@@ -384,6 +435,7 @@ static func flotsam_counts(registry: EntityRegistry, entries: Array) -> Dictiona
 static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 		factory: ShipFactory, max_entities: int, max_ships: int) -> void:
 	var world_cfg: WorldConfig = ResourceLoader.load("res://data/world_config.tres")
+	request_asteroid_meshes(parent, tables)
 	var entities := 0
 	var ships := 0
 	var warned := false
@@ -500,6 +552,8 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 						_build_station(parent, planned["definition"], center + (planned["center"] as Vector3),
 								stations, planned["role"], planned["key"], String(entry.get("site_key", "")))
 						stations += 1
+	AsteroidMeshBuilder.wait_all()   # no build left running (the strange set of a system may be unused)
+
 
 ## `net_id` > 0: a client replica with the server's id (system-netcode.md §5.3), frozen.
 ## `look` not empty: a site entity (SiteBody, system-sites.md §6.1); `look.hp` overrides the tier HP.

@@ -1,5 +1,5 @@
 # Asteroids: generated meshes, richness and types
-*Tier 3 — Draft, 2026-12-18 (user interview). Status: specified, not built. Parent: `system-locations/system-sites_natural.md` (sites, richness, goods) and `system-locations/system-sites.md` (§6.1 site objects). Idea: `docs/ideas/resource-density-and-asteroids.md`. Replaces the placeholder sphere of `Asteroid.setup_mesh` (todo, user 2026-12-02: "improve visual fidelity").*
+*Tier 3 — Draft, 2026-12-18 (user interview). Status: built (first look, to be tuned by hand), 2026-12-18. Parent: `system-locations/system-sites_natural.md` (sites, richness, goods) and `system-locations/system-sites.md` (§6.1 site objects). Idea: `docs/ideas/resource-density-and-asteroids.md`. Replaces the placeholder sphere of `Asteroid.setup_mesh` (todo, user 2026-12-02: "improve visual fidelity").*
 
 Rules of the parent specs apply: the server owns bodies, a client replica is a picture, ships and asteroids stay on the XZ plane, every tunable is data.
 
@@ -53,15 +53,26 @@ How an asteroid looks and how its richness is set. Not in scope: mining, harvest
 - **Asteroid richness:** `r_i = clamp(L + lean × lean_gain + gauss(0, spread), 0, 1)`, from the site stream and the object index, so it is the same on every peer. Carried in `look.richness` (the spawn message already carries the `look`, `system-netcode.md` §5.3).
 - **Count:** unchanged: `population_max` follows `L` (§4). Density of the cluster follows richness through that value.
 - **Drops:** units dropped = `drops[tier] × (drop_min + (1 - drop_min) × r_i)`.
-- Values `lean_gain`, `spread`, `drop_min` in `data/world_config.tres` (new keys under `asteroids`).
+- Values `lean_gain`, `spread`, `drop_min` in `data/asteroid_gen.tres` (see Built so far).
 
 ## Types
 
 `look.asteroid_type` in the site `params.entity` (data): `rock` (default), `ice` (blue-white, soft shine, no metal channel; `ice_pocket`), `strange`. A system flag overrides: in a **strange system**, each natural-site asteroid of type `rock` is strange with chance `strange_fraction` (data, from its own stream), so belts show a mix. Sites with an explicit type (ice) keep it. Strange planet locations and the sites unique to them (`system-exploration.md`) use `strange` always.
 
-## Data (`data/world_config.tres`, `asteroids`)
+## Data (`data/asteroid_gen.tres`)
 
 `mesh_count`, `grid_n`, `grid_n_large`, `domain`, `axis_ratio_max`, `lump_max`, `lump_smooth`, `noise_amp`, `noise_amp_fine`, `crater_count`, `crater_smooth`, `spike_count`, `lean_gain`, `spread`, `drop_min`, `strange_fraction`, and tier scales (existing `asteroid_scale`).
+
+## Built so far (2026-12-18)
+
+- **Data:** `AsteroidGenConfig` (`core/resources/AsteroidGenConfig.gd`) saved as `data/asteroid_gen.tres`, loaded by path (not through `world_config.tres`). It holds every key of the Data section below (mesh and shape, roughness, craters, spikes, `lean_gain`, `spread`, `drop_min`, `strange_fraction`), plus `tri_max`, mask scales, `metal_full`, `metal_edge`, colours, roughness, glow, `convex_simplify`, `plain_richness` (richness of a spawn-table asteroid without a site). Tier scales stay in `world_config.asteroid_scale`.
+- **Mesher:** `gameplay/world/AsteroidMeshBuilder.gd`: static, `build_arrays(seed, cfg, strange, grid_n)` is pure. Surface nets over the SDF (ellipsoid, smooth lumps, craters, noise only near the surface, cone spikes for strange), normals from the gradient, bounding radius 1. Output is an `ArrayMesh` from arrays (no `SurfaceTool`). Vertex colour R = metal, G = vein, B = crystal (spike mask, added: the crystals need their own mask). Each triangle is turned to face along its vertex normals (a twisted quad otherwise leaves a hole). Meshes of a system are cached by system id + galaxy seed + variant (`normal` / `strange`) and built on `WorkerThreadPool`; `LocationSpawner.run` starts the build and waits for it at the end; the first asteroid waits too.
+- **Look:** `asteroid_rock.gdshader`, one shared `ShaderMaterial` (config values), per-instance `richness`, `type_color`, `metal_gain`, `gloss`, `vein_color`, `vein_glow` through `AsteroidMeshBuilder.apply_look` (not set on the dedicated server).
+- **Bodies:** `Asteroid.setup_mesh` and `SiteBody` shape `sphere` without `tint` / `glow` use a shared mesh (index = hash of site key and object index; position for a plain asteroid), scaled by tier, with a convex shape cached per (mesh, size). Tinted spheres, box, cylinder, torus and husk are unchanged. `very_large_asteroid` has `unique_mesh` (own seed, `grid_n_large`).
+- **Richness and types:** `LocationSpawner.site_objects_of` fills `look.richness`, `look.asteroid_type`, `look.obj_index` for natural sphere sites. Strange system = a planet or moon of type `strange_planet` in the system manifest (`SiteGenerator.has_strange_planet`; no new flag on `SystemData`, generated systems have none). Locations of kind `strange_planet` use `strange` always. `ice_pocket` is `asteroid_type = "ice"` (its tint is gone). `SiteBody.drop_units` follows the drop formula (rounded).
+- **Measured (this machine, 12 meshes, grid 28):** about 75 ms a mesh, 380 ms for all 12 on the worker threads, about 1900 triangles a mesh, full convex hull about 420 points.
+- **Checks:** `test/AsteroidMeshCheck.tscn`. Look lab: `test/AsteroidLab.tscn`. Metric `Asteroids.build_meshes` (request to first use).
+- **Not built:** backdrop rocks reusing the meshes, level of detail, skipping the lower half, wonders with a hero shader, harvest by richness.
 
 ## Saved state
 

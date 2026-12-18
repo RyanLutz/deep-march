@@ -248,6 +248,7 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | Location instance activation (generate + spawn) | `LocationManager.activate` |
 | Location instance sleep / free | `LocationManager.deactivate` |
 | Location backdrop build (lights + background layers, Q2) | `LocationBackdrop.build` |
+| Asteroid mesh build of a system (request to first use, worker threads, ms) | `Asteroids.build_meshes` |
 | Hazard look and sound, client, per frame (camera blend, dust, Geiger, wind, mine blink) | `HazardFeel.update` |
 | Warp transition server work (remove, activate, place) | `LocationManager.warp_transfer` |
 | Active location instances (count) | `LocationManager.active_instances` |
