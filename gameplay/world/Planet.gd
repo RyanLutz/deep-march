@@ -131,8 +131,8 @@ func _configure_surface(p: PlanetVisualProfile, rng: RandomNumberGenerator) -> v
 		"relief_strength": p.relief_strength,
 	}
 	_surface_mat.shader = _SURFACE_SHADER
-	_surface_mat.set_shader_parameter("colour_tex", _bake(_SURFACE_BAKE_SHADER, bake, 0, p))
-	_surface_mat.set_shader_parameter("detail_tex", _bake(_SURFACE_BAKE_SHADER, bake, 1, p))
+	_bake(_SURFACE_BAKE_SHADER, bake, 0, p, "colour_tex")
+	_bake(_SURFACE_BAKE_SHADER, bake, 1, p, "detail_tex")
 	var molten := p.surface_mode == 2
 	_set_shading(p)
 	_surface_mat.set_shader_parameter("emissive_color", p.lava_color if molten else p.city_color)
@@ -162,8 +162,8 @@ func _configure_gas_giant(p: PlanetVisualProfile, rng: RandomNumberGenerator) ->
 	bake["storm_color"] = _jitter(p.storm_color, rng, 0.08)
 	bake["storm_strength"] = p.storm_strength * rng.randf_range(0.7, 1.2)
 	_surface_mat.shader = _GAS_GIANT_SHADER
-	_surface_mat.set_shader_parameter("band_tex", _bake(_GAS_GIANT_BAKE_SHADER, bake, 0, p))
-	_surface_mat.set_shader_parameter("detail_tex", _bake(_GAS_GIANT_BAKE_SHADER, bake, 1, p))
+	_bake(_GAS_GIANT_BAKE_SHADER, bake, 0, p, "band_tex")
+	_bake(_GAS_GIANT_BAKE_SHADER, bake, 1, p, "detail_tex")
 	_surface_mat.set_shader_parameter("flow_speed", flow)
 	_set_shading(p)
 
@@ -171,8 +171,10 @@ func _configure_gas_giant(p: PlanetVisualProfile, rng: RandomNumberGenerator) ->
 ## One bake pass (system-solar_system.md §3.1): a SubViewport that renders `shader` once into
 ## an equirectangular texture. The viewport lives under the scene root, not under the planet: a
 ## location instance is a SubViewport with UPDATE_DISABLED, and a bake nested in it rendered late
-## (planet missing for a moment at arrival). It is freed with the planet; its texture is the source.
-func _bake(shader: Shader, params: Dictionary, bake_pass: int, p: PlanetVisualProfile) -> ViewportTexture:
+## (planet missing for a moment at arrival). The viewport texture is the shader parameter until the
+## render is done; then the pixels are copied into an ImageTexture and the viewport is freed
+## (a kept 1024x512 viewport costs about 10 MB of video memory each).
+func _bake(shader: Shader, params: Dictionary, bake_pass: int, p: PlanetVisualProfile, uniform: StringName) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
 	for k: String in params:
@@ -191,8 +193,19 @@ func _bake(shader: Shader, params: Dictionary, bake_pass: int, p: PlanetVisualPr
 	rect.material = mat
 	vp.add_child(rect)
 	get_tree().root.add_child(vp)
-	tree_exiting.connect(vp.queue_free)
-	return vp.get_texture()
+	_surface_mat.set_shader_parameter(uniform, vp.get_texture())
+	_finish_bake(vp, _surface_mat, uniform)
+
+
+## Static: the planet may be freed while the render is pending (an await on a freed instance aborts).
+static func _finish_bake(vp: SubViewport, mat: ShaderMaterial, uniform: StringName) -> void:
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(vp):
+		return
+	var img := vp.get_texture().get_image()
+	if img != null and not img.is_empty():
+		mat.set_shader_parameter(uniform, ImageTexture.create_from_image(img))
+		vp.queue_free()
 
 
 ## Shading-model uniforms (planet_shading.gdshaderinc, §3.2).

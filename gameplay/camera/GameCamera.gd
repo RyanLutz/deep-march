@@ -144,6 +144,7 @@ var _celestial_viewport: SubViewport = null
 var _scene_camera: Camera3D = null
 var _backdrop_quad: MeshInstance3D = null
 var _system_sky: SystemSky = null
+var _celestial_render_ms: int = 0
 
 
 func _ready() -> void:
@@ -190,7 +191,7 @@ func _create_celestial_pass() -> void:
 	_celestial_viewport = SubViewport.new()
 	_celestial_viewport.name = "CelestialViewport"
 	_celestial_viewport.transparent_bg = true
-	_celestial_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_celestial_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE   # paced in _update_celestial_pass
 	_celestial_viewport.handle_input_locally = false
 	_celestial_viewport.size = get_viewport().size   # pixels, not the scaled UI rect
 	# No world_3d of its own: it inherits the root viewport's world, so it follows the
@@ -242,6 +243,7 @@ func _update_celestial_pass() -> void:
 	var vp_size: Vector2i = get_viewport().size   # pixels, not the scaled UI rect (UITokens.UI_SCALE)
 	if _celestial_viewport.size != Vector2i(vp_size):
 		_celestial_viewport.size = Vector2i(vp_size)
+		_celestial_render_ms = 0
 		_update_backdrop_quad()
 
 	# Scene camera mirrors transform/projection but keeps its own near/far.
@@ -251,6 +253,13 @@ func _update_celestial_pass() -> void:
 	_scene_camera.near = backdrop_near
 	_scene_camera.far = backdrop_far
 	_scene_camera.projection = projection
+	# Paced redraw (SystemSkyConfig.background_update_hz); 0 = every frame. A resize renders at once.
+	var sky_cfg := LocationDirectory.config().system_sky
+	var hz := sky_cfg.background_update_hz if sky_cfg != null else 0.0
+	var now := Time.get_ticks_msec()
+	if hz <= 0.0 or now - _celestial_render_ms >= int(1000.0 / hz):
+		_celestial_render_ms = now
+		_celestial_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## Size and place the composite quad to exactly fill this camera's near frustum.
@@ -364,6 +373,7 @@ func _on_shown_location_changed(location_id: StringName) -> void:
 	# it entered with, so it is pointed at the new world explicitly (Q2).
 	if _celestial_viewport != null:
 		_celestial_viewport.world_3d = get_viewport().world_3d
+		_celestial_render_ms = 0   # render the new world at once
 	# Arrival while the galaxy map is open: the new location's backdrop stays hidden.
 	if _galaxy_map_active:
 		_set_backdrop_shown.call_deferred(false)

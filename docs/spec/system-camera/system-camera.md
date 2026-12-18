@@ -134,6 +134,8 @@ The Camera system is the **authoritative owner** of this pass; `LocationBackdrop
 
 **Why a SubViewport.** Godot has no "depth-clear-only" `Camera3D` mode, and one `Viewport` renders only its single current camera. Two passes therefore require two viewports.
 
+**Redraw rate (2026-12-18).** The celestial viewport and the system sky viewport are `UPDATE_DISABLED` between renders. Their cameras are placed every frame; a render is requested with `UPDATE_ONCE` every `1 / background_update_hz` seconds (`SystemSkyConfig.background_update_hz`, default 30; 0 = every frame). The first frame after `shown_location_changed` or a viewport resize renders at once. The system sky renders every frame during a warp transit and while the warp view camera is set (`WarpStreakView`).
+
 **Structure:**
 
 - A dedicated `SubViewport` (the *celestial viewport*) renders the backdrop. It renders the **shown** instance's `World3D`: on each `shown_location_changed` the camera sets its `world_3d` to the root viewport's world explicitly (an inheriting SubViewport keeps the world it entered with, Q2). So the location lights and `WorldEnvironment` apply to backdrop bodies, which keep their real world-space transforms.

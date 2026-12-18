@@ -81,8 +81,11 @@ per-frame cost is two texture reads and a small shading model, at every screen s
 `UPDATE_ONCE`, `transparent_bg`, shader `blend_disabled` so A keeps the masks) that holds a
 `ColorRect` with a `canvas_item` bake shader. The viewport lives under the scene root, not under
 the planet: a location instance is a `SubViewport` with `UPDATE_DISABLED`, and a bake nested in
-it rendered late (planet missing for a moment at arrival). It is freed with the planet
-(`tree_exiting`) and its texture is the source. It is a visual resource only (no game state). Size: `bake_texture_width` × half of
+it rendered late (planet missing for a moment at arrival). Until the render is done
+its `ViewportTexture` is the shader parameter. After one `frame_post_draw` the pixels are copied into an
+`ImageTexture` (same size, no mipmaps, as the shaders sample with `filter_linear, repeat_enable`), the
+parameter switches to it and the viewport is freed (2026-12-18: a kept viewport cost video memory per
+bake pass; the copy is made by a static function, so a planet freed meanwhile is safe). It is a visual resource only (no game state). Size: `bake_texture_width` × half of
 it (profile, default 1024; replaces `band_texture_width`). Texture coordinates: u = longitude
 (−π..π), v = latitude (north pole at v = 0); direction on the unit sphere =
 `(cos φ cos λ, sin φ, cos φ sin λ)`. The same noise maths as before (`planet_noise.gdshaderinc`)

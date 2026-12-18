@@ -30,6 +30,7 @@ var _pos_from: Vector3 = Vector3.ZERO    # fleet map position at warp start (or 
 var _eye: Vector3 = Vector3.ZERO         # last eye position (Location Plane, y = 0)
 var _view_cam: Camera3D = null           # warp view camera while it is shown
 var _shown: bool = true
+var _last_render_ms: int = 0
 var _near: float = 45.0                  # offset of the nearest body × near_ratio
 
 
@@ -38,7 +39,7 @@ func _ready() -> void:
 	own_world_3d = true
 	transparent_bg = true
 	handle_input_locally = false
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	render_target_update_mode = SubViewport.UPDATE_ONCE   # first frame at once, then paced in _process
 	_cfg = LocationDirectory.config().system_sky
 	if _cfg == null:
 		_cfg = SystemSkyConfig.new()
@@ -71,6 +72,7 @@ func set_view_camera(cam: Camera3D) -> void:
 
 func _on_shown_location_changed(id: StringName) -> void:
 	_transit = null
+	_last_render_ms = 0   # the next _process renders at once
 	var def := LocationDirectory.get_definition(id)
 	if def == null:
 		return
@@ -227,3 +229,9 @@ func _process(_delta: float) -> void:
 		LocationBackdrop.sky_basis(b, _cfg.nebula_tilt_follow), Vector3.ZERO)
 	for s in _stars:   # coronae face the camera
 		s.global_basis = b
+	# Paced redraw (background_update_hz). Warp (transit or warp view) draws every frame.
+	var now := Time.get_ticks_msec()
+	if _cfg.background_update_hz <= 0.0 or _transit != null or _view_cam != null \
+			or now - _last_render_ms >= int(1000.0 / _cfg.background_update_hz):
+		_last_render_ms = now
+		render_target_update_mode = SubViewport.UPDATE_ONCE

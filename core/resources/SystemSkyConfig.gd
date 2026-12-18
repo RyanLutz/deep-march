@@ -4,6 +4,11 @@ class_name SystemSkyConfig
 ## System backdrop tunables (system-locations.md §4.7). Referenced from LocationsConfig.system_sky.
 ## Backdrop units = map units. Defaults; tune later.
 
+@export_group("Redraw")
+## Redraw rate of the two background viewports (system sky, celestial pass) in Hz. 0 = every frame.
+## The cameras are placed every frame; the render is requested at this rate (system-camera.md).
+@export var background_update_hz: float = 30.0
+
 @export_group("Bodies")
 ## Body top below the Location Plane (Option 1, fixed). About 3000 km at planet scale.
 @export var offset: float = 450.0
