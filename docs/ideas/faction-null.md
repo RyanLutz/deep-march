@@ -79,3 +79,7 @@ itself something else.
 
 ### Reuse
 The cloud can share a visibility system with the thick nebula foreground (`docs/todo.md` § Nebulae).
+
+## Growth shell on hulls (Claude's suggestion from the asteroid talk, 2026-12-18; user: "maybe save this for null clusters on ships")
+
+A nanite growth could be a second shell over a ship part: the hull mesh pushed out along its normals by a noise height map, in the same mesh and draw call. The depth test cuts a sharp edge where the growth rises through the hull. An "infection level" value raises the shell over time, so a ship turns slowly into a zombie ship. Same technique as the metal and crystal shells of asteroids (`docs/spec/system-asteroids/system-asteroids.md`). Cost only for Null ships, which are rare. Not decided; wait for the asteroid shell result.
