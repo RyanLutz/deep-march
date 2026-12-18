@@ -97,6 +97,21 @@ static func request(system_id: String, galaxy_seed: int, strange: bool = false) 
 	_request("%s|%d|%s" % [system_id, galaxy_seed, "strange" if strange else "normal"], seeds, c.grid_n, strange)
 
 
+## Warp started toward `system_id`: builds its meshes during the charge so the arrival does not wait.
+## The strange set only when the system has a strange planet (it is built on first use otherwise).
+static func prefetch(system_id: String, galaxy_seed: int) -> void:
+	request(system_id, galaxy_seed, false)
+	if SiteGenerator.has_strange_planet(system_id):
+		request(system_id, galaxy_seed, true)
+
+
+## Waits for the builds of one system only (a prefetch of another system keeps running).
+static func wait_system(system_id: String) -> void:
+	for k: String in _cache.keys():
+		if k.begins_with(system_id + "|"):
+			_collect(k)
+
+
 ## The system's shared meshes (waits for the build; starts it when needed).
 static func meshes(system_id: String, galaxy_seed: int, strange: bool = false) -> Array:
 	request(system_id, galaxy_seed, strange)

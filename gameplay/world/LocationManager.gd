@@ -33,6 +33,10 @@ var _fire_queue: Array = []
 const _BALANCE = preload("res://core/resources/default_balance.tres")
 
 
+func _exit_tree() -> void:
+	AsteroidMeshBuilder.wait_all()   # a prefetch of an unused system may still run
+
+
 func _ready() -> void:
 	_perf = PerformanceMonitor
 	var world_cfg: WorldConfig = ResourceLoader.load("res://data/world_config.tres")
@@ -421,6 +425,8 @@ func _on_warp_requested(peer_id: int, ship_node: Node, location_id: StringName, 
 	Session.router.emit_server(&"request_tactical_stop", stop, [])
 	var fu := WarpFormUp.create(ship, owner, ids, dir, _warp_cfg, _BALANCE.formation_tick_interval)
 	_pending[ship.net_id] = [location_id, peer_id, fu, toll]
+	if target.system_id != here.system_id:   # build the asteroid meshes of the new system during the charge
+		AsteroidMeshBuilder.prefetch(String(target.system_id), StarField.get_galaxy_seed())
 	warp.hold = true
 	LocationEventBus.of(ship).warp_forming_changed.emit(ship, true)
 	print("[LocationManager] %s forming up (%d escorts)" % [ship.display_name, ids.size()])

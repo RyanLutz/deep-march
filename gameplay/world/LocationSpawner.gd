@@ -269,9 +269,7 @@ static func request_asteroid_meshes(parent: Node, tables: Array) -> void:
 		return
 	var sys := String(LocationDirectory.system_of(inst.definition.id))
 	var gs: int = StarField.get_galaxy_seed() if StarField != null else 0
-	AsteroidMeshBuilder.request(sys, gs, false)
-	if SiteGenerator.has_strange_planet(sys):
-		AsteroidMeshBuilder.request(sys, gs, true)
+	AsteroidMeshBuilder.request(sys, gs, false)   # the strange set is built on first use, or by the warp prefetch
 
 
 ## Server, on instance creation (system-sites_natural.md §4 step 2): each repopulating `site_objects`
@@ -552,7 +550,9 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 						_build_station(parent, planned["definition"], center + (planned["center"] as Vector3),
 								stations, planned["role"], planned["key"], String(entry.get("site_key", "")))
 						stations += 1
-	AsteroidMeshBuilder.wait_all()   # no build left running (the strange set of a system may be unused)
+	var built_in := parent as LocationInstance
+	if built_in != null and built_in.definition != null:   # no build of this system left running
+		AsteroidMeshBuilder.wait_system(String(LocationDirectory.system_of(built_in.definition.id)))
 
 
 ## `net_id` > 0: a client replica with the server's id (system-netcode.md §5.3), frozen.
