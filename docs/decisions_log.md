@@ -4458,3 +4458,9 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - Planet bake: after one `frame_post_draw` the baked pixels are copied into an `ImageTexture`, the shader parameter switches to it and the `SubViewport` is freed. Probe: viewports 68 to 4 at start, nodes 1410 to 1282. The `RENDER_VIDEO_MEM_USED` monitor did not change (483 MB to 482 MB), so the vram gain is not confirmed.
 - Background: `SystemSky` and the celestial viewport are redrawn with `UPDATE_ONCE` at `SystemSkyConfig.background_update_hz` (default 30, 0 = every frame). Cameras are placed every frame. First frame after a location change or resize renders at once. The system sky renders every frame during warp. Frame rate stays uncapped.
 - Spec updated: yes (system-solar_system.md §3.1, system-camera.md, SYSTEMS.md)
+
+## 2026-12-18 — Next phase order recorded
+
+- Order: play test and merge `feat/sites`, upgrade to Godot 4.8 (own branch, sonnet reads the migration page and fixes, opus only on physics/shader/netcode/C# regressions), audit hand-built things against native Godot features, then the visual pass for sites and ambience.
+- Documented in `docs/todo.md` (next phase), `docs/ideas/site-visuals.md`, `docs/ideas/godot-native-replacements.md`.
+- Spec updated: no (planning only)
