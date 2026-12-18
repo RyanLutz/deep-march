@@ -21,7 +21,7 @@ First hazard set, each acting through existing systems:
 | Minefield | Small bodies that explode when a ship comes close. Damage goes through the damage system. Used by pirate hideouts and some wreck fields. A scan shows the mines |
 | Ion storm | **An event inside a nebula cloud**, not a site (user). While it lasts, in the storm area, it cuts sensor range and weakens shield recharge. See `docs/ideas/system-events.md` and `system-nebula.md` |
 | Radiation zone | Slow hull damage over time inside the zone, so a ship does not linger |
-| Gas or plasma cloud | Drag that slows a ship inside it. Near gas giants, where gas pockets live |
+| Gas or plasma cloud | Drag that slows a ship inside it, by a noise density map (see "Gas cloud: density from noise, fog volume, wind"). Near gas giants, where gas pockets live |
 
 ### Mines (user, 2026-12-17)
 
@@ -86,6 +86,37 @@ Status: specified, not built. Replaces the flat damage rate and the "zone look" 
 **Saved state.** None. Zones come from generation; intensity is computed each frame.
 
 **Build checks.** `HazardCheck` gains: intensity 1 at the centre, 0 at and beyond the edge, monotone along the curve; damage per tick scales with it; no damage in the warning band. A windowed check records the camera blend and the Geiger rate at 3 distances.
+
+## Gas cloud: density from noise, fog volume, wind (user, 2026-12-18)
+
+Status: specified, not built. Replaces the flat `drag` of the gas cloud. Shares the client system `HazardFeel` (camera blend, dust, sound) and the mirrored zone signal with the radiation zone (previous section).
+
+**Density.** `density(p)` at world point `p` (XZ) is in 0..1:
+- 0 outside `radius_m`.
+- Inside: `noise(p) x envelope`. `noise` is one `FastNoiseLite` (type, frequency, octaves, `seed`) from the zone data, remapped to 0..1 and shaped by a `contrast` value so there are clear pockets. `envelope` is the radial fall from the centre point to the edge along the zone's `falloff` Curve, as for radiation, so the cloud has no hard edge.
+- Static: no drift in this version. A drifting noise would need the server and client to share one clock; add it later with the server tick as that clock.
+- Server and client use the same `FastNoiseLite` settings, so what the player sees is what the ship feels.
+
+**Drag (server).** Each tick every ship in the zone gets `ambient_drag = drag_max x density(ship position)` (1/s), applied as a force as today (`Ship._apply_ambient_drag`; no velocity write). With several zones the largest value counts. `drag` in the `.tres` is renamed `drag_max`.
+
+**Look: drawn cloud, first try `FogVolume`.**
+- One `FogVolume` per zone in the instance's world. Its material is a fog shader that reads a `NoiseTexture2D` made from the zone's `FastNoiseLite` settings and multiplies the radial envelope. The ships are inside the volume, so the fog hazes them where the density is high and leaves them clear where it is low. This is the haze on the ship.
+- The fog colour, density scale and `volumetric_fog_length` come from the zone `look`. Volumetric fog is switched on only in the camera's environment copy (`RadiationFeel` and `GasFeel` share one copy), and only while the camera is inside a zone or inside its warning band. Outside, it is off and costs nothing.
+- Light: the camera environment copy also blends a subtle teal ambient shift by density. No glow boost (calm, not danger).
+- The texture has 8 bits per value, so it matches the server's noise very closely, not exactly. This is accepted for haze.
+- **Test before commit.** A windowed check measures frame time with and without the fog at the lowest, middle and highest camera height, and records a picture of the player's ship in a thick and a thin patch. **Fallback if it fails** (frame cost above the budget in `PerformanceMonitor`, or the look is coarse or wrong at high zoom): large soft slow `GPUParticles3D` sprites for the cloud, and a per-ship shader instance value `haze` (set only for ships inside the zone, from the density at the ship) for the haze on the hull. Settle which one stays, then record it in `docs/decisions_log.md`.
+
+**Dust.** Same uniforms as the radiation zone. The specks slow down and drift in one direction with the gas: `drift` and `density` follow the density at the camera. Colour teal, low glint.
+
+**Sound: wind.** Client only. One `AudioStreamPlayer` on a new bus `GasWind`, one looped wind noise sample (`assets/audio/hazard/gas_wind_loop.wav`, made by a script). `volume_db` follows the density at the shown ship. `pitch_scale` follows the ship's speed. In a thin patch it is quiet; in a thick patch it is loud, so the sound also shows where the thick parts are. A low-pass filter on the bus is a later option. It works without a scan.
+
+**Data (`params.zone`).** `kind` "drag", `radius_m`, `drag_max`, `falloff` (Curve), `noise` {`seed`, `frequency`, `octaves`, `contrast`}, `warn_factor`, and `look`: `fog_color`, `fog_density`, `fog_length`, `ambient_color`, dust values, `wind_volume_min`, `wind_volume_max`, `wind_pitch_min`, `wind_pitch_max`, `smooth_sec`.
+
+**Client data.** The mirrored zone signal also carries `noise` and `falloff`.
+
+**Saved state.** None.
+
+**Build checks.** `HazardCheck` gains: density is 0 outside, equal on server and client for the same point, drag scales with density, and two ships at one point get the same drag. The fog test above.
 
 ## Not built yet
 

@@ -4495,3 +4495,9 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - Godot parts: `Camera3D.environment` override, `Curve` for the falloff, `AudioStreamPlayer` and `AudioStreamRandomizer`. Custom: the intensity from distance, the dust uniforms. Not native: Godot has no post-process volume per region.
 - Code is built after the whole hazards spec is written (user: deploy an agent then).
 - Spec updated: yes (system-sites_hazard.md "Radiation zone: intensity, look and sound")
+
+## 2026-12-18 — Gas cloud: noise density, FogVolume first, wind sound
+
+- User: drawn cloud that hazes the ships; density from a noise map; wind sound with pitch by speed and volume by density; use `FogVolume` as the first try.
+- Reverses an earlier Claude note that `FogVolume` did not suit the top-down camera: the haze on ships needs a volume. Fallback if the test fails: `GPUParticles3D` sprites plus a per-ship `haze` instance value. Server and client share one `FastNoiseLite` setting so the drag matches what is seen.
+- Spec updated: yes (system-sites_hazard.md "Gas cloud: density from noise, fog volume, wind")
