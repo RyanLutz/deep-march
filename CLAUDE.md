@@ -50,9 +50,10 @@ graphify update .
 - `test/GroupMoveLiveTest.tscn` — Main + warp to a belt + Tactical group move of the player and escorts (path line, formation)
 - `test/HostedSessionTest.tscn` — 2-player hosted session: run the host in the editor, then start a client with `/Applications/Godot_mono.app/Contents/MacOS/Godot --path . res://test/HostedSessionTest.tscn -- --join 127.0.0.1 --bot`
 
+- `test/StartOverrideLiveTest.tscn` — windowed: `-- --start test_hub [--shots <dir>]`, system map lists all locations, warps to 3 kinds, common gate jump to `test_gates`
 - `test/StressTest.tscn` — budget run (1000 entities, 250 AI ships): `--server` on one process, `--join 127.0.0.1 --bot` on the others
 
-**Multiplayer:** command-line flags `--host`, `--server` (dedicated, no local player), `--join <ip>`, `--port` (default 7777), `--scene <res://…>`, `--sim-latency`, `--sim-jitter`, `--sim-loss` (after `--`). Server and clients must run the same scene. In game, F2 shows the session panel (HOST / JOIN by direct IP).
+**Multiplayer:** command-line flags `--host`, `--server` (dedicated, no local player), `--join <ip>`, `--port` (default 7777), `--scene <res://…>`, `--sim-latency`, `--sim-jitter`, `--sim-loss` (after `--`). Server and clients must run the same scene. **Start override:** `--start <authored system id>` (for example `test_hub`, `test_gates`) and `--start-location <location id>` start a new game in an authored test system by hand: `Godot --path . res://Main.tscn -- --start test_hub`. In game, F2 shows the session panel (HOST / JOIN by direct IP).
 
 **Dedicated server export:**
 ```

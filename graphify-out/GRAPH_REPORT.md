@@ -1,10 +1,10 @@
-# Graph Report - deep-march  (2026-12-17)
+# Graph Report - deep-march  (2026-12-18)
 
 ## Corpus Check
-- 198 files · ~393,084 words
+- 198 files · ~393,557 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 1903 file(s) not represented in the graph (top: .uid 656, .gd 631, .tres 190)
-- WARNING: 1903 of 2422 files seen (79%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 1906 file(s) not represented in the graph (top: .uid 657, .gd 632, .tres 190)
+- WARNING: 1906 of 2425 files seen (79%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
 - 3168 nodes · 3666 edges · 313 communities (196 shown, 117 thin omitted)
@@ -12,7 +12,7 @@
 - Token cost: 168,663 input · 20,233 output
 
 ## Graph Freshness
-- Built from commit: `55b10f54`
+- Built from commit: `47431447`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1156,7 +1156,7 @@ Nodes (4): Ancient gate codes as coordinates (user, 2026-12-17), Gate toll (user
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `end()` connect `halos` to `PerformanceMonitor System Specification`, `Spec Deviations`, `All Space — Core Specification`?**
-  _High betweenness centrality (0.175) - this node is a cross-community bridge._
+  _High betweenness centrality (0.173) - this node is a cross-community bridge._
 - **Are the 31 inferred relationships involving `ProjectileManager` (e.g. with `Background` and `What to do`) actually correct?**
   _`ProjectileManager` has 31 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources` to the rest of the system?**
@@ -1164,8 +1164,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Weapons & Projectiles System Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
 - **Why does `PerformanceMonitor — System Specification` connect `PerformanceMonitor — System Specification` to `halos`?**
-  _High betweenness centrality (0.120) - this node is a cross-community bridge._
+  _High betweenness centrality (0.108) - this node is a cross-community bridge._
 - **Should `UI Design Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
 - **Why does `Integration Contract` connect `halos` to `PerformanceMonitor — System Specification`?**
-  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+  _High betweenness centrality (0.107) - this node is a cross-community bridge._

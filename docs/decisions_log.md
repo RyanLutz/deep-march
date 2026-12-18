@@ -4447,3 +4447,8 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - Props: new prop sites `research_probe`, `memorial_buoy`, `dead_probe` (placeholder box or cylinder, `discover_xp` 10, no loot or log). Added to `strange_planet`, `rogue_body`, `natural_wonder`, `spatial_rift` with `own_stream`, `max_per_location` 1, base counts 0.2 to 0.3 (agent choice, tunable). One of each is authored in `test_hub` locations (strange_3, wonder_1, rift_1) for the coverage check. Ancient gate stays natural only.
 - Escorts cruise: `FormationController` mirrors the player ship's cruise state to queue escorts through the new instance signal `request_escort_cruise(ship_id, active)`; the escort `AIPilot` calls `Ship.set_cruise`. Thrust only; no motion writes. No `cruise_changed` for escorts.
 - Spec updated: yes (system-exploration.md, system-sites_prop.md, system-cruise.md, SIGNAL_CATALOG.md, SYSTEMS.md, todo.md)
+
+## 2026-12-18 — Start override for hand play in test systems
+
+- `--start <authored system id>` and `--start-location <id>` (after `--`) set the authored start in `SiteGenerator.config()`; default location is the one with `hub_station`. `SiteGenerator.manual_start` makes `PlayerState.knows_location` true for every location of a `test_only` system (agent choice: tied to the flag, not a SystemData field, so DiscoveryCheck keeps its hidden locations). No spec data or signal change.
+- Spec updated: yes (system-start_systems.md, CLAUDE.md, SYSTEMS.md, todo.md)

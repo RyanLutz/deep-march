@@ -120,6 +120,9 @@ func set_active_ship(ship: RigidBody3D) -> void:
 func knows_location(d: LocationDefinition) -> bool:
 	if d.is_arrival or visited_locations.has(String(d.id)):
 		return true
+	var sd := ContentRegistry.systems.get(String(d.system_id)) as SystemData
+	if SiteGenerator.manual_start and sd != null and sd.test_only:
+		return true   # --start (manual testing): a test system lists every location
 	var k: LocationKind = ContentRegistry.get_location_kind(d.kind)
 	if k == null or k.galaxy_pass == "none":
 		return false

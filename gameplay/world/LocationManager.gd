@@ -48,7 +48,7 @@ func _ready() -> void:
 	if Session.is_client():
 		GameEventBus.site_discovered.connect(_on_client_site_discovered)
 		return   # remote client: the server sends client_enter / client_spawn
-	_start_location = _resolve_start(StringName(world_cfg.orchestrator.get("start_location_id", "")))
+	_start_location = _resolve_start(SiteGenerator.override_location() if SiteGenerator.manual_start else StringName(world_cfg.orchestrator.get("start_location_id", "")))
 
 	# Warp requests arrive from RequestRouter after its ownership check (P5).
 	GameEventBus.warp_requested.connect(_on_warp_requested)
@@ -64,6 +64,8 @@ func _ready() -> void:
 func _resolve_start(id: StringName) -> StringName:
 	if SiteGenerator.is_searched_start(String(_start_system), StarField.get_galaxy_seed()):
 		return SiteGenerator.start_location(_start_system)
+	if id == &"" and SiteGenerator.manual_start:   # --start without --start-location
+		id = StringName(SiteGenerator.hub_location(String(_start_system)))
 	var def: LocationDefinition = LocationDirectory.get_definition(id) if id != &"" else null
 	if def != null and not def.faction in SiteGenerator.config().hostile_owners:   # never a pirate hideout (S6)
 		return id

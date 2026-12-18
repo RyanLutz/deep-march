@@ -229,6 +229,7 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [x] system-start_systems.md (basic start, 2026-12-17)
 [x] Build start: hub market and repair role, default start_mode search, several starts apart (system-start_systems.md) (9a)
 [x] Authored test systems `test_hub` and `test_gates` and TestSystemCoverageCheck (9b, system-start_systems.md); 8 checks moved off sol_start
+[x] Command-line start override `--start <system>` `--start-location <id>` for hand play in test_hub / test_gates (system-start_systems.md)
 [ ] Move the remaining tests off sol_start (docking, station view, Main live tests, golden and seed checks), then remove sol_start
 [x] system-exploration.md (props allowed; experience later, 2026-12-17)
 [x] Add props to the four exploration kinds' site tables (built 2026-12-17) (system-exploration.md)

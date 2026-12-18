@@ -21,7 +21,43 @@ static func config() -> SitesConfig:
 		var w := ResourceLoader.load("res://data/world_config.tres") as WorldConfig
 		_config = w.sites
 		_orch = w.orchestrator
+		_apply_start_args(OS.get_cmdline_user_args())
 	return _config
+
+
+## True when `--start` named an authored system: its test_only systems list every location as known.
+static var manual_start := false
+
+
+## Command line (system-start_systems.md, Start override): `--start <system id>` [`--start-location <id>`]
+## starts the new game in that authored system. Default location: the hub location, else the arrival.
+static func _apply_start_args(args: PackedStringArray) -> void:
+	var i := args.find("--start")
+	if i < 0 or i + 1 >= args.size():
+		return
+	var sys := args[i + 1]
+	if not ContentRegistry.systems.has(sys):
+		push_error("[SiteGenerator] --start: unknown system '%s'" % sys)
+		return
+	_orch["start_mode"] = "authored"
+	_orch["starting_system_id"] = sys
+	var j := args.find("--start-location")
+	_orch["start_location_id"] = args[j + 1] if j >= 0 and j + 1 < args.size() else ""   # "": hub_location, once StarField is ready
+	manual_start = true
+
+
+## `--start-location` (manual_start only; the world_config copy of the orchestrator is a separate dictionary).
+static func override_location() -> StringName:
+	return StringName(_orch.get("start_location_id", "")) if manual_start else &""
+
+
+## The location holding `hub_station`, else "" (the arrival is used).
+static func hub_location(sys: String) -> String:
+	for d: LocationDefinition in LocationDirectory.get_system(StringName(sys)):
+		for s in d.sites:
+			if String((s as Dictionary).get("site_id", "")) == "hub_station":
+				return String(d.id)
+	return ""
 
 
 ## Fills `sites` of each location. `manifest` is the system manifest (planets, belts).
