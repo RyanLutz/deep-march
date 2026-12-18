@@ -36,3 +36,4 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Site visuals](site-visuals.md) | raw | Make the sites and ambience look right now that the data objects exist; needs the native feature audit first |
 | [Godot native replacements](godot-native-replacements.md) | raw | Find hand-built things (effects and so on) that Godot has natively; the user saw some neat ones |
 | [Engine streamer profile](engine-streamer-profile.md) | raw | Streamer cross-section follows the nozzle outline from the mesh; full ring profile near, flat ribbon far (LOD) |
+| [Resource density and asteroids](resource-density-and-asteroids.md) | raw (asteroid generator in spec: `system-asteroids.md`, draft) | Galaxy resource map from noise (like the inverse of population), shared SDF asteroid meshes, richness varies inside a site, strange asteroids in strange systems |

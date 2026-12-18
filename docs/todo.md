@@ -72,7 +72,11 @@ User 2026-12-02.
 [ ] Server check that a warp target is a known location or pip (today any location id is accepted)
 
 ## Visuals
-[ ] Asteroid belts and asteroid generation need work; improve visual fidelity (user, 2026-12-02)
+[ ] Asteroid belts and asteroid generation need work; improve visual fidelity (user, 2026-12-02) — spec: `docs/spec/system-asteroids/system-asteroids.md` (draft 2026-12-18)
+[ ] Galaxy resource density map (noise, like the inverse of population) feeds system and location richness: spec it in the galaxy generation spec (`docs/ideas/resource-density-and-asteroids.md`)
+[ ] Strange planet: machine-world surface mode, unique sites (crystal field, mote veil, crystal spire), remove the landmark cylinder (`system-exploration.md`)
+[ ] Gas cloud fog is invisible above 2000 m: flat haze quad for high zoom (user to decide; `system-sites_hazard.md`)
+[ ] `PhysicsOnlyCheck` fails on `core/starfield/StarField.gd`: 4 motion writes, 3 reviewed (not from the hazard work)
 [ ] In-system stars look really bad: research star rendering and propose visual ideas, then fix (user, 2026-12-02)
 
 ## Tooling

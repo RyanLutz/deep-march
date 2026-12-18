@@ -4506,3 +4506,10 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 
 - User: no warning sound for an unscanned field, only the small mechanical click that goes with each blink. Claude: the blink is a short flash, each mine on its own phase, dim far and brighter near (below the glow threshold at 600 m), speeding up as a ship nears; all values data, tuned in play.
 - Spec updated: yes (system-sites_hazard.md "Mine: look, blink and sound")
+
+## 2026-12-18 — Asteroids: shared SDF meshes, richness spread, strange types; strange planet look
+
+- User: 8 or 12 unique asteroid meshes per system load, built from an SDF with seeded general rules, shared at many sizes. Metal share follows richness; richness varies per asteroid and leans per site; density follows richness. A galaxy resource density map (noise, like the inverse of population, not the same) feeds richness (idea only). Strange asteroids (crystals, veins) in strange systems. The earlier design talk could not be found in the repo or session logs.
+- Claude: CPU surface-nets mesher in GDScript (Godot has no built-in SDF mesher), worker thread, convex collision per mesh and tier, one shader with a `richness` instance value and a baked `metal_mask`. Raymarching in a shader rejected for fields.
+- Strange planet: the planet is the landmark (no cylinder), two looks by seed (crystal and vein, machine with metal rectangles), unique sites crystal field, mote veil, crystal spire.
+- Spec updated: yes (new `system-asteroids.md`; `system-exploration.md`; ideas `resource-density-and-asteroids.md`, `site-visuals.md`)

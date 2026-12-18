@@ -52,6 +52,16 @@ A system that rolls nothing is byte-identical to before. The golden file of `Loc
 
 The landmark is the first weight of each table (`base_count` 1, at most 1), so it is site index 0.
 
+## Strange planet: look and sites (user, 2026-12-18)
+
+Status: specified, not built.
+
+- **The planet is the landmark.** The strange planet body, drawn in the sky from its `strange_planet` profile (`data/planet_visuals.tres`), is what the player came to see. The landmark site (`strange_planet_landmark`) keeps only its data (`discover_xp`, map label, discovery event) and **has no 3D mesh**: the cylinder goes.
+- **Two looks, chosen by the planet seed.** (1) Crystal and vein world: the current profile (dark body, teal glowing veins that pulse, teal and violet atmosphere). (2) Machine world: a new surface mode `machine` in the planet shader (`PlanetVisualProfile.surface_mode` 3): dark shiny metal panels laid out as rectangular blocks, teal seams glowing in the gaps, a strong specular highlight and rim light from the star (there is nothing to reflect in black space, so the shine comes from the star light and the shader). Both keep one location kind and one site table.
+- **Unique sites** (only in the strange planet kind's site table; wonder look rules of `docs/ideas/site-visuals.md`): **crystal field** (a cluster of dark crystal shards with teal glints, built on the asteroid cluster machinery, holds a good found only here), **mote veil** (a patch of drifting teal motes, no collision, no damage; inside it the dust turns teal and twinkles and the light shifts slightly, through the same driven dust and camera blend as the hazards, `system-sites_hazard.md`), **crystal spire** (one very large crystal formation with a faint glow; a navigation point and scan target, no gameplay effect).
+- **Strange asteroids** in strange systems: `system-asteroids.md` (Types).
+- **Strange system:** a system with a planet of type `strange_planet`.
+
 ## Not built yet
 
 - Prop entries in the four kinds' site tables (small counts, placeholder).
