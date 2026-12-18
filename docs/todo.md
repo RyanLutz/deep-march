@@ -252,3 +252,11 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 [ ] 3. Audit the hand-built systems against Godot native features (effects, particles, shaders, UI, fog, decals and so on), against 4.8. Read-only research; results go to docs/ideas/godot-native-replacements.md (the effects the user saw: ask which). Decide per entry before building new visuals
 [ ] 4. Visual pass for sites and ambience, using what the audit chose: docs/ideas/site-visuals.md first, then a spec after the user decides the looks; art list is in the section above
 
+## Found in the sites tour (2026-12-18, docs/screens/sites_tour; `test/SitesTourTest.tscn`)
+[ ] Hazard zones draw nothing: radiation zone, gas cloud, and mines show only as far dots; a scan changes nothing on screen (system-sites_hazard.md 'zone look')
+[ ] The four exploration landmarks (strange planet, rogue body, natural wonder, spatial rift) share one white cylinder; no kind look
+[ ] Pirate hideout looks the same as the hub station; trapped and plain derelicts look the same; graveyard, ice pocket, dead satellite are tiny dots
+[ ] Map window title is overlapped by the tab buttons (system and local map)
+[ ] 9 `Condition "!is_inside_tree()" ... Returning: Transform3D()` errors per run in the tour log: trace the source
+[ ] Patrol checkpoint showed no ships in the tour (camera placement may explain it); check by hand with `--start test_hub`
+
