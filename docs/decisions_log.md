@@ -4488,3 +4488,10 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - Branch `chore/godot-4.8`. `Godot.NET.Sdk/4.8.0`, feature tag "4.8", `gui/common/auto_focus_strategy=0` (Legacy) kept explicit. Binary path now `/Users/ryan/Applications/Godot_4.8_mono.app`; 4.7.2 is legacy.
 - No code changes needed: none of the listed API changes are used. Checks match the 4.7.2 baseline except a flaky `StanceCheck` case. Details in `docs/godot_4_8_migration.md`.
 - Spec updated: no (no spec names the engine version)
+
+## 2026-12-18 — Radiation zone: intensity gradient, light and dust change, Geiger sound
+
+- User: no visual pulse. The zone draws no cloud. Inside it the light turns yellow-green and brighter (camera environment), the existing dust system gets driven parameters (drift, density, twinkle, colour, spin, size) in place of a second layer, and a Geiger counter sound rises with intensity. Damage grows from the edge to the centre point (centre has no object). The Geiger counter works without a scan.
+- Godot parts: `Camera3D.environment` override, `Curve` for the falloff, `AudioStreamPlayer` and `AudioStreamRandomizer`. Custom: the intensity from distance, the dust uniforms. Not native: Godot has no post-process volume per region.
+- Code is built after the whole hazards spec is written (user: deploy an agent then).
+- Spec updated: yes (system-sites_hazard.md "Radiation zone: intensity, look and sound")

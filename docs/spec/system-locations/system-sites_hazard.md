@@ -55,10 +55,37 @@ Build 4 (2026-12-17). All values are placeholders in `.tres`.
 - **Site tables.** Hazard weights are `own_stream` (no existing site moves), `max_per_location` 1: `minefield` in `deep_space` (0.02, x15 with a graveyard, x8 with a derelict ship) and `belt` (0.1, same modifiers) next to the hideout entry; `radiation_zone` in `deep_space`, `belt` (0.5), `planet_orbit`, `moon_orbit` (0.3) when the star is `neutron_star` or `blue_giant`, and in `spatial_rift` (0.4, any star); `gas_cloud` in `planet_orbit` (0.6) when the planet is a `gas_giant`. `SiteCondition` got `value` (text match) and the stats `star_type` and `planet_type` (`SiteGenerator` adds `planet_type` to the stats of a planet location). Own-stream sites now join `picked`, so a later own-stream weight can use `has_site`.
 - **Test.** `test/HazardCheck.tscn`.
 
-Scan reveal built (Build 10, `system-discovery.md`): approach never discovers a site with `hidden_until_scanned`; only a scan does, and then the local map shows its mines. Not built: zone look and map marker (a zone has no mesh), the nebula strength modifier (`nebula_strength` is still 0), the reactor wreck source of radiation (no such site yet), sparing a faction's own ships from its mines, the ion storm.
+Scan reveal built (Build 10, `system-discovery.md`): approach never discovers a site with `hidden_until_scanned`; only a scan does, and then the local map shows its mines. Not built: zone look (see "Radiation zone: intensity, look and sound") and map marker (a zone has no mesh), the nebula strength modifier (`nebula_strength` is still 0), the reactor wreck source of radiation (no such site yet), sparing a faction's own ships from its mines, the ion storm.
 
 
 A minefield is a ring of small bodies that deal damage on contact. A storm zone is a circle with a visual tint and a sensor range penalty.
+
+## Radiation zone: intensity, look and sound (user, 2026-12-18)
+
+Status: specified, not built. Replaces the flat damage rate and the "zone look" open point for the radiation zone. The gas cloud and the mine look are settled in later sections.
+
+**Intensity.** A zone is a centre point and `radius_m`. There is no object at the centre; a later source (reactor wreck, star) sits at the centre point. `intensity(d)` for a point at distance `d` from the centre:
+- 0 outside `radius_m`.
+- 1 at the centre, falling to 0 at the edge along the zone's `falloff` (a Godot `Curve`, x = 1 - d / radius_m, y = intensity; set in the site `.tres`, shaped in the inspector).
+- Damage (server): each `interval_sec` a ship gets `dps x intensity x interval_sec` hull damage, `bypass_shields` as before. `dps` is now the value at the centre.
+- Warning band (client only): between `radius_m` and `radius_m x warn_factor` the sound plays at a low fixed rate. Damage there is 0.
+
+**Look: no drawn cloud.** The zone has no disc, no haze and no mesh. What the player sees is a change of the light and the dust, both driven by `intensity` at the camera:
+- Camera environment. The game camera carries a copy of the base environment (`Camera3D.environment` overrides the `WorldEnvironment`). Inside a zone the copy blends toward the zone's `look`: ambient colour (yellow-green), colour correction (yellow-green tint), glow intensity and bloom up a little. Outside, the copy equals the base. The blend follows `intensity` with a short smoothing time so there is no jump at the edge.
+- Dust. The existing dust layer (`asteroid_field` with `emission`, `LocationBackdrop`) gets uniforms in `backdrop_debris.gdshader`: `drift` (direction and speed), `density` (share of specks shown; the rest scale to 0), `twinkle` (each speck fades in and out on its own cycle). The zone also sets the existing `emission`, `tumble_speed`, `glint_power` and `pixel_size`. No second layer. Values per `intensity` come from the zone `look` (start and end value of each). The dust is drawn in the backdrop pass (visual layer 2), so the camera environment does not reach it: the zone sets its colour and brightness directly. Whether the glow and tint reach the dust is checked in the editor; if not, the same environment goes on the scene camera.
+- No pulse. No visual effect follows the damage tick.
+
+**Sound: Geiger counter.** Client only. One `AudioStreamPlayer` and a short click sample (`assets/audio/hazard/geiger_click.wav`, made by a script). Each frame a click plays with chance `rate x dt`; `rate` goes from `rate_min` (warning band) to `rate_max` (centre) with `intensity`. Pitch and volume vary a little per click (`AudioStreamRandomizer`). It works without a scan: the Geiger counter is an instrument. A scan adds the exact edge on the map (`system-discovery.md`), nothing else.
+
+**Data (`params.zone` in the site `.tres`, nothing in code).** `dps`, `interval_sec`, `radius_m`, `falloff` (Curve), `warn_factor`, and `look`: `ambient_color`, `tint`, `glow_boost`, dust start and end values (`emission`, `drift_speed`, `density`, `twinkle`, `tumble_speed`, `pixel_size`), `rate_min`, `rate_max`, `smooth_sec`.
+
+**Client data.** The zone lives on the server (`HazardZone`). The client needs centre, `radius_m` and `look` of each zone of the shown location. One instance bus signal `hazard_zone_changed` (server, mirrored to the client) carries them when an instance builds and when a zone is added or freed. Add it to `SIGNAL_CATALOG.md` when built. The dedicated server draws and plays nothing. The camera blend, dust and sound are a client system `RadiationFeel` that reads the mirrored zones and the shown ship's position.
+
+**Several zones.** Intensity at the camera is the maximum over the zones that reach it, not the sum.
+
+**Saved state.** None. Zones come from generation; intensity is computed each frame.
+
+**Build checks.** `HazardCheck` gains: intensity 1 at the centre, 0 at and beyond the edge, monotone along the curve; damage per tick scales with it; no damage in the warning band. A windowed check records the camera blend and the Geiger rate at 3 distances.
 
 ## Not built yet
 
