@@ -36,8 +36,10 @@ const ALLOWED: Dictionary = {
 	"res://gameplay/weapons/TurretComponent.gd": 1,      # turret node basis (a visual part node, not the ship body)
 	"res://gameplay/world/Asteroid.gd": 2,
 	"res://gameplay/world/Debris.gd": 1,
+	"res://gameplay/world/HazardFeel.gd": 2,            # client visuals only: the fog volume and the click player are placed once
 	"res://gameplay/world/LocationBackdrop.gd": 5,
 	"res://gameplay/world/LocationSpawner.gd": 1,        # asteroid spawn position (the station stub position write moved to Station.gd)
+	"res://gameplay/world/Mine.gd": 1,                  # child visual: the spot node on top of the body
 	"res://gameplay/world/Planet.gd": 3,
 	"res://gameplay/world/SiteBody.gd": 3,               # child visuals only (upright torus mesh + collision, name label height); the body is placed once at spawn (S12)
 	"res://gameplay/world/SolarSystemGenerator.gd": 1,

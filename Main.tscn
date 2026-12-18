@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://ui/ModeSwitch.tscn" id="4_modeswitch"]
 [ext_resource type="Script" uid="uid://dk3vthclvy523" path="res://gameplay/world/LocationManager.gd" id="6_locmgr"]
 [ext_resource type="PackedScene" uid="uid://c8yvxg3ulq3a" path="res://ui/debug/PerformanceOverlay.tscn" id="7_perfoverlay"]
+[ext_resource type="Script" path="res://gameplay/world/HazardFeel.gd" id="99_hazardfeel"]
 [ext_resource type="Script" uid="uid://2ca5q2aes22d" path="res://gameplay/effects/WarpEffect.gd" id="8_warpfx"]
 [ext_resource type="PackedScene" path="res://ui/system_map/SystemMap.tscn" id="9_sysmap"]
 [ext_resource type="Script" uid="uid://dqnerh2svli6o" path="res://ui/pilot/BoundaryIndicator.gd" id="10_boundary"]
@@ -29,6 +30,10 @@ glow_blend_mode = 0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=843475505]
 environment = SubResource("Environment_blackspace")
+
+[node name="HazardFeel" type="Node" parent="."]
+script = ExtResource("99_hazardfeel")
+base_environment = SubResource("Environment_blackspace")
 
 [node name="GameOrchestrator" type="Node" parent="." unique_id=507194615]
 script = ExtResource("1_orchestrator")

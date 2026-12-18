@@ -25,6 +25,8 @@ signal effect_requested(effect_id: String, position: Vector3, params: Dictionary
 signal explosion_triggered(position: Vector3, radius: float, intensity: float)    # [I+M]
 signal hazard_damage(target: Node, amount: float, bypass_shields: bool, source: StringName) # [I] Mine, HazardZone (server) -> DamageResolver (sites_hazard §Built)
 
+signal hazard_zone_changed(zone: Dictionary, active: bool)                        # [I+M] HazardZone (server): built (true) or freed (false); centre, radius, falloff samples, noise, look -> HazardFeel
+
 # ─── Requests ──────────────────────────────────────────────────────────────────
 signal request_spawn_dumb(position: Vector3, velocity: Vector3, lifetime: float,
                           weapon_id: String, owner_id: int)                       # [I]

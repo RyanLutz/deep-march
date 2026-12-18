@@ -53,6 +53,9 @@ graphify update .
 - `test/HostedSessionTest.tscn` — 2-player hosted session: run the host in the editor, then start a client with `/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot --path . res://test/HostedSessionTest.tscn -- --join 127.0.0.1 --bot`
 
 - `test/StartOverrideLiveTest.tscn` — windowed: `-- --start test_hub [--shots <dir>]`, system map lists all locations, warps to 3 kinds, common gate jump to `test_gates`
+- `test/HazardFeelLiveTest.tscn` — windowed: `-- --start test_hub --start-location test_hub/radiation_1 --shots <dir>`; ship at 5 distances from a zone centre (test-only placement), prints camera blend, dust and Geiger rate, one picture each
+- `test/GasFogTest.tscn` — windowed: `-- --start test_hub --start-location test_hub/planet_2 --shots <dir>`; GPU frame time with and without the gas fog at 3 camera heights, pictures in a thick and a thin patch at 7 heights
+- `test/MineLiveTest.tscn` — windowed: `-- --start test_hub --start-location test_hub/minefield_1 --shots <dir>`; a mine at 3 camera heights, before and after a scan, 5 pictures each over one blink period
 - `test/StressTest.tscn` — budget run (1000 entities, 250 AI ships): `--server` on one process, `--join 127.0.0.1 --bot` on the others
 
 **Multiplayer:** command-line flags `--host`, `--server` (dedicated, no local player), `--join <ip>`, `--port` (default 7777), `--scene <res://…>`, `--sim-latency`, `--sim-jitter`, `--sim-loss` (after `--`). Server and clients must run the same scene. **Start override:** `--start <authored system id>` (for example `test_hub`, `test_gates`) and `--start-location <location id>` start a new game in an authored test system by hand: `Godot --path . res://Main.tscn -- --start test_hub`. In game, F2 shows the session panel (HOST / JOIN by direct IP).

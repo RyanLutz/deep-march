@@ -12,6 +12,12 @@ uniform vec3 emission : source_color = vec3(0.0);   // space dust: self-lit spec
 uniform float tumble_speed = 0.0;   // rad/s; 0 = no tumble (rocks)
 uniform float glint_power = 1.0;    // emission × |facing|^glint_power
 uniform float pixel_size = 0.0;     // > 0: each instance spans this many screen pixels at any distance
+uniform vec3 drift = vec3(0.0);     // dust: world drift in wrap_size units per second (XZ used)
+uniform float density = 1.0;        // dust: share of specks shown; the rest scale to 0
+uniform float twinkle = 0.0;        // dust: 0..1 depth of each speck's own fade cycle
+uniform float twinkle_speed = 1.0;  // dust: base rate of that cycle (rad/s)
+
+varying float v_twinkle;
 
 float hash(float n) { return fract(sin(n) * 43758.5453); }
 
@@ -22,10 +28,15 @@ vec3 rotate(vec3 v, vec3 k, float a) {
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;   // MultiMesh: includes the instance transform
-	vec2 d = origin.xz - CAMERA_POSITION_WORLD.xz;
+	vec2 d = origin.xz - CAMERA_POSITION_WORLD.xz + drift.xz * wrap_size * TIME;
 	vec2 w = mod(d + 0.5 * wrap_size, wrap_size) - 0.5 * wrap_size;
-	vec3 shift = vec3(w.x - d.x, 0.0, w.y - d.y);
+	vec3 shift = vec3(w.x - d.x + drift.x * wrap_size * TIME, 0.0, w.y - d.y + drift.z * wrap_size * TIME);
 	vec3 off = VERTEX - origin;
+	float sid = float(INSTANCE_ID);
+	if (hash(sid + 6.0) >= density) {
+		off = vec3(0.0);   // this speck is off
+	}
+	v_twinkle = 1.0 - twinkle * (0.5 + 0.5 * sin(TIME * twinkle_speed * (0.5 + hash(sid + 7.0)) + hash(sid + 8.0) * TAU));
 	if (pixel_size > 0.0) {
 		// Unit mesh offset × world size of pixel_size px at this depth (perspective).
 		float depth = -(VIEW_MATRIX * vec4(origin + shift, 1.0)).z;
@@ -45,6 +56,6 @@ void vertex() {
 void fragment() {
 	ALBEDO = albedo;
 	ROUGHNESS = 0.95;
-	EMISSION = emission * pow(abs(dot(NORMAL, VIEW)), glint_power);
+	EMISSION = emission * pow(abs(dot(NORMAL, VIEW)), glint_power) * v_twinkle;
 	ALPHA = 1.0;   // the celestial SubViewport composite reads alpha (system-solar_system.md §3)
 }

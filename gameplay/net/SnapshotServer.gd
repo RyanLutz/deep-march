@@ -144,6 +144,9 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 					_send_spawn(rec, e, kind)
 	for ship in rec.bus.registry.query(&"ship"):
 		_send_event(rec, &"ship_spawned", [ship])
+	for z in rec.bus.get_parent().get_children():   # zones built before this peer came (sites_hazard)
+		if z is HazardZone:
+			_send_event(rec, &"hazard_zone_changed", [(z as HazardZone).announcement(), true])
 
 
 # ─── Snapshots (§5.1) ─────────────────────────────────────────────────────────

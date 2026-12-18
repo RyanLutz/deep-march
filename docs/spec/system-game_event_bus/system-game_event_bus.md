@@ -88,6 +88,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `ai_target_acquired` | I | Reserved: no listener |
 | `ai_target_lost` | I | Reserved: no listener |
 | `explosion_triggered` | I+M | Reserved: no listener (Audio / physics impulse) |
+| `hazard_zone_changed` | I+M | HazardZone (server) -> HazardFeel (client); the relay also sends the zones of an instance to a peer that enters it |
 | `game_mode_changed` | G | One emitter: the client mode owner `PlayerState` (N-13) |
 | `galactic_map_toggled` | G | Reserved: no listener |
 | `warp_destination_selected` | G | Galaxy-map selection; `SystemMap` turns it into `request_warp` to the target system's arrival location |
@@ -302,6 +303,9 @@ to judge the size of the hit (warp interrupt sum, AI defensive response).
 | Signal | Args | Emitted By | Listened By |
 |---|---|---|---|
 | `explosion_triggered` | `position: Vector3, radius: float, intensity: float` | Asteroid (on destruction), GuidedProjectilePool (blast) | Reserved: future Audio, physics impulse system. VFX is **not** driven from here — see note |
+| `hazard_zone_changed` | `zone: Dictionary, active: bool` | HazardZone (server; built = true, freed = false) | HazardFeel (client): camera blend, dust, Geiger sound, wind. `zone` = key, kind, center, radius_m, warn_factor, falloff (samples), noise, look |
+| `hazard_dust_changed` | `weight: float, values: Dictionary` | HazardFeel (client) | LocationBackdrop dust layers: each shader value goes from the layer's own toward `values` by `weight` |
+| `mine_clicked` | `position: Vector3, params: Dictionary` | Mine (client picture; not on the dedicated server) | HazardFeel: one click from a small pool of AudioStreamPlayer3D. `params` = the mine's `click` data (volume, pitch and volume variation) |
 
 **`explosion_triggered` — `intensity`:** A normalized float (0.0–1.0) representing
 the relative scale of the explosion. `1.0` for a ship death or large asteroid.

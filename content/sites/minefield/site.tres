@@ -15,8 +15,26 @@ params = {
 "label": false,
 "mine": {
 "blast_radius_m": 120.0,
+"blink": {
+"brightness_far": 0.5,
+"brightness_near": 2.2,
+"flash_sec": 0.1,
+"jitter": 0.15,
+"near_m": 120.0,
+"near_period_sec": 1.2,
+"period_sec": 4.0
+},
+"click": {
+"pitch_var": 0.1,
+"volume_db": -12.0,
+"volume_var_db": 2.0
+},
+"click_range_m": 250.0,
 "damage": 70.0,
 "effect": "explosion_small",
+"ring_color": Color(0.9, 0.25, 0.2, 0.1),
+"ring_width_m": 1.0,
+"spot_scale": 0.3,
 "trigger_radius_m": 100.0,
 "visible_range_m": 600.0
 },

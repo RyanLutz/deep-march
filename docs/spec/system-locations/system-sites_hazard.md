@@ -55,14 +55,24 @@ Build 4 (2026-12-17). All values are placeholders in `.tres`.
 - **Site tables.** Hazard weights are `own_stream` (no existing site moves), `max_per_location` 1: `minefield` in `deep_space` (0.02, x15 with a graveyard, x8 with a derelict ship) and `belt` (0.1, same modifiers) next to the hideout entry; `radiation_zone` in `deep_space`, `belt` (0.5), `planet_orbit`, `moon_orbit` (0.3) when the star is `neutron_star` or `blue_giant`, and in `spatial_rift` (0.4, any star); `gas_cloud` in `planet_orbit` (0.6) when the planet is a `gas_giant`. `SiteCondition` got `value` (text match) and the stats `star_type` and `planet_type` (`SiteGenerator` adds `planet_type` to the stats of a planet location). Own-stream sites now join `picked`, so a later own-stream weight can use `has_site`.
 - **Test.** `test/HazardCheck.tscn`.
 
-Scan reveal built (Build 10, `system-discovery.md`): approach never discovers a site with `hidden_until_scanned`; only a scan does, and then the local map shows its mines. Not built: zone look (see "Radiation zone: intensity, look and sound") and map marker (a zone has no mesh), the nebula strength modifier (`nebula_strength` is still 0), the reactor wreck source of radiation (no such site yet), sparing a faction's own ships from its mines, the ion storm.
+Build 5 (2026-12-18), the three looks of this file:
+
+- **Shared.** `ZoneField` (`gameplay/world/ZoneField.gd`, pure): `intensity(p)` along the falloff samples, `density(p)` = noise x envelope, `in_warning(p)`. The server (`HazardZone`) and the client (`HazardFeel`) build it from the same dictionary, so both give the same value at a point. Instance signal `hazard_zone_changed(zone, active)` is mirrored (added to `InstanceRelay.MIRRORED`); `SnapshotServer.on_peer_moved` also sends the zones of the instance to the peer that enters it. The falloff Curve travels as 33 samples. Client system `HazardFeel` (a node in `Main.tscn`, removes itself on a headless run): the camera gets an `Environment` copy (`base_environment`) only while a zone acts on the view; dust goes through `GameEventBus.hazard_dust_changed` to the dust layers of `LocationBackdrop` (new uniforms `drift`, `density`, `twinkle`, `twinkle_speed` in `backdrop_debris.gdshader`); metric `HazardFeel.update`.
+- **Radiation.** Damage per tick is `dps x intensity x interval_sec`. Geiger: `AudioStreamPlayer` with an `AudioStreamRandomizer`, Poisson clicks by `rate_min`..`rate_max` (warning band: `rate_min`). Samples are made by `tools/make_hazard_samples.gd` (`assets/audio/hazard/`). No pulse, no drawn cloud.
+- **Gas cloud.** `drag = drag_max x density` per ship (`drag` renamed `drag_max`). `FogVolume` per zone with `gas_fog.gdshader` and a `NoiseTexture2D` of the same noise (`normalize` off); volumetric fog on in the camera copy only inside the zone or its warning band and only below `look.fog_max_height`; teal ambient; dust drift; wind loop (`gas_wind_loop.wav`, volume by density, pitch by speed). No bus layout exists, so the wind plays on the Master bus; a `GasWind` bus comes with the first bus layout.
+- **Mine.** Body (sphere and six spikes from primitives) and spot are shared meshes and materials; per-mine instance values `blink_phase`, `blink_period`, `blink_flash`, `blink_level`, `spot_color` (`mine_spot.gdshader`). A 0.2 s timer per mine refreshes level, period, the spot range and the ring (no per-frame script); a second timer per mine times the click to the flash. `GameEventBus.mine_clicked` -> `HazardFeel` pool of 6 `AudioStreamPlayer3D` (attenuation off: the camera is far above, the range is `click_range_m` from the ship). Trigger ring (`mine_ring.gdshader`, additive, flat) only after the scan (`PlayerState.knows_site`). Mines draw and play nothing on a dedicated server.
+- **Tests.** `HazardCheck` (all build checks of the three sections), windowed `HazardFeelLiveTest`, `GasFogTest`, `MineLiveTest`.
+
+**Fog test result (2026-12-18, Apple GPU, 1280x720).** GPU time per frame without / with fog: 2.03 / 2.71 ms at camera height 50, 1.96 / 2.59 ms at 500, 1.86 / 2.47 ms at 80000 (about +0.6 ms, far inside the 16.7 ms budget; the wall frame time was capped at 8.33 ms by the display). Look: good at 50 to 500 m (the pilot range): thick patch hazes the ship, thin patch leaves it clear. At 1500 m the patches are a few coarse soft blobs. From 3000 m up the fog is not visible at all (the thin volume falls between the fog slices of the froxel buffer; a thicker volume at height did not help). So the FogVolume fails the "coarse or wrong at high zoom" criterion for tactical zoom. Interim: `fog_max_height` (2000 m) turns the fog off above it; ambient shift, dust and wind still work. Fallback (GPUParticles3D sprites and the per-ship `haze` instance value) is not built: the ship part needs a shader with an instance value on every hull material, which is not small. Decision pending (record in `docs/decisions_log.md`).
+
+Scan reveal built (Build 10, `system-discovery.md`): approach never discovers a site with `hidden_until_scanned`; only a scan does, and then the local map shows its mines. Not built: the map marker of a zone (a zone has no mesh), the nebula strength modifier (`nebula_strength` is still 0), the reactor wreck source of radiation (no such site yet), sparing a faction's own ships from its mines, the ion storm.
 
 
 A minefield is a ring of small bodies that deal damage on contact. A storm zone is a circle with a visual tint and a sensor range penalty.
 
 ## Radiation zone: intensity, look and sound (user, 2026-12-18)
 
-Status: specified, not built. Replaces the flat damage rate and the "zone look" open point for the radiation zone. The gas cloud and the mine look are settled in later sections.
+Status: built 2026-12-18 (damage by intensity, `hazard_zone_changed`, `HazardFeel`: camera environment copy, dust, Geiger). Replaces the flat damage rate and the "zone look" open point for the radiation zone. The gas cloud and the mine look are settled in later sections.
 
 **Intensity.** A zone is a centre point and `radius_m`. There is no object at the centre; a later source (reactor wreck, star) sits at the centre point. `intensity(d)` for a point at distance `d` from the centre:
 - 0 outside `radius_m`.
@@ -79,7 +89,7 @@ Status: specified, not built. Replaces the flat damage rate and the "zone look" 
 
 **Data (`params.zone` in the site `.tres`, nothing in code).** `dps`, `interval_sec`, `radius_m`, `falloff` (Curve), `warn_factor`, and `look`: `ambient_color`, `tint`, `glow_boost`, dust start and end values (`emission`, `drift_speed`, `density`, `twinkle`, `tumble_speed`, `pixel_size`), `rate_min`, `rate_max`, `smooth_sec`.
 
-**Client data.** The zone lives on the server (`HazardZone`). The client needs centre, `radius_m` and `look` of each zone of the shown location. One instance bus signal `hazard_zone_changed` (server, mirrored to the client) carries them when an instance builds and when a zone is added or freed. Add it to `SIGNAL_CATALOG.md` when built. The dedicated server draws and plays nothing. The camera blend, dust and sound are a client system `RadiationFeel` that reads the mirrored zones and the shown ship's position.
+**Client data.** The zone lives on the server (`HazardZone`). The client needs centre, `radius_m` and `look` of each zone of the shown location. One instance bus signal `hazard_zone_changed` (server, mirrored to the client) carries them when an instance builds and when a zone is added or freed. Add it to `SIGNAL_CATALOG.md` when built. The dedicated server draws and plays nothing. The camera blend, dust and sound are a client system `HazardFeel` (it also does the gas cloud and the mine click) that reads the mirrored zones and the shown ship's position.
 
 **Several zones.** Intensity at the camera is the maximum over the zones that reach it, not the sum.
 
@@ -89,7 +99,7 @@ Status: specified, not built. Replaces the flat damage rate and the "zone look" 
 
 ## Gas cloud: density from noise, fog volume, wind (user, 2026-12-18)
 
-Status: specified, not built. Replaces the flat `drag` of the gas cloud. Shares the client system `HazardFeel` (camera blend, dust, sound) and the mirrored zone signal with the radiation zone (previous section).
+Status: built 2026-12-18 except that the FogVolume fails the fallback criteria at high camera height (see "Fog test result" below). Replaces the flat `drag` of the gas cloud. Shares the client system `HazardFeel` (camera blend, dust, sound) and the mirrored zone signal with the radiation zone (previous section).
 
 **Density.** `density(p)` at world point `p` (XZ) is in 0..1:
 - 0 outside `radius_m`.
@@ -120,7 +130,7 @@ Status: specified, not built. Replaces the flat `drag` of the gas cloud. Shares 
 
 ## Mine: look, blink and sound (user, 2026-12-18)
 
-Status: specified, not built. The mine behaviour (trigger, blast, hidden until scanned, refill) is unchanged.
+Status: built 2026-12-18. The mine behaviour (trigger, blast, hidden until scanned, refill) is unchanged.
 
 **Body.** A small dark sphere with short spikes, built in Godot from primitive meshes (one shared mesh and material for all mines). Lit by the star only. One small red emissive spot on the top, so the top-down camera sees it. No `OmniLight3D` on a mine (a field has 12 or more): the camera bloom gives the glow. The faction tint of the entity (`tint`) colours the spot, so a pirate field is red.
 
@@ -147,13 +157,15 @@ Status: specified, not built. The mine behaviour (trigger, blast, hidden until s
 
 ## Not built yet
 
-1. The scan reveal of mines (needs the scan).
-2. Zone look and map marker; the nebula strength modifier; the reactor wreck source.
+1. Map marker of a zone; the nebula strength modifier; the reactor wreck source.
+2. Gas cloud look from high up (fog fallback, see "Fog test result"); a `GasWind` audio bus (needs a bus layout).
 3. The ion storm: with the events system and the nebula foreground.
 
 ## Open
 
-- Values: trigger and blast radius, damage, drag and hull damage rates, counts per kind.
-- How a zone looks (tint, particles) and how it shows on the map.
+- Values: all look, blink and sound values are first guesses, tuned in play (trigger and blast radius, damage, drag and hull damage rates, counts per kind).
+- Gas fog above 2000 m: keep it off, or build the fallback (sprites and per-ship haze). Settle and record in `docs/decisions_log.md`.
+- Whether the radiation glow and tint should reach the dust and the backdrop: the tint does reach the nebula (seen in a picture); the dust is set directly.
+- The mine flash time in the shader (`TIME`) and the click timer (engine ticks) are not locked together; a drift of a few tens of ms is possible.
 - Overlap with the nebula foreground and who owns the storm effect (`system-nebula.md` §7, §9).
 - Whether a hazard can be seen before a scan, other than mines.

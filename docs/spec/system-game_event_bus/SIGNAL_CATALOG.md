@@ -37,6 +37,7 @@ signal ship_spawned(ship: Node)                                                 
 signal shield_depleted(ship: Node)                                                # [I+M]
 signal hull_critical(ship: Node, percent: float)                                  # [I+M]
 signal explosion_triggered(position: Vector3, radius: float, intensity: float)    # [I+M]
+signal hazard_zone_changed(zone: Dictionary, active: bool)                        # [I+M] HazardZone (server): a zone built (true) or freed (false): key, kind, center, radius_m, warn_factor, falloff samples, noise, look; also sent to a peer that enters the instance -> HazardFeel (client)
 signal ship_damaged(victim: Node, attacker: Node, amount: float)                  # [I+M] amount = shield absorbed + hull damage of one impact; also for shield-only hits (F5)
 signal warp_state_changed(ship: Node, old_state: String, new_state: String)       # [I+M]
 signal warp_interrupted(ship: Node, reason: String)                               # [I+M]
@@ -46,6 +47,10 @@ signal group_path_changed(ship: Node, path: Array)                              
 signal loadout_changed(ship: Node, slot_id: String, item_id: String)              # [I+M owner]
 signal location_boundary_warning(ship: Node, distance_outside: float)             # [I+M owner]
 signal location_last_player_left(location_id: StringName)                        # [I] LocationManager (instance goes to sleep) → SiteStateStore.watch consumers (server; system-sites_natural.md §4)
+
+# ─── Hazard look (client) ──────────────────────────────────────────────────────
+signal hazard_dust_changed(weight: float, values: Dictionary)                      # [G] HazardFeel -> LocationBackdrop dust layers (client only): shader values blended from the layer's own by weight
+signal mine_clicked(position: Vector3, params: Dictionary)                         # [G] Mine (client only): a flash within click range of the shown ship -> HazardFeel plays one click (pool of AudioStreamPlayer3D)
 
 # ─── Game Mode / Maps ──────────────────────────────────────────────────────────
 signal game_mode_changed(old_mode: String, new_mode: String)                      # [G]
@@ -144,6 +149,7 @@ signal hardpoint_destroyed(ship: Node, hardpoint_id: String)                    
 signal shield_hit(ship: Node3D, hit_position_local: Vector3)                      # [I+M]
 signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
 signal explosion_triggered(position: Vector3, radius: float, intensity: float)    # [I+M]
+signal hazard_zone_changed(zone: Dictionary, active: bool)                        # [I+M] HazardZone (server): a zone built (true) or freed (false): key, kind, center, radius_m, warn_factor, falloff samples, noise, look
 signal hazard_damage(target: Node, amount: float, bypass_shields: bool, source: StringName) # [I] Mine, HazardZone, trapped wreck (server) -> DamageResolver (system-sites_hazard.md); radiation bypasses shields
 
 # ─── Requests ──────────────────────────────────────────────────────────────────

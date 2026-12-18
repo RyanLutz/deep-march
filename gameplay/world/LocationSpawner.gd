@@ -203,7 +203,7 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 	return out
 
 
-## One `hazard_zone` entry per site with `params.zone` {kind, radius_m, dps, interval_sec, drag}
+## One `hazard_zone` entry per site with `params.zone` {kind, radius_m, dps, interval_sec, drag_max, falloff, noise, look}
 ## (system-sites_hazard.md). No RNG draw. Built by `run` on the server only.
 static func hazard_zones_of(def: LocationDefinition) -> Array:
 	var out: Array = []
@@ -474,7 +474,8 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 				z.radius_m = float(entry.get("radius_m", 1000.0))
 				z.dps = float(entry.get("dps", 0.0))
 				z.interval_sec = float(entry.get("interval_sec", 1.0))
-				z.drag = float(entry.get("drag", 0.0))
+				z.drag_max = float(entry.get("drag_max", 0.0))
+				z.entry = entry
 				z.site_key = String(entry.get("site_key", ""))
 				z.center = center
 				parent.add_child(z)

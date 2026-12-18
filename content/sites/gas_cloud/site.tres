@@ -1,6 +1,10 @@
-[gd_resource type="Resource" script_class="SiteDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[sub_resource type="Curve" id="falloff"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.35, 0.6), 1.5, 1.5, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 3
 
 [resource]
 script = ExtResource("1")
@@ -10,9 +14,53 @@ category = "hazard"
 params = {
 "footprint_m": 2500.0,
 "zone": {
-"drag": 0.5,
+"drag_max": 0.5,
+"falloff": SubResource("falloff"),
 "kind": "drag",
-"radius_m": 2500.0
+"look": {
+"ambient_color": Color(0.25, 0.6, 0.6, 1),
+"dust_end": {
+"density": 0.6,
+"drift_speed": 0.01,
+"emission": Color(0.5, 1.0, 0.95, 1),
+"glint_power": 1.0,
+"pixel_size": 2.0,
+"tumble_speed": 0.5,
+"twinkle": 0.2
+},
+"dust_fade_in": 0.2,
+"dust_start": {
+"density": 1.0,
+"drift_speed": 0.0,
+"emission": Color(0.9, 0.93, 1, 1),
+"glint_power": 3.0,
+"pixel_size": 1.5,
+"tumble_speed": 1.5,
+"twinkle": 0.0
+},
+"drift_deg": 200.0,
+"fog_color": Color(0.1, 0.65, 0.9, 1),
+"fog_density": 0.0016,
+"fog_height_m": 400.0,
+"fog_length": 3000.0,
+"fog_max_height": 2000.0,
+"fog_length_per_height": 1.4,
+"smooth_sec": 1.0,
+"twinkle_speed": 1.0,
+"wind_pitch_max": 1.6,
+"wind_pitch_min": 0.7,
+"wind_speed_ref": 300.0,
+"wind_volume_max": -6.0,
+"wind_volume_min": -40.0
+},
+"noise": {
+"contrast": 2.2,
+"frequency": 0.0012,
+"octaves": 3,
+"seed": 4711
+},
+"radius_m": 2500.0,
+"warn_factor": 1.3
 }
 }
 discover_xp = 10

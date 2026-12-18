@@ -20,6 +20,8 @@ var _light_energy: Array[float] = []
 var _layers: Array = []
 ## [root, parallax, debris material, mean depth, wrap] per asteroid_field layer (height-scaled).
 var _fields: Array = []
+## [material, base values] per dust layer: a hazard zone blends them (sites_hazard.md, HazardFeel).
+var _dust: Array = []
 
 
 ## Lights and layers for `def` (kind from ContentRegistry; none = lights only).
@@ -49,9 +51,24 @@ func build(def: LocationDefinition, cfg: LocationsConfig) -> void:
 				_fields.append([root, layer.parallax, mat,
 					(float(p.get("depth_min", 1.0)) + float(p.get("depth_max", 4.0))) * 0.5,
 					float(p.get("spread", 12.0)) * 2.0])
+				if p.has("emission"):
+					_dust.append([mat, {"emission": p.get("emission"), "tumble_speed": float(p.get("tumble_speed", 0.0)),
+						"glint_power": float(p.get("glint_power", 1.0)), "pixel_size": float(p.get("pixel_size", 0.0)),
+						"drift": Vector3.ZERO, "density": 1.0, "twinkle": 0.0}])
 			else:
 				_layers.append([root, layer.parallax, layer.tilt_follow])
+	if not _dust.is_empty() and DisplayServer.get_name() != "headless":
+		GameEventBus.hazard_dust_changed.connect(_on_hazard_dust)
 	PerformanceMonitor.end("LocationBackdrop.build")
+
+
+## Dust under a hazard zone: each value goes from its base toward the zone value by `weight` (0 = base).
+func _on_hazard_dust(weight: float, values: Dictionary) -> void:
+	for d: Array in _dust:
+		var mat := d[0] as ShaderMaterial
+		for k: String in values:
+			var base = d[1].get(k)
+			mat.set_shader_parameter(k, values[k] if base == null else lerp(base, values[k], weight))
 
 
 ## One entry per star: { direction (light travel, unit), energy, color }. Pure (§4.5).

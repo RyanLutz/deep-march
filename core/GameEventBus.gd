@@ -17,6 +17,7 @@ signal ship_spawned(ship: Node)                                                 
 signal shield_depleted(ship: Node)                                                # [I+M]
 signal hull_critical(ship: Node, percent: float)                                  # [I+M]
 signal explosion_triggered(position: Vector3, radius: float, intensity: float)    # [I+M]
+signal hazard_zone_changed(zone: Dictionary, active: bool)                        # [I+M] HazardZone zones of the shown instance -> HazardFeel
 signal ship_damaged(victim: Node, attacker: Node, amount: float)                  # [I+M]
 signal warp_state_changed(ship: Node, old_state: String, new_state: String)       # [I+M]
 signal warp_interrupted(ship: Node, reason: String)                               # [I+M]
@@ -25,6 +26,10 @@ signal warp_forming_changed(ship: Node, forming: bool)                          
 signal group_path_changed(ship: Node, path: Array)                               # [I+M owner] F4; own group leader's path → ShipPips
 signal loadout_changed(ship: Node, slot_id: String, item_id: String)              # [I+M owner]
 signal location_boundary_warning(ship: Node, distance_outside: float)             # [I+M owner]
+
+# ─── Hazard look (client) ───
+signal hazard_dust_changed(weight: float, values: Dictionary)                      # [G] HazardFeel -> LocationBackdrop dust layers: shader values, blended from the layer's own by weight
+signal mine_clicked(position: Vector3, params: Dictionary)                         # [G] Mine (client picture) -> HazardFeel: a flash within click range of the shown ship; params = the mine's `click` data
 
 # ─── Game Mode / Maps ──────────────────────────────────────────────────────────
 signal game_mode_changed(old_mode: String, new_mode: String)                      # [G]
