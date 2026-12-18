@@ -118,6 +118,33 @@ Status: specified, not built. Replaces the flat `drag` of the gas cloud. Shares 
 
 **Build checks.** `HazardCheck` gains: density is 0 outside, equal on server and client for the same point, drag scales with density, and two ships at one point get the same drag. The fog test above.
 
+## Mine: look, blink and sound (user, 2026-12-18)
+
+Status: specified, not built. The mine behaviour (trigger, blast, hidden until scanned, refill) is unchanged.
+
+**Body.** A small dark sphere with short spikes, built in Godot from primitive meshes (one shared mesh and material for all mines). Lit by the star only. One small red emissive spot on the top, so the top-down camera sees it. No `OmniLight3D` on a mine (a field has 12 or more): the camera bloom gives the glow. The faction tint of the entity (`tint`) colours the spot, so a pirate field is red.
+
+**Blink: subtle.** The blink must not make a field easy to see from far. Rules:
+- A short flash, not a steady glow: `flash_sec` (about 0.1 s) every `period_sec` (about 4 s), each mine with its own random phase and a small jitter, so a field never blinks as one.
+- Dim at long range, brighter near. Brightness goes from `brightness_far` (below the glow threshold, so no bloom) to `brightness_near` (above it) as the ship comes from `visible_range_m` to `near_m`. Near `near_m` the period shortens to `near_period_sec`: the blink speeds up as a ship comes close.
+- The spot is small. At the camera heights the player uses, a far mine is one faint point that shows only for a moment.
+- Every value is data. The first values are a guess; the user tunes them in play.
+- A shader instance value drives it (`blink_phase`, `blink_level`). No script runs per mine per frame beyond the visibility range.
+
+**Visibility.** The body and spot are not drawn past `visible_range_m` (as built). After a scan of the field, the spots show at any range as faint points (the scan state is the client's knowledge of the site; same source as the local map).
+
+**Trigger ring (scan only).** After a scan, a thin flat ring at `trigger_radius_m` on the play plane around each mine. A small ring mesh and an unshaded additive shader (a `Decal` does not suit: nothing lies under the ships to receive it). Hidden before the scan. Faint, so a field of rings does not wash out the screen.
+
+**Explosion.** The existing `effect` entry (`explosion_small`) and existing effect atoms. No new explosion system.
+
+**Sound.** No warning sound, and none on a mine the player has not scanned except a small mechanical click on each flash. The click is heard only within `click_range_m` (about 250 m) and is quiet. One click sample (`assets/audio/hazard/mine_click.wav`, made by a script), one `AudioStreamPlayer3D` per click as needed from a small pool, pitch and volume varied a little (`AudioStreamRandomizer`). Client only.
+
+**Data (`params.entity.mine`).** The existing keys plus `blink` {`period_sec`, `jitter`, `flash_sec`, `brightness_far`, `brightness_near`, `near_m`, `near_period_sec`}, `click_range_m`, `ring_color`.
+
+**Saved state.** None (the scan knowledge is saved by the discovery system, `system-discovery.md`).
+
+**Build checks.** `HazardCheck` gains: the blink phases of a field differ; the spot is below the glow threshold at `visible_range_m` and above it at `near_m` (computed from the data); the click sound plays only inside `click_range_m`; the ring exists only after the scan.
+
 ## Not built yet
 
 1. The scan reveal of mines (needs the scan).

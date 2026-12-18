@@ -4501,3 +4501,8 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - User: drawn cloud that hazes the ships; density from a noise map; wind sound with pitch by speed and volume by density; use `FogVolume` as the first try.
 - Reverses an earlier Claude note that `FogVolume` did not suit the top-down camera: the haze on ships needs a volume. Fallback if the test fails: `GPUParticles3D` sprites plus a per-ship `haze` instance value. Server and client share one `FastNoiseLite` setting so the drag matches what is seen.
 - Spec updated: yes (system-sites_hazard.md "Gas cloud: density from noise, fog volume, wind")
+
+## 2026-12-18 — Mine look: subtle blink, mechanical click, scan ring
+
+- User: no warning sound for an unscanned field, only the small mechanical click that goes with each blink. Claude: the blink is a short flash, each mine on its own phase, dim far and brighter near (below the glow threshold at 600 m), speeding up as a ship nears; all values data, tuned in play.
+- Spec updated: yes (system-sites_hazard.md "Mine: look, blink and sound")
