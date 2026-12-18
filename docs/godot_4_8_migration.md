@@ -33,3 +33,7 @@ Source: https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_god
 - `PerfProbe`: fps 119 to 120, proc 9.1 to 9.8 ms (4.7.2: 9.4 to 10.4 ms). VRAM reads 902 MB on 4.8 vs 482 MB on 4.7.2.
 - `StationViewLiveTest` screenshots: no visible difference (text, planet, sky).
 - godot_ai 4.4.2: loads in the 4.8 editor; editor use not tested here (headless only).
+
+## Follow-up (2026-12-18)
+- StanceCheck "repeat attack, same target": 10 runs each, 4.7.2 0 fails, 4.8 5 fails. Cause: an escort shot hits the player ship (victim 7, attacker 8, an escort), so the Defensive fan-out orders every escort to attack escort 8: TACTICAL_ATTACK re-entered with a new target. Not an engine break: no friendly-fire filter exists; 4.8 timing changes how often the escort lines up on the player. Todo line added.
+- VRAM 482 MB (4.7.2) vs 902 MB (4.8): the Godot counter `RENDER_VIDEO_MEM_USED` changed. Process memory (ps rss) was about 909 MB on both, fps 119 to 120 on both. Not a real increase.

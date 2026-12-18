@@ -261,3 +261,6 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 [ ] 9 `Condition "!is_inside_tree()" ... Returning: Transform3D()` errors per run in the tour log: trace the source
 [ ] Patrol checkpoint showed no ships in the tour (camera placement may explain it); check by hand with `--start test_hub`
 
+
+## Found in the Godot 4.8 check (2026-12-18)
+[ ] Friendly fire: an escort's shots can hit the player ship (no faction filter in `ProjectileManager` rays), and Defensive stance then makes every escort attack that escort. `StanceCheck` "repeat attack, same target" fails about 5 of 10 runs on 4.8 (0 of 10 on 4.7.2) because of it; decide the rule in a spec (system-weapons), then fix the code or the check
