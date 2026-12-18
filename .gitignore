@@ -23,3 +23,5 @@ graphify-out/
 # Claude Code worktrees
 /.claude/worktrees/
 docs/screens/
+test/SitesTourTest.gd.uid
+scenes/tools/viewer_stars.gdshader.uid
