@@ -35,3 +35,4 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Fuel and heat](fuel-and-heat.md) | raw | No fuel yet; heat only on weapons; costs for cruise and jumps are for later |
 | [Site visuals](site-visuals.md) | raw | Make the sites and ambience look right now that the data objects exist; needs the native feature audit first |
 | [Godot native replacements](godot-native-replacements.md) | raw | Find hand-built things (effects and so on) that Godot has natively; the user saw some neat ones |
+| [Engine streamer profile](engine-streamer-profile.md) | raw | Streamer cross-section follows the nozzle outline from the mesh; full ring profile near, flat ribbon far (LOD) |
