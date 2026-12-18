@@ -1,13 +1,13 @@
 # Deep March (All Space)
 
-Space combat and trade game. Godot 4.7 (.NET), GDScript. Docs start at `docs/agent_brief.md`; specs are in `docs/spec/`.
+Space combat and trade game. Godot 4.8 (.NET), GDScript. Docs start at `docs/agent_brief.md`; specs are in `docs/spec/`.
 
 ## Play in the hand-authored test system
 
 `test_hub` has 17 hand-placed locations that cover every location kind and site type. `test_gates` holds the gate partner. Both are test-only: the map, the start search and the gate pass never pick them.
 
 ```
-/Applications/Godot_mono.app/Contents/MacOS/Godot --path . res://Main.tscn -- --start test_hub
+/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot --path . res://Main.tscn -- --start test_hub
 ```
 
 - Start at another location: add `--start-location test_hub/belt_2`.

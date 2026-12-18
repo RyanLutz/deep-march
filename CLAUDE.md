@@ -9,9 +9,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
+Godot binary: `/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot` (default, used in the commands below). Legacy 4.7.2: `/Applications/Godot_mono.app/Contents/MacOS/Godot` (do not use for the project after the 4.8 upgrade). Migration notes: `docs/godot_4_8_migration.md`.
+
 **Syntax check (headless):**
 ```
-/Applications/Godot_mono.app/Contents/MacOS/Godot --headless --check-only --script res://path/to/File.gd
+/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot --headless --check-only --script res://path/to/File.gd
 ```
 Autoload names (e.g. `GameEventBus`) show as false "not declared" errors in this mode; ignore those. The check and a running game write the same `user://logs/godot.log`; do not tail it during a check.
 
@@ -48,7 +50,7 @@ graphify update .
 - `test/UIStyleCheck.tscn` — headless guard: fails on new color literals, own style boxes or number font sizes in UI files past the reviewed per-file counts
 - `test/GroupMoveCheck.tscn` — headless check of group moves (speed, formation, obstacle path, follower dodge, player-only order, stop)
 - `test/GroupMoveLiveTest.tscn` — Main + warp to a belt + Tactical group move of the player and escorts (path line, formation)
-- `test/HostedSessionTest.tscn` — 2-player hosted session: run the host in the editor, then start a client with `/Applications/Godot_mono.app/Contents/MacOS/Godot --path . res://test/HostedSessionTest.tscn -- --join 127.0.0.1 --bot`
+- `test/HostedSessionTest.tscn` — 2-player hosted session: run the host in the editor, then start a client with `/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot --path . res://test/HostedSessionTest.tscn -- --join 127.0.0.1 --bot`
 
 - `test/StartOverrideLiveTest.tscn` — windowed: `-- --start test_hub [--shots <dir>]`, system map lists all locations, warps to 3 kinds, common gate jump to `test_gates`
 - `test/StressTest.tscn` — budget run (1000 entities, 250 AI ships): `--server` on one process, `--join 127.0.0.1 --bot` on the others
@@ -57,13 +59,13 @@ graphify update .
 
 **Dedicated server export:**
 ```
-/Applications/Godot_mono.app/Contents/MacOS/Godot --headless --path . --export-release "macOS Dedicated Server" build/server/AllSpaceServer.app
+/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot --headless --path . --export-release "macOS Dedicated Server" build/server/AllSpaceServer.app
 "build/server/AllSpaceServer.app/Contents/MacOS/All Space" --headless -- --server
 ```
 
 ## Architecture
 
-**Engine:** Godot 4.7 (.NET, net10.0), GDScript everywhere except `gameplay/weapons/ProjectileManager.cs` (C# only, performance-critical). Renderer: Forward+.
+**Engine:** Godot 4.8 (.NET, net10.0), GDScript everywhere except `gameplay/weapons/ProjectileManager.cs` (C# only, performance-critical). Renderer: Forward+.
 
 **Play plane:** All gameplay lives on the XZ plane at Y = 0. Velocities are `Vector3` with Y always 0. Rotations are Y-axis only (yaw). Ship forward is `-transform.basis.z`.
 

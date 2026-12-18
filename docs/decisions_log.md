@@ -4482,3 +4482,9 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - User: collision is the outline of the part seen from above, extruded to the part height; `ShipFactory` builds it; Godot ignores hulls made in Blender; the shipbuilding skill does not mention collision.
 - `ShipFactory._part_hull`: 2D convex outline on XZ, extruded between the part's lowest and highest Y, cached per part. Turret meshes left out. Measured: whole Zenith kit 40 ms, about 40 points per shape. Applies to all ship classes. Stations keep their `-hitbox` objects.
 - Spec updated: yes (system-ship.md "Collision Shapes", system-shipgen.md, system-ship_viewer.md)
+
+## 2026-12-18 — Engine upgraded from Godot 4.7.2 to 4.8 (.NET)
+
+- Branch `chore/godot-4.8`. `Godot.NET.Sdk/4.8.0`, feature tag "4.8", `gui/common/auto_focus_strategy=0` (Legacy) kept explicit. Binary path now `/Users/ryan/Applications/Godot_4.8_mono.app`; 4.7.2 is legacy.
+- No code changes needed: none of the listed API changes are used. Checks match the 4.7.2 baseline except a flaky `StanceCheck` case. Details in `docs/godot_4_8_migration.md`.
+- Spec updated: no (no spec names the engine version)
