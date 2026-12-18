@@ -30,9 +30,17 @@ How an asteroid looks and how its richness is set. Not in scope: mining, harvest
 
 **Mesher.** Surface nets on a grid of `grid_n` cells per side (24, data) in GDScript (C# is only for `ProjectileManager`). The vertex of a cell that crosses the surface is the mean of its edge crossings; normals come from the SDF gradient (central differences). Output through `SurfaceTool` to an `ArrayMesh`. Godot has no built-in SDF mesher (SDFGI is a lighting feature), so the mesher is ours. Build on a worker thread (`WorkerThreadPool`); the location waits for the system's meshes before it shows asteroids.
 
+**Mesher variants (2026-12-18, compare; `mesher` in `data/asteroid_gen.tres`, default `surface_nets`).** All four read the same `Field` genes (one seed gives one shape, lumps, craters, noise, spikes and metal field), so they compare fairly.
+- `surface_nets`: the mesher above, no LOD.
+- `surface_nets_lod` (A): surface nets at `grid_n_lod` (20) plus LODs.
+- `radial_lod` (B): an icosphere (`ico_level`, 3 = 642 vertices, +1 for a very large asteroid); each vertex moves along its ray from the centre to the SDF zero (sphere tracing from outside, Newton steps from the neighbour estimate for new vertices). Adaptive refinement: an edge is split when its midpoint, moved to the surface, is further than `adapt_tolerance` from the linear midpoint, up to `adapt_max_level` rounds (edges are marked, so there are no cracks); capped by `tri_max`. Normals from the SDF gradient. Vertex colours as in surface nets. Limit: a ray meets a thin spike only if a vertex lies near its axis, so B draws strange spikes only as far as the density allows.
+- `radial_two_shell` (C): one mesh, one surface, one index buffer. Shell 0 is the rock (as B, coarser: `rock_level_c`, spikes left out of the SDF). Shell 1 is the metal shell (rock and ice meshes) or crystals (strange meshes: a closed cone of `crystal_sides` sides per spike). **Vertex colour A is the shell id** (0 rock, 1 second shell); R = metal mask (rock) or metal height (metal shell), G = vein, B = crystal. The metal shell is a radial shell: radius = rock radius + (metal height - `metal_threshold`) x `metal_amplitude` - `metal_min_offset`, on an icosphere of `metal_level_c`. UV.x holds the mesh scale (1 / bounding radius before the scaling to 1). The shader lifts the metal shell along its direction by `richness` x `metal_gain` x (`metal_amplitude` x (`metal_threshold` - `metal_full`) + `metal_min_offset`) x UV.x, so a richer asteroid pushes more metal through the rock from the same mesh; at richness 0 the shell is under the rock by `metal_min_offset` (keep it above `adapt_tolerance`, or the shells z-fight). The seam is the depth test (sharp per pixel). The shader picks the metal or crystal look from the shell id; `shell_mode` (set from the mesher) switches the old metal-mask blend off. Ice keeps `metal_gain` 0: its metal shell stays hidden. The collision hull takes the envelope (rock, crystals, metal shell lifted at richness 1).
+
+**LOD.** `lod_levels` (2) index arrays per mesh through the native `lods` of `ArrayMesh.add_surface_from_arrays` (the default `surface_nets` has none). Indices come from `SurfaceTool.generate_lod` (meshoptimizer; deprecated in 4.8 but present, it logs a warning; `ImporterMesh.generate_lods` would change vertices) with `lod_target_ratio` (0.5, 0.2) of the triangles and `lod_error_max`. It keeps the vertices, so colours, shell ids and normals stay; levels that do not shrink are dropped. The key of a level is the mean edge length of its triangles x `lod_key_scale` (the engine uses a level when key x scale / distance falls under `rendering/mesh_lod/lod_change/threshold_pixels` of pixels). See Measured (compare) for the threshold.
+
 **Material channels, baked in vertex colour.** R = `metal_mask` (a second noise field, 0..1, patches and veins of metal). G = `vein_mask` (a thin band of noise, strange variant only). The mesh is shared; no per-asteroid mesh data.
 
-**Collision.** Server only. A `ConvexPolygonShape3D` from `Mesh.create_convex_shape(true, true)` of the mesh scaled to the tier size (physics shapes do not scale, so one shape per mesh and tier, cached). Replaces the `SphereShape3D`. `nav_radius` stays the radius of the bounding circle.
+**Collision.** Server only. A `ConvexPolygonShape3D` of the mesh scaled to the tier size (physics shapes do not scale, so one shape per mesh and tier, cached). Replaces the `SphereShape3D`. `nav_radius` stays the radius of the bounding circle. **Hull limit:** `hull_points_max` (80; 0 = the full convex hull): the points are the mesh vertex farthest along that many directions spread evenly over the sphere (at most that many, fewer after duplicates), taken from the envelope of the mesh (for the two-shell mesher: both shells). The hull of these points stays inside the full hull; `AsteroidMeshBuilder.hull_error` measures the gap (Hausdorff distance of the two hulls over 1500 directions; about 0.04 to 0.06 of the radius at 80 points). The full hull has 150 to 380 points and makes the physics step about 15 times slower in the bench.
 
 **The very large asteroid** is one unique mesh from its own seed (`hash(site_key)`) at a larger `grid_n` (data).
 
@@ -61,7 +69,7 @@ How an asteroid looks and how its richness is set. Not in scope: mining, harvest
 
 ## Data (`data/asteroid_gen.tres`)
 
-`mesh_count`, `grid_n`, `grid_n_large`, `domain`, `axis_ratio_max`, `lump_max`, `lump_smooth`, `noise_amp`, `noise_amp_fine`, `crater_count`, `crater_smooth`, `spike_count`, `lean_gain`, `spread`, `drop_min`, `strange_fraction`, and tier scales (existing `asteroid_scale`).
+`mesher`, `grid_n_lod`, `ico_level`, `adapt_tolerance`, `adapt_max_level`, `rock_level_c`, `metal_level_c`, `metal_amplitude`, `metal_threshold`, `metal_min_offset`, `crystal_sides`, `lod_levels`, `lod_target_ratio`, `lod_error_max`, `lod_key_scale`, `hull_points_max`, `mesh_count`, `grid_n`, `grid_n_large`, `domain`, `axis_ratio_max`, `lump_max`, `lump_smooth`, `noise_amp`, `noise_amp_fine`, `crater_count`, `crater_smooth`, `spike_count`, `lean_gain`, `spread`, `drop_min`, `strange_fraction`, and tier scales (existing `asteroid_scale`).
 
 ## Built so far (2026-12-18)
 
@@ -72,7 +80,22 @@ How an asteroid looks and how its richness is set. Not in scope: mining, harvest
 - **Richness and types:** `LocationSpawner.site_objects_of` fills `look.richness`, `look.asteroid_type`, `look.obj_index` for natural sphere sites. Strange system = a planet or moon of type `strange_planet` in the system manifest (`SiteGenerator.has_strange_planet`; no new flag on `SystemData`, generated systems have none). Locations of kind `strange_planet` use `strange` always. `ice_pocket` is `asteroid_type = "ice"` (its tint is gone). `SiteBody.drop_units` follows the drop formula (rounded).
 - **Measured (this machine, 12 meshes, grid 28):** about 75 ms a mesh, 380 ms for all 12 on the worker threads, about 1900 triangles a mesh, full convex hull about 420 points.
 - **Checks:** `test/AsteroidMeshCheck.tscn`. Look lab: `test/AsteroidLab.tscn`. Metric `Asteroids.build_meshes` (request to first use).
-- **Not built:** backdrop rocks reusing the meshes, level of detail, skipping the lower half, wonders with a hero shader, harvest by richness.
+- **Not built:** backdrop rocks reusing the meshes, skipping the lower half, wonders with a hero shader, harvest by richness.
+
+## Measured (compare, 2026-12-18, this machine, 1280x720, display capped at 120 Hz so GPU time is the measure)
+
+Rock meshes, 10 per set, build on one thread (`AsteroidBench`, `AsteroidLab`). GPU ms: 100 asteroids in the pilot camera (45 deg tilt, fov 75), no shadows, LOD threshold 1 px. Physics: 100 asteroids + 10 bumpers, 300 frames (the figures vary by about 30 % between runs).
+
+| mesher | triangles LOD0/1/2 | build ms/mesh (strange) | hull points (gap) | GPU ms 200 m / 500 m | physics ms avg/max (full hull) |
+|---|---|---|---|---|---|
+| surface_nets | 1854 | 79 (128) | 74 (0.058) | 1.12 / 0.94 | 1.2 / 1.4 (17 / 78) |
+| surface_nets_lod | 931/465/185 | 33 (51) | 70 (0.051) | 0.81 / 0.56 | 1.7 / 2.6 (25 / 117) |
+| radial_lod | 1860/930/371 | 85 (211) | 66 (0.057) | 0.88 / 0.57 | 1.4-4.0 / 1.8-13.8 (28 / 132) |
+| radial_two_shell | 2147/1072/428 | 46 (33) | 62 (0.032) | 0.94 / 0.61 | 1.4 / 1.8 (26 / 125) |
+
+- **Hull limit:** 80 points make the physics step about 15 times cheaper than the full hull (150 to 380 points) and cost 0.03 to 0.06 of the radius at the hull surface.
+- **LOD threshold** (`rendering/mesh_lod/lod_change/threshold_pixels`, default 1): the key of a level is its mean edge length, so a level is used when its edges project under that many pixels. Triangles drawn at 200 m, surface_nets_lod: 76k (1 px), 43k (2 px), 22k (4 px); at 500 m all asteroids are at LOD 2 from 4 px. In the pictures (`docs/screens/asteroids/compare/`, and `lod_px4/`) 2 px shows no difference at 200 or 500 m; 4 px starts to blur the coarse surface_nets_lod at 200 m. The project setting is not changed (it also acts on every other mesh with LODs); 2 is the value to use.
+- **Two-shell and LOD:** `generate_lod` keeps the vertices, so shell ids and colours survive; the check proves that no LOD triangle mixes shells.
 
 ## Saved state
 
@@ -84,7 +107,7 @@ New metric `Asteroids.build_meshes` (whole build, ms). Target (to be measured, n
 
 ## Build checks (`test/AsteroidMeshCheck.tscn`, headless)
 
-Same seed gives the same vertex hash; `mesh_count` in range; each mesh is closed (no boundary edges) and under `tri_max`; the convex shape point count is under a limit; `metal_mask` covers 0..1; build time within the budget; richness of a site is the same on two builds; drops rise with richness; a strange system gives some strange asteroids and a normal system none.
+Same seed gives the same vertex hash; `mesh_count` in range; each mesh is closed (no boundary edges) and under `tri_max`; the convex shape point count is under a limit; for every mesher (rock and strange): deterministic data and LOD keys, `mesh_count` meshes on the workers, triangles under `tri_max`, closed (for two shells every shell, they share no vertex), envelope inside radius 1, hull points under `hull_points_max`, LOD arrays valid (fewer indices each level, indices in range, one shell id per triangle in the two-shell mesher), both shells present; `metal_mask` covers 0..1; build time within the budget; richness of a site is the same on two builds; drops rise with richness; a strange system gives some strange asteroids and a normal system none.
 
 ## Open
 

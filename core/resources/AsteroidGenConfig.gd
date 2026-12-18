@@ -18,6 +18,46 @@ class_name AsteroidGenConfig
 ## Collision hull: simplify it (about 30 points, blocky) or keep the full convex hull (about 400 points).
 @export var convex_simplify: bool = false
 
+@export_group("Mesher")
+## surface_nets: the original (grid_n, no LOD). surface_nets_lod: grid_n_lod plus LODs. radial_lod: icosphere
+## pushed to the SDF surface along its rays, adaptive refinement, LODs. radial_two_shell: rock shell and a
+## second shell (metal, or crystals for strange) in one mesh, vertex alpha = shell id, LODs.
+## All four read the same Field genes: one seed gives one shape.
+enum Mesher { SURFACE_NETS, SURFACE_NETS_LOD, RADIAL_LOD, RADIAL_TWO_SHELL }
+@export var mesher: Mesher = Mesher.SURFACE_NETS
+## surface_nets_lod: cells per side (normal asteroid).
+@export_range(8, 64) var grid_n_lod: int = 20
+## radial_lod: icosphere subdivision level (3 = 642 vertices), +1 for a very large asteroid.
+@export_range(1, 5) var ico_level: int = 3
+## Adaptive refinement: split an edge when its midpoint, moved to the surface, is further than this from the
+## linear midpoint (unit asteroid, radius about 1), up to adapt_max_level extra levels.
+@export_range(0.001, 0.2, 0.001) var adapt_tolerance: float = 0.025
+@export_range(0, 6) var adapt_max_level: int = 3
+## radial_two_shell: icosphere level of the rock shell and of the metal shell.
+@export_range(1, 5) var rock_level_c: int = 2
+@export_range(1, 5) var metal_level_c: int = 3
+## Metal shell radius = rock radius + (metal height - metal_threshold) x metal_amplitude - metal_min_offset.
+## At richness 0 the shell sits under the rock; richness lifts it by richness x (amplitude x (threshold - metal_full) + min_offset), so richness 1 shows metal where the mask is above metal_full.
+## Keep metal_min_offset above adapt_tolerance, or the shells z-fight.
+@export_range(0.0, 0.5, 0.005) var metal_amplitude: float = 0.12
+@export_range(0.0, 1.0, 0.01) var metal_threshold: float = 1.0
+@export_range(0.0, 0.2, 0.001) var metal_min_offset: float = 0.04
+## Crystal cone (strange, radial_two_shell): sides.
+@export_range(3, 12) var crystal_sides: int = 6
+
+@export_group("LOD and hull")
+## LOD index arrays per mesh (the native `lods` of the surface). 0 = none.
+@export_range(0, 4) var lod_levels: int = 2
+## Triangles kept per LOD level (fraction of LOD 0), one value per level.
+@export var lod_target_ratio: PackedFloat32Array = PackedFloat32Array([0.5, 0.2])
+## Largest simplification error (fraction of the mesh size) of SurfaceTool.generate_lod.
+@export_range(0.001, 0.5, 0.001) var lod_error_max: float = 0.1
+## LOD key = mean edge length of that LOD x this (the engine switches when key / distance falls under
+## rendering/mesh_lod/lod_change/threshold_pixels).
+@export_range(0.01, 4.0, 0.01) var lod_key_scale: float = 1.0
+## Collision hull: most points (support points over evenly spread directions). 0 = the full convex hull.
+@export_range(0, 400) var hull_points_max: int = 80
+
 @export_group("Shape")
 ## Radius of the base ellipsoid (before the mesh is scaled to bounding radius 1).
 @export_range(0.3, 1.2, 0.01) var base_radius: float = 0.8

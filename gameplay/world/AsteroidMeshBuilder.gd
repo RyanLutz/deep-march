@@ -53,6 +53,8 @@ static func material() -> ShaderMaterial:
 		for k in ["metal_color", "rock_roughness", "ice_roughness", "metal_roughness", "metal_metallic",
 				"metal_edge", "metal_full", "detail_scale", "detail_strength", "bump_strength"]:
 			_material.set_shader_parameter(k, c.get(k))
+		_material.set_shader_parameter(&"shell_mode", 1 if c.mesher == AsteroidGenConfig.Mesher.RADIAL_TWO_SHELL else 0)
+		_material.set_shader_parameter(&"shell_lift", c.metal_amplitude * (c.metal_threshold - c.metal_full) + c.metal_min_offset)
 	return _material
 
 
@@ -94,7 +96,7 @@ static func request(system_id: String, galaxy_seed: int, strange: bool = false) 
 	var seeds: Array = []
 	for i in c.mesh_count:
 		seeds.append(mesh_seed(galaxy_seed, system_id, i))
-	_request("%s|%d|%s" % [system_id, galaxy_seed, "strange" if strange else "normal"], seeds, c.grid_n, strange)
+	_request("%s|%d|%s" % [system_id, galaxy_seed, "strange" if strange else "normal"], seeds, false, strange)
 
 
 ## Warp started toward `system_id`: builds its meshes during the charge so the arrival does not wait.
@@ -121,11 +123,11 @@ static func meshes(system_id: String, galaxy_seed: int, strange: bool = false) -
 ## The unique mesh of a very large asteroid: own seed hash(site_key), larger grid.
 static func large_mesh(site_key: String, galaxy_seed: int, strange: bool = false) -> ArrayMesh:
 	var key := "large|%s|%d|%s" % [site_key, galaxy_seed, "strange" if strange else "normal"]
-	_request(key, [hash([galaxy_seed, site_key]) & 0x7fffffff], config().grid_n_large, strange)
+	_request(key, [hash([galaxy_seed, site_key]) & 0x7fffffff], true, strange)
 	return _collect(key)[0]
 
 
-static func _request(key: String, seeds: Array, grid: int, strange: bool) -> void:
+static func _request(key: String, seeds: Array, large: bool, strange: bool) -> void:
 	if _cache.has(key):
 		return
 	var cfg := config()
@@ -136,9 +138,9 @@ static func _request(key: String, seeds: Array, grid: int, strange: bool) -> voi
 	if PerformanceMonitor != null:
 		PerformanceMonitor.begin("Asteroids.build_meshes")
 	entry.group = WorkerThreadPool.add_group_task(func(i: int) -> void:
-		var a := build_arrays(int(seeds[i]), cfg, strange, grid)
+		var d := build_data(int(seeds[i]), cfg, strange, large)
 		var arrays: Array = entry.arrays
-		arrays[i] = a
+		arrays[i] = d
 		var m: Mutex = entry.mutex
 		m.lock()
 		entry.done += 1
@@ -153,10 +155,13 @@ static func _collect(key: String) -> Array:
 		WorkerThreadPool.wait_for_group_task_completion(entry.group)
 		entry.group = -1
 		var tris := 0
-		for a: Array in entry.arrays:
+		for d: Dictionary in entry.arrays:
+			var a: Array = d.arrays
 			var m := ArrayMesh.new()
-			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], d.lods)
 			m.surface_set_material(0, material())
+			if not (d.hull as PackedVector3Array).is_empty():
+				m.set_meta(&"hull", d.hull)
 			entry.meshes.append(m)
 			tris += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 		last_build_ms = float(entry.done_ms - entry.t0_ms)
@@ -174,13 +179,18 @@ static func wait_all() -> void:
 
 
 ## Convex collision shape of `mesh` at world size `size` (mesh radius 1 x size), one per (mesh, size),
-## shared by the bodies (physics shapes do not scale).
-static func shape_for(mesh: ArrayMesh, size: float) -> ConvexPolygonShape3D:
-	var key := "%d/%f" % [mesh.get_instance_id(), size]
+## shared by the bodies (physics shapes do not scale). Hull of at most hull_points_max support points;
+## `full` (or hull_points_max 0): the full convex hull of the mesh.
+static func shape_for(mesh: ArrayMesh, size: float, full: bool = false) -> ConvexPolygonShape3D:
+	var key := "%d/%f/%s" % [mesh.get_instance_id(), size, full]
 	if not _shapes.has(key):
-		var base := mesh.create_convex_shape(true, config().convex_simplify) as ConvexPolygonShape3D
+		var pts: PackedVector3Array
+		if not full and mesh.has_meta(&"hull"):
+			pts = mesh.get_meta(&"hull")
+		else:
+			pts = (mesh.create_convex_shape(true, config().convex_simplify and not full) as ConvexPolygonShape3D).points
 		var s := ConvexPolygonShape3D.new()
-		var pts := base.points
+		pts = pts.duplicate()
 		for i in pts.size():
 			pts[i] *= size
 		s.points = pts
@@ -200,6 +210,7 @@ class Field extends RefCounted:
 	var n_fine := FastNoiseLite.new()
 	var n_metal := FastNoiseLite.new()
 	var n_vein := FastNoiseLite.new()
+	var use_spikes := true   # false: the SDF has no spikes (two-shell crystals are their own shell)
 	var margin := 0.0   # beyond this distance the noise cannot change the sign
 
 	func _init(c: AsteroidGenConfig, mesh_seed: int, strange: bool, cell: float) -> void:
@@ -278,7 +289,7 @@ class Field extends RefCounted:
 		var d := body(p)
 		if absf(d) < margin:
 			d += n_coarse.get_noise_3dv(p) * cfg.noise_amp + n_fine.get_noise_3dv(p) * cfg.noise_amp_fine
-		if not spikes.is_empty():
+		if use_spikes and not spikes.is_empty():
 			d = smin(d, spike_d(p), cfg.lump_smooth * 0.5)
 		return d
 
@@ -291,8 +302,39 @@ class Field extends RefCounted:
 
 # ─── Surface nets ────────────────────────────────────────────────────────────
 
-## Mesh arrays (ARRAY_VERTEX, NORMAL, COLOR, INDEX) of the asteroid of `mesh_seed`. Pure and thread safe.
-static func build_arrays(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool, n: int) -> Array:
+## Cells per side of the surface nets meshers (large: a very large asteroid).
+static func grid_for(cfg: AsteroidGenConfig, large: bool) -> int:
+	if large:
+		return cfg.grid_n_large
+	return cfg.grid_n_lod if cfg.mesher == AsteroidGenConfig.Mesher.SURFACE_NETS_LOD else cfg.grid_n
+
+
+## Mesh arrays (ARRAY_VERTEX, NORMAL, COLOR, INDEX; two-shell also TEX_UV) of the asteroid of `mesh_seed`,
+## by cfg.mesher. `n`: surface nets cells (-1 = from the config). Pure and thread safe.
+static func build_arrays(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool, n: int = -1, large: bool = false) -> Array:
+	return _build(mesh_seed, cfg, strange, n, large).arrays
+
+
+## Everything one mesh needs: {arrays, lods (key -> index array), hull (collision points, empty = full hull),
+## envelope (the points the hull is taken from)}. Pure and thread safe.
+static func build_data(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool, large: bool = false) -> Dictionary:
+	var d := _build(mesh_seed, cfg, strange, -1, large)
+	d["lods"] = {} if cfg.mesher == AsteroidGenConfig.Mesher.SURFACE_NETS else make_lods(d.arrays, cfg)
+	d["hull"] = hull_points(d.envelope, cfg.hull_points_max)
+	return d
+
+
+static func _build(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool, n: int, large: bool) -> Dictionary:
+	match cfg.mesher:
+		AsteroidGenConfig.Mesher.RADIAL_LOD:
+			return _build_radial(mesh_seed, cfg, strange, false, large)
+		AsteroidGenConfig.Mesher.RADIAL_TWO_SHELL:
+			return _build_radial(mesh_seed, cfg, strange, true, large)
+	var a := _build_nets(mesh_seed, cfg, strange, grid_for(cfg, large) if n < 0 else n)
+	return {"arrays": a, "envelope": a[Mesh.ARRAY_VERTEX]}
+
+
+static func _build_nets(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool, n: int) -> Array:
 	var h := cfg.domain / n
 	var org := -0.5 * cfg.domain
 	var f := Field.new(cfg, mesh_seed, strange, h)
@@ -358,14 +400,7 @@ static func build_arrays(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool, 
 	for k in verts.size():
 		var p := verts[k]
 		normals[k] = f.gradient(p, h * 0.5)
-		var metal := clampf(0.5 + f.n_metal.get_noise_3dv(p) * 0.5 * cfg.metal_contrast, 0.0, 1.0)
-		var vein := 0.0
-		var crystal := 0.0
-		if strange:
-			vein = 1.0 - smoothstep(0.0, cfg.vein_width, absf(f.n_vein.get_noise_3dv(p)))
-			if not f.spikes.is_empty():
-				crystal = clampf((f.body(p) - f.spike_d(p)) * cfg.crystal_blend, 0.0, 1.0)
-		colors[k] = Color(metal, vein, crystal, 1.0)
+		colors[k] = _vertex_color(f, p, cfg, strange, 1.0)
 
 	# A twisted quad can leave one triangle facing inward (a hole when back faces are culled): turn each
 	# triangle to face along the mean of its vertex normals.
@@ -431,3 +466,357 @@ static func _quad(vals: PackedFloat32Array, m: int, x: int, y: int, z: int, axis
 		idx.append_array([c[0], c[2], c[1], c[0], c[3], c[2]])
 	else:
 		idx.append_array([c[0], c[1], c[2], c[0], c[2], c[3]])
+
+
+## Vertex colour: R metal mask, G vein, B crystal, A shell id (1 outside the two-shell mesher).
+static func _vertex_color(f: Field, p: Vector3, cfg: AsteroidGenConfig, strange: bool, shell: float) -> Color:
+	var metal := clampf(0.5 + f.n_metal.get_noise_3dv(p) * 0.5 * cfg.metal_contrast, 0.0, 1.0)
+	var vein := 0.0
+	var crystal := 0.0
+	if strange:
+		vein = 1.0 - smoothstep(0.0, cfg.vein_width, absf(f.n_vein.get_noise_3dv(p)))
+		if not f.spikes.is_empty() and f.use_spikes:
+			crystal = clampf((f.body(p) - f.spike_d(p)) * cfg.crystal_blend, 0.0, 1.0)
+	return Color(metal, vein, crystal, shell)
+
+
+# ─── Radial meshers (radial_lod, radial_two_shell) ───────────────────────────
+
+const _TRACE_STEP := 0.8      # sphere tracing: fraction of the distance taken per step
+const _TRACE_EPS := 0.0005    # a ray point this close to the surface is on it
+const _TRACE_ITER := 48
+const _NEWTON_ITER := 8
+const _GRAD_EPS := 0.03
+
+
+## Radius where the ray of `dir` meets the surface (the outermost crossing). r0 > 0: Newton steps from there
+## first (neighbour estimate), then sphere tracing from outside.
+static func _trace(f: Field, dir: Vector3, r0: float = -1.0) -> float:
+	if r0 > 0.0:
+		var r := r0
+		for i in _NEWTON_ITER:
+			var d := f.sdf(dir * r)
+			if absf(d) < _TRACE_EPS:
+				return r
+			r = maxf(r - d, 0.05)
+	var start := f.cfg.domain * 0.87
+	var r := start
+	var prev := start
+	var d := 0.0
+	for i in _TRACE_ITER:
+		d = f.sdf(dir * r)
+		if d < _TRACE_EPS:
+			break
+		prev = r
+		r = maxf(r - d * _TRACE_STEP, 0.05)
+	if d < -_TRACE_EPS:   # overshot into the body: bisect between the last outside point and this one
+		var lo := r
+		var hi := prev
+		for i in 10:
+			var mid := (lo + hi) * 0.5
+			if f.sdf(dir * mid) < 0.0:
+				lo = mid
+			else:
+				hi = mid
+		r = (lo + hi) * 0.5
+	return r
+
+
+## Icosphere of `level` subdivisions: {dirs, tris}. Triangles are clockwise seen from outside (Godot front).
+static func _icosphere(level: int) -> Dictionary:
+	var t := (1.0 + sqrt(5.0)) * 0.5
+	var dirs := PackedVector3Array([
+		Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
+		Vector3(0, -1, t), Vector3(0, 1, t), Vector3(0, -1, -t), Vector3(0, 1, -t),
+		Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)])
+	for i in dirs.size():
+		dirs[i] = dirs[i].normalized()
+	var tris := PackedInt32Array([0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2,
+			10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1])
+	if (dirs[tris[1]] - dirs[tris[0]]).cross(dirs[tris[2]] - dirs[tris[0]]).dot(dirs[tris[0]]) > 0.0:
+		for k in tris.size() / 3:   # counter clockwise from outside: turn them
+			var tmp := tris[k * 3 + 1]
+			tris[k * 3 + 1] = tris[k * 3 + 2]
+			tris[k * 3 + 2] = tmp
+	for l in level:
+		var cache: Dictionary = {}
+		var out := PackedInt32Array()
+		for k in tris.size() / 3:
+			var v: Array[int] = [tris[k * 3], tris[k * 3 + 1], tris[k * 3 + 2]]
+			var m: Array[int] = [0, 0, 0]
+			for e in 3:
+				var a := v[e]
+				var b := v[(e + 1) % 3]
+				var key := (mini(a, b) << 20) | maxi(a, b)
+				if not cache.has(key):
+					cache[key] = dirs.size()
+					dirs.append((dirs[a] + dirs[b]).normalized())
+				m[e] = cache[key]
+			out.append_array([v[0], m[0], m[2], m[0], v[1], m[1], m[2], m[1], v[2], m[0], m[1], m[2]])
+		tris = out
+	return {"dirs": dirs, "tris": tris}
+
+
+## A radial shell: icosphere of `level`, each vertex on the surface along its ray, then adaptive refinement:
+## an edge whose midpoint (moved to the surface) is further than adapt_tolerance from the linear midpoint is
+## split, up to adapt_max_level times or `tri_cap` triangles. {dirs, pos, tris}
+static func _radial_shell(f: Field, cfg: AsteroidGenConfig, level: int, tri_cap: int) -> Dictionary:
+	var ico := _icosphere(level)
+	var dirs: PackedVector3Array = ico.dirs
+	var tris: PackedInt32Array = ico.tris
+	var pos := PackedVector3Array()
+	pos.resize(dirs.size())
+	for i in dirs.size():
+		pos[i] = dirs[i] * _trace(f, dirs[i])
+	for round in cfg.adapt_max_level:
+		if tris.size() / 3 > tri_cap:
+			break
+		var split: Dictionary = {}   # edge key -> new vertex, or -1 (kept)
+		var any := false
+		for k in tris.size():
+			var a := tris[k]
+			var b := tris[k - k % 3 + (k % 3 + 1) % 3]
+			var key := (mini(a, b) << 20) | maxi(a, b)
+			if split.has(key):
+				continue
+			var md := (dirs[a] + dirs[b]).normalized()
+			var lin := (pos[a] + pos[b]) * 0.5
+			var p := md * _trace(f, md, lin.length())
+			if (p - lin).length() > cfg.adapt_tolerance:
+				split[key] = dirs.size()
+				dirs.append(md)
+				pos.append(p)
+				any = true
+			else:
+				split[key] = -1
+		if not any:
+			break
+		var out := PackedInt32Array()
+		for k in tris.size() / 3:
+			var v0 := tris[k * 3]
+			var v1 := tris[k * 3 + 1]
+			var v2 := tris[k * 3 + 2]
+			var m0: int = split[(mini(v0, v1) << 20) | maxi(v0, v1)]
+			var m1: int = split[(mini(v1, v2) << 20) | maxi(v1, v2)]
+			var m2: int = split[(mini(v2, v0) << 20) | maxi(v2, v0)]
+			match int(m0 >= 0) | (int(m1 >= 0) << 1) | (int(m2 >= 0) << 2):
+				0: out.append_array([v0, v1, v2])
+				1: out.append_array([v0, m0, v2, m0, v1, v2])
+				2: out.append_array([v0, v1, m1, v0, m1, v2])
+				4: out.append_array([v0, v1, m2, m2, v1, v2])
+				3: out.append_array([m0, v1, m1, v0, m0, m1, v0, m1, v2])
+				5: out.append_array([v0, m0, m2, m0, v1, v2, m0, v2, m2])
+				6: out.append_array([m1, v2, m2, v0, v1, m1, v0, m1, m2])
+				_: out.append_array([v0, m0, m2, m0, v1, m1, m2, m1, v2, m0, m1, m2])
+		tris = out
+	return {"dirs": dirs, "pos": pos, "tris": tris}
+
+
+## Area weighted vertex normals of an outward facing (clockwise) triangle list.
+static func _face_normals(verts: PackedVector3Array, idx: PackedInt32Array) -> PackedVector3Array:
+	var n := PackedVector3Array()
+	n.resize(verts.size())
+	for t in idx.size() / 3:
+		var i0 := idx[t * 3]
+		var i1 := idx[t * 3 + 1]
+		var i2 := idx[t * 3 + 2]
+		var fn := -(verts[i1] - verts[i0]).cross(verts[i2] - verts[i0])
+		n[i0] += fn
+		n[i1] += fn
+		n[i2] += fn
+	for i in n.size():
+		n[i] = n[i].normalized() if n[i].length() > 0.0 else Vector3.UP
+	return n
+
+
+## A closed cone from base centre `a` to apex `b` (sides + base cap): appends to verts / idx, wound outward.
+static func _cone(verts: PackedVector3Array, idx: PackedInt32Array, a: Vector3, b: Vector3, radius: float, sides: int) -> void:
+	var axis := (b - a).normalized()
+	var u := axis.cross(Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT).normalized()
+	var w := axis.cross(u)
+	var base := verts.size()
+	for i in sides:
+		var th := TAU * i / sides
+		verts.append(a + (u * cos(th) + w * sin(th)) * radius)
+	verts.append(b)
+	verts.append(a)
+	var centre := (a + b) * 0.5
+	var tris: Array[int] = []
+	for i in sides:
+		var j := (i + 1) % sides
+		tris.append_array([base + i, base + j, base + sides])
+		tris.append_array([base + j, base + i, base + sides + 1])
+	for t in tris.size() / 3:
+		var v0 := verts[tris[t * 3]]
+		var v1 := verts[tris[t * 3 + 1]]
+		var v2 := verts[tris[t * 3 + 2]]
+		var inward := (v1 - v0).cross(v2 - v0).dot((v0 + v1 + v2) / 3.0 - centre) > 0.0   # clockwise = cross points in
+		idx.append(tris[t * 3])
+		idx.append(tris[t * 3 + (2 if inward else 1)])
+		idx.append(tris[t * 3 + (1 if inward else 2)])
+
+
+static func _build_radial(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool, two_shell: bool, large: bool) -> Dictionary:
+	var f := Field.new(cfg, mesh_seed, strange, cfg.domain / cfg.grid_n)
+	var bump := 1 if large else 0
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var idx := PackedInt32Array()
+	var shell_start: Array[int] = []   # first vertex of each extra shell (metal or crystals)
+	var lift_max := cfg.metal_amplitude * (cfg.metal_threshold - cfg.metal_full) + cfg.metal_min_offset
+	var metal_from := -1
+	var metal_to := -1
+
+	f.use_spikes = not two_shell
+	var rock := _radial_shell(f, cfg, (cfg.rock_level_c if two_shell else cfg.ico_level) + bump,
+			cfg.tri_max / 2 if two_shell else cfg.tri_max)
+	var rpos: PackedVector3Array = rock.pos
+	verts.append_array(rpos)
+	idx.append_array(rock.tris)
+	for p in rpos:
+		normals.append(f.gradient(p, _GRAD_EPS))
+		colors.append(_vertex_color(f, p, cfg, strange, 0.0))
+
+	if two_shell and not strange:
+		var ico := _icosphere(cfg.metal_level_c + bump)
+		var dirs: PackedVector3Array = ico.dirs
+		var mpos := PackedVector3Array()
+		var mcol := PackedColorArray()
+		for d in dirs:
+			var r := _trace(f, d)
+			var h := clampf(0.5 + f.n_metal.get_noise_3dv(d * r) * 0.5 * cfg.metal_contrast, 0.0, 1.0)
+			mpos.append(d * maxf(r + (h - cfg.metal_threshold) * cfg.metal_amplitude - cfg.metal_min_offset, 0.05))
+			mcol.append(Color(h, 0.0, 0.0, 1.0))
+		metal_from = verts.size()
+		var mtris: PackedInt32Array = ico.tris
+		var mn := _face_normals(mpos, mtris)
+		for t in mtris.size():
+			idx.append(mtris[t] + metal_from)
+		verts.append_array(mpos)
+		normals.append_array(mn)
+		colors.append_array(mcol)
+		metal_to = verts.size()
+	elif two_shell:
+		var cverts := PackedVector3Array()
+		var cidx := PackedInt32Array()
+		for s: Array in f.spikes:
+			_cone(cverts, cidx, s[0], s[1], float(s[2]), cfg.crystal_sides)
+		var cn := _face_normals(cverts, cidx)
+		var base := verts.size()
+		for t in cidx.size():
+			idx.append(cidx[t] + base)
+		verts.append_array(cverts)
+		normals.append_array(cn)
+		for i in cverts.size():
+			colors.append(Color(0.0, 0.0, 1.0, 1.0))
+
+	# Centre on the rock vertex mean, scale so the envelope (metal lifted at richness 1) has radius 1.
+	var mean := Vector3.ZERO
+	for p in rpos:
+		mean += p
+	mean /= maxf(rpos.size(), 1)
+	var rmax := 0.0001
+	for k in verts.size():
+		verts[k] -= mean
+		var len := verts[k].length()
+		rmax = maxf(rmax, len + (lift_max if k >= metal_from and k < metal_to and metal_from >= 0 else 0.0))
+	var s := 1.0 / rmax
+	var envelope := PackedVector3Array()
+	for k in verts.size():
+		verts[k] *= s
+		var v := verts[k]
+		if metal_from >= 0 and k >= metal_from and k < metal_to:
+			v += v.normalized() * lift_max * s
+		envelope.append(v)
+	var uv := PackedVector2Array()
+	uv.resize(verts.size())
+	uv.fill(Vector2(s, 0.0))
+
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = idx
+	if two_shell:
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+	return {"arrays": arrays, "envelope": envelope}
+
+
+# ─── LOD and hull ────────────────────────────────────────────────────────────
+
+## LOD index arrays by SurfaceTool.generate_lod (meshoptimizer: only indices change, so every vertex keeps its
+## colour, shell id and normal). Key = mean edge length x lod_key_scale; levels that do not shrink are dropped.
+static func make_lods(arrays: Array, cfg: AsteroidGenConfig) -> Dictionary:
+	var out := {}
+	if cfg.lod_levels <= 0:
+		return out
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arrays)
+	var prev := idx.size()
+	var prev_key := 0.0
+	for l in mini(cfg.lod_levels, cfg.lod_target_ratio.size()):
+		var target := maxi(int(idx.size() * cfg.lod_target_ratio[l]) / 3 * 3, 3)
+		var lod: PackedInt32Array = st.generate_lod(cfg.lod_error_max, target)
+		if lod.size() < 3 or lod.size() >= prev:
+			continue
+		var sum := 0.0
+		for t in lod.size() / 3:
+			var a := verts[lod[t * 3]]
+			var b := verts[lod[t * 3 + 1]]
+			var c := verts[lod[t * 3 + 2]]
+			sum += (a.distance_to(b) + b.distance_to(c) + c.distance_to(a)) / 3.0
+		var key := maxf(sum / (lod.size() / 3) * cfg.lod_key_scale, prev_key + 0.0001)
+		out[key] = lod
+		prev = lod.size()
+		prev_key = key
+	return out
+
+
+## At most `k` support points of `verts` (the farthest vertex along k directions spread evenly over the
+## sphere): a convex hull of about k points that contains the mesh within `hull_error`. k <= 0: empty (use the full hull).
+static func hull_points(verts: PackedVector3Array, k: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if k <= 0:
+		return out
+	var seen: Dictionary = {}
+	for d in _sphere_dirs(k):
+		var best := 0
+		var best_dot := -1e9
+		for i in verts.size():
+			var dd := verts[i].dot(d)
+			if dd > best_dot:
+				best_dot = dd
+				best = i
+		if not seen.has(best):
+			seen[best] = true
+			out.append(verts[best])
+	return out
+
+
+## Largest gap between the convex hull of `verts` and the hull of `pts` (Hausdorff distance of two convex
+## bodies = largest difference of their support values), over `n` directions. Unit radius mesh = fraction of radius.
+static func hull_error(verts: PackedVector3Array, pts: PackedVector3Array, n: int = 1500) -> float:
+	var worst := 0.0
+	for d in _sphere_dirs(n):
+		var a := -1e9
+		for v in verts:
+			a = maxf(a, v.dot(d))
+		var b := -1e9
+		for v in pts:
+			b = maxf(b, v.dot(d))
+		worst = maxf(worst, a - b)
+	return worst
+
+
+static func _sphere_dirs(k: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var ga := PI * (3.0 - sqrt(5.0))
+	for i in k:
+		var y := 1.0 - 2.0 * (i + 0.5) / k
+		var rr := sqrt(maxf(1.0 - y * y, 0.0))
+		out.append(Vector3(cos(ga * i) * rr, y, sin(ga * i) * rr))
+	return out

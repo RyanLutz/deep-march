@@ -16,6 +16,12 @@ uniform float detail_scale = 6.0;
 uniform float detail_strength : hint_range(0.0, 1.0) = 0.35;
 uniform float bump_strength : hint_range(0.0, 2.0) = 0.5;
 
+// Two-shell mesher (radial_two_shell): vertex colour alpha is the shell id (0 rock, 1 second shell). The
+// second shell is metal (colour R = metal height) or, with colour B = 1, a crystal cone. Richness lifts the
+// metal shell outward through the rock (shell_lift x UV.x, UV.x = the mesh unit scale); the seam is the depth test.
+uniform int shell_mode = 0;           // 0: metal mask blend, 1: two shells
+uniform float shell_lift = 0.0;       // metal_amplitude x (metal_threshold - metal_full) + metal_min_offset, field units
+
 instance uniform float richness : hint_range(0.0, 1.0) = 0.5;
 instance uniform vec3 type_color : source_color = vec3(0.22, 0.20, 0.18);
 instance uniform float metal_gain : hint_range(0.0, 1.0) = 1.0;   // 0: no metal channel (ice, strange)
@@ -49,6 +55,9 @@ float fbm(vec3 p) {
 void vertex() {
 	v_pos = VERTEX;   // unit mesh, object space
 	v_nrm = NORMAL;
+	if (shell_mode == 1 && COLOR.a > 0.5 && COLOR.b < 0.5) {
+		VERTEX += normalize(VERTEX) * shell_lift * UV.x * richness * metal_gain;
+	}
 }
 
 void fragment() {
@@ -65,6 +74,9 @@ void fragment() {
 	// Metal where the mask is above the richness threshold (soft edge).
 	float thr = mix(1.0 + metal_edge, metal_full, richness);
 	float m = smoothstep(thr - metal_edge, thr + metal_edge, COLOR.r) * metal_gain;
+	if (shell_mode == 1) {
+		m = (COLOR.a > 0.5 && COLOR.b < 0.5) ? metal_gain : 0.0;   // metal shell only; crystals use B below
+	}
 	vec3 rock = type_color * shade;
 	vec3 metal = metal_color * (0.75 + 0.5 * n);
 	vec3 albedo = mix(rock, metal, m);

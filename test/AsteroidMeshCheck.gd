@@ -104,6 +104,8 @@ func _ready() -> void:
 	var rich := _drops(1.0)
 	_expect(poor < rich and rich == 4 and poor >= 1, "drops of a large asteroid: %d at richness 0, %d at 1" % [poor, rich])
 
+	_check_meshers(cfg)
+
 	print("[AsteroidMeshCheck] RESULT %s (%d failed)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
 
@@ -126,6 +128,96 @@ func _drops(richness: float) -> int:
 	var n := b.drop_units()
 	b.free()
 	return n
+
+
+## Every mesher (surface_nets, surface_nets_lod, radial_lod, radial_two_shell), rock and strange: same seed
+## same data, mesh_count meshes on the workers, triangles under tri_max, closed shells, hull points under
+## the limit, LOD arrays valid (fewer indices each level, indices in range, one shell per triangle).
+func _check_meshers(cfg: AsteroidGenConfig) -> void:
+	var keep_mesher := cfg.mesher
+	for mi in AsteroidGenConfig.Mesher.size():
+		cfg.mesher = mi as AsteroidGenConfig.Mesher
+		var name: String = AsteroidGenConfig.Mesher.keys()[mi]
+		AsteroidMeshBuilder.clear()
+		for strange in [false, true]:
+			var tag := "%s %s" % [name, "strange" if strange else "rock"]
+			var d1: Dictionary = AsteroidMeshBuilder.build_data(4242, cfg, strange)
+			var d2: Dictionary = AsteroidMeshBuilder.build_data(4242, cfg, strange)
+			_expect(hash(d1.arrays[Mesh.ARRAY_VERTEX]) == hash(d2.arrays[Mesh.ARRAY_VERTEX]) and hash(d1.arrays[Mesh.ARRAY_INDEX]) == hash(d2.arrays[Mesh.ARRAY_INDEX])
+					and hash(d1.lods.keys()) == hash(d2.lods.keys()), "%s: deterministic" % tag)
+			var verts: PackedVector3Array = d1.arrays[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = d1.arrays[Mesh.ARRAY_INDEX]
+			var cols: PackedColorArray = d1.arrays[Mesh.ARRAY_COLOR]
+			var tris := idx.size() / 3
+			_expect(tris <= cfg.tri_max, "%s: %d triangles <= tri_max %d" % [tag, tris, cfg.tri_max])
+			_expect(_open_edges(idx) == 0, "%s: closed (no boundary edge)" % tag)
+			var rmax := 0.0
+			for v in d1.envelope:
+				rmax = maxf(rmax, v.length())
+			_expect(rmax <= 1.001, "%s: envelope inside radius 1 (%.3f)" % [tag, rmax])
+			var hull: PackedVector3Array = d1.hull
+			var err := AsteroidMeshBuilder.hull_error(d1.envelope, hull) if cfg.hull_points_max > 0 else 0.0
+			_expect(hull.size() <= cfg.hull_points_max or cfg.hull_points_max == 0,
+					"%s: hull %d points <= %d, gap to the full hull %.3f of the radius" % [tag, hull.size(), cfg.hull_points_max, err])
+			var prev := idx.size()
+			var prev_key := 0.0
+			var ok := true
+			for key: float in d1.lods.keys():
+				var lod: PackedInt32Array = d1.lods[key]
+				ok = ok and lod.size() < prev and lod.size() % 3 == 0 and key > prev_key
+				prev = lod.size()
+				prev_key = key
+				for t in lod.size() / 3:
+					var a := lod[t * 3]
+					var b := lod[t * 3 + 1]
+					var c := lod[t * 3 + 2]
+					ok = ok and a < verts.size() and b < verts.size() and c < verts.size() and a >= 0 and b >= 0 and c >= 0
+					if mi == AsteroidGenConfig.Mesher.RADIAL_TWO_SHELL and ok:
+						ok = is_equal_approx(cols[a].a, cols[b].a) and is_equal_approx(cols[b].a, cols[c].a)
+			var lod_n: int = d1.lods.size()
+			_expect(ok and (lod_n == 0) == (mi == AsteroidGenConfig.Mesher.SURFACE_NETS or cfg.lod_levels == 0),
+					"%s: %d LOD arrays valid (%s)" % [tag, lod_n, _lod_sizes(d1.lods, idx.size())])
+			if mi == AsteroidGenConfig.Mesher.RADIAL_TWO_SHELL:
+				var a0 := 0
+				var a1 := 0
+				for c in cols:
+					if c.a > 0.5:
+						a1 += 1
+					else:
+						a0 += 1
+				_expect(a0 > 0 and a1 > 0, "%s: both shells present (%d rock, %d second shell vertices)" % [tag, a0, a1])
+		# The set on the worker threads: mesh_count meshes, LODs in the mesh.
+		var keep := cfg.mesh_count
+		AsteroidMeshBuilder.request("mesher_%d" % mi, 5, false)
+		var set := AsteroidMeshBuilder.meshes("mesher_%d" % mi, 5, false)
+		_expect(set.size() == keep, "%s: mesh_count %d meshes" % [name, set.size()])
+		var pts := AsteroidMeshBuilder.shape_for(set[0], 5.0).points.size()
+		_expect(cfg.hull_points_max == 0 or pts <= cfg.hull_points_max, "%s: shape points %d" % [name, pts])
+	cfg.mesher = keep_mesher
+	AsteroidMeshBuilder.clear()
+
+
+## Edges used by fewer than two triangles (an edge in four is a surface nets pinch, not a hole).
+func _open_edges(idx: PackedInt32Array) -> int:
+	var edges: Dictionary = {}
+	for t in idx.size() / 3:
+		for e in 3:
+			var a := idx[t * 3 + e]
+			var b := idx[t * 3 + (e + 1) % 3]
+			var key := Vector2i(mini(a, b), maxi(a, b))
+			edges[key] = int(edges.get(key, 0)) + 1
+	var open := 0
+	for c: int in edges.values():
+		if c < 2:
+			open += 1
+	return open
+
+
+func _lod_sizes(lods: Dictionary, base: int) -> String:
+	var s := "%d" % (base / 3)
+	for k: float in lods.keys():
+		s += " > %d" % ((lods[k] as PackedInt32Array).size() / 3)
+	return s
 
 
 func _expect(ok: bool, what: String) -> void:
