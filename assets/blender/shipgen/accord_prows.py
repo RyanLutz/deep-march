@@ -4,36 +4,17 @@ Writes journal/accord_prows_angle.png, accord_prows_top.png and accord_prows.jso
 Parts overlap and are not welded: this is a shape sheet, not a kit."""
 import json, math, os, random
 import bpy, mathutils
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from partkit import loft, box, mount, material, sheet, SMALL, MEDIUM, W, H, D, V  # shared helpers (re-exported)
 
-D = os.path.dirname(os.path.abspath(__file__)) + "/"
-V = mathutils.Vector
-W, H = 9.0, 10.0           # sheet cell, m
-SMALL, MEDIUM = 1.0, 1.5   # hardpoint mount widths, m (weapons are mapped to hardpoints in the game)
 JOINT = (1.6, -0.85, 0.85, 0.35)   # half width, bottom, top, chamfer: every Accord part joins with this face
 COLLAR = 0.3               # m the joint face stands out of a part
 FAMILIES = (("A", "block"), ("B", "hammer"), ("C", "wedge"), ("D", "jaws"))
 
 
-def loft(sections):
-    """Chamfered rectangles along y. A section is (y, half width, z bottom, z top, chamfer)."""
-    verts, faces = [], []
-    for y, w, lo, hi, c in sections:
-        c = min(c, w * 0.9, (hi - lo) * 0.45)
-        for x, z in ((-w + c, hi), (w - c, hi), (w, hi - c), (w, lo + c),
-                     (w - c, lo), (-w + c, lo), (-w, lo + c), (-w, hi - c)):
-            verts.append((x, y, z))
-    for s in range(len(sections) - 1):
-        for i in range(8):
-            a, b = s * 8 + i, s * 8 + (i + 1) % 8
-            faces.append((a, b, b + 8, a + 8))
-    faces.append(tuple(range(7, -1, -1)))
-    faces.append(tuple(range(len(verts) - 8, len(verts))))
-    return verts, faces
 
 
-def box(x, y0, y1, half, lo, hi, c=0.08):
-    verts, faces = loft([(y0, half, lo, hi, c), (y1, half, lo, hi, c)])
-    return [(vx + x, vy, vz) for vx, vy, vz in verts], faces
 
 
 def collar(y0, y1):
@@ -41,15 +22,6 @@ def collar(y0, y1):
     return loft([(y0, half, lo, hi, c), (y1, half, lo, hi, c)]), False
 
 
-def mount(x, y, z, width):
-    """Empty hardpoint seat: a flat octagon with its top at z and a dark centre. No weapon."""
-    def disc(radius, lo, hi):
-        ring = [(x + radius * math.cos(a), y + radius * math.sin(a))
-                for a in (math.pi / 8 + i * math.pi / 4 for i in range(8))]
-        verts = [(vx, vy, h) for h in (lo, hi) for vx, vy in ring]
-        faces = [(i, (i + 1) % 8, (i + 1) % 8 + 8, i + 8) for i in range(8)]
-        return verts, faces + [tuple(range(7, -1, -1)), tuple(range(8, 16))]
-    return [(disc(width / 2, -0.1, z), False), (disc(width * 0.22, z - 0.05, z + 0.03), True)]
 
 
 def params(family, rng):
@@ -134,71 +106,8 @@ def parts(p):
     return out
 
 
-def material(name, rgb):
-    m = bpy.data.materials.new(name)
-    m.diffuse_color = (*rgb, 1)
-    return m
 
 
-def sheet(prefix, families, make_params, make_parts, angle=(-0.55, 0.45, 0.7), cell_size=(W, H), cols=4, label=None, label_size=0.9, label_drop=0.45):
-    """4 x 4 variants, rendered from an angle and from the top, plus their seeds as json."""
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    sc = bpy.context.scene
-    grey, dark, wire = material("grey", (0.45, 0.45, 0.47)), material("dark", (0.07, 0.06, 0.06)), \
-        material("wire", (0.02, 0.02, 0.02))
-    picks, cells, labels = {}, {}, {}
-    for letter, family in families:
-        for col in range(cols):
-            vid = f"{letter}{col + 1:02d}"
-            picks[vid] = make_params(family, random.Random(vid))
-            cell = cells[vid] = []
-            for (verts, faces), is_dark in make_parts(picks[vid]):
-                me = bpy.data.meshes.new(vid)
-                me.from_pydata(verts, [], faces)
-                me.materials.append(dark if is_dark and is_dark != "accent" else grey)
-                me.materials.append(wire)
-                ob = bpy.data.objects.new(vid, me)
-                sc.collection.objects.link(ob)
-                mod = ob.modifiers.new("wire", "WIREFRAME")
-                mod.thickness, mod.use_replace, mod.material_offset = 0.035, False, 1
-                cell.append(ob)
-            text = bpy.data.curves.new(vid, "FONT")
-            text.body, text.size, text.align_x = label(vid, picks[vid]) if label else vid, label_size, "CENTER"
-            labels[vid] = bpy.data.objects.new(vid + "_t", text)
-            labels[vid].data.materials.append(material(vid + "_t", (1, 1, 1)))
-            sc.collection.objects.link(labels[vid])
-    cam = bpy.data.cameras.new("c")
-    cam.type = "ORTHO"
-    co = bpy.data.objects.new("c", cam)
-    sc.collection.objects.link(co)
-    sc.camera = co
-    sc.render.engine = "BLENDER_WORKBENCH"
-    sc.view_settings.view_transform = "Standard"
-    shading = sc.display.shading
-    shading.light, shading.color_type, shading.show_cavity = "STUDIO", "MATERIAL", True
-    shading.background_type, shading.background_color = "VIEWPORT", (0.12, 0.13, 0.16)
-    sc.world = bpy.data.worlds.new("w")
-    sc.world.color = (0.12, 0.13, 0.16)
-    for name, view in (("angle", V(angle)), ("top", V((0, 0, 1)))):
-        view = view.normalized()
-        x_axis = V((0, 1, 0)).cross(view).normalized()
-        rot = mathutils.Matrix((x_axis, view.cross(x_axis), view)).transposed().to_quaternion()
-        right, up = rot @ V((1, 0, 0)), rot @ V((0, 1, 0))
-        (cw, ch), rows = cell_size, len(families)
-        for row, (letter, _) in enumerate(families):
-            for col in range(cols):
-                vid = f"{letter}{col + 1:02d}"
-                at = right * (col * cw) - up * (row * ch)
-                for ob in cells[vid]:
-                    ob.location = at - V((0, picks[vid]["length"] / 2, 0))
-                labels[vid].location, labels[vid].rotation_euler = at - up * (ch * label_drop) + view * 6, rot.to_euler()
-        cam.ortho_scale = max(ch * rows, cw * cols)
-        co.location = right * (cw * (cols - 1) / 2) - up * (ch * (rows - 1) / 2) + view * 200
-        co.rotation_euler = rot.to_euler()
-        sc.render.resolution_x, sc.render.resolution_y = int(2000 * cw * cols / (ch * rows)), 2000
-        sc.render.filepath = D + f"journal/{prefix}_{name}.png"
-        bpy.ops.render.render(write_still=True)
-    json.dump(picks, open(D + prefix + ".json", "w"), indent=1)
 
 
 if __name__ == "__main__":

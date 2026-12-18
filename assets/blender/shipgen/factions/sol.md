@@ -1,11 +1,9 @@
----
-name: faction-sol
-description: Sol faction ship look and rules for All Space (round fusion core, nose with glow decorations, engine styles A to D, ray halos). Load with the shipbuilding skill whenever you design, pick or build a Sol part or ship.
----
+# Sol faction style
 
-# Sol faction
+Moved from the skill `faction-sol` on 2026-12-16. The Sol scripts (`zenith.py`, `kit_noses.py`, `kit_engines.py`, `kit_halos.py`, `kit_crescents.py`, `kit_engines_rear.py`, `kit_halos_rear.py`, `build_parts.py`) are the Sol pipeline: nose, engine and halo parts, Sol only. They are an example, not the method.
 
-First class: **Zenith** (the spec calls the Sol test class "Luminary"). Kit: `assets/blender/shipgen/kit/sol/`. Full numbers and ranges: `parameters.md` in this folder and `docs/spec/system-shipgen/system-shipgen.md`. This skill is the short version of the look.
+
+First class: **Zenith** (the spec calls the Sol test class "Luminary"). Kit: `assets/blender/shipgen/kit/sol/`. Full numbers and ranges: `factions/sol_parameters.md` and `docs/spec/system-shipgen/system-shipgen.md`. This file is the short version of the look.
 
 ## The look
 

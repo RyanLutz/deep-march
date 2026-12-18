@@ -155,7 +155,8 @@ func spawn_ship(
 
 ## Visual-only hull (parts + faction colours; no body, weapons, stats or registry entry), for
 ## client stand-ins such as the warp streak view (system-warp_transition.md §2.2).
-func build_visual(class_id: String, variant_id: String, faction: String) -> Node3D:
+## `keep_hulls` keeps the collision hulls as meta `hulls` ([{shape, xform}]) for the Ship Viewer (system-ship_viewer.md §4).
+func build_visual(class_id: String, variant_id: String, faction: String, keep_hulls: bool = false) -> Node3D:
 	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
 	if class_data == null or class_data.get_variant(variant_id).is_empty():
 		return null
@@ -167,6 +168,12 @@ func build_visual(class_id: String, variant_id: String, faction: String) -> Node
 	if not parts_path.is_empty() and ResourceLoader.exists(parts_path):
 		var tmp := RigidBody3D.new()   # receives the -colonly collision shapes; dropped
 		_assemble_parts(tmp, visual, class_data.get_variant(variant_id), parts_path)
+		if keep_hulls:
+			var hulls: Array = []
+			for c in tmp.get_children():
+				if c is CollisionShape3D and c.shape != null:
+					hulls.append({ "shape": c.shape, "xform": c.transform, "part": c.name })
+			root.set_meta("hulls", hulls)
 		tmp.free()
 	_apply_color_material(root, class_data, faction)
 	return root
@@ -292,12 +299,11 @@ func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, variant_data: Dicti
 			part.set_meta("detail_normal", load(parts_path.get_base_dir().path_join(shared_normal)))
 		_add_engine_points(part, category)
 
-		# Matching collision body: Blender "<part>-hitbox-convcolonly" imports as "<part>-hitbox"
-		# (system-ship.md §5 Collision Meshes).
-		var col_name := node_name + "-hitbox"
-		var col_node := parts_root.find_child(col_name, true, false)
-		if col_node != null:
-			_extract_and_attach_collision(ship, col_node, category, placed.get(category, Vector3.ZERO))
+		# Collision is built here from the part outline; hulls made in Blender are ignored
+		# (system-ship.md "Collision Shapes").
+		var hull_points := _part_hull("%s|%s" % [parts_path, node_name], part)
+		if not hull_points.is_empty():
+			_attach_hull(ship, hull_points, part as Node3D, category)
 			has_per_part_collision = true
 
 	parts_root.queue_free()
@@ -356,29 +362,78 @@ func _kit_seed(parent: Node, faction: String, class_id: String) -> int:
 	return hash([StarField.get_galaxy_seed(), system, faction, class_id])
 
 
-func _extract_and_attach_collision(ship: RigidBody3D, col_node: Node, category: String, offset: Vector3) -> void:
-	# -convcolonly imports as StaticBody3D with CollisionShape3D child
-	# Extract the CollisionShape3D and attach directly to RigidBody3D
-	var collision_shape: CollisionShape3D = null
+## Smallest height of a collision shape, so a flat part still has volume (numerical guard, not a tunable).
+const _HULL_MIN_HEIGHT := 0.001
+## Parts that were never rotated: the outline is taken in the part's own axes, then moved with the part.
+static var _hull_cache: Dictionary = {}   # "<parts file>|<node name>" -> PackedVector3Array (part space)
 
-	if col_node is CollisionShape3D:
-		collision_shape = col_node.duplicate() as CollisionShape3D
-	elif col_node is StaticBody3D or col_node is Node3D:
-		# Find CollisionShape3D inside the imported node
-		for child in col_node.get_children():
-			if child is CollisionShape3D:
-				collision_shape = child.duplicate() as CollisionShape3D
-				break
 
-	if collision_shape == null:
-		push_warning("ShipFactory: no CollisionShape3D found in '%s'" % col_node.name)
-		return
+## Outline of a part seen from above, as convex shape points between the part's lowest and highest Y.
+## Turret meshes are left out (the turret has no own collision). Empty when the part has no mesh.
+func _part_hull(key: String, part: Node) -> PackedVector3Array:
+	if _hull_cache.has(key):
+		return _hull_cache[key]
+	var outline := PackedVector2Array()
+	var low := INF
+	var high := -INF
+	var meshes: Array[Node] = part.find_children("*", "MeshInstance3D", true, false)
+	if part is MeshInstance3D:
+		meshes.append(part)
+	for node in meshes:
+		var mi := node as MeshInstance3D
+		if mi.mesh == null or _is_under_turret(mi, part):
+			continue
+		var to_part := _transform_to(part, mi)
+		for surface in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(surface)
+			for v: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+				var q := to_part * v
+				outline.append(Vector2(q.x, q.z))
+				low = minf(low, q.y)
+				high = maxf(high, q.y)
+	var points := PackedVector3Array()
+	var hull2 := Geometry2D.convex_hull(outline)
+	if hull2.size() > 1 and hull2[0] == hull2[hull2.size() - 1]:
+		hull2.remove_at(hull2.size() - 1)
+	if hull2.size() >= 3:
+		high = maxf(high, low + _HULL_MIN_HEIGHT)
+		for q in hull2:
+			points.append(Vector3(q.x, low, q.y))
+			points.append(Vector3(q.x, high, q.y))
+	_hull_cache[key] = points
+	return points
 
-	collision_shape.position += offset
+
+func _is_under_turret(node: Node, part: Node) -> bool:
+	var n := node
+	while n != null and n != part:
+		if String(n.name).begins_with("turret_"):
+			return true
+		n = n.get_parent()
+	return false
+
+
+## Transform of `node` in the space of `part` (an ancestor, or the node itself).
+func _transform_to(part: Node, node: Node) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n := node
+	while n != part and n is Node3D:
+		t = (n as Node3D).transform * t
+		n = n.get_parent()
+	return t
+
+
+func _attach_hull(ship: RigidBody3D, part_points: PackedVector3Array, part: Node3D, category: String) -> void:
+	var points := PackedVector3Array()
+	for p in part_points:
+		points.append(part.transform * p)
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	var collision_shape := CollisionShape3D.new()
+	collision_shape.shape = shape
 	collision_shape.name = "CollisionShape3D_" + category
 	ship.add_child(collision_shape)
 	collision_shape.owner = ship
-
 	# Store part category on the shape for hit resolution
 	collision_shape.set_meta("part_category", category)
 

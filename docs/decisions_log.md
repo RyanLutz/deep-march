@@ -4464,3 +4464,21 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - Order: play test and merge `feat/sites`, upgrade to Godot 4.8 (own branch, sonnet reads the migration page and fixes, opus only on physics/shader/netcode/C# regressions), audit hand-built things against native Godot features, then the visual pass for sites and ambience.
 - Documented in `docs/todo.md` (next phase), `docs/ideas/site-visuals.md`, `docs/ideas/godot-native-replacements.md`.
 - Spec updated: no (planning only)
+
+## 2026-12-16 — General part-kit method and a revived Ship Viewer
+
+- User: one general shipbuilding skill plus a style file per faction (`assets/blender/shipgen/factions/`); the agent proposes 4 to 7 part types; part joins are marked with `Mount_<place>` empties; ship previews are built by `ShipFactory` in Godot, never assembled in Blender.
+- User: revive the old Ship Viewer (`scenes/tools/ShipViewer.tscn`) as that preview, not a second tool. Spec written, not built.
+- Spec updated: yes (system-shipgen.md "General part-kit method", system-ship_viewer.md new)
+
+## 2026-12-16 — Ship Viewer built
+
+- User: add a light source and a stars background, then build it. Star light from `data/locations_config.tres`, a stars sky shader, kit picker, seed, sheet of 4, overlays, grey toggle, pictures with `--out`.
+- `ShipFactory.build_visual` gained `keep_hulls`. `ZenithKitTest` renamed `KitShipTest` (user: name too specific).
+- Spec updated: yes (system-ship_viewer.md)
+
+## 2026-12-16 — Ship collision built in Godot from the part outline
+
+- User: collision is the outline of the part seen from above, extruded to the part height; `ShipFactory` builds it; Godot ignores hulls made in Blender; the shipbuilding skill does not mention collision.
+- `ShipFactory._part_hull`: 2D convex outline on XZ, extruded between the part's lowest and highest Y, cached per part. Turret meshes left out. Measured: whole Zenith kit 40 ms, about 40 points per shape. Applies to all ship classes. Stations keep their `-hitbox` objects.
+- Spec updated: yes (system-ship.md "Collision Shapes", system-shipgen.md, system-ship_viewer.md)

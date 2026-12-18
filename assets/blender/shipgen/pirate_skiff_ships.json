@@ -1,0 +1,26 @@
+{
+ "A01": {
+  "family": "x",
+  "idx": 0,
+  "length": 6.3576301100072925,
+  "name": "Skiff 1"
+ },
+ "A02": {
+  "family": "x",
+  "idx": 1,
+  "length": 7.179703009612169,
+  "name": "Skiff 2"
+ },
+ "B01": {
+  "family": "x",
+  "idx": 2,
+  "length": 6.504955119445589,
+  "name": "Skiff 3"
+ },
+ "B02": {
+  "family": "x",
+  "idx": 3,
+  "length": 6.313774325043287,
+  "name": "Skiff 4"
+ }
+}

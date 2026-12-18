@@ -1,0 +1,26 @@
+{
+ "A01": {
+  "family": "x",
+  "idx": 0,
+  "length": 2.2,
+  "name": "box"
+ },
+ "A02": {
+  "family": "x",
+  "idx": 1,
+  "length": 2.4,
+  "name": "gantry"
+ },
+ "B01": {
+  "family": "x",
+  "idx": 2,
+  "length": 2.0,
+  "name": "barrels"
+ },
+ "B02": {
+  "family": "x",
+  "idx": 3,
+  "length": 2.3,
+  "name": "shield"
+ }
+}
