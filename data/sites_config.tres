@@ -48,6 +48,7 @@ long_scan_range = 40000.0
 cruise_speed_scale = 12.0
 cruise_thrust_scale = 12.0
 cruise_torque_scale = 0.25
+cruise_spool_s = 3.0
 cruise_auto_distance_m = 10000.0
 cruise_brake_margin_m = 2000.0
 cruise_interrupt_on_damage = false

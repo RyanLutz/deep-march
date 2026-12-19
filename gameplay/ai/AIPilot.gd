@@ -71,6 +71,7 @@ var _goal_arrived := false
 
 # ─── Cruise sources (system-cruise.md) ────────────────────────────────────
 var _manual_cruise := false   # the pilot's toggle: pilot thrust does not end it
+var _spool := 0.0             # manual cruise countdown left (s); 0 = none
 var _auto_cruise := false     # a long move order turned cruise on: it ends near the destination
 
 
@@ -212,6 +213,8 @@ func _physics_process(delta: float) -> void:
 	if _ship == null or profile == null:
 		return
 	_perf.begin("AIController.state_updates")
+	if _spool > 0.0:
+		_spool_tick(delta)
 	_slot_age += delta
 	if _brake:
 		_brake_update()
@@ -625,7 +628,7 @@ func _mine(ids: Array) -> bool:
 func _on_tactical_move(ship_ids: Array, destination: Vector3, _queue_mode: String) -> void:
 	if not _mine(ship_ids):
 		return
-	_manual_cruise = false   # a Tactical order replaces manual cruise
+	_stop_manual()   # a Tactical order replaces manual cruise
 	_end_order()
 	_clear_dock()
 	_order_dest = Vector3(destination.x, 0.0, destination.z)
@@ -638,7 +641,7 @@ func _on_tactical_move(ship_ids: Array, destination: Vector3, _queue_mode: Strin
 func _on_tactical_stop(ship_ids: Array) -> void:
 	if not _mine(ship_ids) or not (_order or _formation or has_dock_goal() or _manual_cruise):
 		return
-	_manual_cruise = false
+	_stop_manual()
 	_end_order()
 	_clear_dock()
 	_formation = false
@@ -648,7 +651,7 @@ func _on_tactical_stop(ship_ids: Array) -> void:
 
 func _on_tactical_attack(ship_ids: Array, _target_id: int, _queue_mode: String) -> void:
 	if _mine(ship_ids):
-		_manual_cruise = false
+		_stop_manual()
 		_end_order()
 		_clear_dock()
 		_formation = false   # the behavior flies the attack; formation returns with the next push
@@ -700,7 +703,7 @@ func _on_group_move(gid: int, ship_ids: Array, offsets: Array, speed: float, cru
 func _on_cruise(ship_id: int, destination: Vector3) -> void:
 	if not _mine([ship_id]):
 		return
-	_manual_cruise = false
+	_stop_manual()
 	_end_order()
 	_clear_dock()
 	_formation = false
@@ -719,7 +722,7 @@ func _on_cruise(ship_id: int, destination: Vector3) -> void:
 func _on_gate_pass(ship_id: int, points: Array) -> void:
 	if not _mine([ship_id]) or points.is_empty():
 		return
-	_manual_cruise = false
+	_stop_manual()
 	_end_order()
 	_clear_dock()
 	_formation = false
@@ -745,21 +748,45 @@ func _on_escort_cruise(ship_id: int, active: bool) -> void:
 func _on_manual_cruise(ship_id: int, on: bool) -> void:
 	if not _mine([ship_id]):
 		return
-	if on and not _ship.cruise:
+	if on and _spool > 0.0:   # same key during the countdown cancels it
+		_stop_manual()
+	elif on and not _ship.cruise:
+		_spool = SiteGenerator.config().cruise_spool_s
+		_bus.cruise_spool_changed.emit(_ship, ceili(_spool))
+	elif not on:
+		var was := _manual_cruise
+		_stop_manual()
+		if was:
+			_ship.set_cruise(false)
+			_bus.cruise_changed.emit(_ship, false)
+
+
+func _spool_tick(delta: float) -> void:
+	var before := ceili(_spool)
+	_spool -= delta
+	if _spool <= 0.0:
+		_spool = 0.0
+		_bus.cruise_spool_changed.emit(_ship, 0)
 		_manual_cruise = true
 		_ship.set_cruise(true)
 		_bus.cruise_changed.emit(_ship, true)
-	elif not on and _manual_cruise:
-		_manual_cruise = false
-		_ship.set_cruise(false)
-		_bus.cruise_changed.emit(_ship, false)
+	elif ceili(_spool) != before:
+		_bus.cruise_spool_changed.emit(_ship, ceili(_spool))
+
+
+## Ends the manual cruise flag and any countdown (cruise itself is ended by the caller).
+func _stop_manual() -> void:
+	_manual_cruise = false
+	if _spool > 0.0:
+		_spool = 0.0
+		_bus.cruise_spool_changed.emit(_ship, 0)
 
 
 ## Interrupt hook: end cruise and brake with normal thrust. The rule that emits it is open.
 func _on_cruise_interrupt(ship_id: int, _reason: StringName) -> void:
 	if not _mine([ship_id]) or not _ship.cruise:
 		return
-	_manual_cruise = false
+	_stop_manual()
 	_end_order()
 	_brake = true
 
@@ -781,7 +808,7 @@ func _on_dock_goal(ship_id: int, goal: Dictionary) -> void:
 		if had and not engaging:
 			_hold()
 		return
-	_manual_cruise = false
+	_stop_manual()
 	_end_order()
 	_formation = false
 	_dock = goal

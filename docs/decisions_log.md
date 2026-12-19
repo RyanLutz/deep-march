@@ -4530,3 +4530,6 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 
 - Claude: correction to the entry above. `WarpFormUp` keeps its push interval (0.25 s), now data `GameplayBalance.warp_formup_interval_s`; the interval 0 was not asked for. `LocationWarpTest` at HEAD without the cruise work: 4 runs, only the 4 known arrival-brake failures. With it: 1 in 3 runs also fails "departure burn" (earlier 3 in 7 runs "arrival formation"). Not traced; likely cause: in Pilot mode with no thrust the escorts are no longer held in their slots (by design), so the warp form-up starts from scattered escorts and its timing varies. Open.
 - Spec updated: yes
+
+## 2026-12-19 — Manual cruise countdown
+Manual cruise starts after `cruise_spool_s` (3 s, `SitesConfig`); toast "CRUISE IN n"; same key, warp, dock goal, stop, new order or interrupt cancels; leaving cruise instant; auto cruise no countdown. New signal `cruise_spool_changed` (I+M owner). Speed readout uses ACCENT colour in cruise. Spec updated: yes (system-cruise.md).

@@ -66,6 +66,7 @@ var _hull_bar: StatBar
 var _power_bar: StatBar
 var _coord_label: Label
 var _speed_label: Label
+var _cruising := false
 
 # ─── Weapon slots ─────────────────────────────────────────────────────────────
 const WEAPON_SLOT_SCENE := preload("res://ui/components/WeaponSlot.tscn")
@@ -120,7 +121,14 @@ func _ready() -> void:
 				if active:
 					_event_bus.toast_requested.emit(&"cruise", &"info", "CRUISE", true)
 				else:
-					_event_bus.toast_cleared.emit(&"cruise"))
+					_event_bus.toast_cleared.emit(&"cruise")
+				_cruising = active)
+		_event_bus.cruise_spool_changed.connect(func(ship: Node, left: int) -> void:
+			if ship == _player_ship:
+				if left > 0:
+					_event_bus.toast_requested.emit(&"cruise_spool", &"info", "CRUISE IN %d" % left, true)
+				else:
+					_event_bus.toast_cleared.emit(&"cruise_spool"))
 
 	# Bind to the player ship if it already exists (HUD added after spawn)
 	var player_state: Node = PlayerState
@@ -401,6 +409,7 @@ func _update_coords() -> void:
 	var v := _player_ship.get_display_velocity()
 	var speed := Vector3(v.x, 0.0, v.z).length()
 	_coord_label.text = "X:%.0f  Z:%.0f" % [pos.x, pos.z]
+	_speed_label.add_theme_color_override("font_color", UITokens.ACCENT if _cruising else UITokens.TEXT_PRIMARY)
 	_speed_label.text = ("%.2f km/s" % (speed / 1000.0)) if speed >= 1000.0 else ("%.0f m/s" % speed)
 
 

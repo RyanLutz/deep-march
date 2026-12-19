@@ -72,6 +72,8 @@ class_name SitesConfig
 @export var cruise_thrust_scale: float = 12.0
 ## Cruise turn rate: max_torque is multiplied by this while cruising (system-cruise.md, turn rate).
 @export var cruise_torque_scale: float = 0.25
+## Manual cruise countdown (s) before cruise starts (system-cruise.md).
+@export var cruise_spool_s: float = 3.0
 ## A Tactical move order whose path is at least this long (m) turns cruise on (system-cruise.md, auto cruise).
 @export var cruise_auto_distance_m: float = 10000.0
 ## Distance (m) before a site where cruise ends and the ship brakes.

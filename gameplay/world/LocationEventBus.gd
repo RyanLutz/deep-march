@@ -69,6 +69,7 @@ signal request_cruise_interrupt(ship_id: int, reason: StringName)               
 signal request_escort_cruise(ship_id: int, active: bool)                          # [I] FormationController (leader cruise state, each tick) → escort AIPilot (set_cruise)
 signal request_manual_cruise(ship_id: int, on: bool)                              # [I] RequestRouter (after the checks) → AIPilot (manual cruise, system-cruise.md)
 signal cruise_changed(ship: Node, active: bool)                                  # [I+M owner] AIPilot; cruise on / off
+signal cruise_spool_changed(ship: Node, seconds_left: int)   # [I+M owner] AIPilot; seconds left of the manual cruise countdown, 0 = off
 signal request_gate_pass(ship_id: int, points: Array)                            # [I] Step 7; RequestRouter (after the gate checks) → AIPilot: auto fly-through, [approach, exit] (system-sites_gate.md §6)
 
 # ─── Warp drive ────────────────────────────────────────────────────────────────

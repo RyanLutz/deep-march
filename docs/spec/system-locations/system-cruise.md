@@ -99,6 +99,14 @@ Status: built (2026-12-19).
 
 **Tests.** `CruiseCheck`: manual toggle (limits and `max_torque` scaled and restored, pilot thrust does not end it, warp request ends it), auto cruise (above the distance cruise on, exit at the margin, below the distance none, group), escorts: engage after 0.1 s of thrust (not before), slots kept while coasting, no pushes after full stop. Regression: `GroupMoveCheck`, `FlightCheck`, `WarpInterruptCheck`, `LocationWarpTest`, `PhysicsMotionCheck` around `CruiseCheck`.
 
+**Manual cruise countdown (user, 2026-12-19).** Status: built (2026-12-19).
+- Turning manual cruise on starts a spool of `cruise_spool_s` (`SitesConfig`, 3.0). The ship stays in normal flight during it. Cruise (and the escorts' cruise) starts when it ends.
+- The pilot sees a held toast `CRUISE 3`, `CRUISE 2`, `CRUISE 1` (`cruise_spool_changed(ship, seconds_left)`, 0 = off) [I+M owner].
+- The same key during the spool cancels it. A warp request, a dock goal, a stop, a new order and the interrupt hook cancel it too.
+- Leaving cruise is instant. Auto cruise (move orders) has no spool.
+- HUD: while the ship is in cruise the speed line uses `UITokens.ACCENT` and the unit text is the same (the CRUISE toast stays).
+- Test: `CruiseCheck`: no cruise at 2.9 s, cruise at 3.1 s, cancel by the key, cancel by a warp request, auto cruise instant.
+
 **Open.** Collisions at about 2 km/s (a ship can ram an asteroid or station in one frame; no rule yet). Slow turning also slows the autopilot in cruise; the cruise path planner may need a wider curve. Both are checked in play.
 
 ## Open

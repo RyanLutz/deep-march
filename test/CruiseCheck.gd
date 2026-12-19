@@ -170,7 +170,9 @@ func _manual_cases(rec: PlayerRecord, pilot: AIPilot, base_thrust: float, base_m
 	var base_torque := _ship.max_torque
 	var before := _cruise_events.size()
 	GameEventBus.request_cruise_toggle.emit(true)
-	await _frames(3)
+	await _seconds(scfg.cruise_spool_s - 0.4)
+	_expect(not _ship.cruise, "spool: no cruise before the countdown ends")
+	await _seconds(0.8)
 	_expect(_ship.cruise and _cruise_events.size() == before + 1 and _cruise_events.back() == true, "manual: toggle on, cruise_changed(true)")
 	_expect(is_equal_approx(_ship.thruster_force, base_thrust * scfg.cruise_thrust_scale)
 		and is_equal_approx(_ship.max_speed, base_max * scfg.cruise_speed_scale)
@@ -190,13 +192,18 @@ func _manual_cases(rec: PlayerRecord, pilot: AIPilot, base_thrust: float, base_m
 	await _frames(3)
 	_expect(not _ship.cruise, "manual: refused during a warp form-up")
 	rec.warp_heading = Vector3.ZERO
+	GameEventBus.request_cruise_toggle.emit(true)   # cancel by the same key during the countdown
+	await _seconds(0.5)
 	GameEventBus.request_cruise_toggle.emit(true)
-	await _frames(3)
+	await _seconds(scfg.cruise_spool_s + 0.3)
+	_expect(not _ship.cruise, "spool: the same key cancels the countdown")
+	GameEventBus.request_cruise_toggle.emit(true)
+	await _seconds(scfg.cruise_spool_s + 0.3)
 	Session.router.emit_server(&"request_tactical_stop", [_ship.net_id], [])   # as LocationManager does on a warp request
 	await _frames(3)
 	_expect(not _ship.cruise and is_equal_approx(_ship.max_torque, base_torque), "manual: a warp request ends cruise")
 	GameEventBus.request_cruise_toggle.emit(true)
-	await _frames(3)
+	await _seconds(scfg.cruise_spool_s + 0.3)
 	_bus.request_cruise_interrupt.emit(_ship.net_id, &"test")
 	await _frames(2)
 	_expect(not _ship.cruise, "manual: the interrupt hook ends cruise")
