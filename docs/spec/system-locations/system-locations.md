@@ -161,7 +161,7 @@ The warp cinematic keys of `orchestrator` and the `origin_shift_threshold` / `wa
 
 | `type` | Keys | Spawns |
 |---|---|---|
-| `asteroids` | `count`, `area_radius`, `center` ([x, z]), `size_weights` | `Asteroid` bodies, HP and scale from `WorldConfig.asteroid_hp` / `asteroid_scale` |
+| `asteroids` | `count`, `area_radius`, `center` ([x, z]), `size_weights` | `Asteroid` bodies, HP and size from `WorldConfig.asteroid_hp` / `asteroid_size` (size per asteroid inside the tier: system-asteroids.md "Size") |
 | `ships` | `count`, `radius`, `center` ([x, z]), `ship_class`, `variant`, `faction`, `ai_profile` | AI ships through `ShipFactory`, added to the `enemies` group (same rule as the old `spawn_zones`; faction hostility is not modelled yet) |
 | `station` | `station_id` (optional), `role`, `core_size`, `seed_id`, `faction`, `count_min` / `count_max`, `station_type` (legacy) | A `Station` entity (`system-stations/system-stations.md §13.5`) at `center`. `station_id` names an authored `content/stations/<id>/station.tres`; without it the station is generated (§13.7). Content no longer writes this type: `LocationSpawner.tables_of` makes one per station site (`system-sites.md` S3); test scenes still use it. Server and client both build it (collision on both) |
 | `site_objects` | `site_key`, `objects` ([{`x`, `z`, `yaw`, `tier`, `look`}, …]) | `SiteBody` / `Asteroid` bodies of one site (S12, `system-sites.md` §6.1). Content does not write this type: `LocationSpawner.tables_of` makes one per site with `params.entity`, after the traffic entries; `LocationManager._activate` appends flotsam entries (`flotsam: {id, key}`, no `site_key`, `system-sites_flotsam.md`). Server only; replicated as asteroids |

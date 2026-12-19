@@ -19,6 +19,16 @@ How an asteroid looks and how its richness is set. Not in scope: mining, harvest
 4. **Richness varies inside a site.** A site leans rich or poor. Each asteroid varies around that lean.
 5. **Strange asteroids** (crystals, veins) spawn in strange systems: a system with a planet of type `strange_planet` (`system-exploration.md`).
 
+## Size (user, 2026-12-18)
+
+Each asteroid has its own size inside its tier. Diameter ranges (data, `world_config.tres` `asteroid_size`): **small 5 to 10 m, medium 10 to 20 m, large 20 to 40 m**. Adjacent tiers touch at the boundary.
+
+- **Steps.** The range is cut in `asteroid_size_steps` (5) equal steps, ends included: small 5, 6.25, 7.5, 8.75, 10 m; medium 10, 12.5, 15, 17.5, 20; large 20, 25, 30, 35, 40. The step is `posmod(hash([mesh_pick, 17]), steps)`, where `mesh_pick` is the value that already picks the shared mesh (site key and object index, or the spawn position). Server and clients get the same size, nothing is sent. Steps keep the collision shapes shared: one convex shape per (mesh, step), cached, at most `mesh_count` x tiers x steps (150).
+- **Scale.** `scale_factor` = diameter / 10 (radius = 5 x scale_factor, as before). Visual and collision use the same step. No non-uniform stretch (the collision would not match).
+- **Health.** `asteroid_hp[tier]` is the health at the middle of the tier range. Health = `asteroid_hp[tier] x (diameter / middle) ^ asteroid_hp_exponent` (3 = volume; data). A `look.hp` of a site object stays exact (no size scaling).
+- **Drops.** Not decided (open).
+- `asteroid_scale` in `world_config.tres` is removed. `very_large_asteroid` (unique mesh) and the site `scale` factor are unchanged.
+
 ## Mesh generation
 
 **Field.** `sdf(p)` for a unit asteroid, in a cube of side `domain` (about 3):
@@ -69,7 +79,7 @@ How an asteroid looks and how its richness is set. Not in scope: mining, harvest
 
 ## Data (`data/asteroid_gen.tres`)
 
-`mesher`, `grid_n_lod`, `ico_level`, `adapt_tolerance`, `adapt_max_level`, `rock_level_c`, `metal_level_c`, `metal_amplitude`, `metal_threshold`, `metal_min_offset`, `crystal_sides`, `lod_levels`, `lod_normal_merge_angle`, `lod_key_scale`, `hull_points_max`, `mesh_count`, `grid_n`, `grid_n_large`, `domain`, `axis_ratio_max`, `lump_max`, `lump_smooth`, `noise_amp`, `noise_amp_fine`, `crater_count`, `crater_smooth`, `spike_count`, `lean_gain`, `spread`, `drop_min`, `strange_fraction`, and tier scales (existing `asteroid_scale`).
+`mesher`, `grid_n_lod`, `ico_level`, `adapt_tolerance`, `adapt_max_level`, `rock_level_c`, `metal_level_c`, `metal_amplitude`, `metal_threshold`, `metal_min_offset`, `crystal_sides`, `lod_levels`, `lod_normal_merge_angle`, `lod_key_scale`, `hull_points_max`, `mesh_count`, `grid_n`, `grid_n_large`, `domain`, `axis_ratio_max`, `lump_max`, `lump_smooth`, `noise_amp`, `noise_amp_fine`, `crater_count`, `crater_smooth`, `spike_count`, `lean_gain`, `spread`, `drop_min`, `strange_fraction`, and tier sizes (`world_config.asteroid_size`).
 
 ## Noise layers (user, 2026-12-18)
 
@@ -93,7 +103,7 @@ Rock shell: the result is added to the SDF near the surface (as `noise_amp x n_c
 
 ## Built so far (2026-12-18)
 
-- **Data:** `AsteroidGenConfig` (`core/resources/AsteroidGenConfig.gd`) saved as `data/asteroid_gen.tres`, loaded by path (not through `world_config.tres`). It holds every key of the Data section below (mesh and shape, roughness, craters, spikes, `lean_gain`, `spread`, `drop_min`, `strange_fraction`), plus `tri_max`, mask scales, `metal_full`, `metal_edge`, colours, roughness, glow, `convex_simplify`, `plain_richness` (richness of a spawn-table asteroid without a site). Tier scales stay in `world_config.asteroid_scale`.
+- **Data:** `AsteroidGenConfig` (`core/resources/AsteroidGenConfig.gd`) saved as `data/asteroid_gen.tres`, loaded by path (not through `world_config.tres`). It holds every key of the Data section below (mesh and shape, roughness, craters, spikes, `lean_gain`, `spread`, `drop_min`, `strange_fraction`), plus `tri_max`, mask scales, `metal_full`, `metal_edge`, colours, roughness, glow, `convex_simplify`, `plain_richness` (richness of a spawn-table asteroid without a site). Tier size ranges, steps and health exponent are in `world_config` (`asteroid_size`, `asteroid_size_steps`, `asteroid_hp_exponent`).
 - **Mesher:** `gameplay/world/AsteroidMeshBuilder.gd`: static, `build_arrays(seed, cfg, strange, grid_n)` is pure. Surface nets over the SDF (ellipsoid, smooth lumps, craters, noise only near the surface, cone spikes for strange), normals from the gradient, bounding radius 1. Output is an `ArrayMesh` from arrays (no `SurfaceTool`). Vertex colour R = metal, G = vein, B = crystal (spike mask, added: the crystals need their own mask). Each triangle is turned to face along its vertex normals (a twisted quad otherwise leaves a hole). Meshes of a system are cached by system id + galaxy seed + variant (`normal` / `strange`) and built on `WorkerThreadPool`; `LocationSpawner.run` starts the build and waits for it at the end; the first asteroid waits too.
 - **Look:** `asteroid_rock.gdshader`, one shared `ShaderMaterial` (config values), per-instance `richness`, `type_color`, `metal_gain`, `gloss`, `vein_color`, `vein_glow` through `AsteroidMeshBuilder.apply_look` (not set on the dedicated server).
 - **Bodies:** `Asteroid.setup_mesh` and `SiteBody` shape `sphere` without `tint` / `glow` use a shared mesh (index = hash of site key and object index; position for a plain asteroid), scaled by tier, with a convex shape cached per (mesh, size). Tinted spheres, box, cylinder, torus and husk are unchanged. `very_large_asteroid` has `unique_mesh` (own seed, `grid_n_large`).
