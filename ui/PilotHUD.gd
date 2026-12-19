@@ -65,6 +65,7 @@ var _shield_bar: SegBar
 var _hull_bar: StatBar
 var _power_bar: StatBar
 var _coord_label: Label
+var _speed_label: Label
 
 # ─── Weapon slots ─────────────────────────────────────────────────────────────
 const WEAPON_SLOT_SCENE := preload("res://ui/components/WeaponSlot.tscn")
@@ -277,9 +278,15 @@ func _build_vessel_status() -> void:
 	_power_bar.set_header("POWER")
 	_power_bar.set_fill_color(UITokens.STATUS_WARNING)
 
-	# Coordinate / speed string
+	# Speed (large) and coordinates (small)
+	_speed_label = Label.new()
+	_speed_label.text = "0 m/s"
+	_speed_label.add_theme_color_override("font_color", UITokens.TEXT_PRIMARY)
+	UITokens.apply_font_data(_speed_label, UITokens.SIZE_DISPLAY)
+	vbox.add_child(_speed_label)
+
 	_coord_label = Label.new()
-	_coord_label.text = "X:0  Z:0  |  0.0 m/s"
+	_coord_label.text = "X:0  Z:0"
 	_coord_label.add_theme_color_override("font_color", UITokens.TEXT_MUTED)
 	UITokens.apply_font_data(_coord_label, UITokens.SIZE_DATA_SMALL)
 	vbox.add_child(_coord_label)
@@ -393,7 +400,8 @@ func _update_coords() -> void:
 	var pos   := _player_ship.global_position
 	var v := _player_ship.get_display_velocity()
 	var speed := Vector3(v.x, 0.0, v.z).length()
-	_coord_label.text = "X:%.0f  Z:%.0f  |  %.1f m/s" % [pos.x, pos.z, speed]
+	_coord_label.text = "X:%.0f  Z:%.0f" % [pos.x, pos.z]
+	_speed_label.text = ("%.2f km/s" % (speed / 1000.0)) if speed >= 1000.0 else ("%.0f m/s" % speed)
 
 
 # ─── Ship Binding ─────────────────────────────────────────────────────────────
