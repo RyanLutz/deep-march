@@ -46,13 +46,12 @@ enum Mesher { SURFACE_NETS, SURFACE_NETS_LOD, RADIAL_LOD, RADIAL_TWO_SHELL }
 @export_range(3, 12) var crystal_sides: int = 6
 
 @export_group("LOD and hull")
-## LOD index arrays per mesh (the native `lods` of the surface). 0 = none.
-@export_range(0, 4) var lod_levels: int = 2
-## Triangles kept per LOD level (fraction of LOD 0), one value per level.
-@export var lod_target_ratio: PackedFloat32Array = PackedFloat32Array([0.5, 0.2])
-## Largest simplification error (fraction of the mesh size) of SurfaceTool.generate_lod.
-@export_range(0.001, 0.5, 0.001) var lod_error_max: float = 0.1
-## LOD key = mean edge length of that LOD x this (the engine switches when key / distance falls under
+## LOD index arrays per mesh (the native `lods` of the surface): the first n levels of ImporterMesh.generate_lods
+## (each level about half the triangles of the one before). 0 = none.
+@export_range(0, 6) var lod_levels: int = 4
+## Normal merge angle in degrees for ImporterMesh.generate_lods (the importer setting of the same name).
+@export_range(0.0, 180.0, 1.0) var lod_normal_merge_angle: float = 25.0
+## LOD key = the size the engine gives that level x this (the engine switches when key / distance falls under
 ## rendering/mesh_lod/lod_change/threshold_pixels).
 @export_range(0.01, 4.0, 0.01) var lod_key_scale: float = 1.0
 ## Collision hull: most points (support points over evenly spread directions). 0 = the full convex hull.

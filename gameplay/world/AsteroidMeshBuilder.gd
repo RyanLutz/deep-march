@@ -746,33 +746,23 @@ static func _build_radial(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool,
 
 # ─── LOD and hull ────────────────────────────────────────────────────────────
 
-## LOD index arrays by SurfaceTool.generate_lod (meshoptimizer: only indices change, so every vertex keeps its
-## colour, shell id and normal). Key = mean edge length x lod_key_scale; levels that do not shrink are dropped.
+## LOD index arrays by ImporterMesh.generate_lods (meshoptimizer, the same call as the model importer): only
+## indices change, so every vertex keeps its colour, shell id and normal. Key = the size the engine gives the
+## level x lod_key_scale; the first `lod_levels` levels are kept.
 static func make_lods(arrays: Array, cfg: AsteroidGenConfig) -> Dictionary:
 	var out := {}
 	if cfg.lod_levels <= 0:
 		return out
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var st := SurfaceTool.new()
-	st.create_from_arrays(arrays)
-	var prev := idx.size()
-	var prev_key := 0.0
-	for l in mini(cfg.lod_levels, cfg.lod_target_ratio.size()):
-		var target := maxi(int(idx.size() * cfg.lod_target_ratio[l]) / 3 * 3, 3)
-		var lod: PackedInt32Array = st.generate_lod(cfg.lod_error_max, target)
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	im.generate_lods(cfg.lod_normal_merge_angle, 0.0, [])
+	var prev := (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	for l in mini(cfg.lod_levels, im.get_surface_lod_count(0)):
+		var lod := im.get_surface_lod_indices(0, l)
 		if lod.size() < 3 or lod.size() >= prev:
 			continue
-		var sum := 0.0
-		for t in lod.size() / 3:
-			var a := verts[lod[t * 3]]
-			var b := verts[lod[t * 3 + 1]]
-			var c := verts[lod[t * 3 + 2]]
-			sum += (a.distance_to(b) + b.distance_to(c) + c.distance_to(a)) / 3.0
-		var key := maxf(sum / (lod.size() / 3) * cfg.lod_key_scale, prev_key + 0.0001)
-		out[key] = lod
+		out[im.get_surface_lod_size(0, l) * cfg.lod_key_scale] = lod
 		prev = lod.size()
-		prev_key = key
 	return out
 
 
