@@ -71,6 +71,26 @@ How an asteroid looks and how its richness is set. Not in scope: mining, harvest
 
 `mesher`, `grid_n_lod`, `ico_level`, `adapt_tolerance`, `adapt_max_level`, `rock_level_c`, `metal_level_c`, `metal_amplitude`, `metal_threshold`, `metal_min_offset`, `crystal_sides`, `lod_levels`, `lod_normal_merge_angle`, `lod_key_scale`, `hull_points_max`, `mesh_count`, `grid_n`, `grid_n_large`, `domain`, `axis_ratio_max`, `lump_max`, `lump_smooth`, `noise_amp`, `noise_amp_fine`, `crater_count`, `crater_smooth`, `spike_count`, `lean_gain`, `spread`, `drop_min`, `strange_fraction`, and tier scales (existing `asteroid_scale`).
 
+## Noise layers (user, 2026-12-18)
+
+The default mesher is `radial_two_shell` for all types. Each shell has at most **two** noise layers and one blend. More layers only if two prove too few (the user wants to try without).
+
+**Shells.** `rock_noise` (displaces the rock shell: today `noise_*` and `noise_*_fine`) and `metal_noise` (the metal mask and the metal shell height: today `metal_scale`). Both are an `AsteroidNoiseShell` resource in `AsteroidGenConfig`. The vein mask (strange) keeps its one noise. The crystal shell is cones, no noise.
+
+**`AsteroidNoiseLayer`** (resource): `noise_type` (simplex_smooth, simplex, perlin, cellular, value, value_cubic), `fractal` (none, fbm, ridged, ping_pong), `octaves` 1 to 6, `gain`, `lacunarity`, `frequency`, `amplitude`, `shaping` (none, billow = 2|n| - 1, ridge = 1 - 2|n|), for cellular: `cellular_return` (cell_value, distance, distance2, distance2_sub = distance to the cell edge, which gives cracks) and `cellular_jitter`. The raw noise is clamped to -1..1 before shaping. Layer value `v = shaped noise x amplitude`. The seed of a layer is fixed by shell and layer index (as today: `mesh_seed + k x 7919`), so one asteroid seed gives one shape.
+
+**`AsteroidNoiseShell`** (resource): `layer_a`, `layer_b`, `blend` (add, multiply, max, min), `blend_strength` 0 to 1 (`s`). Result:
+- add: `v_a + s x v_b`
+- multiply: `v_a x lerp(1, 0.5 + 0.5 x n_b, s)` (B is a 0..1 mask; its amplitude is not used)
+- max: `lerp(v_a, max(v_a, v_b), s)`
+- min: `lerp(v_a, min(v_a, v_b), s)`
+
+Rock shell: the result is added to the SDF near the surface (as `noise_amp x n_coarse + noise_amp_fine x n_fine` today). `margin` = `|amp_a| + |amp_b|` + 2 cells (a bound for every blend). Metal shell: `metal = clamp(0.5 + result x 0.5 x metal_contrast, 0, 1)` (as today).
+
+**Defaults reproduce today's look exactly** (same seeds, same triangle counts, determinism check stays): rock A simplex_smooth f 1.4 amp 0.12, B simplex_smooth f 4.5 amp 0.04, add, s 1. Metal A simplex_smooth fbm 2 octaves f 1.6 amp 1, B f 4.0 amp 0, add, s 1. `noise_amp`, `noise_scale`, `noise_amp_fine`, `noise_scale_fine` and `metal_scale` leave `AsteroidGenConfig`.
+
+**Lab panel** (`test/AsteroidLab`, test tool only): one slider, option list or toggle per exported setting of `AsteroidGenConfig` and of the four layers and two shells, built from the property list (hints give the ranges). A change rebuilds after 0.25 s (clear the mesh cache). The info line shows triangles, build time and hull points. Polygon budget settings are in the panel: `ico_level`, `metal_level_c`, `adapt_tolerance`, `lod_levels`, `hull_points_max`. Keys: P hides or shows the panel, Save writes `data/asteroid_gen.tres`, Reset reloads it. The panel never changes game code paths.
+
 ## Built so far (2026-12-18)
 
 - **Data:** `AsteroidGenConfig` (`core/resources/AsteroidGenConfig.gd`) saved as `data/asteroid_gen.tres`, loaded by path (not through `world_config.tres`). It holds every key of the Data section below (mesh and shape, roughness, craters, spikes, `lean_gain`, `spread`, `drop_min`, `strange_fraction`), plus `tri_max`, mask scales, `metal_full`, `metal_edge`, colours, roughness, glow, `convex_simplify`, `plain_richness` (richness of a spawn-table asteroid without a site). Tier scales stay in `world_config.asteroid_scale`.
