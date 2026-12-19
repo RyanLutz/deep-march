@@ -4513,3 +4513,9 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - Claude: CPU surface-nets mesher in GDScript (Godot has no built-in SDF mesher), worker thread, convex collision per mesh and tier, one shader with a `richness` instance value and a baked `metal_mask`. Raymarching in a shader rejected for fields.
 - Strange planet: the planet is the landmark (no cylinder), two looks by seed (crystal and vein, machine with metal rectangles), unique sites crystal field, mote veil, crystal spire.
 - Spec updated: yes (new `system-asteroids.md`; `system-exploration.md`; ideas `resource-density-and-asteroids.md`, `site-visuals.md`)
+
+## 2026-12-18 — Asteroids: two-shell mesher for all types, two noise layers per shell
+
+- User (after the lab compare): `radial_two_shell` is the mesher for all types (fast to build, best look for strange); the others stay as options to tune. LODs from `ImporterMesh.generate_lods` (`SurfaceTool.generate_lod` is deprecated). Each shell has two noise layers with type, fractal, shaping and a blend; no more than two layers per shell, "we'll see if we can get away with that". Shapes accepted as they are.
+- Claude: layer defaults reproduce the previous meshes exactly (same triangle counts and vertex hashes); lab panel with sliders for every setting, Save writes `data/asteroid_gen.tres`. Not done: 2 px LOD threshold (`project.godot` has editor changes), size jitter.
+- Spec updated: yes (`system-asteroids.md` "LOD", "Noise layers")
