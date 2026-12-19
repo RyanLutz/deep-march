@@ -73,6 +73,32 @@ Cruise does not leave the location. Sites lie inside `site_area_fraction` × rad
 
 `test/CruiseCheck.tscn` (headless; also wrapped by `PhysicsMotionCheck`): a station site at 40 km. Cruise stops within the brake margin, faster than the normal top speed allows, never above the scaled limits, ends with cruise off; a hidden site is refused. Two escorts cruise with the leader and keep their slots, and leave cruise with it.
 
+## Manual cruise, auto cruise, escort formation (user, 2026-12-19)
+
+Status: spec written, not built.
+
+**Manual cruise.** The player turns cruise on and off with a key (`cruise_toggle`, `C` if free) in Pilot mode and flies by hand.
+- Client: `GameEventBus.request_cruise_toggle(on)` [I]. `RequestRouter` (server) refuses it with no controlled ship, docked, warp charging or in warp. Else it emits `request_manual_cruise(ship_id, on)` on the instance bus. `AIPilot` of that ship sets `_manual_cruise`, calls `Ship.set_cruise(on)`, emits `cruise_changed`. `Ship.set_cruise` stays the only writer and `AIPilot` the only caller.
+- Direct pilot control (N-20) normally ends the order and cruise. Manual cruise does not end by pilot thrust: `_end_order` leaves cruise on while `_manual_cruise` is true. Manual cruise ends by the toggle, a warp request, a dock goal, undock (new ship) and the interrupt hook. A move or cruise order from Tactical replaces it (the order's own cruise rule applies).
+- The escorts follow the player ship's cruise state as built (section "Escorts cruise").
+
+**Turn rate.** `cruise_torque_scale` (`SitesConfig`, 0.25): `Ship.set_cruise` also scales `max_torque` and restores it. It applies to every cruise (manual, auto, site cruise, escorts). The torque cost on the thrust budget (`torque_thrust_ratio`) is unchanged.
+
+**Speed.** Drag is linear: top speed = `thruster_force / (mass x linear_drag)`, so cruise top speed grows by `cruise_thrust_scale` only; `cruise_speed_scale` only caps the autopilot. Start values `cruise_speed_scale` = 12 and `cruise_thrust_scale` = 12 (a Zenith: about 160 m/s to about 1950 m/s; the time to reach top speed stays about 1 / drag = 1.7 s). The user tunes both in play. Braking uses the cruise thrust: about 1.6 km from top speed.
+
+**Auto cruise.** A Tactical move order (single ship or group move, `GroupMove`) whose path length is at least `cruise_auto_distance_m` (`SitesConfig`, 10000) turns cruise on for each ship in the order (the group speed uses the slowest cruise speed, as group moves do). Cruise ends when the remaining path is under `cruise_brake_margin_m` (2000, as for site cruise): the ship leaves cruise there and brakes at normal limits to the point. Cruise also ends with the order (stop, new order, arrival). A manual cruise that was on before the order is replaced by the order's rule. Below the distance nothing changes.
+
+**Escort formation.** The 0.25 s timer (`formation_tick_interval`) is removed.
+- Engage: while the owner pilots (Pilot mode) and the controlled ship has thrust or strafe input (`Ship.input_forward` or `input_strafe` not 0) for `formation_engage_delay_s` (`GameplayBalance`, 0.1) in a row, formation is engaged.
+- Engaged: every physics frame the controller sends the slot destinations (heading rule and `formation_reform_distance_m` unchanged).
+- Disengage: when the thrust input is 0 and the ship speed is under `formation_rest_speed_mps` (`GameplayBalance`, 2.0), "full stop". Until then the escorts keep their slots, also while the ship coasts. After it, nothing is sent; the escorts hold their last destination.
+- Tactical with a move order of the player ship, and the warp form-up: unchanged except that pushes go out per physics frame while engaged (the order is the engage condition).
+- Metric `FleetCommand.formation_tick` stays.
+
+**Tests.** `CruiseCheck`: manual toggle (limits and `max_torque` scaled and restored, pilot thrust does not end it, warp request ends it), auto cruise (above the distance cruise on, exit at the margin, below the distance none, group), escorts: engage after 0.1 s of thrust (not before), slots kept while coasting, no pushes after full stop. Regression: `GroupMoveCheck`, `FlightCheck`, `WarpInterruptCheck`, `LocationWarpTest`, `PhysicsMotionCheck` around `CruiseCheck`.
+
+**Open.** Collisions at about 2 km/s (a ship can ram an asteroid or station in one frame; no rule yet). Slow turning also slows the autopilot in cruise; the cruise path planner may need a wider curve. Both are checked in play.
+
 ## Open
 
 - The interrupt rule is **closed for this spec series** (user, 2026-12-17). It is not decided and not planned here. It is kept as an idea (`docs/ideas/sub-location-cruise.md`): a hostile ship near, damage taken, both, or none; for example pirates that pull a ship out of cruise. The hook stays and nothing emits it by default.
