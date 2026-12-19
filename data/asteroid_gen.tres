@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 
-mesher = 0
+mesher = 3
 grid_n_lod = 20
 ico_level = 3
 adapt_tolerance = 0.025

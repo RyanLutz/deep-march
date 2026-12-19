@@ -24,7 +24,7 @@ class_name AsteroidGenConfig
 ## second shell (metal, or crystals for strange) in one mesh, vertex alpha = shell id, LODs.
 ## All four read the same Field genes: one seed gives one shape.
 enum Mesher { SURFACE_NETS, SURFACE_NETS_LOD, RADIAL_LOD, RADIAL_TWO_SHELL }
-@export var mesher: Mesher = Mesher.SURFACE_NETS
+@export var mesher: Mesher = Mesher.RADIAL_TWO_SHELL
 ## surface_nets_lod: cells per side (normal asteroid).
 @export_range(8, 64) var grid_n_lod: int = 20
 ## radial_lod: icosphere subdivision level (3 = 642 vertices), +1 for a very large asteroid.
