@@ -68,8 +68,12 @@ class_name SitesConfig
 
 @export_group("Cruise")
 ## Cruise speed limit as a factor of normal (§9).
-@export var cruise_speed_scale: float = 4.0
-@export var cruise_thrust_scale: float = 3.0
+@export var cruise_speed_scale: float = 12.0
+@export var cruise_thrust_scale: float = 12.0
+## Cruise turn rate: max_torque is multiplied by this while cruising (system-cruise.md, turn rate).
+@export var cruise_torque_scale: float = 0.25
+## A Tactical move order whose path is at least this long (m) turns cruise on (system-cruise.md, auto cruise).
+@export var cruise_auto_distance_m: float = 10000.0
 ## Distance (m) before a site where cruise ends and the ship brakes.
 @export var cruise_brake_margin_m: float = 2000.0
 ## Placeholder (system-cruise.md interrupt hook): damage to a cruising ship ends cruise. The rule is open (§12 point 2).

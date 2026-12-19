@@ -137,7 +137,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `warp_interrupted` | I+M | |
 | `warp_charge_started` | I+M | `ship, charge_time, jump`; WarpDrive on charge start → FoldCharge (Q5) |
 | `warp_forming_changed` | I+M | `ship, forming`; LocationManager when the forming up before a warp starts / ends → PilotHUD warp panel |
-| `request_group_move` | I | `group_id, ship_ids, offsets, speed`; server `GroupMove` after a `request_tactical_move` passed the ownership check → AIPilot (F4) |
+| `request_group_move` | I | `group_id, ship_ids, offsets, speed, cruise`; server `GroupMove` after a `request_tactical_move` passed the ownership check → AIPilot (F4) |
 | `group_path_changed` | I+M(owner) | `ship, path`; group leader's AIPilot → ShipPips Tactical path line (owner of the leader only, F4) |
 | `dock_requested` | I | `peer_id, ship_ids, station_key`; `RequestRouter` (after the ownership check) → `DockingService` |
 | `undock_requested` | I | `peer_id, ship_ids`; `RequestRouter` → `DockingService` (each service handles the ids it stores) |
@@ -396,7 +396,7 @@ is a screen-space coordinate, not a world-space position.
 | `escort_stance_changed` | `stance: int` | PlayerRecord (server → owner peer) | EscortPanel |
 | `request_formation_destination` | `ship_id: int, destination: Vector3, facing: Vector3` | FormationController (`facing` = leader heading, F3), WarpFormUp (travel heading) | AIPilot |
 | `navigation_order_completed` | `ship_id: int` | AIController, AIPilot | AIController, Session (fleet layer: EscortQueue return-to-escort) |
-| `request_group_move` | `group_id: int, ship_ids: Array, offsets: Array, speed: float` | GroupMove (server) | AIPilot |
+| `request_group_move` | `group_id: int, ship_ids: Array, offsets: Array, speed: float, cruise: bool` | GroupMove (server) | AIPilot |
 | `group_path_changed` | `ship: Node, path: Array` | AIPilot (group leader) | ShipPips (owner) |
 
 **`escort_queue_changed` note:** Emitted whenever ships are added to or removed from

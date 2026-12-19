@@ -58,7 +58,12 @@ class_name GameplayBalance
 
 # ─── Fleet / Formation ───────────────────────────────────────────────────────
 @export_group("Fleet / Formation")
-@export var formation_tick_interval: float = 0.25
+## Warp form-up (before and after a warp) pushes the escort slots this often (s). Pilot-mode formation has no timer.
+@export var warp_formup_interval_s: float = 0.25
+## Escort formation engages after the pilot thrust or strafe input lasts this long (s).
+@export var formation_engage_delay_s: float = 0.1
+## Escort formation disengages when the thrust input is 0 and the ship speed is under this (m/s).
+@export var formation_rest_speed_mps: float = 2.0
 ## The formation heading changes only after the player ship travels this far (system-fleet_command.md, formation heading).
 @export var formation_reform_distance_m: float = 100.0
 ## Tactical: a left press becomes a drag-select past this many pixels (UI units; R1b B-32).

@@ -28,7 +28,7 @@ var torque_thrust_ratio: float = 0.0
 var max_torque: float = 0.0
 ## Cruise (system-cruise.md): thruster_force and max_speed are scaled while true. Writer: set_cruise.
 var cruise: bool = false
-var _pre_cruise: Array = []   # [thruster_force, max_speed] from before cruise
+var _pre_cruise: Array = []   # [thruster_force, max_speed, max_torque] from before cruise
 
 # ─── Cargo (system-economy.md §4.7) ──────────────────────────────────────────
 ## good id (String) -> units (int). Set only through set_cargo.
@@ -168,19 +168,21 @@ func _apply_mass() -> void:
 
 
 ## Cruise on / off (system-cruise.md). Scales the thrust budget and the autopilot speed cap only;
-## the ship still moves by thruster force. Called by the ship's own AIPilot.
+## the ship still moves by thruster force. Also scales max_torque (turn rate). Called by the ship's own AIPilot.
 func set_cruise(on: bool) -> void:
 	if on == cruise:
 		return
 	cruise = on
 	if on:
 		var cfg := SiteGenerator.config()
-		_pre_cruise = [thruster_force, max_speed]
+		_pre_cruise = [thruster_force, max_speed, max_torque]
 		thruster_force *= cfg.cruise_thrust_scale
 		max_speed *= cfg.cruise_speed_scale
+		max_torque *= cfg.cruise_torque_scale
 	else:
 		thruster_force = _pre_cruise[0]
 		max_speed = _pre_cruise[1]
+		max_torque = _pre_cruise[2]
 
 
 # ─── Physics process ─────────────────────────────────────────────────────────

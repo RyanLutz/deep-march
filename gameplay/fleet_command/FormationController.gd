@@ -5,8 +5,10 @@ class_name FormationController
 ## destinations for escort queue members while the owner pilots (Pilot-mode commands)
 ## and, in Tactical, while the player ship has a move order (F4, system-fleet_command.md §5.1).
 ##
-## Runs on a timer (~0.25s). Each tick reads the escort queue, skips ships
-## that are away on orders, and emits request_formation_destination for each
+## Runs every physics frame while engaged (system-cruise.md, escort formation): engaged after the
+## controlled ship has thrust or strafe input for formation_engage_delay_s in a row; it stays engaged
+## until the thrust input is 0 and the speed is under formation_rest_speed_mps. Each push reads the
+## escort queue, skips ships that are away on orders, and emits request_formation_destination for each
 ## active slot. Slot destination = player ship position + offset rotated by
 ## the formation heading (+X right, +Z behind). The heading changes only after the player ship
 ## travels formation_reform_distance_m, so turning in place does not swing the escorts.
@@ -15,9 +17,9 @@ class_name FormationController
 var _formation_def: FormationData = null
 var _slots: Array = []
 
-# ─── Timer ─────────────────────────────────────────────────────────────────
-var _tick_timer: Timer
-var _tick_interval: float = 0.25
+# ─── Engage state (Pilot mode) ─────────────────────────────────────────────
+var _input_t: float = 0.0   # seconds of thrust / strafe input in a row
+var _engaged: bool = false
 
 const _BALANCE = preload("res://core/resources/default_balance.tres")
 
@@ -35,14 +37,7 @@ var _cruising: Dictionary = {}   # escort ids that got cruise from the player sh
 
 func _ready() -> void:
 	_perf = PerformanceMonitor
-	_tick_interval = _BALANCE.formation_tick_interval
 	_load_default_formation()
-
-	_tick_timer = Timer.new()
-	_tick_timer.wait_time = _tick_interval
-	_tick_timer.autostart = true
-	_tick_timer.timeout.connect(_formation_tick)
-	add_child(_tick_timer)
 
 
 # ─── Formation Loading ────────────────────────────────────────────────────
@@ -118,24 +113,42 @@ func _sync_escort_cruise(player_ship: Ship) -> void:
 	_cruising = want
 
 
-# ─── Formation Tick ───────────────────────────────────────────────────────
+# ─── Formation push ───────────────────────────────────────────────────────
 
-func _formation_tick() -> void:
+func _physics_process(delta: float) -> void:
 	var anchored := _anchor_ship
-	_anchor_ship = 0   # a skipped tick resets the heading
+	_anchor_ship = 0   # a frame with no push resets the heading
 	if record == null:
 		return
 	var player_ship := record.controlled_ship()
 	if player_ship == null:
+		_input_t = 0.0
+		_engaged = false
 		return
 	_sync_escort_cruise(player_ship)
-	if record.warp_heading != Vector3.ZERO:
-		return   # forming up before a warp: WarpFormUp pushes the slots
-	if not record.pilot:   # Tactical: only while the player ship has a move order (F4)
-		var pilot := player_ship.get_node_or_null("AIPilot") as AIPilot
-		if pilot == null or not pilot.has_tactical_order():
-			return
+	if record.warp_heading == Vector3.ZERO:   # else forming up before a warp: WarpFormUp pushes the slots
+		if not record.pilot:   # Tactical: only while the player ship has a move order (F4)
+			_input_t = 0.0
+			_engaged = false
+			var pilot := player_ship.get_node_or_null("AIPilot") as AIPilot
+			if pilot == null or not pilot.has_tactical_order():
+				return
+		else:
+			var thrust := player_ship.input_forward != 0.0 or player_ship.input_strafe != 0.0
+			_input_t = _input_t + delta if thrust else 0.0
+			if not _engaged and _input_t >= _BALANCE.formation_engage_delay_s:
+				_engaged = true
+			elif _engaged and not thrust and player_ship.linear_velocity.length() < _BALANCE.formation_rest_speed_mps:
+				_engaged = false
+			if not _engaged:
+				return
+		_push(player_ship, anchored)
+	else:
+		_input_t = 0.0
+		_engaged = false
 
+
+func _push(player_ship: Ship, anchored: int) -> void:
 	_perf.begin("FleetCommand.formation_tick")
 	var queue := record.escort.get_queue()
 	var registry := EntityRegistry.of(player_ship)

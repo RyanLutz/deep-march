@@ -83,6 +83,7 @@ signal request_share_discovery(item: String, to_peer: int)                      
 signal scan_started(duration_sec: float)                                               # [G owner] Build 10; server → the scanning peer; LocalMapView (SCANNING, scan ring)
 signal scan_completed(site_count: int, pip_count: int)                                 # [G owner] Build 10; server → the scanning peer: new sites and pips; LocalMapView
 signal request_cruise(site_key: String)                                                # [G→I] S7; sender's controlled ship cruises to a known site; RequestRouter checks owner, dock, warp, discovery (system-cruise.md)
+signal request_cruise_toggle(on: bool)                                              # [G→I] manual cruise key (C); RequestRouter checks controlled ship, dock, warp charge / warp (system-cruise.md)
 signal cruise_changed(ship: Node, active: bool)                                        # [I+M owner] S7; client mirror; PilotHUD shows the CRUISE toast
 signal request_dock(station_key: String)                                               # [G→I] controlled ship + free escorts dock (autopilot)
 signal request_undock(ship_ids: Array)                                                 # [G→I] empty = the sender's controlled ship
@@ -185,13 +186,14 @@ signal ship_stance_changed(ship_id: int, stance: int)                           
 # ─── Formation ─────────────────────────────────────────────────────────────────
 signal request_formation_destination(ship_id: int, destination: Vector3, facing: Vector3)  # [I] P5; server FormationController (facing = leader heading, F3; ZERO = hold heading near the slot); WarpFormUp (facing = travel heading, pre-merge); heard by AIPilot
 signal navigation_order_completed(ship_id: int)                                   # [I] P5; heard by the server fleet layer
-signal request_group_move(group_id: int, ship_ids: Array, offsets: Array, speed: float)  # [I] F4; server GroupMove after request_tactical_move: ship_ids[0] = leader, offsets = slot offsets (leader frame), speed = leader limit; heard by AIPilot
+signal request_group_move(group_id: int, ship_ids: Array, offsets: Array, speed: float, cruise: bool)  # [I] F4; server GroupMove after request_tactical_move: ship_ids[0] = leader, offsets = slot offsets (leader frame), speed = leader limit, cruise = auto cruise (path >= cruise_auto_distance_m); heard by AIPilot
 signal group_path_changed(ship: Node, path: Array)                               # [I+M owner] F4; group leader AIPilot
 
 # ─── Cruise (system-cruise.md, S7) ────────────────────────────────────────────
 signal request_cruise(ship_id: int, destination: Vector3)                        # [I] RequestRouter (after the checks; destination = stop point) → AIPilot, DockingService, AIController
 signal request_cruise_interrupt(ship_id: int, reason: StringName)               # [I] interrupt hook → AIPilot (end cruise, brake); no emitter by default (system-sites.md §12 point 2)
 signal request_escort_cruise(ship_id: int, active: bool)                         # [I] FormationController (player ship cruise state, each tick) → escort AIPilot (set_cruise); system-cruise.md
+signal request_manual_cruise(ship_id: int, on: bool)                              # [I] RequestRouter (after the checks) → AIPilot (manual cruise; system-cruise.md)
 signal cruise_changed(ship: Node, active: bool)                                  # [I+M owner] AIPilot; cruise on / off
 signal request_gate_pass(ship_id: int, points: Array)                            # [I] Step 7; RequestRouter (after the gate checks) → AIPilot, AIController: auto fly-through of a common gate ring, points = [approach, exit] (system-sites_gate.md §6)
 

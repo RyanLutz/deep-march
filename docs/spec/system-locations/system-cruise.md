@@ -1,5 +1,5 @@
 # Cruise
-*Tier 3 — Starter spec for the sites system. Status: first iteration built (S7, 2026-12-15). Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/sub-location-cruise.md`).*
+*Tier 3 — Starter spec for the sites system. Status: first iteration built (S7, 2026-12-15); manual cruise, auto cruise and escort formation built (2026-12-19). Parent: `system-sites.md` (rules, resources, generation). Source: user design session 2026-12-15 (`docs/ideas/sub-location-cruise.md`).*
 
 Rules of the parent spec apply here: sites are hidden until found (§6), natural sites ignore local population and population-driven sites follow it (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play. Placeholder content is allowed first; fleshing out is in `docs/todo.md`.
 
@@ -25,7 +25,7 @@ The autopilot reuses the group-move and arrival braking of fleet command (`syste
 - `Ship.cruise` (bool) is the cruise state. `Ship.set_cruise(on)` is the only writer. Only the ship's own `AIPilot` calls it.
 - Cruise on: `thruster_force` × `cruise_thrust_scale` and `max_speed` × `cruise_speed_scale`. Cruise off: the values from before cruise come back.
 - The thruster budget (`Ship._apply_thrust_forces`) and the autopilot speed cap (`AIPilot._fly`, `AIPilot.cruise_speed`) read these two fields. Thus cruise scales the existing limits. The physical top speed is `thruster_force / (mass × linear_drag)`, so it also grows by `cruise_thrust_scale`.
-- `max_torque` does not change. The ship turns as usual.
+- `max_torque` is scaled by `cruise_torque_scale` (2026-12-19, "Turn rate" below).
 - No code writes position, rotation or velocity for cruise (rule 8). A ship that leaves cruise at high speed slows by drag and thrust.
 
 ### Order path (server authoritative)
@@ -75,7 +75,9 @@ Cruise does not leave the location. Sites lie inside `site_area_fraction` × rad
 
 ## Manual cruise, auto cruise, escort formation (user, 2026-12-19)
 
-Status: spec written, not built.
+Status: built (2026-12-19).
+
+*As built.* Manual cruise: `InputManager` registers the `cruise_toggle` action in code (key C, not in `project.godot`) and sends `request_cruise_toggle(on)` from the mirrored `cruise_changed` state; `RequestRouter._cruise_toggle` checks and emits `request_manual_cruise`; `AIPilot._on_manual_cruise` sets `_manual_cruise`. `_end_order` skips cruise while `_manual_cruise`; a stop, a new order, a dock goal, a gate pass and the interrupt hook clear it. Auto cruise: `GroupMove.order` asks the leader's `AIPilot.planned_length()` and adds the `cruise` argument to `request_group_move`; every ship of the order starts cruise, the group speed uses `cruise_speed(true)` (the cruise speed of each member, escorts included); `AIPilot` ends it when the remaining path (follower: distance to its point) is under `cruise_brake_margin_m`. Torque scale in `Ship.set_cruise`. Formation: `FormationController._physics_process` with `formation_engage_delay_s` and `formation_rest_speed_mps`; `WarpFormUp` gets interval 0 (every frame). Test: `CruiseCheck` (manual, auto, group, formation). Note: Jolt limits body speed to 500 m/s by default (`physics/jolt_physics_3d/limits/max_linear_velocity`); the setting must be raised for the scaled cruise speed to be reached.
 
 **Manual cruise.** The player turns cruise on and off with a key (`cruise_toggle`, `C` if free) in Pilot mode and flies by hand.
 - Client: `GameEventBus.request_cruise_toggle(on)` [I]. `RequestRouter` (server) refuses it with no controlled ship, docked, warp charging or in warp. Else it emits `request_manual_cruise(ship_id, on)` on the instance bus. `AIPilot` of that ship sets `_manual_cruise`, calls `Ship.set_cruise(on)`, emits `cruise_changed`. `Ship.set_cruise` stays the only writer and `AIPilot` the only caller.

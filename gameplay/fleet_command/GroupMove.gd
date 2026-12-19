@@ -53,17 +53,21 @@ static func order(rec: PlayerRecord, bus: LocationEventBus, ids: Array) -> void:
 			var e := queue[k]
 			if e not in members and not rec.escort.is_away(e):
 				members.append(e)
+	# Auto cruise (system-cruise.md): a path of at least cruise_auto_distance_m turns cruise on for the order.
+	var lead_ship := reg.get_entity(leader) as Ship
+	var lead_pilot := lead_ship.get_node_or_null("AIPilot") as AIPilot if lead_ship != null else null
+	var cruise := lead_pilot != null and lead_pilot.planned_length() >= SiteGenerator.config().cruise_auto_distance_m
 	var slowest := INF
 	var count := 0
 	for id in members:
 		var s := reg.get_entity(int(id)) as Ship
 		var p := s.get_node_or_null("AIPilot") as AIPilot if s else null
 		if p != null:
-			slowest = minf(slowest, p.cruise_speed())
+			slowest = minf(slowest, p.cruise_speed(cruise))
 			count += 1
 	if count == 0:
 		return
 	var speed := slowest * (_BALANCE.group_speed_fraction if count > 1 else 1.0)
 	var gid := _next_id
 	_next_id += 1
-	bus.request_group_move.emit(gid, ship_ids, offsets, speed)
+	bus.request_group_move.emit(gid, ship_ids, offsets, speed, cruise)

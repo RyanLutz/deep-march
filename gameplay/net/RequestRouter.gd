@@ -25,6 +25,7 @@ func _ready() -> void:
 	sigs.append(&"request_warp")
 	sigs.append(&"request_warp_retarget")
 	sigs.append(&"request_cruise")
+	sigs.append(&"request_cruise_toggle")
 	sigs.append(&"request_gate_jump")
 	sigs.append(&"request_gate_choose")
 	sigs.append(&"request_share_gate_code")
@@ -69,6 +70,9 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		return
 	if sig == &"request_cruise":
 		_cruise(rec, args)
+		return
+	if sig == &"request_cruise_toggle":
+		_cruise_toggle(rec, args)
 		return
 	if sig == &"request_gate_jump":
 		_gate_jump(rec, args)
@@ -222,6 +226,24 @@ func _dock(rec: PlayerRecord, ids: Array, key: String) -> void:
 				mine.append(int(id))
 		if not mine.is_empty():
 			bus.dock_requested.emit(rec.peer_id, mine, key)
+
+
+## Manual cruise (system-cruise.md): the sender's controlled ship, in space, no warp charge or warp.
+func _cruise_toggle(rec: PlayerRecord, args: Array) -> void:
+	var ship := rec.controlled_ship()
+	var why := ""
+	if args.size() != 1 or not args[0] is bool:
+		why = "bad arguments"
+	elif ship == null or rec.docked_at != "":
+		why = "no controlled ship in space"
+	elif ship.is_warp_active() or rec.warp_heading != Vector3.ZERO:
+		why = "warp active"
+	if why != "":
+		_reject(rec.peer_id, &"request_cruise_toggle", why)
+		return
+	var bus := LocationEventBus.of(ship)
+	if bus != null:
+		bus.request_manual_cruise.emit(ship.net_id, bool(args[0]))
 
 
 ## Cruise (system-cruise.md): the sender's controlled ship to a site it knows, stopping

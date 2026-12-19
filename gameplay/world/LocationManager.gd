@@ -423,7 +423,7 @@ func _on_warp_requested(peer_id: int, ship_node: Node, location_id: StringName, 
 		if owner.escort.is_away(id):
 			stop.append(id)
 	Session.router.emit_server(&"request_tactical_stop", stop, [])
-	var fu := WarpFormUp.create(ship, owner, ids, dir, _warp_cfg, _BALANCE.formation_tick_interval)
+	var fu := WarpFormUp.create(ship, owner, ids, dir, _warp_cfg, _BALANCE.warp_formup_interval_s)
 	_pending[ship.net_id] = [location_id, peer_id, fu, toll]
 	if target.system_id != here.system_id:   # build the asteroid meshes of the new system during the charge
 		AsteroidMeshBuilder.prefetch(String(target.system_id), StarField.get_galaxy_seed())
@@ -687,7 +687,7 @@ func _arrive(records: Array, target_id: StringName, dir: Vector3, jump := false)
 	inst.set_state(LocationInstance.State.ACTIVE)   # the arriving peer's view follows (client_enter)
 	if lead != null:
 		_arrivals[lead.net_id] = WarpFormUp.create_with(lead, Session.records.get(lead.owner_peer),
-			pairs, dir, _warp_cfg, _BALANCE.formation_tick_interval)
+			pairs, dir, _warp_cfg, _BALANCE.warp_formup_interval_s)
 	print("[LocationManager] Arrived at %s (%.0f m/s)" % [target_id, speed])
 
 

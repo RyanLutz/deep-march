@@ -69,6 +69,10 @@ var _goal_circle := 0.0
 var _goal_aim: Variant = null   # Vector3 = behavior owns the aim
 var _goal_arrived := false
 
+# ─── Cruise sources (system-cruise.md) ────────────────────────────────────
+var _manual_cruise := false   # the pilot's toggle: pilot thrust does not end it
+var _auto_cruise := false     # a long move order turned cruise on: it ends near the destination
+
 
 func _ready() -> void:
 	_ship = get_parent() as Ship
@@ -83,6 +87,7 @@ func _ready() -> void:
 		_bus.request_dock_goal.connect(_on_dock_goal)
 		_bus.request_cruise.connect(_on_cruise)
 		_bus.request_cruise_interrupt.connect(_on_cruise_interrupt)
+		_bus.request_manual_cruise.connect(_on_manual_cruise)
 		_bus.request_escort_cruise.connect(_on_escort_cruise)
 		_bus.request_gate_pass.connect(_on_gate_pass)
 		if SiteGenerator.config().cruise_interrupt_on_damage:   # placeholder rule (system-cruise.md)
@@ -118,11 +123,38 @@ func has_gate_pass() -> bool:
 
 
 ## Cruise speed under autopilot thrust: max_speed, or the speed where drag equals thrust.
-func cruise_speed() -> float:
+## as_cruise: the speed the ship would have in cruise (a ship not in cruise yet).
+func cruise_speed(as_cruise := false) -> float:
+	var cfg := SiteGenerator.config()
+	var scaled := as_cruise and not _ship.cruise
 	var top := _ship.max_speed if _ship.max_speed > 0.0 else INF
+	if scaled:
+		top *= cfg.cruise_speed_scale
 	if profile != null and _ship.linear_damp > 0.0 and _ship.mass > 0.0:
-		top = minf(top, profile.autopilot_thrust_fraction * _ship.thruster_force / _ship.mass / _ship.linear_damp)
+		var force := _ship.thruster_force * (cfg.cruise_thrust_scale if scaled else 1.0)
+		top = minf(top, profile.autopilot_thrust_fraction * force / _ship.mass / _ship.linear_damp)
 	return top
+
+
+## Length (m) of the planned path from here to the order destination (GroupMove: auto cruise).
+func planned_length() -> float:
+	var obs := GroupPath.obstacles(EntityRegistry.of(self), _BALANCE.group_obstacle_min_radius)
+	var path := GroupPath.plan(_pos(), _order_dest, obs, _BALANCE.group_path_clearance, _BALANCE.group_path_max_depth)
+	return _path_length(_pos(), path)
+
+
+static func _path_length(from: Vector3, path: PackedVector3Array) -> float:
+	var total := 0.0
+	var at := from
+	for w in path:
+		total += at.distance_to(w)
+		at = w
+	return total
+
+
+## Remaining path (leader) or distance to the order destination (follower).
+func _remaining() -> float:
+	return _path_length(_pos(), _path) if not _path.is_empty() else _pos().distance_to(_order_dest)
 
 
 ## For followers: is this ship still leading group `gid`?
@@ -188,6 +220,10 @@ func _physics_process(delta: float) -> void:
 	elif engaging:
 		_behavior()
 	elif _order:
+		if _auto_cruise and _remaining() < SiteGenerator.config().cruise_brake_margin_m:
+			_auto_cruise = false   # leave cruise and brake at normal limits to the point
+			_ship.set_cruise(false)
+			_bus.cruise_changed.emit(_ship, false)
 		if _lead_id != 0:
 			_follow(delta)
 		elif not _path.is_empty():
@@ -440,7 +476,8 @@ func _complete() -> void:
 func _end_order() -> void:
 	if _order and _lead_id == 0 and not _path.is_empty():
 		_bus.group_path_changed.emit(_ship, [])
-	if _ship.cruise:
+	_auto_cruise = false
+	if _ship.cruise and not _manual_cruise:
 		_ship.set_cruise(false)
 		_bus.cruise_changed.emit(_ship, false)
 	_order = false
@@ -588,6 +625,7 @@ func _mine(ids: Array) -> bool:
 func _on_tactical_move(ship_ids: Array, destination: Vector3, _queue_mode: String) -> void:
 	if not _mine(ship_ids):
 		return
+	_manual_cruise = false   # a Tactical order replaces manual cruise
 	_end_order()
 	_clear_dock()
 	_order_dest = Vector3(destination.x, 0.0, destination.z)
@@ -598,8 +636,9 @@ func _on_tactical_move(ship_ids: Array, destination: Vector3, _queue_mode: Strin
 ## Stop ends the order and the formation goal (B-4: an escort removed from the queue gets a
 ## stop and no more pushes; a queue member gets its slot back with the next push).
 func _on_tactical_stop(ship_ids: Array) -> void:
-	if not _mine(ship_ids) or not (_order or _formation or has_dock_goal()):
+	if not _mine(ship_ids) or not (_order or _formation or has_dock_goal() or _manual_cruise):
 		return
+	_manual_cruise = false
 	_end_order()
 	_clear_dock()
 	_formation = false
@@ -609,6 +648,7 @@ func _on_tactical_stop(ship_ids: Array) -> void:
 
 func _on_tactical_attack(ship_ids: Array, _target_id: int, _queue_mode: String) -> void:
 	if _mine(ship_ids):
+		_manual_cruise = false
 		_end_order()
 		_clear_dock()
 		_formation = false   # the behavior flies the attack; formation returns with the next push
@@ -636,9 +676,14 @@ func _on_formation_destination(ship_id: int, destination: Vector3, facing: Vecto
 
 
 ## F4: the tactical order of this ship belongs to a group (system-ai_pilot.md §4.1).
-func _on_group_move(gid: int, ship_ids: Array, offsets: Array, speed: float) -> void:
+func _on_group_move(gid: int, ship_ids: Array, offsets: Array, speed: float, cruise: bool) -> void:
 	if not _mine(ship_ids) or not _order:
 		return
+	if cruise:   # long order: auto cruise for every ship in it (system-cruise.md)
+		_auto_cruise = true
+		if not _ship.cruise:
+			_ship.set_cruise(true)
+			_bus.cruise_changed.emit(_ship, true)
 	var k := ship_ids.find(_id)
 	_gid = gid
 	_check_t = 0.0
@@ -655,6 +700,7 @@ func _on_group_move(gid: int, ship_ids: Array, offsets: Array, speed: float) -> 
 func _on_cruise(ship_id: int, destination: Vector3) -> void:
 	if not _mine([ship_id]):
 		return
+	_manual_cruise = false
 	_end_order()
 	_clear_dock()
 	_formation = false
@@ -673,6 +719,7 @@ func _on_cruise(ship_id: int, destination: Vector3) -> void:
 func _on_gate_pass(ship_id: int, points: Array) -> void:
 	if not _mine([ship_id]) or points.is_empty():
 		return
+	_manual_cruise = false
 	_end_order()
 	_clear_dock()
 	_formation = false
@@ -693,10 +740,26 @@ func _on_escort_cruise(ship_id: int, active: bool) -> void:
 		_ship.set_cruise(active)
 
 
+## Manual cruise (system-cruise.md): the pilot's toggle, checked by RequestRouter. Only the pilot's toggle,
+## a stop, a new order, a dock goal or the interrupt hook end it; pilot thrust does not.
+func _on_manual_cruise(ship_id: int, on: bool) -> void:
+	if not _mine([ship_id]):
+		return
+	if on and not _ship.cruise:
+		_manual_cruise = true
+		_ship.set_cruise(true)
+		_bus.cruise_changed.emit(_ship, true)
+	elif not on and _manual_cruise:
+		_manual_cruise = false
+		_ship.set_cruise(false)
+		_bus.cruise_changed.emit(_ship, false)
+
+
 ## Interrupt hook: end cruise and brake with normal thrust. The rule that emits it is open.
 func _on_cruise_interrupt(ship_id: int, _reason: StringName) -> void:
 	if not _mine([ship_id]) or not _ship.cruise:
 		return
+	_manual_cruise = false
 	_end_order()
 	_brake = true
 
@@ -718,6 +781,7 @@ func _on_dock_goal(ship_id: int, goal: Dictionary) -> void:
 		if had and not engaging:
 			_hold()
 		return
+	_manual_cruise = false
 	_end_order()
 	_formation = false
 	_dock = goal

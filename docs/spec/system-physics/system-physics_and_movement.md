@@ -267,7 +267,7 @@ it sets both values that define the feel:
   of the two as cruise speed.
 - **Coast time**: with thrust released speed halves every `ln 2 / linear_drag` seconds.
 - **Cruise** (S7, `system-locations/system-cruise.md`): `Ship.set_cruise` scales `thruster_force` by
-  `cruise_thrust_scale` and `max_speed` by `cruise_speed_scale` (`SitesConfig`). The thruster budget,
+  `cruise_thrust_scale` and `max_speed` by `cruise_speed_scale` and `max_torque` by `cruise_torque_scale` (`SitesConfig`). The thruster budget,
   the top speed above and the AIPilot cap follow from these fields. No velocity write. The runtime
   guard uses the larger `thruster_force` of its two samples, since cruise can change it between them.
 

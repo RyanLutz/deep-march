@@ -45,7 +45,7 @@ Main scene (client)
 Session (autoload, server) → PlayerRecord (one per peer)
     ├── EscortQueue               ← ordered list of escort members; queue-shared stance
     ├── StanceController          ← per-ship stance; Defensive fan-out; pushes ship_stance_changed
-    └── FormationController       ← formation tick; pushes slot destinations
+    └── FormationController       ← per physics frame while engaged; pushes slot destinations
 ```
 
 The drag-select box is drawn by `ShipPips` (Q6), not a SelectionBox control.
@@ -68,7 +68,7 @@ effective stance to its AI as `ship_stance_changed` on the ship's instance bus. 
 | `TacticalInputHandler` | Mouse input: drag-box selection, click-select, right-click target classification, order signal emission, Stop key |
 | `SelectionState` | Tracks which ship ids are currently selected; cleared on mode transition; pruned on `ship_destroyed` |
 | `EscortQueue` | Ordered list of escort member ids; queue-shared stance; away-on-orders tracking; emits `escort_queue_changed` |
-| `FormationController` | Runs the formation tick in Pilot mode; emits `request_formation_destination` for each present queue member |
+| `FormationController` | Runs per physics frame while engaged in Pilot mode; emits `request_formation_destination` for each present queue member |
 | `StanceController` | Stores per-ship stance for non-escort fleet ships (fallback: the ship class `default_stance`); triggers Defensive fan-out on `ship_damaged`; pushes each ship's effective stance |
 
 ### Direct reads (deviation, R1b B-19)
@@ -162,7 +162,7 @@ The rules apply to idle fleet ships too (R1b, user decision 2026-11-28; before R
 
 ### Formation State
 
-`FormationController` holds no persistent slot assignments. On each formation tick (Pilot mode, and Tactical mode while the player ship has a move order — F4; approximately every 0.25 seconds), it reads the current escort queue, looks up each member's slot from its queue position, computes the slot destination in world space, and emits `request_formation_destination` for each member not currently away on orders.
+`FormationController` holds no persistent slot assignments. Every physics frame while formation is engaged (Pilot mode: thrust or strafe input for `formation_engage_delay_s` in a row, kept until the thrust input is 0 and the speed is under `formation_rest_speed_mps`; Tactical mode: while the player ship has a move order — F4; no timer, system-cruise.md "Escort formation"), it reads the current escort queue, looks up each member's slot from its queue position, computes the slot destination in world space, and emits `request_formation_destination` for each member not currently away on orders.
 
 Slot destinations are derived each tick: the player ship's world position plus the slot's offset rotated by the **formation heading**.
 
@@ -411,7 +411,7 @@ Client signals (`[G]`) are on `GameEventBus`; requests reach the server through 
 | `escort_queue_changed` | `ship_ids: Array[int]` | `EscortQueue` | `TacticalUI` (escort panel) |
 | `escort_stance_changed` | `stance: int` | `EscortQueue` | `TacticalUI` (escort panel) |
 | `request_formation_destination` | `ship_id: int, destination: Vector3, facing: Vector3` | `FormationController` (`facing` = leader heading, F3), `WarpFormUp` (travel heading) | `AIPilot` |
-| `request_group_move` | `group_id: int, ship_ids: Array[int], offsets: Array[Vector3], speed: float` | `GroupMove` (server, after `request_tactical_move`; `ship_ids[0]` = leader, `offsets[i]` = slot offset of `ship_ids[i]`, leader frame; `speed` = leader speed limit) | `AIPilot` |
+| `request_group_move` | `group_id: int, ship_ids: Array[int], offsets: Array[Vector3], speed: float, cruise: bool` | `GroupMove` (server, after `request_tactical_move`; `ship_ids[0]` = leader, `offsets[i]` = slot offset of `ship_ids[i]`, leader frame; `speed` = leader speed limit; `cruise` = auto cruise, path >= `cruise_auto_distance_m`) | `AIPilot` |
 | `group_path_changed` | `leader: Node, path: Array[Vector3]` | `AIPilot` of the leader ([I+M owner]; empty = order ended) | `ShipPips` (Tactical path line) |
 | `navigation_order_completed` | `ship_id: int` | `AIPilot` (move, group follower), `AIController` (attack) | `EscortQueue`, `AIController` (hold point) |
 | `ship_stance_changed` | `ship_id: int, stance: int` | `StanceController` (server, on the ship's instance bus) | `AIController` |

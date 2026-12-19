@@ -110,7 +110,7 @@ two push intervals (the leader went to Tactical mode), the slot is held still.
 ### 4.1 Group move (F4, 2026-11-27)
 
 A tactical REACH\_POSITION can belong to a group (`system-fleet_command.md §5.10`).
-`request_group_move(group_id, ship_ids, offsets, speed)` arrives on the bus right after the
+`request_group_move(group_id, ship_ids, offsets, speed, cruise)` arrives on the bus right after the
 `request_tactical_move` of the same order and turns the priority 2 goal of each listed ship
 into one of two forms:
 
@@ -337,7 +337,7 @@ group "Fleet / Group Move"): `group_speed_fraction`, `group_obstacle_min_radius`
 | `request_tactical_attack` | `LocationEventBus` | Clears priority 2 and 3 goals (the behavior flies the attack) |
 | `request_formation_destination` | `LocationEventBus` (FormationController, WarpFormUp) | Sets HOLD\_FORMATION goal at priority 3 (ignored while priority 1 or 2 is active) |
 | `request_dock_goal` | `LocationEventBus` (DockingService, server) | Sets or clears the DOCK\_APPROACH goal (priority 1a, below EMERGENCY\_BRAKE) |
-| `request_group_move` | `LocationEventBus` (GroupMove, server) | Makes the priority 2 goal a group leader path or a follower slot (§4.1) |
+| `request_group_move` | `LocationEventBus` (GroupMove, server) | Makes the priority 2 goal a group leader path or a follower slot (§4.1); `cruise` turns auto cruise on (system-cruise.md) |
 
 EMERGENCY\_BRAKE is a method call, `request_emergency_stop()`, not a signal (no system
 calls it yet; the warp interrupt does not brake).

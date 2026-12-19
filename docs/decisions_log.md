@@ -4519,3 +4519,14 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 - User (after the lab compare): `radial_two_shell` is the mesher for all types (fast to build, best look for strange); the others stay as options to tune. LODs from `ImporterMesh.generate_lods` (`SurfaceTool.generate_lod` is deprecated). Each shell has two noise layers with type, fractal, shaping and a blend; no more than two layers per shell, "we'll see if we can get away with that". Shapes accepted as they are.
 - Claude: layer defaults reproduce the previous meshes exactly (same triangle counts and vertex hashes); lab panel with sliders for every setting, Save writes `data/asteroid_gen.tres`. Not done: 2 px LOD threshold (`project.godot` has editor changes), size jitter.
 - Spec updated: yes (`system-asteroids.md` "LOD", "Noise layers")
+
+## 2026-12-19 — Cruise: manual toggle, auto cruise, escort formation per physics frame
+
+- User: manual cruise on key C, auto cruise for a move order of 10 km or more, cruise scales 12 / 12 with a turn scale 0.25, escort formation without the 0.25 s timer (engage after 0.1 s of thrust, disengage at zero input and under 2 m/s).
+- Claude: built as in `system-cruise.md`. `request_group_move` gained a `cruise` argument (GroupMove decides, from the leader's planned path). `WarpFormUp` gets interval 0 (push every frame). Jolt limits body speed to 500 m/s by default (`max_linear_velocity` not set in `project.godot`), so scaled cruise stops at 500 m/s until that setting is raised; not edited here.
+- Spec updated: yes (`system-cruise.md`, `system-fleet_command.md`, `SIGNAL_CATALOG.md`, `system-game_event_bus.md`, `system-ai_pilot.md`)
+
+## 2026-12-19 — Cruise: warp form-up timing kept; LocationWarpTest flake
+
+- Claude: correction to the entry above. `WarpFormUp` keeps its push interval (0.25 s), now data `GameplayBalance.warp_formup_interval_s`; the interval 0 was not asked for. `LocationWarpTest` at HEAD without the cruise work: 4 runs, only the 4 known arrival-brake failures. With it: 1 in 3 runs also fails "departure burn" (earlier 3 in 7 runs "arrival formation"). Not traced; likely cause: in Pilot mode with no thrust the escorts are no longer held in their slots (by design), so the warp form-up starts from scattered escorts and its timing varies. Open.
+- Spec updated: yes

@@ -28,7 +28,7 @@ extends Node3D
 @export var stop_start_speed: float = 200.0
 @export var turn_sec: float = 0.3
 @export var combat_sec: float = 20.0
-@export var tick_sec: float = 0.25               # formation push interval (formation_tick_interval)
+@export var tick_sec: float = 0.25               # test push interval (the game pushes every physics frame while engaged)
 
 var _factory: ShipFactory
 var _ok := true

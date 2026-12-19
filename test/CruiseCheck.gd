@@ -156,8 +156,148 @@ func _ready() -> void:
 		_expect(not e.cruise and is_equal_approx(e.max_speed, e_max) and is_equal_approx(e.thruster_force, e_thrust), "escort cruise ends with the leader's, normal limits back")
 	_expect(_cruise_events.back() == false, "cruise_changed(false) emitted")
 
+	await _manual_cases(rec, pilot, base_thrust, base_max)
+	await _auto_cases(rec, escorts, pilot, e_max, e_thrust)
+	await _formation_cases(rec, escorts)
+
 	_log("RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
+
+
+## Manual cruise (system-cruise.md): toggle, scaled limits and torque, pilot thrust does not end it, a warp request does.
+func _manual_cases(rec: PlayerRecord, pilot: AIPilot, base_thrust: float, base_max: float) -> void:
+	var scfg := SiteGenerator.config()
+	var base_torque := _ship.max_torque
+	var before := _cruise_events.size()
+	GameEventBus.request_cruise_toggle.emit(true)
+	await _frames(3)
+	_expect(_ship.cruise and _cruise_events.size() == before + 1 and _cruise_events.back() == true, "manual: toggle on, cruise_changed(true)")
+	_expect(is_equal_approx(_ship.thruster_force, base_thrust * scfg.cruise_thrust_scale)
+		and is_equal_approx(_ship.max_speed, base_max * scfg.cruise_speed_scale)
+		and is_equal_approx(_ship.max_torque, base_torque * scfg.cruise_torque_scale), "manual: thrust, max_speed and max_torque scaled")
+	_ship.input_forward = 1.0
+	await _seconds(1.0)
+	pilot._end_order()   # what the pilot-control stop (N-20) does to the ship's order
+	_expect(_ship.cruise, "manual: pilot thrust and the order end do not end cruise")
+	_expect(_flat(_ship.linear_velocity).length() > _ship.max_speed / scfg.cruise_speed_scale, "manual: speed passes the normal top")
+	_ship.input_forward = 0.0
+	GameEventBus.request_cruise_toggle.emit(false)
+	await _frames(3)
+	_expect(not _ship.cruise and is_equal_approx(_ship.max_torque, base_torque) and is_equal_approx(_ship.thruster_force, base_thrust),
+		"manual: toggle off, thrust, max_speed and max_torque restored")
+	rec.warp_heading = Vector3.FORWARD   # a warp form-up: the router refuses the toggle
+	GameEventBus.request_cruise_toggle.emit(true)
+	await _frames(3)
+	_expect(not _ship.cruise, "manual: refused during a warp form-up")
+	rec.warp_heading = Vector3.ZERO
+	GameEventBus.request_cruise_toggle.emit(true)
+	await _frames(3)
+	Session.router.emit_server(&"request_tactical_stop", [_ship.net_id], [])   # as LocationManager does on a warp request
+	await _frames(3)
+	_expect(not _ship.cruise and is_equal_approx(_ship.max_torque, base_torque), "manual: a warp request ends cruise")
+	GameEventBus.request_cruise_toggle.emit(true)
+	await _frames(3)
+	_bus.request_cruise_interrupt.emit(_ship.net_id, &"test")
+	await _frames(2)
+	_expect(not _ship.cruise, "manual: the interrupt hook ends cruise")
+	await _until_slow()
+
+
+## Auto cruise: a move order of 15 km (cruise on, exit at the brake margin, off with the order), 5 km (none), a group.
+func _auto_cases(rec: PlayerRecord, escorts: Array[Ship], pilot: AIPilot, e_max: float, e_thrust: float) -> void:
+	var scfg := SiteGenerator.config()
+	var long_m := scfg.cruise_auto_distance_m * 1.5
+	var normal_top := pilot.cruise_speed()
+	var done := [false]
+	_bus.navigation_order_completed.connect(func(id: int) -> void:
+		if id == _ship.net_id:
+			done[0] = true)
+	# Short order: no cruise.
+	GameEventBus.request_tactical_move.emit([_ship.net_id], _flat(_ship.global_position) + Vector3(0, 0, scfg.cruise_auto_distance_m * 0.5), "replace")
+	await _seconds(2.0)
+	_expect(not _ship.cruise, "auto: a 5 km order does not cruise")
+	GameEventBus.request_tactical_stop.emit([_ship.net_id])
+	await _until_slow()
+	# Long single-ship order.
+	var dest := _flat(_ship.global_position) + Vector3(0, 0, long_m)
+	done[0] = false
+	GameEventBus.request_tactical_move.emit([_ship.net_id], dest, "replace")
+	await _frames(3)
+	_expect(_ship.cruise, "auto: a 15 km order turns cruise on")
+	_expect(escorts[0].cruise and escorts[1].cruise, "auto: escorts follow the ship's cruise")
+	var t := 0.0
+	var left_at := -1.0
+	var top := 0.0
+	while not done[0] and t < 150.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		top = maxf(top, _flat(_ship.linear_velocity).length())
+		if left_at < 0.0 and not _ship.cruise:
+			left_at = _flat(_ship.global_position).distance_to(dest)
+	_log("auto cruise: left cruise %.0f m from the point (margin %.0f), top %.0f m/s, order done %s in %.1f s, end %.0f m off" % [
+		left_at, scfg.cruise_brake_margin_m, top, done[0], t, _flat(_ship.global_position).distance_to(dest)])
+	_expect(left_at > 0.0 and left_at <= scfg.cruise_brake_margin_m * 1.2 and left_at >= scfg.cruise_brake_margin_m * 0.5,
+		"auto: cruise ends at the brake margin (%.0f m)" % left_at)
+	_expect(top > normal_top, "auto: top speed above the normal top (%.0f)" % top)
+	_expect(done[0] and not _ship.cruise, "auto: order completed, cruise off")
+	await _seconds(1.0)
+	_expect(not escorts[0].cruise and not escorts[1].cruise and is_equal_approx(escorts[0].max_speed, e_max)
+		and is_equal_approx(escorts[0].thruster_force, e_thrust), "auto: escorts leave cruise with the ship")
+	await _until_slow()
+	# Group order (ship + both escorts): all cruise, the group speed uses the slowest cruise speed, stop ends it.
+	var ids: Array = [_ship.net_id, escorts[0].net_id, escorts[1].net_id]
+	GameEventBus.request_tactical_move.emit(ids, _flat(_ship.global_position) + Vector3(0, 0, long_m), "replace")
+	await _frames(3)
+	_expect(_ship.cruise and escorts[0].cruise and escorts[1].cruise, "auto group: every ship of the order cruises")
+	await _seconds(8.0)
+	var group_top := 0.0
+	for s in [_ship, escorts[0], escorts[1]]:
+		group_top = maxf(group_top, _flat((s as Ship).linear_velocity).length())
+	_expect(group_top > normal_top, "auto group: speed above the normal top (%.0f)" % group_top)
+	GameEventBus.request_tactical_stop.emit(ids)
+	await _frames(3)
+	_expect(not _ship.cruise and not escorts[0].cruise and not escorts[1].cruise, "auto group: stop ends cruise for all")
+	await _until_slow()
+	for e in escorts:
+		GameEventBus.request_tactical_stop.emit([e.net_id])
+	await _seconds(3.0)
+
+
+## Escort formation (system-cruise.md): engage after 0.1 s of thrust, kept while coasting, none after full stop.
+func _formation_cases(rec: PlayerRecord, escorts: Array[Ship]) -> void:
+	var bal := load("res://core/resources/default_balance.tres")
+	var frames: Array = []   # physics frame of every push
+	_bus.request_formation_destination.connect(func(_id: int, _d: Vector3, _f: Vector3) -> void:
+		frames.append(Engine.get_physics_frames()))
+	rec.pilot = true
+	_ship.input_forward = 0.0
+	await _seconds(0.5)
+	_expect(frames.is_empty(), "formation: no push without thrust input")
+	var start := Engine.get_physics_frames()
+	_ship.input_forward = 1.0
+	var delay_frames := int(bal.formation_engage_delay_s / get_physics_process_delta_time())
+	await _frames(maxi(delay_frames - 3, 1))
+	_expect(frames.is_empty(), "formation: no push before %.1f s of thrust" % bal.formation_engage_delay_s)
+	await _frames(delay_frames * 2 + 3)
+	_expect(not frames.is_empty() and (frames[0] - start) >= delay_frames - 2, "formation: engaged after the delay (first push %d frames after the input)" % (frames[0] - start if not frames.is_empty() else -1))
+	var n := frames.size()
+	await _frames(10)
+	var per_frame := (frames.size() - n) / 10.0
+	_expect(per_frame >= float(escorts.size()) - 0.01, "formation: a push for every escort every physics frame (%.1f per frame)" % per_frame)
+	_ship.input_forward = 0.0
+	var coast := _flat(_ship.linear_velocity).length()
+	n = frames.size()
+	await _frames(5)
+	_expect(coast > bal.formation_rest_speed_mps and frames.size() > n, "formation: slots kept while coasting (%.1f m/s)" % coast)
+	var t := 0.0
+	while _flat(_ship.linear_velocity).length() >= bal.formation_rest_speed_mps and t < 30.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	await _frames(3)
+	n = frames.size()
+	await _seconds(1.0)
+	_expect(frames.size() == n, "formation: no pushes after full stop (%d)" % (frames.size() - n))
+	rec.pilot = false
 
 
 func _frames(n: int) -> void:
