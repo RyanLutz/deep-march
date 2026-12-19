@@ -4533,3 +4533,6 @@ War husks are flotsam (`war_husk`, `war_driven`) with the war rate as per_tick; 
 
 ## 2026-12-19 — Manual cruise countdown
 Manual cruise starts after `cruise_spool_s` (3 s, `SitesConfig`); toast "CRUISE IN n"; same key, warp, dock goal, stop, new order or interrupt cancels; leaving cruise instant; auto cruise no countdown. New signal `cruise_spool_changed` (I+M owner). Speed readout uses ACCENT colour in cruise. Spec updated: yes (system-cruise.md).
+
+## 2026-12-19 — Cruise does not collide
+While a ship cruises its collision layer and mask are 0: no collisions, weapons cannot hit it, AI detection does not see it. Leaving cruise: limits return at once, collision returns when the hull overlaps nothing (`body_test_motion`); no refusal to leave cruise (changed from the proposal, so stop and interrupt cannot trap a ship). Reason: tunneling at about 2 km/s. Spec updated: yes (system-cruise.md). Jolt `max_linear_velocity` still open.

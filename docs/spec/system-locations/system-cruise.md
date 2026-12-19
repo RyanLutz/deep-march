@@ -107,6 +107,14 @@ Status: built (2026-12-19).
 - HUD: while the ship is in cruise the speed line uses `UITokens.ACCENT` and the unit text is the same (the CRUISE toast stays).
 - Test: `CruiseCheck`: no cruise at 2.9 s, cruise at 3.1 s, cancel by the key, cancel by a warp request, auto cruise instant.
 
+**Cruise does not collide (user, 2026-12-19).** Status: built (2026-12-19).
+- Why: at cruise speed (up to about 2 km/s, 33 m per physics tick) a ship can skip through a thin collider, so no collision is better than a random one.
+- While `Ship.cruise` is true the ship has `collision_layer = 0` and `collision_mask = 0`: it touches no asteroid, station, ship or debris, and rays (projectiles, guided missiles) do not hit it. A cruising ship cannot be damaged by weapons. AI detection areas do not see it (it leaves the detect layer). Hazard zones (area effects) are not changed by this rule.
+- Leaving cruise: speed limits return at once. The collision layer and mask return only when the ship overlaps nothing (`PhysicsServer3D.body_test_motion` with the saved mask, zero motion, each physics frame). A ship that leaves cruise inside a body flies out at normal limits and becomes solid when clear. No refusal to leave cruise, no teleport, no push (only physics moves ships).
+- Applies to every cruise (manual, auto, site, escorts). Only `Ship.set_cruise` and its frame check write the layer and mask.
+- Test: `CruiseCheck`: layer and mask 0 in cruise and restored after; a ship that leaves cruise inside an asteroid stays non-colliding until clear; a ray at a cruising ship misses.
+- Open: the Jolt speed clamp (`max_linear_velocity`) is still a separate setting.
+
 **Open.** Collisions at about 2 km/s (a ship can ram an asteroid or station in one frame; no rule yet). Slow turning also slows the autopilot in cruise; the cruise path planner may need a wider curve. Both are checked in play.
 
 ## Open

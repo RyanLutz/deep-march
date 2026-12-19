@@ -28,6 +28,8 @@ var torque_thrust_ratio: float = 0.0
 var max_torque: float = 0.0
 ## Cruise (system-cruise.md): thruster_force and max_speed are scaled while true. Writer: set_cruise.
 var cruise: bool = false
+var _ghost := false           # cruise ended but the ship still overlaps a body: not solid yet
+var _solid: Array = [1, 1]    # [collision_layer, collision_mask] while not cruising
 var _pre_cruise: Array = []   # [thruster_force, max_speed, max_torque] from before cruise
 
 # ─── Cargo (system-economy.md §4.7) ──────────────────────────────────────────
@@ -179,15 +181,36 @@ func set_cruise(on: bool) -> void:
 		thruster_force *= cfg.cruise_thrust_scale
 		max_speed *= cfg.cruise_speed_scale
 		max_torque *= cfg.cruise_torque_scale
+		if not _ghost:
+			_solid = [collision_layer, collision_mask]
+		_ghost = false
+		collision_layer = 0   # cruise does not collide (system-cruise.md)
+		collision_mask = 0
 	else:
 		thruster_force = _pre_cruise[0]
 		max_speed = _pre_cruise[1]
 		max_torque = _pre_cruise[2]
+		_ghost = true   # solid again when the ship overlaps nothing (_ghost_check)
+
+
+## After cruise: collision returns only when the hull overlaps nothing (system-cruise.md).
+func _ghost_check() -> void:
+	collision_mask = _solid[1]
+	var params := PhysicsTestMotionParameters3D.new()
+	params.from = global_transform
+	params.motion = Vector3.ZERO
+	if PhysicsServer3D.body_test_motion(get_rid(), params, null):
+		collision_mask = 0
+		return
+	collision_layer = _solid[0]
+	_ghost = false
 
 
 # ─── Physics process ─────────────────────────────────────────────────────────
 
 func _physics_process(delta: float) -> void:
+	if _ghost:
+		_ghost_check()
 	_perf.begin("Physics.thruster_allocation")
 	_apply_thrust_forces()
 	_apply_alignment_drag()

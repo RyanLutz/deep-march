@@ -173,6 +173,7 @@ func _manual_cases(rec: PlayerRecord, pilot: AIPilot, base_thrust: float, base_m
 	await _seconds(scfg.cruise_spool_s - 0.4)
 	_expect(not _ship.cruise, "spool: no cruise before the countdown ends")
 	await _seconds(0.8)
+	_expect(_ship.collision_layer == 0 and _ship.collision_mask == 0, "collision: layer and mask 0 in cruise")
 	_expect(_ship.cruise and _cruise_events.size() == before + 1 and _cruise_events.back() == true, "manual: toggle on, cruise_changed(true)")
 	_expect(is_equal_approx(_ship.thruster_force, base_thrust * scfg.cruise_thrust_scale)
 		and is_equal_approx(_ship.max_speed, base_max * scfg.cruise_speed_scale)
@@ -185,6 +186,8 @@ func _manual_cases(rec: PlayerRecord, pilot: AIPilot, base_thrust: float, base_m
 	_ship.input_forward = 0.0
 	GameEventBus.request_cruise_toggle.emit(false)
 	await _frames(3)
+	await _frames(3)
+	_expect(_ship.collision_layer != 0 and _ship.collision_mask != 0, "collision: restored after cruise when clear")
 	_expect(not _ship.cruise and is_equal_approx(_ship.max_torque, base_torque) and is_equal_approx(_ship.thruster_force, base_thrust),
 		"manual: toggle off, thrust, max_speed and max_torque restored")
 	rec.warp_heading = Vector3.FORWARD   # a warp form-up: the router refuses the toggle
