@@ -1,6 +1,40 @@
-[gd_resource type="Resource" script_class="AsteroidGenConfig" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="AsteroidGenConfig" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://core/resources/AsteroidGenConfig.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/AsteroidNoiseLayer.gd" id="2"]
+[ext_resource type="Script" path="res://core/resources/AsteroidNoiseShell.gd" id="3"]
+
+[sub_resource type="Resource" id="ra"]
+script = ExtResource("2")
+frequency = 1.4
+amplitude = 0.12
+
+[sub_resource type="Resource" id="rb"]
+script = ExtResource("2")
+frequency = 4.5
+amplitude = 0.04
+
+[sub_resource type="Resource" id="rs"]
+script = ExtResource("3")
+layer_a = SubResource("ra")
+layer_b = SubResource("rb")
+
+[sub_resource type="Resource" id="ma"]
+script = ExtResource("2")
+octaves = 2
+frequency = 1.6
+amplitude = 1.0
+
+[sub_resource type="Resource" id="mb"]
+script = ExtResource("2")
+octaves = 2
+frequency = 4.0
+amplitude = 0.0
+
+[sub_resource type="Resource" id="ms"]
+script = ExtResource("3")
+layer_a = SubResource("ma")
+layer_b = SubResource("mb")
 
 [resource]
 script = ExtResource("1")
@@ -20,3 +54,5 @@ lod_levels = 4
 lod_normal_merge_angle = 25.0
 lod_key_scale = 1.0
 hull_points_max = 80
+rock_noise = SubResource("rs")
+metal_noise = SubResource("ms")

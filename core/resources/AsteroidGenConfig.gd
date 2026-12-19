@@ -72,10 +72,9 @@ enum Mesher { SURFACE_NETS, SURFACE_NETS_LOD, RADIAL_LOD, RADIAL_TWO_SHELL }
 @export_range(0.01, 1.0, 0.01) var lump_smooth: float = 0.25
 
 @export_group("Roughness")
-@export_range(0.0, 0.5, 0.005) var noise_amp: float = 0.12
-@export_range(0.1, 6.0, 0.05) var noise_scale: float = 1.4
-@export_range(0.0, 0.3, 0.005) var noise_amp_fine: float = 0.04
-@export_range(1.0, 16.0, 0.1) var noise_scale_fine: float = 4.5
+## Rock shell noise: displaces the rock surface (two layers and a blend).
+@export var rock_noise: AsteroidNoiseShell = AsteroidNoiseShell.make(
+		AsteroidNoiseShell.layer(1.4, 0.12), AsteroidNoiseShell.layer(4.5, 0.04))
 
 @export_group("Craters")
 @export_range(0, 10) var crater_count: int = 3
@@ -96,8 +95,9 @@ enum Mesher { SURFACE_NETS, SURFACE_NETS_LOD, RADIAL_LOD, RADIAL_TWO_SHELL }
 @export_range(1.0, 20.0, 0.1) var crystal_blend: float = 6.0
 
 @export_group("Material masks")
-## Metal patches (vertex colour R): noise scale and contrast.
-@export_range(0.2, 8.0, 0.05) var metal_scale: float = 1.6
+## Metal patches (vertex colour R): noise shell (result x 0.5 x contrast + 0.5) and contrast.
+@export var metal_noise: AsteroidNoiseShell = AsteroidNoiseShell.make(
+		AsteroidNoiseShell.layer(1.6, 1.0, 2), AsteroidNoiseShell.layer(4.0, 0.0, 2))
 @export_range(0.5, 4.0, 0.05) var metal_contrast: float = 1.6
 ## Veins (vertex colour G, strange only): noise scale and band width.
 @export_range(0.2, 8.0, 0.05) var vein_scale: float = 1.5

@@ -206,9 +206,10 @@ class Field extends RefCounted:
 	var lumps: Array = []     # [centre, radii]
 	var craters: Array = []   # [centre, radius]
 	var spikes: Array = []    # [a, b, radius]
-	var n_coarse := FastNoiseLite.new()
-	var n_fine := FastNoiseLite.new()
-	var n_metal := FastNoiseLite.new()
+	var rock_a: FastNoiseLite
+	var rock_b: FastNoiseLite
+	var metal_a: FastNoiseLite
+	var metal_b: FastNoiseLite
 	var n_vein := FastNoiseLite.new()
 	var use_spikes := true   # false: the SDF has no spikes (two-shell crystals are their own shell)
 	var margin := 0.0   # beyond this distance the noise cannot change the sign
@@ -238,14 +239,15 @@ class Field extends RefCounted:
 				var dir := _dir(rng)
 				var a := _on_ellipsoid(dir) * 0.8
 				spikes.append([a, a + dir * rng.randf_range(c.spike_length_min, c.spike_length_max), c.spike_radius])
-		for n: Array in [[n_coarse, c.noise_scale, 1], [n_fine, c.noise_scale_fine, 2], [n_metal, c.metal_scale, 3], [n_vein, c.vein_scale, 4]]:
-			var fn: FastNoiseLite = n[0]
-			fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-			fn.frequency = float(n[1])
-			fn.seed = (mesh_seed + int(n[2]) * 7919) & 0x7fffffff
-		n_metal.fractal_type = FastNoiseLite.FRACTAL_FBM
-		n_metal.fractal_octaves = 2
-		margin = c.noise_amp + c.noise_amp_fine + 2.0 * cell
+		var sd := func(k: int) -> int: return (mesh_seed + k * 7919) & 0x7fffffff
+		rock_a = c.rock_noise.layer_a.make_noise(sd.call(1))
+		rock_b = c.rock_noise.layer_b.make_noise(sd.call(2))
+		metal_a = c.metal_noise.layer_a.make_noise(sd.call(3))
+		metal_b = c.metal_noise.layer_b.make_noise(sd.call(5))
+		n_vein.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n_vein.frequency = c.vein_scale
+		n_vein.seed = sd.call(4)
+		margin = c.rock_noise.bound() + 2.0 * cell
 
 	static func _dir(rng: RandomNumberGenerator) -> Vector3:
 		var v := Vector3(rng.randfn(), rng.randfn(), rng.randfn())
@@ -288,10 +290,14 @@ class Field extends RefCounted:
 	func sdf(p: Vector3) -> float:
 		var d := body(p)
 		if absf(d) < margin:
-			d += n_coarse.get_noise_3dv(p) * cfg.noise_amp + n_fine.get_noise_3dv(p) * cfg.noise_amp_fine
+			d += cfg.rock_noise.value(p, rock_a, rock_b)
 		if use_spikes and not spikes.is_empty():
 			d = smin(d, spike_d(p), cfg.lump_smooth * 0.5)
 		return d
+
+	## Metal height 0..1 at p (metal noise shell, contrast).
+	func metal_at(p: Vector3) -> float:
+		return clampf(0.5 + cfg.metal_noise.value(p, metal_a, metal_b) * 0.5 * cfg.metal_contrast, 0.0, 1.0)
 
 	func gradient(p: Vector3, e: float) -> Vector3:
 		return Vector3(
@@ -470,7 +476,7 @@ static func _quad(vals: PackedFloat32Array, m: int, x: int, y: int, z: int, axis
 
 ## Vertex colour: R metal mask, G vein, B crystal, A shell id (1 outside the two-shell mesher).
 static func _vertex_color(f: Field, p: Vector3, cfg: AsteroidGenConfig, strange: bool, shell: float) -> Color:
-	var metal := clampf(0.5 + f.n_metal.get_noise_3dv(p) * 0.5 * cfg.metal_contrast, 0.0, 1.0)
+	var metal := f.metal_at(p)
 	var vein := 0.0
 	var crystal := 0.0
 	if strange:
@@ -685,7 +691,7 @@ static func _build_radial(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool,
 		var mcol := PackedColorArray()
 		for d in dirs:
 			var r := _trace(f, d)
-			var h := clampf(0.5 + f.n_metal.get_noise_3dv(d * r) * 0.5 * cfg.metal_contrast, 0.0, 1.0)
+			var h := f.metal_at(d * r)
 			mpos.append(d * maxf(r + (h - cfg.metal_threshold) * cfg.metal_amplitude - cfg.metal_min_offset, 0.05))
 			mcol.append(Color(h, 0.0, 0.0, 1.0))
 		metal_from = verts.size()

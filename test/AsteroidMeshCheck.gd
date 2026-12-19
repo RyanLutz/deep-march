@@ -105,6 +105,7 @@ func _ready() -> void:
 	_expect(poor < rich and rich == 4 and poor >= 1, "drops of a large asteroid: %d at richness 0, %d at 1" % [poor, rich])
 
 	_check_meshers(cfg)
+	_check_noise(cfg)
 
 	print("[AsteroidMeshCheck] RESULT %s (%d failed)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
@@ -194,6 +195,69 @@ func _check_meshers(cfg: AsteroidGenConfig) -> void:
 		var pts := AsteroidMeshBuilder.shape_for(set[0], 5.0).points.size()
 		_expect(cfg.hull_points_max == 0 or pts <= cfg.hull_points_max, "%s: shape points %d" % [name, pts])
 	cfg.mesher = keep_mesher
+	AsteroidMeshBuilder.clear()
+
+
+# Triangle counts before the noise layers existed (seeds 1..3, [rock, strange] per mesher), from the old noise_* settings.
+const OLD_TRIS: Array = [   # mesher: [rock s1, s2, s3, strange s1, s2, s3]
+	[1972, 1776, 1812, 2232, 2020, 2028], [976, 896, 924, 1128, 1044, 1024],
+	[1630, 2158, 1848, 2130, 2748, 2362], [2094, 2296, 2214, 910, 1112, 1030]]
+const NOISE_SEED := 4242
+
+
+## Noise layers: defaults give the old triangle counts; new noise types and every blend build closed,
+## deterministic meshes under tri_max; shell displacement stays inside the margin bound.
+func _check_noise(cfg: AsteroidGenConfig) -> void:
+	var keep := cfg.mesher
+	for mi in OLD_TRIS.size():
+		cfg.mesher = mi as AsteroidGenConfig.Mesher
+		var got: Array = []
+		for strange in [false, true]:
+			for sd in [1, 2, 3]:
+				got.append((AsteroidMeshBuilder.build_data(sd, cfg, strange).arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3)
+		_expect(got == OLD_TRIS[mi], "noise defaults: mesher %d triangles %s equal the old %s" % [mi, got, OLD_TRIS[mi]])
+	cfg.mesher = AsteroidGenConfig.Mesher.RADIAL_TWO_SHELL
+	var L := AsteroidNoiseLayer
+	var variants: Array = [
+		["cellular edge (distance2_sub)", func(c: AsteroidGenConfig) -> void:
+			c.rock_noise.layer_b.noise_type = L.NoiseType.CELLULAR
+			c.rock_noise.layer_b.cellular_return = L.CellularReturn.DISTANCE2_SUB
+			c.rock_noise.layer_b.frequency = 3.0],
+		["ridged fbm", func(c: AsteroidGenConfig) -> void:
+			c.rock_noise.layer_a.fractal = L.Fractal.RIDGED
+			c.rock_noise.layer_a.shaping = L.Shaping.RIDGE],
+		["value + billow", func(c: AsteroidGenConfig) -> void:
+			c.rock_noise.layer_a.noise_type = L.NoiseType.VALUE
+			c.rock_noise.layer_a.shaping = L.Shaping.BILLOW],
+		["metal cellular", func(c: AsteroidGenConfig) -> void:
+			c.metal_noise.layer_a.noise_type = L.NoiseType.CELLULAR
+			c.metal_noise.layer_a.cellular_return = L.CellularReturn.DISTANCE],
+		["blend add", func(c: AsteroidGenConfig) -> void: c.rock_noise.blend = AsteroidNoiseShell.Blend.ADD],
+		["blend multiply", func(c: AsteroidGenConfig) -> void: c.rock_noise.blend = AsteroidNoiseShell.Blend.MULTIPLY],
+		["blend max", func(c: AsteroidGenConfig) -> void: c.rock_noise.blend = AsteroidNoiseShell.Blend.MAX],
+		["blend min", func(c: AsteroidGenConfig) -> void: c.rock_noise.blend = AsteroidNoiseShell.Blend.MIN],
+	]
+	for v: Array in variants:
+		var c := cfg.duplicate(true) as AsteroidGenConfig
+		(v[1] as Callable).call(c)
+		for strange in [false, true]:
+			var tag := "noise %s %s" % [v[0], "strange" if strange else "rock"]
+			var d1: Dictionary = AsteroidMeshBuilder.build_data(NOISE_SEED, c, strange)
+			var d2: Dictionary = AsteroidMeshBuilder.build_data(NOISE_SEED, c, strange)
+			var idx: PackedInt32Array = d1.arrays[Mesh.ARRAY_INDEX]
+			_expect(hash(d1.arrays[Mesh.ARRAY_VERTEX]) == hash(d2.arrays[Mesh.ARRAY_VERTEX]) and hash(idx) == hash(d2.arrays[Mesh.ARRAY_INDEX]),
+					"%s: deterministic" % tag)
+			_expect(idx.size() / 3 <= c.tri_max and _open_edges(idx) == 0, "%s: %d triangles under tri_max, closed" % [tag, idx.size() / 3])
+		var f := AsteroidMeshBuilder.Field.new(c, NOISE_SEED, false, 0.1)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1
+		var worst := 0.0
+		for i in 3000:
+			var p := Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(-1.5, 1.5), rng.randf_range(-1.5, 1.5))
+			worst = maxf(worst, absf(c.rock_noise.value(p, f.rock_a, f.rock_b)))
+		_expect(worst <= c.rock_noise.bound() + 1e-6 and f.margin >= c.rock_noise.bound(),
+				"noise %s: displacement %.3f within bound %.3f" % [v[0], worst, c.rock_noise.bound()])
+	cfg.mesher = keep
 	AsteroidMeshBuilder.clear()
 
 
