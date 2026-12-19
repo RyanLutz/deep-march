@@ -204,6 +204,7 @@ func _rebuild() -> void:
 func _reset() -> void:
 	AsteroidMeshBuilder.reload_config()
 	_mesher = AsteroidMeshBuilder.config().mesher
+	_count = AsteroidMeshBuilder.config().mesh_count
 	_build_panel()
 
 
@@ -338,6 +339,8 @@ func _changed(obj: Object, name: String, value: Variant) -> void:
 	obj.set(name, value)
 	if name == "mesher":
 		_mesher = value
+	elif name == "mesh_count":
+		_count = clampi(value, 1, 36)
 	_timer.start()
 
 
