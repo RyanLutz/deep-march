@@ -106,6 +106,7 @@ func _ready() -> void:
 
 	_check_meshers(cfg)
 	_check_noise(cfg)
+	_check_size()
 
 	print("[AsteroidMeshCheck] RESULT %s (%d failed)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
@@ -288,3 +289,24 @@ func _expect(ok: bool, what: String) -> void:
 	if not ok:
 		_fail += 1
 	print("[AsteroidMeshCheck] %s: %s" % ["ok  " if ok else "FAIL", what])
+
+
+## Size per asteroid (system-asteroids.md "Size"): ranges, steps, health.
+func _check_size() -> void:
+	var wc: WorldConfig = load("res://data/world_config.tres")
+	var ranges := {"small": [5.0, 10.0], "medium": [10.0, 20.0], "large": [20.0, 40.0]}
+	for tier: String in ranges:
+		var lo: float = ranges[tier][0]
+		var hi: float = ranges[tier][1]
+		var seen := {}
+		var in_range := true
+		for i in 400:
+			var d := wc.asteroid_diameter(tier, i)
+			seen[snappedf(d, 0.001)] = true
+			in_range = in_range and d >= lo - 0.001 and d <= hi + 0.001
+			in_range = in_range and wc.asteroid_diameter(tier, i) == d
+		_expect(in_range, "%s: diameter in %.0f..%.0f and the same on a second call" % [tier, lo, hi])
+		_expect(seen.size() == wc.asteroid_size_steps, "%s: %d size steps used (%d)" % [tier, seen.size(), wc.asteroid_size_steps])
+		var mid := (lo + hi) * 0.5
+		_expect(absf(wc.asteroid_health(tier, mid) - float(wc.asteroid_hp[tier])) < 0.001, "%s: health at the middle size = tier health" % tier)
+		_expect(wc.asteroid_health(tier, hi) > wc.asteroid_health(tier, lo), "%s: bigger asteroid, more health" % tier)

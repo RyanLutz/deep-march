@@ -568,7 +568,8 @@ static func spawn_asteroid(parent: Node3D, pos: Vector3, tier: String, world_cfg
 		asteroid.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		asteroid.freeze = true
 	asteroid.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(pos.x, 0.0, pos.z))   # spawn placement only
-	var hp: float = float(look.get("hp", world_cfg.asteroid_hp.get(tier, 100.0)))
+	var diameter := world_cfg.asteroid_diameter(tier, asteroid._mesh_pick())   # position (or look) is set above
+	var hp: float = float(look.get("hp", world_cfg.asteroid_health(tier, diameter)))
 	asteroid.hull_hp = hp
 	asteroid.hull_max = hp
 	asteroid.size_tier = tier
@@ -579,7 +580,7 @@ static func spawn_asteroid(parent: Node3D, pos: Vector3, tier: String, world_cfg
 	asteroid._debris_speed_max = float(d.get("speed_max", 160.0))
 	asteroid._debris_lifetime = float(d.get("lifetime", 3.5))
 	parent.add_child(asteroid)
-	asteroid.setup_mesh(float(world_cfg.asteroid_scale.get(tier, 1.0)))
+	asteroid.setup_mesh(diameter / 10.0)
 	return asteroid
 
 

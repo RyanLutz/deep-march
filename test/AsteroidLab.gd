@@ -15,7 +15,7 @@ extends Node3D
 const TYPES: Array[String] = ["rock", "ice", "strange"]
 const RICHNESS_STEP := 0.1
 const GAME_HEIGHTS: Array[float] = [50.0, 200.0, 500.0]
-const GAME_TIER_SCALES: Array[float] = [0.6, 1.0, 1.8, 1.0, 0.6, 1.0]   # world_config.asteroid_scale
+const GAME_TIER_SCALES: Array[float] = [0.75, 1.5, 3.0, 1.5, 0.75, 1.5]   # middle of world_config.asteroid_size / 10
 const GAME_RADIUS := 5.0                                               # Asteroid._build_generated
 const GAME_SPACING := 24.0
 const ZOOM_CROP := Vector2i(320, 180)

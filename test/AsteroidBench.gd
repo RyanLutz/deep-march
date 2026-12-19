@@ -11,7 +11,7 @@ extends Node3D
 ## The frame rate is not capped here: GPU time is the measure, frame time is printed beside it.
 
 const HEIGHTS: Array[float] = [200.0, 500.0]
-const TIERS: Array[float] = [0.6, 1.0, 1.8]    # world_config.asteroid_scale
+const TIERS: Array[float] = [0.75, 1.5, 3.0]    # middle of world_config.asteroid_size / 10
 const TIER_COUNTS: Array[int] = [40, 40, 20]   # 100 asteroids
 const RADIUS := 5.0                            # Asteroid._build_generated
 const BUMPERS := 10

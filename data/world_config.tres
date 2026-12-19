@@ -16,11 +16,13 @@ asteroid_hp = {
 "medium": 100,
 "small": 40
 }
-asteroid_scale = {
-"large": 1.8,
-"medium": 1,
-"small": 0.6
+asteroid_size = {
+"large": [20.0, 40.0],
+"medium": [10.0, 20.0],
+"small": [5.0, 10.0]
 }
+asteroid_size_steps = 5
+asteroid_hp_exponent = 3.0
 debris = {
 "count_max": 5,
 "count_min": 2,
