@@ -4539,3 +4539,6 @@ While a ship cruises its collision layer and mask are 0: no collisions, weapons 
 
 ## 2026-12-19 — Only thrust or strafe cancels an order (N-20 narrowed)
 Switching Tactical to Pilot no longer cancels the player ship's order. A Pilot command with no thrust and no strafe is not copied and leaves the order (like a dock goal); thrust or strafe cancels it. Spec updated: yes (system-command_input.md, system-cruise.md). Test: NetLagTest step 6.
+
+## 2026-12-19 — Formation heading follows the player's yaw while moving
+The heading was the travel direction and changed after 100 m of travel (about twice a second at 160 m/s), so escorts flew with a stale heading and looked to slide sideways. Now: while the player ship moves at `formation_turn_speed_mps` (5 m/s) or more, the heading is its yaw, read every physics frame; slower, it stays (turning in place does not swing the escorts). Escorts still move only by thrust and torque. `formation_reform_distance_m` removed. Spec updated: yes (system-fleet_command.md, system-cruise.md). Tests: GroupMoveCheck, CruiseCheck.

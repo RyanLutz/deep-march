@@ -50,14 +50,13 @@ func _check(name: String, ok: bool, text: String) -> void:
 	_ok = _ok and ok
 
 
-## Formation heading: turning in place keeps it; travel past the reform distance sets it to the travel direction.
+## Formation heading: turning in place (slow) keeps it; moving sets it to the ship's yaw at once.
 func _heading_case() -> void:
 	var h := Vector3.FORWARD
-	var r := 100.0
-	_check("formation heading", FormationController.next_heading(Vector3.ZERO, h, Vector3(30, 0, 30), r) == h,
-			"within the reform distance the heading stays")
-	var n := FormationController.next_heading(Vector3.ZERO, h, Vector3(150, 0, 0), r)
-	_check("formation heading", n.is_equal_approx(Vector3.RIGHT), "after 150 m the heading is the travel direction (%s)" % n)
+	_check("formation heading", FormationController.next_heading(Vector3.RIGHT, h, 1.0, 5.0) == h,
+			"slow: the heading stays")
+	var n := FormationController.next_heading(Vector3.RIGHT, h, 50.0, 5.0)
+	_check("formation heading", n.is_equal_approx(Vector3.RIGHT), "moving: the heading is the yaw (%s)" % n)
 
 
 ## Pure planner: a circle on the line gives a waypoint, no segment crosses the circle.

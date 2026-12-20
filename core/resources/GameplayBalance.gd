@@ -64,8 +64,8 @@ class_name GameplayBalance
 @export var formation_engage_delay_s: float = 0.1
 ## Escort formation disengages when the thrust input is 0 and the ship speed is under this (m/s).
 @export var formation_rest_speed_mps: float = 2.0
-## The formation heading changes only after the player ship travels this far (system-fleet_command.md, formation heading).
-@export var formation_reform_distance_m: float = 100.0
+## Formation heading follows the player ship's yaw while it moves at least this fast (m/s); slower, it stays (system-fleet_command.md).
+@export var formation_turn_speed_mps: float = 5.0
 ## Tactical: a left press becomes a drag-select past this many pixels (UI units; R1b B-32).
 @export var tactical_drag_threshold_px: float = 8.0
 

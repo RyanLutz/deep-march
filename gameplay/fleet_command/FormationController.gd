@@ -10,8 +10,8 @@ class_name FormationController
 ## until the thrust input is 0 and the speed is under formation_rest_speed_mps. Each push reads the
 ## escort queue, skips ships that are away on orders, and emits request_formation_destination for each
 ## active slot. Slot destination = player ship position + offset rotated by
-## the formation heading (+X right, +Z behind). The heading changes only after the player ship
-## travels formation_reform_distance_m, so turning in place does not swing the escorts.
+## the formation heading (+X right, +Z behind). The heading is the player ship's yaw while it moves at
+## formation_turn_speed_mps or more, else unchanged, so turning in place does not swing the escorts.
 
 # ─── Formation data ────────────────────────────────────────────────────────
 var _formation_def: FormationData = null
@@ -30,7 +30,6 @@ var _perf: Node
 
 # ─── Formation heading (system-fleet_command.md, formation heading) ─────────
 var _anchor_ship: int = 0   # 0 = no anchor: the next tick sets it
-var _anchor: Vector3 = Vector3.ZERO
 var _heading: Vector3 = Vector3.FORWARD
 var _cruising: Dictionary = {}   # escort ids that got cruise from the player ship
 
@@ -78,12 +77,10 @@ func slot_offset(i: int) -> Vector3:
 	return Vector3(o[0], 0.0, float(o[2]) + floorf(float(i) / float(_slots.size())) * _BALANCE.group_extra_row_depth)
 
 
-## Formation heading: the direction of travel once the ship is more than `reform` from the anchor,
-## else the old heading (turning in place does not turn the formation).
-static func next_heading(anchor: Vector3, heading: Vector3, pos: Vector3, reform: float) -> Vector3:
-	var d := pos - anchor
-	d.y = 0.0
-	return d.normalized() if d.length() > reform else heading
+## Formation heading: the ship's yaw while it moves at `min_speed` or more, else the old heading
+## (turning in place does not turn the formation).
+static func next_heading(yaw: Vector3, heading: Vector3, speed: float, min_speed: float) -> Vector3:
+	return yaw if speed >= min_speed and yaw.length() > 0.001 else heading
 
 
 ## Leader-frame rotation for a heading on the play plane.
@@ -156,14 +153,13 @@ func _push(player_ship: Ship, anchored: int) -> void:
 	var player_pos := player_ship.global_position
 	player_pos.y = 0.0
 
-	if anchored != player_ship.net_id:
-		var yaw := -player_ship.global_transform.basis.z
-		yaw.y = 0.0
-		_heading = yaw.normalized() if yaw.length() > 0.001 else Vector3.FORWARD
-		_anchor = player_pos
-	_heading = next_heading(_anchor, _heading, player_pos, _BALANCE.formation_reform_distance_m)
-	if _anchor.distance_to(player_pos) > _BALANCE.formation_reform_distance_m:
-		_anchor = player_pos
+	var yaw := -player_ship.global_transform.basis.z
+	yaw.y = 0.0
+	yaw = yaw.normalized() if yaw.length() > 0.001 else Vector3.ZERO
+	if anchored != player_ship.net_id:   # first push: start from the ship's yaw
+		_heading = yaw if yaw != Vector3.ZERO else Vector3.FORWARD
+	_heading = next_heading(yaw, _heading, Vector3(player_ship.linear_velocity.x, 0.0, player_ship.linear_velocity.z).length(),
+			_BALANCE.formation_turn_speed_mps)
 	_anchor_ship = player_ship.net_id
 
 	var forward := _heading

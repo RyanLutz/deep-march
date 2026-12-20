@@ -92,7 +92,7 @@ Status: built (2026-12-19).
 
 **Escort formation.** The 0.25 s timer (`formation_tick_interval`) is removed.
 - Engage: while the owner pilots (Pilot mode) and the controlled ship has thrust or strafe input (`Ship.input_forward` or `input_strafe` not 0) for `formation_engage_delay_s` (`GameplayBalance`, 0.1) in a row, formation is engaged.
-- Engaged: every physics frame the controller sends the slot destinations (heading rule and `formation_reform_distance_m` unchanged).
+- Engaged: every physics frame the controller sends the slot destinations (heading rule: system-fleet_command.md, formation heading: the player's yaw while moving).
 - Disengage: when the thrust input is 0 and the ship speed is under `formation_rest_speed_mps` (`GameplayBalance`, 2.0), "full stop". Until then the escorts keep their slots, also while the ship coasts. After it, nothing is sent; the escorts hold their last destination.
 - Tactical with a move order of the player ship, and the warp form-up: unchanged except that pushes go out per physics frame while engaged (the order is the engage condition).
 - Metric `FleetCommand.formation_tick` stays.
