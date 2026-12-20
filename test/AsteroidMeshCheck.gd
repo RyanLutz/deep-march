@@ -108,6 +108,18 @@ func _ready() -> void:
 	_check_noise(cfg)
 	_check_size()
 
+	# System rock colour (system-asteroids.md): repeatable, natural, different between systems.
+	var seen := {}
+	var natural := true
+	for i in 300:
+		var col := AsteroidMeshBuilder.rock_color("sys_%d" % i, 8675309)
+		natural = natural and col.s < 0.5 and col.v >= 0.099 and col.v <= 0.341 \
+				and (col.s <= 0.1 or col.h <= 0.14 or (col.h >= 0.5 and col.h <= 0.68))
+		natural = natural and col == AsteroidMeshBuilder.rock_color("sys_%d" % i, 8675309)
+		seen[col.to_html()] = true
+	_expect(natural, "rock colour: same seed same colour, saturation, value and hue inside the natural limits (300 systems)")
+	_expect(seen.size() > 100, "rock colour differs between systems (%d of 300 distinct)" % seen.size())
+
 	print("[AsteroidMeshCheck] RESULT %s (%d failed)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
 

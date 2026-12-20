@@ -123,7 +123,8 @@ func _build_layer(root: Node3D, layer: LocationBackgroundLayer, def: LocationDef
 	var p := layer.params
 	match layer.source:
 		"asteroid_field":
-			return _asteroid_field(root, p, layer.scale, hash(String(def.id) + ("/dust" if p.has("emission") else "/debris")))
+			return _asteroid_field(root, p, layer.scale, hash(String(def.id) + ("/dust" if p.has("emission") else "/debris")),
+					String(LocationDirectory.system_of(def.id)))
 		_:
 			if layer.source.begins_with("res://") and ResourceLoader.exists(layer.source):
 				var scene := ResourceLoader.load(layer.source) as PackedScene
@@ -186,7 +187,7 @@ static func _sky_quad(root: Node3D, toward: Vector3, p: Dictionary, ang_radius: 
 ## Rocks in camera-height units (the root is scaled by the camera height each frame, so the
 ## field looks the same at every zoom): `depth_min`..`depth_max` below the play plane, in a
 ## square of side 2 × `spread` that wraps around the camera (debris shader).
-func _asteroid_field(root: Node3D, p: Dictionary, scale_mult: float, seed_value: int) -> ShaderMaterial:
+func _asteroid_field(root: Node3D, p: Dictionary, scale_mult: float, seed_value: int, system_id: String = "") -> ShaderMaterial:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var count := int(p.get("count", 300))
@@ -199,7 +200,15 @@ func _asteroid_field(root: Node3D, p: Dictionary, scale_mult: float, seed_value:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	var dust := p.has("emission")   # space dust: one flat triangle per speck, facing the camera
-	mm.mesh = _dust_triangle() if dust else sphere
+	var rock_col: Color = p.get("color", Color(0.22, 0.2, 0.18))
+	var mesh: Mesh = sphere
+	if not dust and DisplayServer.get_name() != "headless":   # the generated rock of the system, the same maker as the play plane
+		var gs: int = StarField.get_galaxy_seed() if StarField != null else 0
+		var list := AsteroidMeshBuilder.meshes(system_id, gs, false)
+		if not list.is_empty():
+			mesh = list[0]
+		rock_col = AsteroidMeshBuilder.rock_color(system_id, gs)
+	mm.mesh = _dust_triangle() if dust else mesh
 	mm.instance_count = count
 	for i in count:
 		var sz := rng.randf_range(float(p.get("size_min", 0.05)), float(p.get("size_max", 0.3))) * scale_mult
@@ -216,7 +225,7 @@ func _asteroid_field(root: Node3D, p: Dictionary, scale_mult: float, seed_value:
 		mm.set_instance_transform(i, Transform3D(b, pos))
 	var mat := ShaderMaterial.new()
 	mat.shader = _DEBRIS_SHADER
-	mat.set_shader_parameter("albedo", p.get("color", Color(0.35, 0.33, 0.31)))
+	mat.set_shader_parameter("albedo", rock_col if not dust else p.get("color", Color(0.35, 0.33, 0.31)))
 	mat.set_shader_parameter("emission", p.get("emission", Color.BLACK))
 	mat.set_shader_parameter("tumble_speed", float(p.get("tumble_speed", 0.0)))
 	mat.set_shader_parameter("glint_power", float(p.get("glint_power", 1.0)))

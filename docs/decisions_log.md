@@ -4551,3 +4551,6 @@ User: density is per area, not per site count; no dense or small cluster, one ra
 
 ## 2026-12-20 — Asteroid backdrop: one cheap rock-coloured sphere
 User chose a lighter backdrop with a single sphere mesh in the rock colour, not the real meshes, so it reads as scenery and not as the mineable rocks. Rocks are one shared 6 x 3 sphere (`segments`, `rings` in the layer params), belt colour (0.22, 0.20, 0.18) = the playfield rock base colour. Spec updated: yes (system-locations.md §4.5). Test: BackdropCheck, LocationKindCheck, `test/BackdropLiveTest.tscn` (picture).
+
+## 2026-12-20 — Backdrop rocks use the generated mesh; system rock colour
+User: the one-sphere backdrop mesh was wrong; it must come from the same generator as the play-plane rocks. Backdrop rocks are now the first mesh of the system's generated set (fallback: the 6 x 3 sphere in headless runs) in one flat colour. New system rock colour: two entries of a dark, dull palette mixed and jittered in HSV from the system seed (`AsteroidMeshBuilder.rock_color`), used by play-plane rocks of type rock and the backdrop; ice, strange and metal unchanged. Spec updated: yes (system-asteroids.md "System rock colour", system-locations.md §4.5). Test: AsteroidMeshCheck (300 systems natural and distinct), BackdropCheck, `test/BackdropLiveTest.tscn`.

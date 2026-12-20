@@ -19,6 +19,7 @@ static var _config: AsteroidGenConfig
 static var _material: ShaderMaterial
 static var _cache: Dictionary = {}   # key -> entry {arrays, meshes, group, count, done, done_ms, t0_ms, mutex}
 static var _shapes: Dictionary = {}  # "<mesh id>/<size>" -> ConvexPolygonShape3D
+static var _rock_colors: Dictionary = {}   # "<system>|<seed>" -> Color
 ## Wall time of the last finished build (request to last mesh), for the lab and checks.
 static var last_build_ms: float = 0.0
 static var last_tris: int = 0
@@ -41,6 +42,7 @@ static func clear() -> void:
 	wait_all()
 	_cache.clear()
 	_shapes.clear()
+	_rock_colors.clear()
 	_material = null
 
 
@@ -59,11 +61,33 @@ static func material() -> ShaderMaterial:
 
 
 ## Per-instance look on a MeshInstance3D drawing one of the meshes: type "rock", "ice" or "strange".
-static func apply_look(mi: MeshInstance3D, type: String, richness: float) -> void:
+## System rock colour (system-asteroids.md): two palette entries mixed and jittered, from the system seed.
+static func rock_color(system_id: String, galaxy_seed: int) -> Color:
+	var key := "%s|%d" % [system_id, galaxy_seed]
+	if _rock_colors.has(key):
+		return _rock_colors[key]
+	var c := config()
+	var out := c.rock_color
+	if system_id != "" and not c.rock_palette.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([galaxy_seed, system_id, "/rock_color"])
+		var a: Color = c.rock_palette[rng.randi() % c.rock_palette.size()]
+		var b: Color = c.rock_palette[rng.randi() % c.rock_palette.size()]
+		var m := a.lerp(b, rng.randf())
+		var h := fposmod(m.h + rng.randf_range(-1.0, 1.0) * c.rock_hue_jitter, 1.0)
+		var s := clampf(m.s * (1.0 + rng.randf_range(-1.0, 1.0) * c.rock_sat_jitter), 0.0, 0.5)
+		var v := clampf(m.v * (1.0 + rng.randf_range(-1.0, 1.0) * c.rock_val_jitter), 0.10, 0.34)
+		out = Color.from_hsv(h, s, v)
+	_rock_colors[key] = out
+	return out
+
+
+## `rock`: the system rock colour for type "rock" (alpha 0 = the config colour).
+static func apply_look(mi: MeshInstance3D, type: String, richness: float, rock: Color = Color(0, 0, 0, 0)) -> void:
 	if DisplayServer.get_name() == "headless":
 		return   # dedicated server and headless checks draw nothing
 	var c := config()
-	var col := c.rock_color
+	var col := c.rock_color if rock.a <= 0.0 else rock
 	var metal := 1.0
 	var gloss := 0.0
 	var glow := 0.0

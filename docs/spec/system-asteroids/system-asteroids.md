@@ -29,6 +29,14 @@ Each asteroid has its own size inside its tier. Diameter ranges (data, `world_co
 - **Drops.** Not decided (open).
 - `asteroid_scale` in `world_config.tres` is removed. `very_large_asteroid` (unique mesh) and the site `scale` factor are unchanged.
 
+## System rock colour (user, 2026-12-20)
+
+Each system has one rock colour. Rocks of type `rock` in the play plane and the backdrop rocks (`system-locations.md` §4.5) use it, so a system looks like itself. Ice, strange and metal keep their colours.
+
+- **Natural by construction.** The colour is not a free hue. The seed `hash(galaxy_seed + system_id + "/rock_color")` picks two entries of `rock_palette` (data, `AsteroidGenConfig`: charcoal, grey, brown, rust, tan-grey, slate, all dark and low in saturation) and a mix factor, then a small jitter in HSV (`rock_hue_jitter` 0.02, `rock_sat_jitter` 15 %, `rock_val_jitter` 20 %). A mix of two natural colours with a small jitter stays natural: no green, purple or bright colours can come out.
+- **API.** `AsteroidMeshBuilder.rock_color(system_id, galaxy_seed)` (cached); `apply_look(mi, type, richness, rock_color)` takes it for type `rock`. Server and clients get the same colour from the same seed; nothing is sent or saved.
+- **Check.** `AsteroidMeshCheck`: same seed same colour, every colour inside the natural limits (saturation under 0.5, value 0.10..0.34, and hue 0..0.14 or 0.5..0.68 whenever saturation is over 0.1), several systems give several colours.
+
 ## Mesh generation
 
 **Field.** `sdf(p)` for a unit asteroid, in a cube of side `domain` (about 3):

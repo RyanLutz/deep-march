@@ -143,6 +143,7 @@ func _build_visuals() -> void:
 	var inst := _instance()
 	var sys := String(LocationDirectory.system_of(inst.definition.id)) if inst != null and inst.definition != null else ""
 	var gs: int = StarField.get_galaxy_seed() if StarField != null else 0
+	var rock := AsteroidMeshBuilder.rock_color(sys, gs)
 	var normal := AsteroidMeshBuilder.meshes(sys, gs, false)
 	var strange: Array = []
 	for r: Dictionary in _rocks:
@@ -159,7 +160,7 @@ func _build_visuals() -> void:
 		mi.rotation.y = float(r["yaw"])
 		mi.visibility_range_end = _cfg.draw_distance_m
 		mi.visible = _exists(_by_cell[int(r["cell"])]) and not _bodies.has(int(r["cell"]))
-		AsteroidMeshBuilder.apply_look(mi, String(r["type"]), float(r["richness"]))
+		AsteroidMeshBuilder.apply_look(mi, String(r["type"]), float(r["richness"]), rock)
 		add_child(mi)
 		_visual[int(r["cell"])] = mi
 

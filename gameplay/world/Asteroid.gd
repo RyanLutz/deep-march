@@ -76,7 +76,7 @@ func _build_generated(scale_factor: float, type: String, richness: float, unique
 	_mesh.name = "MeshInstance3D"
 	_mesh.mesh = mesh
 	_mesh.scale = Vector3.ONE * radius
-	AsteroidMeshBuilder.apply_look(_mesh, type, richness)
+	AsteroidMeshBuilder.apply_look(_mesh, type, richness, AsteroidMeshBuilder.rock_color(_system_id(), galaxy_seed))
 	add_child(_mesh)
 	var collision := CollisionShape3D.new()
 	collision.name = "CollisionShape3D"

@@ -105,6 +105,13 @@ enum Mesher { SURFACE_NETS, SURFACE_NETS_LOD, RADIAL_LOD, RADIAL_TWO_SHELL }
 
 @export_group("Look")
 @export var rock_color: Color = Color(0.22, 0.20, 0.18)
+## System rock colour (system-asteroids.md): two palette entries mixed, then a small HSV jitter. All entries are dark
+## and dull, so no mix can look unnatural. `rock_color` is the colour outside a system (lab, bench).
+@export var rock_palette: Array[Color] = [Color(0.15, 0.145, 0.14), Color(0.22, 0.215, 0.21), Color(0.22, 0.185, 0.15),
+		Color(0.26, 0.2, 0.16), Color(0.27, 0.245, 0.2), Color(0.17, 0.185, 0.21)]
+@export_range(0.0, 0.1, 0.005) var rock_hue_jitter: float = 0.02
+@export_range(0.0, 0.5, 0.01) var rock_sat_jitter: float = 0.15
+@export_range(0.0, 0.5, 0.01) var rock_val_jitter: float = 0.2
 @export var metal_color: Color = Color(0.62, 0.55, 0.48)
 @export var ice_color: Color = Color(0.72, 0.85, 1.0)
 @export var strange_color: Color = Color(0.12, 0.12, 0.16)
