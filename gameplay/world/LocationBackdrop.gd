@@ -194,8 +194,8 @@ func _asteroid_field(root: Node3D, p: Dictionary, scale_mult: float, seed_value:
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
 	sphere.height = 2.0
-	sphere.radial_segments = 7
-	sphere.rings = 4
+	sphere.radial_segments = int(p.get("segments", 6))   # one cheap sphere for every rock (system-locations.md §4.5)
+	sphere.rings = int(p.get("rings", 3))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	var dust := p.has("emission")   # space dust: one flat triangle per speck, facing the camera

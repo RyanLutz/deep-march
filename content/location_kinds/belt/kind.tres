@@ -12,7 +12,7 @@ script = ExtResource("2")
 source = "asteroid_field"
 parallax = 0.15
 params = {
-"color": Color(0.55, 0.52, 0.48, 1),
+"color": Color(0.22, 0.2, 0.18, 1),
 "count": 400,
 "depth_max": 5.0,
 "depth_min": 1.0,
