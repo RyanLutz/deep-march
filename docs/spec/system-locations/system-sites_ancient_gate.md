@@ -89,7 +89,18 @@ On discovery (`DiscoveryService.check`) the mystery is learned like a code and t
 - **Code list** (`LocalMapView`, button `ANCIENT GATE · n CODES`, enabled inside `use_radius_m`): rows show the code only (not the gate's own); a row sends `request_gate_choose(code)`; the chosen row is marked `>`. No codes: one disabled row `NO ACCESS CODES`.
 - **Dock key** (G) with a prompt up and a code chosen: `request_gate_jump("")` (auto fly-through). With no choice a toast `PICK A CODE FIRST` shows.
 - **Galaxy map:** no link line for ancient gates (unchanged). **System map:** an `ancient_gate` location is listed once its code is known.
-- Gate model: a frozen torus ring (dark teal, S12), the same ring and hole as the common gate.
+- Gate model: three rings that move (§6.2). Until it is built, a frozen torus ring (dark teal, S12), the same ring and hole as the common gate.
+
+## 6.2 Gate model: three rings (user, 2026-12-20; not built)
+
+The gate is a dynamo of 3 identical rings (one mesh: `assets/blender/ancient_gate.glb`, source `ancient_gate.blend`; outer 300 m, inner 260 m, hole axis +Z). All 3 share the gate centre.
+
+- **No code chosen:** each ring tumbles slowly about its own random axis, from a random start orientation. The gate looks dormant. The seed is the gate site seed, so every client draws the same start.
+- **Code chosen** (`PlayerState` gate choice is not empty) **and the ship is within `use_radius_m`:** the 3 rings turn together into one ring with the hole axis along the gate heading, and stop. The player flies through that ring.
+- **Choice cleared** (jump used, or the choice changed to nothing): the rings leave the aligned pose and tumble again.
+- The motion is a client visual that follows the local player's choice and distance. It is not replicated and it does not move ships. Another player with no choice sees the rings tumble.
+- Collision: while the rings move there is none. Aligned, the gate has the collision of the frozen ring in §6. Open: the collision of the rings during the turn.
+- Alignment time, tumble speed and the blend curve are `.tres` values, not code.
 
 ## 6.1 Not built yet
 
@@ -106,5 +117,5 @@ Built in Step 8: glyph code (§4), blind jump list and fly-through (§5, §6), m
 - Placement: spread (12 000 apart today) and how far a jump goes. Charge time (3 s today).
 - The glyph system as a game design (real alien glyph art needs a font with the glyphs; placeholder is letters).
 - A UI for sharing codes; whether the group should replace "same location".
-- Gate model (the placeholder is a ring).
+- Gate model: §6.2 (three rings, not built). Open: alignment time, tumble speed, ring collision during the turn, glyph texture on the ring face.
 - Waking (`docs/ideas/ancient-gate-waking.md`) and in-game decoding (later).
