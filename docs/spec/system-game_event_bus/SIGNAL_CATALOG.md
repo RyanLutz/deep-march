@@ -34,6 +34,7 @@ signal hardpoint_destroyed(ship: Node, hardpoint_id: String)                    
 signal shield_hit(ship: Node3D, hit_position_local: Vector3)                      # [I+M]
 signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
 signal ship_spawned(ship: Node)                                                   # [I+M]
+signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array) # [I+M] AsteroidField; replica field applies
 signal shield_depleted(ship: Node)                                                # [I+M]
 signal hull_critical(ship: Node, percent: float)                                  # [I+M]
 signal explosion_triggered(position: Vector3, radius: float, intensity: float)    # [I+M]
@@ -166,6 +167,8 @@ signal request_spawn_guided(position: Vector3, velocity: Vector3,
 
 # ─── Ship State ────────────────────────────────────────────────────────────────
 signal ship_spawned(ship: Node)                                                   # [I+M]
+signal asteroid_spawned(asteroid: Node)                                           # [I] AsteroidField (body made on demand); SnapshotServer sends client_spawn to remote peers
+signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array) # [I+M] AsteroidField; replica field applies
 signal shield_depleted(ship: Node)                                                # [I+M]
 signal hull_critical(ship: Node, percent: float)                                  # [I+M]
 signal ship_damaged(victim: Node, attacker: Node, amount: float)                  # [I+M] amount = shield absorbed + hull damage of one impact; also for shield-only hits (F5)

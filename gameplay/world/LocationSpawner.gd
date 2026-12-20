@@ -36,6 +36,7 @@ static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -
 		out.append(_resolve(e, def) if e.has("owner") or e.has("at_site") else e)
 	out.append_array(traffic_of(def))
 	out.append_array(site_objects_of(def))
+	out.append_array(fields_of(def))
 	out.append_array(hazard_zones_of(def))
 	return out
 
@@ -69,7 +70,8 @@ static func traffic_of(def: LocationDefinition) -> Array:
 	var stations: Array = []    # station site positions
 	var gates: Array = []       # gate site positions (trade nodes)
 	var resources: Array = []   # [site id, position, entity radius]
-	for s: Dictionary in def.sites:
+	for si in def.sites.size():
+		var s: Dictionary = def.sites[si]
 		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
 		if sd == null:
 			continue
@@ -77,7 +79,10 @@ static func traffic_of(def: LocationDefinition) -> Array:
 		match sd.category:
 			"station": stations.append(p)
 			"gate": gates.append(p)
-			_: resources.append([sd.id, p, float((sd.params.get("entity", {}) as Dictionary).get("radius", 0.0))])
+			_:
+				var fld := SiteGenerator.site_field(def, si)
+				resources.append([sd.id, p, float(fld["radius"]) if not fld.is_empty() \
+						else float((sd.params.get("entity", {}) as Dictionary).get("radius", 0.0))])
 	for s: Dictionary in def.sites:
 		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
 		if sd == null or sd.category != "traffic":
@@ -227,6 +232,56 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 	return out
 
 
+## One `asteroid_field` entry per site with `params.field` (system-asteroids/system-asteroid_fields.md): the
+## rolled radius and density, the look every rock shares, the richness inputs and the repopulation row. Pure and
+## deterministic: a remote client builds the same entries from the definition. No RNG stream is used.
+static func fields_of(def: LocationDefinition) -> Array:
+	var out: Array = []
+	var world_cfg: WorldConfig = ResourceLoader.load("res://data/world_config.tres")
+	var loc_rich := -1.0
+	var strange_sys := false
+	for i in def.sites.size():
+		var s: Dictionary = def.sites[i]
+		var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+		if sd == null or not sd.params.has("field"):
+			continue
+		var prm: Dictionary = sd.params.duplicate(true)
+		var over: Dictionary = (s.get("params", {}) as Dictionary).duplicate()
+		var fld: Dictionary = (prm["field"] as Dictionary).duplicate()
+		fld.merge(over.get("field", {}), true)   # an authored site overrides single field keys
+		over.erase("field")
+		prm.merge(over, true)
+		var roll := SiteGenerator.site_field(def, i)
+		var key := SiteGenerator.site_key(def.id, i)
+		var p: Vector3 = s.get("position", Vector3.ZERO)
+		if loc_rich < 0.0:
+			loc_rich = location_richness(def)
+			strange_sys = SiteGenerator.has_strange_planet(String(LocationDirectory.system_of(def.id)))
+		var lr := RandomNumberGenerator.new()
+		lr.seed = hash(key + "/lean")
+		var look := {"shape": "sphere", "site_key": key, "name": sd.display_name,
+				"asteroid_type": String(fld.get("asteroid_type", "rock"))}
+		for f in ["destructible", "harvest"]:
+			if fld.has(f):
+				look[f] = fld[f]
+		for f in ["good", "drops", "harvest_mult"]:   # natural §2-3
+			if prm.has(f):
+				look[f] = prm[f]
+		var rocks := AsteroidFieldGen.rocks(key, float(roll["radius"]), float(roll["density"]),
+				fld.get("size_weights", {}), world_cfg)
+		var entry := {"type": "asteroid_field", "site_key": key, "center": [p.x, p.z],
+				"radius": float(roll["radius"]), "density": float(roll["density"]),
+				"size_weights": fld.get("size_weights", {}), "look": look,
+				"rich": loc_rich, "lean": lr.randf_range(-1.0, 1.0), "strange_sys": strange_sys,
+				"strange_kind": def.kind == &"strange_planet", "rocks": rocks.size()}
+		if bool(prm.get("repopulates", false)):
+			var frac := float(prm.get("repop_frac", AsteroidFieldGen.config().repop_frac))
+			entry["repop"] = {"key": SiteStateStore.key(def.id, "site", i), "per_tick": frac * rocks.size(),
+					"max": rocks.size(), "flat": false}
+		out.append(entry)
+	return out
+
+
 ## One `hazard_zone` entry per site with `params.zone` {kind, radius_m, dps, interval_sec, drag_max, falloff, noise, look}
 ## (system-sites_hazard.md). No RNG draw. Built by `run` on the server only.
 static func hazard_zones_of(def: LocationDefinition) -> Array:
@@ -260,7 +315,7 @@ static func request_asteroid_meshes(parent: Node, tables: Array) -> void:
 		return
 	var wanted := false
 	for e: Dictionary in tables:
-		if String(e.get("type", "")) == "asteroids":
+		if String(e.get("type", "")) in ["asteroids", "asteroid_field"]:
 			wanted = true
 		elif String(e.get("type", "")) == "site_objects":
 			for o: Dictionary in e.get("objects", []):
@@ -284,7 +339,10 @@ static func catch_up_sites(tables: Array, def: LocationDefinition, store: SiteSt
 			rich = location_richness(def)
 		var r: Dictionary = e["repop"]
 		var n := store.catch_up(r.key, r.max, r.per_tick, 1.0 if r.get("flat", false) else rich, r.max)
-		e["objects"] = (e["objects"] as Array).slice(0, n)
+		if e.get("type", "") == "asteroid_field":
+			e["population"] = n   # the field keeps the rocks with rank under n (system-asteroid_fields.md §7)
+		else:
+			e["objects"] = (e["objects"] as Array).slice(0, n)
 		out.append(e)
 	return out
 
@@ -298,6 +356,12 @@ static func site_counts(registry: EntityRegistry, entries: Array) -> Dictionary:
 			live[sk] = int(live.get(sk, 0)) + 1
 	var out: Dictionary = {}
 	for e: Dictionary in entries:
+		if e.get("type", "") == "asteroid_field":
+			out[e["repop"]["key"]] = int(e.get("population", e["rocks"]))   # no field node: the entry's count
+			for f in registry.query(&"asteroid_field"):
+				if (f as AsteroidField).site_key == e["site_key"]:
+					out[e["repop"]["key"]] = (f as AsteroidField).alive()
+			continue
 		out[e["repop"]["key"]] = int(live.get(e["site_key"], 0))
 	return out
 
@@ -517,6 +581,11 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 					spawn_asteroid(parent, Vector3(float(o["x"]), 0.0, float(o["z"])),
 							String(o.get("tier", "medium")), world_cfg, 0, o.get("look", {}), float(o.get("yaw", 0.0)))
 					entities += 1
+			"asteroid_field":   # rocks drawn, bodies on demand (system-asteroid_fields.md §5)
+				var fnode := AsteroidField.new()
+				fnode.name = "AsteroidField_%d" % entities
+				fnode.setup(entry, world_cfg, bool(entry.get("replica", false)))
+				parent.add_child(fnode)
 			"hazard_zone":
 				var z := HazardZone.new()
 				z.name = "HazardZone"

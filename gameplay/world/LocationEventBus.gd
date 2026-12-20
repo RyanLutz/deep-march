@@ -70,6 +70,8 @@ signal request_escort_cruise(ship_id: int, active: bool)                        
 signal request_manual_cruise(ship_id: int, on: bool)                              # [I] RequestRouter (after the checks) → AIPilot (manual cruise, system-cruise.md)
 signal cruise_changed(ship: Node, active: bool)                                  # [I+M owner] AIPilot; cruise on / off
 signal cruise_spool_changed(ship: Node, seconds_left: int)   # [I+M owner] AIPilot; seconds left of the manual cruise countdown, 0 = off
+signal asteroid_spawned(asteroid: Node)                                   # [I] AsteroidField: a rock body made on demand; SnapshotServer sends client_spawn to remote peers
+signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array)   # [I+M] AsteroidField: repopulation count and destroyed rocks; the replica field applies
 signal request_gate_pass(ship_id: int, points: Array)                            # [I] Step 7; RequestRouter (after the gate checks) → AIPilot: auto fly-through, [approach, exit] (system-sites_gate.md §6)
 
 # ─── Warp drive ────────────────────────────────────────────────────────────────

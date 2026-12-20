@@ -14,11 +14,26 @@ var _replica: bool = false
 
 func _ready() -> void:
 	_replica = net_id != 0   # the server gets its id in register, after this
+	spin_enabled = not look.has("field_cell")
 	super._ready()
 	if bool(look.get("static", false)) and net_id == 0:
 		freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 		freeze = true
 	set_process(false)   # on once a name label exists (setup_mesh)
+	var fld := _field()
+	if fld != null:
+		fld.body_up(int(look["field_cell"]), self)
+
+
+func _exit_tree() -> void:
+	var fld := _field()
+	if fld != null:
+		fld.body_down(int(look["field_cell"]), self)
+
+
+## The asteroid field this body is a rock of (system-asteroid_fields.md), or null.
+func _field() -> AsteroidField:
+	return AsteroidField.of(self, String(look.get("site_key", ""))) if look.has("field_cell") else null
 
 
 ## Derelict §Traps: working on a trapped wreck (a shot, mining) sets off its reactor once. Towing will call this.
@@ -51,6 +66,9 @@ static func _flat(v: Vector3) -> float:
 
 ## Natural §3: destroying drops `look.drops[tier]` units of `look.good` (a small amount, data).
 func _destroy() -> void:
+	var fld := _field()
+	if fld != null and not _replica:
+		fld.rock_destroyed(int(look["field_cell"]))   # stays gone while the instance lives
 	var units := drop_units()
 	if units > 0 and _event_bus != null:
 		_event_bus.resource_dropped.emit(global_position, StringName(look.get("good", "")), units,

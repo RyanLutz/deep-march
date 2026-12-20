@@ -23,6 +23,8 @@ var _debris_lifetime: float = 3.5
 
 var _event_bus: Node
 var _mesh: MeshInstance3D
+## False: no slow random spin (asteroid field rocks: the drawn rock and the body must agree).
+var spin_enabled: bool = true
 
 
 func _ready() -> void:
@@ -32,8 +34,9 @@ func _ready() -> void:
 	axis_lock_angular_z = true
 
 	# Random slow yaw spin for visual variety
-	var spin: float = _BALANCE.asteroid_spin_max
-	angular_velocity = Vector3(0.0, randf_range(-spin, spin), 0.0)
+	if spin_enabled:
+		var spin: float = _BALANCE.asteroid_spin_max
+		angular_velocity = Vector3(0.0, randf_range(-spin, spin), 0.0)
 
 	add_to_group("asteroids")
 	add_to_group("physics_bodies")

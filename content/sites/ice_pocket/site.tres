@@ -8,23 +8,22 @@ id = &"ice_pocket"
 display_name = "Ice Pocket"
 category = "natural"
 params = {
-"entity": {
+"field": {
+"asteroid_type": "ice",
+"density_max": 0.8,
+"density_min": 0.2,
 "destructible": false,
-"count": 6,
 "harvest": true,
-"radius": 600.0,
-"shape": "sphere",
+"radius_max": 800.0,
+"radius_min": 300.0,
 "size_weights": {
 "medium": 0.4,
 "small": 0.6
-},
-"asteroid_type": "ice"
+}
 },
 "good": &"water_ice",
 "harvest_mult": 3.0,
-"population_max": 6,
-"repop_per_tick": 0.5,
-"repopulates": true,
-"footprint_m": 800.0
+"repop_frac": 0.05,
+"repopulates": true
 }
 discover_xp = 0

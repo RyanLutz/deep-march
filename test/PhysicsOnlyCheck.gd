@@ -35,6 +35,7 @@ const ALLOWED: Dictionary = {
 	"res://gameplay/weapons/HardpointComponent.gd": 1,
 	"res://gameplay/weapons/TurretComponent.gd": 1,      # turret node basis (a visual part node, not the ship body)
 	"res://gameplay/world/Asteroid.gd": 2,
+	"res://gameplay/world/AsteroidField.gd": 2,          # the drawn rock (a MeshInstance3D, not a body) is placed once; bodies are placed at spawn only
 	"res://gameplay/world/Debris.gd": 1,
 	"res://gameplay/world/HazardFeel.gd": 2,            # client visuals only: the fog volume and the click player are placed once
 	"res://gameplay/world/LocationBackdrop.gd": 5,

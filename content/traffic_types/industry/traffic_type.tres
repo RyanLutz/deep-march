@@ -13,5 +13,5 @@ ships = Array[Dictionary]([{
 ai_profile = "trader"
 station_dwell_sec = 20.0
 node_dwell_sec = 30.0
-resource_sites = Array[StringName]([&"asteroid_cluster_small", &"asteroid_cluster_dense", &"very_large_asteroid", &"ice_pocket"])
+resource_sites = Array[StringName]([&"asteroid_field", &"very_large_asteroid", &"ice_pocket"])
 drop_flotsam = &"cargo_drop"

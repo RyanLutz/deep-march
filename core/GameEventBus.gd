@@ -59,6 +59,7 @@ signal request_cruise(site_key: String)                                         
 signal request_cruise_toggle(on: bool)                                              # [G→I] manual cruise key; RequestRouter checks ship, dock, warp (system-cruise.md)
 signal cruise_changed(ship: Node, active: bool)                                        # [I+M owner] S7; mirror of the instance signal
 signal cruise_spool_changed(ship: Node, seconds_left: int)   # [I+M owner] mirror; PilotHUD shows the CRUISE countdown toast
+signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array)   # [I+M] mirror; the replica AsteroidField draws the rocks that exist
 
 # ─── Docking (system-docking.md §8) ────────────────────────────────────────────
 signal request_dock(station_key: String)                                          # [G→I] controlled ship + escorts dock (autopilot)

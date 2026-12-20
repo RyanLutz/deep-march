@@ -82,18 +82,18 @@ Content data only, under `content/systems/<id>/system.tres` (`SystemData`) and `
 | Location id | Kind | Sites and purpose |
 |---|---|---|
 | `planet_1` | planet_orbit | populated terrestrial orbit, faction independent, local population 0.8: `hub_station`, `outpost`, `traffic_path`, `patrol_checkpoint`, `mining_lane`, `dead_satellite` |
-| `moon_1` | moon_orbit | `asteroid_cluster_small`, `ice_pocket`, `outpost` |
-| `planet_2` | planet_orbit (gas giant) | `gas_cloud`, `asteroid_cluster_small` |
-| `deep_space_1` | deep_space | `asteroid_cluster_small`, `debris_field`, `ancient_ruin` (gives the code of the ancient gate) |
-| `belt_1` | belt | `asteroid_cluster_dense`, `very_large_asteroid`, `ice_pocket`, `debris_field`; flotsam table of the kind |
+| `moon_1` | moon_orbit | `asteroid_field`, `ice_pocket`, `outpost` |
+| `planet_2` | planet_orbit (gas giant) | `gas_cloud`, `asteroid_field` |
+| `deep_space_1` | deep_space | `asteroid_field`, `debris_field`, `ancient_ruin` (gives the code of the ancient gate) |
+| `belt_1` | belt | `asteroid_field`, `very_large_asteroid`, `ice_pocket`, `debris_field`; flotsam table of the kind |
 | `belt_2` | belt | wreck field: `graveyard`, `derelict_ship` with a fixed technology, `derelict_ship` with a fixed trap, `dead_satellite` |
 | `belt_3` | belt | props: `black_market`, `ancient_mystery` |
-| `hideout_1` | pirate_hideout | `pirate_outpost`, `black_market`, `minefield`, `asteroid_cluster_small`, `graveyard` |
+| `hideout_1` | pirate_hideout | `pirate_outpost`, `black_market`, `minefield`, `asteroid_field`, `graveyard` |
 | `minefield_1` | deep_space | `minefield` |
 | `radiation_1` | deep_space | `radiation_zone` |
 | `strange_3` | strange_planet | `strange_planet_landmark`, `ice_pocket` |
 | `rogue_4` | rogue_body | `rogue_body_landmark`, `debris_field` |
-| `wonder_1` | natural_wonder | `natural_wonder_landmark`, `asteroid_cluster_small` |
+| `wonder_1` | natural_wonder | `natural_wonder_landmark`, `asteroid_field` |
 | `rift_1` | spatial_rift | `spatial_rift_landmark`, `radiation_zone` |
 | `site_1` | site | no sites (generic kind) |
 | `jump_gate_1` | jump_gate | `jump_gate_structure`, `patrol_checkpoint`, `traffic_path`, `outpost` (partner: `test_gates`) |

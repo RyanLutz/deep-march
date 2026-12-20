@@ -33,6 +33,7 @@ func _ready() -> void:
 
 func add_bus(bus: LocationEventBus) -> void:
 	bus.ship_spawned.connect(func(ship: Node) -> void: _on_ship_spawned(bus, ship))
+	bus.asteroid_spawned.connect(func(a: Node) -> void: _on_asteroid_spawned(bus, a))   # field rocks made on demand
 	for sig in InstanceRelay.MIRRORED:
 		bus.connect(sig, func(...args: Array) -> void: _on_event(bus, sig, args))
 	for sig in FIRE:
@@ -75,6 +76,11 @@ func _firing_hardpoint(bus: LocationEventBus, muzzle: Vector3, owner_id: int) ->
 			best_d = d
 			best = i
 	return best
+
+
+func _on_asteroid_spawned(bus: LocationEventBus, a: Node) -> void:
+	for rec: PlayerRecord in _remotes(bus):
+		_send_spawn(rec, a, &"asteroid")
 
 
 func _on_ship_spawned(bus: LocationEventBus, ship: Node) -> void:
@@ -142,6 +148,8 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 			for kind: StringName in [&"ship", &"asteroid"]:
 				for e in rec.bus.registry.query(kind):
 					_send_spawn(rec, e, kind)
+	for f in rec.bus.registry.query(&"asteroid_field"):   # repopulation count and destroyed rocks (asteroid fields)
+		_send_event(rec, &"field_changed", (f as AsteroidField).state())
 	for ship in rec.bus.registry.query(&"ship"):
 		_send_event(rec, &"ship_spawned", [ship])
 	for z in rec.bus.get_parent().get_children():   # zones built before this peer came (sites_hazard)

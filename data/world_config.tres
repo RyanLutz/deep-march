@@ -17,9 +17,9 @@ asteroid_hp = {
 "small": 40
 }
 asteroid_size = {
-"large": [20.0, 40.0],
-"medium": [10.0, 20.0],
-"small": [5.0, 10.0]
+"large": [40.0, 80.0],
+"medium": [20.0, 40.0],
+"small": [10.0, 20.0]
 }
 asteroid_size_steps = 5
 asteroid_hp_exponent = 3.0

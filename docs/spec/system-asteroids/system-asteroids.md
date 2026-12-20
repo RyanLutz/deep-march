@@ -1,5 +1,5 @@
 # Asteroids: generated meshes, richness and types
-*Tier 3 — Draft, 2026-12-18 (user interview). Status: built (first look, to be tuned by hand), 2026-12-18. Parent: `system-locations/system-sites_natural.md` (sites, richness, goods) and `system-locations/system-sites.md` (§6.1 site objects). Idea: `docs/ideas/resource-density-and-asteroids.md`. Replaces the placeholder sphere of `Asteroid.setup_mesh` (todo, user 2026-12-02: "improve visual fidelity").*
+*Tier 3 — Draft, 2026-12-18 (user interview); sizes doubled and field placement moved to `system-asteroid_fields.md` 2026-12-20. Status: built (first look, to be tuned by hand), 2026-12-18. Parent: `system-locations/system-sites_natural.md` (sites, richness, goods) and `system-locations/system-sites.md` (§6.1 site objects). Idea: `docs/ideas/resource-density-and-asteroids.md`. Replaces the placeholder sphere of `Asteroid.setup_mesh` (todo, user 2026-12-02: "improve visual fidelity").*
 
 Rules of the parent specs apply: the server owns bodies, a client replica is a picture, ships and asteroids stay on the XZ plane, every tunable is data.
 
@@ -21,9 +21,9 @@ How an asteroid looks and how its richness is set. Not in scope: mining, harvest
 
 ## Size (user, 2026-12-18)
 
-Each asteroid has its own size inside its tier. Diameter ranges (data, `world_config.tres` `asteroid_size`): **small 5 to 10 m, medium 10 to 20 m, large 20 to 40 m**. Adjacent tiers touch at the boundary.
+Each asteroid has its own size inside its tier. Diameter ranges (data, `world_config.tres` `asteroid_size`): **small 10 to 20 m, medium 20 to 40 m, large 40 to 80 m** (doubled 2026-12-20 by the user; they were 5 to 40 m). Adjacent tiers touch at the boundary.
 
-- **Steps.** The range is cut in `asteroid_size_steps` (5) equal steps, ends included: small 5, 6.25, 7.5, 8.75, 10 m; medium 10, 12.5, 15, 17.5, 20; large 20, 25, 30, 35, 40. The step is `posmod(hash([mesh_pick, 17]), steps)`, where `mesh_pick` is the value that already picks the shared mesh (site key and object index, or the spawn position). Server and clients get the same size, nothing is sent. Steps keep the collision shapes shared: one convex shape per (mesh, step), cached, at most `mesh_count` x tiers x steps (150).
+- **Steps.** The range is cut in `asteroid_size_steps` (5) equal steps, ends included: small 10, 12.5, 15, 17.5, 20 m; medium 20, 25, 30, 35, 40; large 40, 50, 60, 70, 80. The step is `posmod(hash([mesh_pick, 17]), steps)`, where `mesh_pick` is the value that already picks the shared mesh (site key and object index, or the spawn position). Server and clients get the same size, nothing is sent. Steps keep the collision shapes shared: one convex shape per (mesh, step), cached, at most `mesh_count` x tiers x steps (150).
 - **Scale.** `scale_factor` = diameter / 10 (radius = 5 x scale_factor, as before). Visual and collision use the same step. No non-uniform stretch (the collision would not match).
 - **Health.** `asteroid_hp[tier]` is the health at the middle of the tier range. Health = `asteroid_hp[tier] x (diameter / middle) ^ asteroid_hp_exponent` (3 = volume; data). A `look.hp` of a site object stays exact (no size scaling).
 - **Drops.** Not decided (open).
@@ -69,7 +69,7 @@ Each asteroid has its own size inside its tier. Diameter ranges (data, `world_co
 - **Location richness `L`** (0..1): as in `system-sites_natural.md` §4. Its source will become the resource density of the system (`docs/ideas/resource-density-and-asteroids.md`); until then the placeholder stays.
 - **Site lean:** `lean` in -1..1 from the site's own stream (`hash(site_key + "/lean")`).
 - **Asteroid richness:** `r_i = clamp(L + lean × lean_gain + gauss(0, spread), 0, 1)`, from the site stream and the object index, so it is the same on every peer. Carried in `look.richness` (the spawn message already carries the `look`, `system-netcode.md` §5.3).
-- **Count:** unchanged: `population_max` follows `L` (§4). Density of the cluster follows richness through that value.
+- **Count and density:** a field site's rocks come from its radius and density (`system-asteroid_fields.md`); the old `entity.count` and `radius` scatter is gone for asteroid sites. `population_max` is the number of rocks the field makes.
 - **Drops:** units dropped = `drops[tier] × (drop_min + (1 - drop_min) × r_i)`.
 - Values `lean_gain`, `spread`, `drop_min` in `data/asteroid_gen.tres` (see Built so far).
 

@@ -89,7 +89,8 @@ func _test_def(id: StringName, pop: float, checkpoint_owner: StringName, station
 	if stations:
 		for x in [-station_gap_m, station_gap_m]:
 			sites.append({"site_id": &"outpost", "position": Vector3(x, 0, 0), "heading_deg": 0.0, "owner": &"axum"})
-	sites.append({"site_id": &"asteroid_cluster_small", "position": CLUSTER, "heading_deg": 0.0, "owner": &""})
+	sites.append({"site_id": &"asteroid_field", "position": CLUSTER, "heading_deg": 0.0, "owner": &"",
+			"params": {"field": {"radius": 1200.0, "density": 0.5}}})
 	for l: String in lanes:
 		match l:
 			"traffic_path", "mining_lane":

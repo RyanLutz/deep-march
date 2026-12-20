@@ -9,7 +9,7 @@ Sites that are part of the place and need no people: asteroid cluster, very larg
 
 | Site | Notes |
 |---|---|
-| Asteroid cluster | Today's `asteroids` spawn-table entry became this site. Small in planet and moon orbits, dense in belts |
+| Asteroid field | Radius 500 to 2000 m and density 0 to 1 rolled per site; rocks on a jittered grid with a noise density map; bodies only near ships (`system-asteroids/system-asteroid_fields.md`, 2026-12-20). Replaces `asteroid_cluster_small` and `asteroid_cluster_dense` (no dense or small cluster any more) |
 | Very large asteroid | A unique asteroid type. A drilling or extraction station (mining rig) can be placed on it. A derelict asteroid base can be inside one (`system-sites_derelict.md`) |
 | Debris field | A loose field of wreck fragments |
 | Ice or gas pocket | A small cloud to harvest. Gas pockets near gas giants |
@@ -23,7 +23,7 @@ Each natural site holds a raw good, named in `params.good` (a `content/goods` id
 
 | Site | Good | Notes |
 |---|---|---|
-| Asteroid cluster | `iron_ore` | The belt cluster is richer than the planet-orbit one |
+| Asteroid field | `iron_ore` | A belt field is richer than a planet-orbit one (location richness) |
 | Very large asteroid | `iron_ore` | Rich and large. The only place a mining rig attaches |
 | Debris field | `scrap_metal` | Salvage |
 | Ice pocket | `water_ice` | Volatiles. A comet would hold `water_ice` too, when events exist |
@@ -65,10 +65,12 @@ Which bodies exist at population N: the first N object indices of the site (posi
 
 | Site | Repopulates |
 |---|---|
-| Asteroid cluster | Yes |
+| Asteroid field | Yes: `population_max` is the number of rocks of the field; `repop_per_tick` = `population_max` x `repop_frac` (`system-asteroid_fields.md` §7) |
 | Debris field | Yes, slowly |
 | Ice pocket | Yes, volatiles |
 | Very large asteroid | Not destroyed, so no change |
+
+**Fields (2026-12-20, spec; build pending).** For an asteroid field `population` counts rocks; the first N objects are the rocks with the lowest `rank` (`system-asteroid_fields.md` §4, §7); destroyed rocks stay gone while the instance lives. The text below describes the first build (fixed `count`).
 
 **Built so far (Build 1, 2026-12-17).** The shared mechanism and one consumer:
 

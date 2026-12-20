@@ -4,26 +4,25 @@
 
 [resource]
 script = ExtResource("1")
-id = &"asteroid_cluster_small"
-display_name = "Asteroid Cluster"
+id = &"asteroid_field"
+display_name = "Asteroid Field"
 category = "natural"
 params = {
-"entity": {
-"count": 8,
-"radius": 1200.0,
-"shape": "sphere",
+"field": {
+"density_max": 1.0,
+"density_min": 0.0,
+"radius_max": 2000.0,
+"radius_min": 500.0,
 "size_weights": {
-"large": 0.1,
+"large": 0.15,
 "medium": 0.35,
-"small": 0.55
+"small": 0.5
 }
 },
-"population_max": 8,
-"repop_per_tick": 1.0,
+"repop_frac": 0.05,
 "repopulates": true,
 "good": &"iron_ore",
 "drops": {"small": 1, "medium": 2, "large": 4},
-"harvest_mult": 3.0,
-"footprint_m": 1500.0
+"harvest_mult": 3.0
 }
 discover_xp = 0

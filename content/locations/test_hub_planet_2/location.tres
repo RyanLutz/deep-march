@@ -23,5 +23,5 @@ sites = Array[Dictionary]([{
 "heading_deg": 200.0,
 "owner": &"",
 "position": Vector3(-8457.2, 0, -3078.2),
-"site_id": &"asteroid_cluster_small"
+"site_id": &"asteroid_field"
 }])

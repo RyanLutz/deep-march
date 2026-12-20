@@ -19,6 +19,8 @@ static func obstacles(reg: EntityRegistry, min_radius: float) -> Array:
 		if r >= min_radius and r > 0.0:
 			var c: Vector3 = a.global_position
 			out.append([Vector3(c.x, 0.0, c.z), r])
+	for f in reg.query(&"asteroid_field"):   # rocks that have no body yet (system-asteroid_fields.md §5)
+		out.append_array((f as AsteroidField).virtual_obstacles(min_radius))
 	for s in reg.query(&"station"):
 		if s.nav_radius >= min_radius:
 			out.append([s.nav_center(), s.nav_radius])

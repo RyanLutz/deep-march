@@ -141,7 +141,7 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 				count_got += d.sites.filter(func(s: Dictionary) -> bool: return s.site_id == &"zz_count").size()
 				base_n += 1
 				base_got += d.sites.filter(func(s: Dictionary) -> bool:
-					return s.site_id == &"asteroid_cluster_small").size()
+					return s.site_id == &"asteroid_field").size()
 	_check("deep_space, one arrival, not hostile, never a pirate hideout, deterministic", arrival_bad.is_empty(),
 		"%d systems, bad %s" % [ids.size(), arrival_bad.slice(0, 5)])
 	_check("deterministic, Y = 0, inside area", bad.is_empty(), str(bad.slice(0, 5)))
@@ -156,7 +156,7 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 	_check("unpopulated systems have no station sites (kind-owned locations excepted, S6)", unpop_station == 0, "%d station sites" % unpop_station)
 	_check("curve count on average", absf(count_got - count_exp) <= 0.1 * count_exp,
 		"expected %.1f, got %d" % [count_exp, count_got])
-	var base_exp := 0.8 * base_n   # asteroid_cluster_small base_count in planet_orbit
+	var base_exp := 0.8 * base_n   # asteroid_field base_count in planet_orbit
 	_check("base_count on average", absf(base_got - base_exp) <= 0.15 * base_exp,
 		"expected %.1f, got %d over %d locations" % [base_exp, base_got, base_n])
 

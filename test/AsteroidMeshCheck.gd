@@ -120,6 +120,12 @@ func _objects(system: String) -> Array:
 			for o: Dictionary in e.objects:
 				if (o.look as Dictionary).has("asteroid_type"):
 					out.append(o.look)
+		for e: Dictionary in LocationSpawner.fields_of(def):   # field rocks: richness and type of each cell
+			var f := AsteroidField.new()
+			f.setup(e, load("res://data/world_config.tres"), true)
+			for r: Dictionary in f._rocks:
+				out.append({"richness": r["richness"], "asteroid_type": r["type"]})
+			f.free()
 	return out
 
 
@@ -294,7 +300,7 @@ func _expect(ok: bool, what: String) -> void:
 ## Size per asteroid (system-asteroids.md "Size"): ranges, steps, health.
 func _check_size() -> void:
 	var wc: WorldConfig = load("res://data/world_config.tres")
-	var ranges := {"small": [5.0, 10.0], "medium": [10.0, 20.0], "large": [20.0, 40.0]}
+	var ranges := {"small": [10.0, 20.0], "medium": [20.0, 40.0], "large": [40.0, 80.0]}   # doubled 2026-12-20
 	for tier: String in ranges:
 		var lo: float = ranges[tier][0]
 		var hi: float = ranges[tier][1]

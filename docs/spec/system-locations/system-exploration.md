@@ -47,7 +47,7 @@ A system that rolls nothing is byte-identical to before. The golden file of `Loc
 | Spatial rift chance per system | `content/location_kinds/spatial_rift/kind.tres` `chance` | 0.001 |
 | Wonder and rift distance from the star | kind `distance`, `distance_max` | 20 000 – 80 000 |
 | Landmark sites | `content/sites/<kind>_landmark/site.tres` | category `natural`, `discover_xp` 100, not population-driven, no scene (marker only), `params.landmark = true` |
-| Natural sites | kind `site_table` after the landmark | `asteroid_cluster_small`, `debris_field`, `ice_pocket` (`base_count` 0.3 – 0.8, at most 1 each) |
+| Natural sites | kind `site_table` after the landmark | `asteroid_field`, `debris_field`, `ice_pocket` (`base_count` 0.3 – 0.8, at most 1 each) |
 | Planet look | `data/planet_visuals.tres` | profiles `strange_planet`, `rogue_body` |
 
 The landmark is the first weight of each table (`base_count` 1, at most 1), so it is site index 0.

@@ -56,38 +56,39 @@ func _end_to_end(store: SiteStateStore, tick: float) -> void:
 	var def := (LocationDirectory.get_definition(&"test_hub/planet_1") as LocationDefinition).duplicate()
 	def.id = &"test_hub/zz_sitestate"
 	def.spawn_tables.clear()
-	def.sites.assign([{"site_id": &"asteroid_cluster_small", "position": Vector3(20000, 0, 0), "heading_deg": 0.0, "owner": &""}])
+	def.sites.assign([{"site_id": &"asteroid_field", "position": Vector3(20000, 0, 0), "heading_deg": 0.0, "owner": &"",
+			"params": {"field": {"radius": 900.0, "density": 1.0}}}])
 	var sys := LocationDirectory.system_of(def.id)
 	var stats := SiteGenerator.system_stats(LocationDirectory.bodies_of(sys), String(sys), StarField.get_galaxy_seed())
 	var rich := SiteGenerator.richness(def, stats)
 	_expect(rich > 0.0 and rich <= 1.0, "richness of test_hub (belt_density %.2f): %.3f" % [stats.belt_density, rich])
-	var full: Array = LocationSpawner.site_objects_of(def)[0].objects
+	var full: Dictionary = LocationSpawner.fields_of(def)[0]
+	var total := int(full["rocks"])
 	var row := SiteStateStore.key(def.id, "site", 0)
 
-	# Enter (first visit): population_max bodies.
+	# Enter (first visit): every rock of the field.
 	_t = tick * 10
 	var inst := _activate(def, store)
-	var bodies := inst.registry.query(&"asteroid").filter(func(a: Node) -> bool: return a is SiteBody)
-	_expect(bodies.size() == full.size(), "first visit: all %d bodies" % full.size())
+	var field := AsteroidField.of(inst, SiteGenerator.site_key(def.id, 0))
+	_expect(field != null and field.alive() == total, "first visit: all %d rocks" % total)
 	# Mine 5 to nothing; ticks pass while a player is in it: nothing changes.
 	for i in 5:
-		bodies[i].queue_free()
-	await get_tree().process_frame
+		field.rock_destroyed(int(field._rocks[i]["cell"]))
 	_t = tick * 20
 	_expect(not store.to_dict().has(row), "occupied: nothing stored, not updated")
 	# Last player leaves at tick 20.
 	inst.bus.location_last_player_left.emit(def.id)
-	var left := full.size() - 5
+	var left := total - 5
 	_expect(store.to_dict().get(row, {}) == {"count": left, "tick": 20}, "leave: stored %d at tick 20: %s" % [left, store.to_dict().get(row)])
 	inst.viewport.free()
 	# Four ticks later, re-enter.
 	_t = tick * 24
-	var want := mini(full.size(), left + int(floor(4 * 1.0 * rich)))
+	var per_tick := float(full["repop"]["per_tick"])
+	var want := mini(total, left + int(floor(4 * per_tick * rich)))
 	var tables := LocationSpawner.tables_of(def)
 	LocationSpawner.catch_up_sites(tables, def, store)
-	var objs: Array = tables.filter(func(e: Dictionary) -> bool: return e.get("type") == "site_objects")[0].objects
-	_expect(objs.size() == want, "re-enter after 4 ticks: %d bodies (%d + floor(4 x %.3f))" % [objs.size(), left, rich])
-	_expect(var_to_str(objs) == var_to_str(full.slice(0, want)), "the first N object indices, same positions")
+	var entry: Dictionary = tables.filter(func(e: Dictionary) -> bool: return e.get("type") == "asteroid_field")[0]
+	_expect(int(entry["population"]) == want, "re-enter after 4 ticks: %d rocks (%d + floor(4 x %.2f x %.3f))" % [int(entry["population"]), left, per_tick, rich])
 
 
 func _activate(def: LocationDefinition, store: SiteStateStore) -> LocationInstance:

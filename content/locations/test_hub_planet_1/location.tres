@@ -49,7 +49,7 @@ sites = Array[Dictionary]([{
 "heading_deg": 320.0,
 "owner": &"",
 "position": Vector3(8426.5, 0, -7070.7),
-"site_id": &"asteroid_cluster_small"
+"site_id": &"asteroid_field"
 }])
 local_population = 0.8
 is_arrival = true

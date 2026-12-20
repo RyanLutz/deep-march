@@ -305,7 +305,7 @@ table (placeholder counts):
 | `pirate_outpost` | station, small, population-driven, owner_required | flat curve 1, max 1 | `params` of `outpost` (core `outpost`, role `outpost`); the pirate faction colours are its look |
 | `black_market` | prop | `base_count` 1, max 1 | Marker only. No market behaviour (open, §12 point 10) |
 | `minefield` | hazard | `base_count` 0.7, max 1 | Site with `params.placeholder = true`. No mines and no damage yet (open, `system-sites_hazard.md`) |
-| `asteroid_cluster_small` | natural | `base_count` 0.8, max 1 | |
+| `asteroid_field` | natural | `base_count` 0.8, max 1 (was `asteroid_cluster_small`; belt value 1.5, max 3, was `asteroid_cluster_dense`) | radius 500 to 2000 m, density 0 to 1 (`system-asteroid_fields.md`) |
 | `graveyard` | derelict | `base_count` 0.5, max 1 | S12: the dead ship graveyard (`system-sites_derelict.md`); replaced the `debris_field` stand-in in the same table slot |
 
 All sites are hidden until discovered (§6, S4): the pirate owner is not in `visible_owners`.
@@ -373,6 +373,7 @@ Per-site values are in the sibling specs (`system-sites_natural.md`, `_prop.md`,
   traffic entries (so earlier RNG draws keep). The server spawns them when the instance activates
   (`LocationSpawner.run`), in site order, and they count against the entity budget
   (`LocationsConfig.max_physics_entities` or the location override): at the budget the spawner stops.
+- **Asteroid fields (2026-12-20).** A site with `params.field` is not scattered: `LocationSpawner` adds an `asteroid_field` entry and an `AsteroidField` node makes the rocks on a grid and their bodies on demand (`system-asteroids/system-asteroid_fields.md`). The scatter below is for the other shapes.
 - **Scatter.** Object k of site i: RNG seeded with `hash([galaxy seed, location id, i, k])`; uniform in
   the disc of `radius` around the site position (`count` 1 and `radius` 0: at the site), random yaw,
   Y = 0. No shared RNG: no other draw moves.

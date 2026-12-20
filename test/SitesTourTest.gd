@@ -9,7 +9,7 @@ const _MAIN := preload("res://Main.tscn")
 const _SHOTS := [
 	["01a_hub_station", "planet_1", "hub_station", 600.0, 0, ""],
 	["01b_patrol_checkpoint", "planet_1", "patrol_checkpoint", 400.0, 0, ""],
-	["02_belt_cluster_dense", "belt_1", "asteroid_cluster_dense", 1000.0, 0, ""],
+	["02_belt_cluster_dense", "belt_1", "asteroid_field", 1000.0, 0, ""],
 	["03a_very_large_asteroid", "belt_1", "very_large_asteroid", 300.0, 0, ""],
 	["03b_ice_pocket", "belt_1", "ice_pocket", 400.0, 0, ""],
 	["04a_graveyard", "belt_2", "graveyard", 600.0, 0, ""],

@@ -444,6 +444,9 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 			if _pass_of(def) != pn:
 				continue
 			var r := footprint(def, scfg)
+			var fld := field_of(def, "%s/%d" % [loc.id, i], galaxy_seed)   # asteroid field: rolled size, own hash
+			if not fld.is_empty():
+				r = float(fld["radius"])
 			var p := _place(rng, area, r, feet, scfg, scfg.generation_try_limit if pn > 0 else 0)
 			if def.params.get("at_center", false):   # S9 gate: the draw keeps, the point is the centre
 				p = Vector3.ZERO
@@ -454,6 +457,8 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 				"heading_deg": rng.randf() * 360.0,
 				"owner": loc.faction if def.owner_required else &"",
 			}
+			if not fld.is_empty():
+				placed[i]["field"] = fld
 	for i in picked.size():
 		out.append(placed[i])
 	# Own-stream weights (S9, e.g. ancient_ruin): one stream per site id, appended after the
@@ -504,6 +509,32 @@ static func _planet_type_of(loc: LocationDefinition, manifest: Dictionary) -> St
 ## Step 4 placement pass: 0 other sites, 1 stations, 2 traffic.
 static func _pass_of(def: SiteDefinition) -> int:
 	return 1 if def.category == "station" else 2 if def.category == "traffic" else 0
+
+
+## Rolled radius and density of an asteroid field site (system-asteroid_fields.md §3), {} for any other site.
+## `key` names the roll (location id and pick index); the generation stream is not used.
+static func field_of(def: SiteDefinition, key: String, galaxy_seed: int) -> Dictionary:
+	if not def.params.has("field"):
+		return {}
+	return AsteroidFieldGen.roll(key, galaxy_seed, def.params["field"])
+
+
+## Radius and density of asteroid field site `index` of `def`: the values the generator stored in the site, else
+## (authored sites) rolled from the site key; `params.field` of the site overrides. {} for any other site.
+static func site_field(def: LocationDefinition, index: int) -> Dictionary:
+	var s: Dictionary = def.sites[index]
+	var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+	if sd == null or not sd.params.has("field"):
+		return {}
+	var f: Dictionary = (sd.params["field"] as Dictionary).duplicate()
+	f.merge((s.get("params", {}) as Dictionary).get("field", {}), true)
+	var out: Dictionary = AsteroidFieldGen.roll(site_key(def.id, index), StarField.get_galaxy_seed(), f)
+	if s.has("field"):
+		out.merge(s["field"], true)
+	for k in ["radius", "density"]:   # an authored override wins over the stored roll
+		if f.has(k):
+			out[k] = f[k]
+	return out
 
 
 ## Footprint radius (m) of a site: params footprint_m, else a station's core size footprint.

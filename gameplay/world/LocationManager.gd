@@ -229,6 +229,9 @@ func client_enter(location_id: StringName) -> void:
 	var inst := LocationInstance.create(self, def, _cfg, true)
 	LocationSpawner.run(inst, LocationSpawner.tables_of(def, PlayerState.knows_site).filter(func(e: Dictionary) -> bool:
 		return String(e.get("type", "")) == "station"), RandomNumberGenerator.new(), null, 0, 0)
+	LocationSpawner.run(inst, LocationSpawner.fields_of(def).map(func(e: Dictionary) -> Dictionary:
+		e["replica"] = true   # a picture: the rocks are drawn, the bodies come from the server
+		return e), RandomNumberGenerator.new(), null, 0, 0)
 	inst.set_state(LocationInstance.State.ACTIVE)
 	_instances = { location_id: inst }
 	_fire_queue.clear()
@@ -731,6 +734,9 @@ func _scatter(inst: LocationInstance, entry: Dictionary) -> Vector3:
 		var clear := true
 		for kind in [&"ship", &"asteroid"]:
 			if not inst.registry.query_radius(kind, pos, _warp_cfg.entry_clearance).is_empty():
+				clear = false
+		for f in inst.registry.query(&"asteroid_field"):   # a rock without a body counts too
+			if (f as AsteroidField).rock_near(pos, _warp_cfg.entry_clearance):
 				clear = false
 		if clear:
 			break
