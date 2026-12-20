@@ -315,7 +315,9 @@ func _gate_jump(rec: PlayerRecord, args: Array, crossed := false) -> void:
 		var pos: Vector3 = ring.pos
 		var axis: Vector3 = ring.axis
 		var side := 1.0 if (at - pos).dot(axis) >= 0.0 else -1.0
-		var pts := [inst.to_global(pos + axis * side * c.pass_approach_m),
+		# The approach point stays inside the use radius, or an ancient gate would reset the choice on the way in.
+		var approach := minf(c.pass_approach_m, GateNetwork.use_radius(ContentRegistry.get_location_kind(inst.definition.kind)) * 0.8)
+		var pts := [inst.to_global(pos + axis * side * approach),
 			inst.to_global(pos - axis * side * c.pass_exit_m)]
 		LocationEventBus.of(ship).request_gate_pass.emit(ship.net_id, pts)
 		return
@@ -327,6 +329,17 @@ func _gate_jump(rec: PlayerRecord, args: Array, crossed := false) -> void:
 
 ## Choose an ancient gate code for the next jump (system-sites_ancient_gate.md §5). False when unknown.
 func choose_code(rec: PlayerRecord, code: String) -> bool:
+	var ship := rec.controlled_ship()
+	var inst := ship.get_parent() as LocationInstance if ship != null else null
+	var def := inst.definition if inst != null else null
+	var gi := GateNetwork.gate_site_index(def) if def != null else -1
+	if gi >= 0:   # inside an ancient gate's radius only (§6.2); elsewhere the old rules stay
+		var at := inst.to_local(ship.global_position)
+		at.y = 0.0
+		var kind := ContentRegistry.get_location_kind(def.kind)
+		if kind.galaxy_pass == "ancient_gate" and at.distance_to((def.sites[gi] as Dictionary).get("position", Vector3.ZERO)) > GateNetwork.use_radius(kind):
+			_reject(rec.peer_id, &"request_gate_choose", "gate_too_far")
+			return false
 	if not rec.known_gate_codes.has(code):
 		_reject(rec.peer_id, &"request_gate_choose", "code_unknown")
 		return false
@@ -405,7 +418,7 @@ static func gate_jump_check(rec: PlayerRecord, args: Array) -> String:
 		return "!gate_unknown"
 	var at := inst.to_local(ship.global_position)
 	at.y = 0.0
-	if at.distance_to((def.sites[index] as Dictionary).get("position", Vector3.ZERO)) > GateNetwork.config().use_radius_m:
+	if at.distance_to((def.sites[index] as Dictionary).get("position", Vector3.ZERO)) > GateNetwork.use_radius(kind):
 		return "!gate_too_far"
 	var gs := StarField.get_galaxy_seed()
 	var to := &""

@@ -185,7 +185,7 @@ static func near_gate(def: LocationDefinition, pos: Vector3) -> Dictionary:
 	if i < 0 or not PlayerState.knows_site(SiteGenerator.site_key(def.id, i)):
 		return {}
 	var ring := GateNetwork.ring_of(def)
-	if Vector3(pos.x, 0.0, pos.z).distance_to(ring.pos) > GateNetwork.config().use_radius_m:
+	if Vector3(pos.x, 0.0, pos.z).distance_to(ring.pos) > GateNetwork.use_radius(k):
 		return {}
 	if k.galaxy_pass == "ancient_gate":   # blind jump: no destination (system-sites_ancient_gate.md §6)
 		return {"ancient": true}

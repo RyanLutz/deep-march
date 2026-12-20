@@ -182,6 +182,13 @@ static func toll_of(system_id: StringName, galaxy_seed: int) -> int:
 	return roundi(c.toll_base_cr + c.toll_per_unit_cr * d)
 
 
+## Use distance (m) of the gate of a location of `kind`: an ancient gate is closer
+## (system-sites_ancient_gate.md §6.2).
+static func use_radius(kind: LocationKind) -> float:
+	var c := config()
+	return c.ancient_radius_m if kind != null and kind.galaxy_pass == "ancient_gate" else c.use_radius_m
+
+
 ## The ring of the gate site of `def` (location-local): {pos, axis (unit, XZ: the hole faces it),
 ## hole (hole radius, m)}; {} when `def` has no gate site. The ring stands at the site with its
 ## heading (LocationSpawner: yaw = heading_deg; SiteBody torus: hole axis = local +Z).

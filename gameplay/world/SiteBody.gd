@@ -8,6 +8,8 @@ class_name SiteBody
 ## Look data (site params.entity with the site key and name filled in). Replicated as is.
 var look: Dictionary = {}
 var _label: Label3D
+var _gate_sphere: CollisionShape3D
+var _gate_ring: CollisionShape3D
 ## A client replica (spawned with the server's net id): a picture, no server rules (trap, mine).
 var _replica: bool = false
 
@@ -16,7 +18,7 @@ func _ready() -> void:
 	_replica = net_id != 0   # the server gets its id in register, after this
 	spin_enabled = not look.has("field_cell")
 	super._ready()
-	if bool(look.get("static", false)) and net_id == 0:
+	if bool(look.get("static", false)) and not _replica:   # net_id is set by register in super._ready, so test _replica
 		freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 		freeze = true
 	set_process(false)   # on once a name label exists (setup_mesh)
@@ -140,6 +142,8 @@ func setup_mesh(scale_factor: float) -> void:
 			nav_radius = 0.0   # the hole is open; group paths do not avoid the gate
 		"husk":
 			_build_husk()
+		"gate_rings":
+			_build_gate_rings(s)
 	if mesh != null:
 		_mesh = MeshInstance3D.new()
 		_mesh.name = "MeshInstance3D"
@@ -174,6 +178,44 @@ func setup_mesh(scale_factor: float) -> void:
 		_label.visible = false
 		add_child(_label)
 		set_process(true)
+
+
+## Ancient gate (system-sites_ancient_gate.md §6.2): 3 moving rings, a sphere collision while closed,
+## the frozen ring (torus, hole axis +Z) while open. AncientGateRings flips it through set_gate_open.
+func _build_gate_rings(s: float) -> void:
+	var outer := float(look.get("outer_m", 2.0)) * s
+	var sph := SphereShape3D.new()
+	sph.radius = outer
+	_gate_sphere = CollisionShape3D.new()
+	_gate_sphere.name = "ClosedShape"
+	_gate_sphere.shape = sph
+	add_child(_gate_sphere)
+	var tor := TorusMesh.new()
+	tor.inner_radius = float(look.get("inner_m", 1.0)) * s
+	tor.outer_radius = outer
+	_gate_ring = CollisionShape3D.new()
+	_gate_ring.name = "OpenShape"
+	_gate_ring.shape = tor.create_trimesh_shape()
+	_gate_ring.rotation.x = PI * 0.5
+	_gate_ring.disabled = true
+	add_child(_gate_ring)
+	nav_radius = 0.0   # the open hole must stay open to group paths; the closed sphere is avoided by physics
+	var rings := AncientGateRings.new()
+	rings.name = "Rings"
+	add_child(rings)
+	rings.scale = Vector3.ONE * s   # the ring mesh is outer_m (unscaled); the body is drawn at the tier scale
+	rings.setup(self, String(look.get("model", "")), String(look.get("site_key", "")))
+
+
+## Open: the ring shape, closed: the sphere (server physics; every peer has both).
+func set_gate_open(open: bool) -> void:
+	if _gate_sphere != null:
+		_gate_sphere.set_deferred("disabled", open)
+		_gate_ring.set_deferred("disabled", not open)
+
+
+func is_replica() -> bool:
+	return _replica
 
 
 ## Parts of a ship's parts file with their `-hitbox` collision (system-sites_derelict.md). Not scaled:

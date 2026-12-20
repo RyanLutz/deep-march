@@ -365,7 +365,7 @@ func _update_gate_button() -> void:
 		return
 	var p: Vector3 = (_def.sites[i] as Dictionary).get("position", Vector3.ZERO)
 	var d := _flat(me.global_position).distance_to(_flat(p))
-	var far := d > GateNetwork.config().use_radius_m
+	var far := d > GateNetwork.use_radius(ContentRegistry.get_location_kind(_def.kind))
 	var common := _gate_role() == "jump_gate"
 	_gate_button.disabled = far and not common   # a common gate far away: the button cruises there
 	var gs := StarField.get_galaxy_seed()

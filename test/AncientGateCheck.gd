@@ -185,6 +185,15 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	await _frames(5)
 	var own := GateNetwork.code_of(s0, gs)
 	_expect(rec.known_gate_codes.has(own) and PlayerState.known_gate_codes.has(own), "scanning the gate gives its own code")
+	# Ancient gate radius (§6.2): a code cannot be chosen from outside ancient_radius_m.
+	var ring := GateNetwork.ring_of(LocationDirectory.get_definition(loc0))
+	var inst := ship.get_parent() as LocationInstance
+	ship.global_position = inst.to_global(ring.pos + Vector3(GateNetwork.config().ancient_radius_m * 2.0, 0, 0))
+	GameEventBus.request_gate_choose.emit(own)
+	await _frames(5)
+	_expect(rec.gate_choice == "", "choose refused outside the ancient radius")
+	_place(ship, inst.to_global(ring.pos + ring.axis * GateNetwork.config().ancient_radius_m * 0.8))   # outside the closed sphere (600 m)
+	await _frames(5)
 	var near := DockPanel.near_gate(LocationDirectory.get_definition(loc0), ship.position)
 	_expect(near.get("ancient", false) and not near.has("dest") and not near.has("toll"), "near prompt data: ancient, no destination %s" % [near])
 	var text := DockPanel.ancient_prompt_text("G", 2, "")
@@ -214,6 +223,10 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	GameEventBus.request_gate_choose.emit(c1)
 	await _frames(5)
 	_expect(rec.gate_choice == c1 and PlayerState.gate_choice == c1, "a known code is chosen (server and client)")
+	await _frames(30)   # the gate checks every 0.25 s: a chosen code inside the radius opens it
+	var open_shape := inst.find_child("OpenShape", true, false) as CollisionShape3D
+	var closed_shape := inst.find_child("ClosedShape", true, false) as CollisionShape3D
+	_expect(open_shape != null and not open_shape.disabled and closed_shape.disabled, "chosen code inside the radius: the gate is open (ring shape, no sphere)")
 	_rejects.clear()
 	GameEventBus.request_gate_jump.emit("")
 	await _frames(5)
@@ -229,6 +242,11 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	var c2 := GateNetwork.code_of(s2, gs)
 	DiscoveryService.learn_code(rec, {"params": {"gate_code": c2}})
 	await _frames(5)
+	# An ancient gate is arrived at from afar: fly in to its radius first (test placement).
+	inst = ship.get_parent() as LocationInstance
+	ring = GateNetwork.ring_of(inst.definition)
+	_place(ship, inst.to_global(ring.pos + ring.axis * GateNetwork.config().ancient_radius_m * 0.8))
+	await _frames(5)
 	GameEventBus.request_gate_choose.emit(c2)
 	await _frames(5)
 	_charges.clear()
@@ -236,6 +254,15 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	at = await _await_location(GateNetwork.gate_location(s2))
 	_log("jump 2: charges %s rejects %s arrived %s" % [_charges, _rejects, at])
 	_expect(at == GateNetwork.gate_location(s2) and Session.economy.balance(acct) == 777, "any gate leads to any other whose code is known, free")
+
+
+## Test placement of a ship at rest: set the physics state too, or the body snaps back.
+func _place(ship: RigidBody3D, at: Vector3) -> void:
+	var t := ship.global_transform
+	t.origin = at
+	ship.global_transform = t
+	PhysicsServer3D.body_set_state(ship.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, t)
+	PhysicsServer3D.body_set_state(ship.get_rid(), PhysicsServer3D.BODY_STATE_LINEAR_VELOCITY, Vector3.ZERO)
 
 
 func _await_location(target: StringName) -> StringName:

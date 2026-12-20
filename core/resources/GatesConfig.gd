@@ -57,6 +57,18 @@ class_name GatesConfig
 ## Speed cap (m/s) of the auto fly-through (lower than the ship's top speed so it threads the hole).
 @export var pass_speed_mps: float = 120.0
 
+@export_group("Ancient gate rings")
+## An ancient gate uses everything (prompt, code list, choose, jump, choice reset) within this distance (m).
+## system-sites_ancient_gate.md §6.2
+@export var ancient_radius_m: float = 1000.0
+## Closed: each ring tumbles at a random rate in this range (degrees per second).
+@export var tumble_dps_min: float = 1.5
+@export var tumble_dps_max: float = 4.0
+## Open: seconds for the rings to settle into one pose (about 95 % of the way).
+@export var align_sec: float = 6.0
+## Open: distance (m) between the rings along the hole axis.
+@export var ring_spacing_m: float = 40.0
+
 @export_group("Toll")
 ## Share of common gates with a credit toll (per gate, seeded; user 2026-12-17: some, not all).
 @export_range(0.0, 1.0) var toll_share: float = 0.5
