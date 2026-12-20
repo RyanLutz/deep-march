@@ -1,43 +1,57 @@
+Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, interview, judging a look); `[Claude]` = Claude can do it alone. Items marked before 2026-12-20 were sorted by keyword: move any that are wrong.
+
+## Asteroid fields and backdrop (2026-12-20, built; spec `docs/spec/system-asteroids/system-asteroid_fields.md`)
+[ ] [Ryan] Test the asteroid fields in play: density and rock size feel, activation radius (1000 m), shots passing through rocks over 1000 m away, local map showing only rocks with bodies
+[ ] [Ryan] Test the backdrop: generated rock mesh, system rock colour across several systems, frame cost
+[ ] [Ryan] Test a hosted session (host plus client bot) to check that field rocks reach a remote client
+[ ] [Ryan] Decide the tuning values: `cell_m`, noise, `p_max`, activation radii (`data/asteroid_field_config.tres`), kind-specific density ranges, drops by size
+[ ] [Ryan] Decide what to do with `project.godot` (the editor reformatted it; only the Jolt limit line is committed)
+[ ] [Claude] Run NetLagTest and InstanceIsolationTest again (no result line after the field build) and trace the LocationWarpTest flake
+[ ] [Claude] Measure the backdrop triangle cost; drop the metal shell from the backdrop mesh if it is heavy
+[ ] [Claude] Add metric `AsteroidField.rocks`; check the remote client path in a headless run
+[ ] [Claude] Check the backdrop rotation and zoom direction
+[ ] [Claude] Large asteroid spawn overlap with field rocks; PhysicsOnlyCheck StarField.gd count (old failure)
+
 ## Weapons System
-[ ] Weapon builder and test tool: build, test and tune weapons and weapon effects (user, 2026-12-02)
-[ ] Weapon muzzle off the play plane, for looks only (user, 2026-12-12; docs/ideas/weapon-height-and-cant.md). Ships stay on Y = 0
+[ ] [Ryan] Weapon builder and test tool: build, test and tune weapons and weapon effects (user, 2026-12-02)
+[ ] [Ryan] Weapon muzzle off the play plane, for looks only (user, 2026-12-12; docs/ideas/weapon-height-and-cant.md). Ships stay on Y = 0
 [x] Spec: core_spec Y = 0 exception and weapons spec §5 (Fixed Cant, Muzzle Height) written 2026-12-12. Open: real-height hits (no, per spec)
 [x] Muzzle height built for dumb projectiles (2026-12-12): spawn `position.y` carries h, ProjectileManager draws it falling at 2°. Beams and muzzle flash already used the real muzzle. Guided missile visuals: with the missile spec. Checked with test/MuzzleHeightCheck.tscn (windowed)
 [x] Fixed cant built (test/FixedCantCheck.tscn): ±2° yaw tracking for `fixed` hardpoints (HardpointComponent, ShipFactory arc 4°, replica aim_yaw). Axum gimbal hardpoints (donut) already track within 25°
-[ ] Check what assumes Y = 0 for shots: WeaponComponent muzzle_pos.y (lines 289, 311, 363), ProjectileManager, guided pool, beams, snapshots
-[ ] Missile barrage fan-out pattern: own spec, later
-[ ] Develop the weapon system further: torpedo / dumb rocket area damage with falloff and explosion effect (spec review D-11, 2026-11-28)
-[ ] Hardpoint and part damage: hits damage the hardpoint they strike (states, destroyed hardpoints, component_damage_ratio); today all hits are hull hits (spec review D-4)
-[ ] Guided weapon content and guidance modes track_cursor / click_lock (spec review D-10)
+[ ] [Claude] Check what assumes Y = 0 for shots: WeaponComponent muzzle_pos.y (lines 289, 311, 363), ProjectileManager, guided pool, beams, snapshots
+[ ] [Claude] Missile barrage fan-out pattern: own spec, later
+[ ] [Claude] Develop the weapon system further: torpedo / dumb rocket area damage with falloff and explosion effect (spec review D-11, 2026-11-28)
+[ ] [Claude] Hardpoint and part damage: hits damage the hardpoint they strike (states, destroyed hardpoints, component_damage_ratio); today all hits are hull hits (spec review D-4)
+[ ] [Claude] Guided weapon content and guidance modes track_cursor / click_lock (spec review D-10)
 
-[ ] Interview with the user, then update the weapons spec for heat damage: `plasma` and `fusion` damage types, and heat that collects on the target (user, 2026-12-08; notes: docs/ideas/faction-sol.md)
+[ ] [Ryan] Interview with the user, then update the weapons spec for heat damage: `plasma` and `fusion` damage types, and heat that collects on the target (user, 2026-12-08; notes: docs/ideas/faction-sol.md)
 
 ## Sol Faction
 User 2026-12-08. Faction data built: data/factions/sol.tres. Colours not judged in game yet.
-[ ] Luminary: decide the glow line (rim of the front crescent, or a ring around the central sphere)
-[ ] Luminary: hitboxes and ship.tres (slower, more hull points and mass); needs the folder rework or a flat folder, the game does not find content/ships/sol/luminary/
-[ ] Sol weapons: plasma cannon and fusion beam (after the weapons spec interview)
-[ ] Sol standing: design interview (docs/ideas/faction-sol.md)
+[ ] [Ryan] Luminary: decide the glow line (rim of the front crescent, or a ring around the central sphere)
+[ ] [Claude] Luminary: hitboxes and ship.tres (slower, more hull points and mass); needs the folder rework or a flat folder, the game does not find content/ships/sol/luminary/
+[ ] [Ryan] Sol weapons: plasma cannon and fusion beam (after the weapons spec interview)
+[ ] [Ryan] Sol standing: design interview (docs/ideas/faction-sol.md)
 
 ## Data Structure
-[ ] Rework the content folder structure, soon: for example ships grouped in faction folders (content/ships/<faction>/<ship>/). ContentRegistry scans one level only; spec system-ship.md says a ship class is never a faction, so decide that too (user, 2026-12-08)
-[ ] Audit and research the data structure of ships, ship parts, weapons and projectiles. Consider separating weapons and projectiles. Check for triggers and events, build them in if missing (user, 2026-12-02)
+[ ] [Ryan] Rework the content folder structure, soon: for example ships grouped in faction folders (content/ships/<faction>/<ship>/). ContentRegistry scans one level only; spec system-ship.md says a ship class is never a faction, so decide that too (user, 2026-12-08)
+[ ] [Claude] Audit and research the data structure of ships, ship parts, weapons and projectiles. Consider separating weapons and projectiles. Check for triggers and events, build them in if missing (user, 2026-12-02)
 
 ## Fleet Command
-[ ] Order queue per ship: Shift+right-click appends an order behind the current ones (spec review B-8, 2026-11-28)
+[ ] [Claude] Order queue per ship: Shift+right-click appends an order behind the current ones (spec review B-8, 2026-11-28)
 
 ## UI
-[ ] Tune the UI: slightly larger text, antialiasing (user, 2026-12-02)
+[ ] [Ryan] Tune the UI: slightly larger text, antialiasing (user, 2026-12-02)
 [x] Figma component library: communicate UI ideas to agents and keep the UI of every game system consistent (user, 2026-12-02). Built 2026-12-04: https://www.figma.com/design/CdR82mRLW4ISNrFBiZQ3FS (foundations, atoms, one page per module)
 [x] UI code matches the Figma design system: general tokens in UITokens, one amber and one red, shared panel / button / field / menu styles (built 2026-12-04)
-[ ] Tactical HUD panels: fleet selection, sector info, fleet roster, order toolbar (spec review D-15, 2026-11-28)
-[ ] Corner-clip panel shape (spec review D-20)
-[ ] Target lock panel (spec review D-21)
+[ ] [Claude] Tactical HUD panels: fleet selection, sector info, fleet roster, order toolbar (spec review D-15, 2026-11-28)
+[ ] [Claude] Corner-clip panel shape (spec review D-20)
+[ ] [Claude] Target lock panel (spec review D-21)
 
 ## Galaxy Map
 User 2026-12-02: the galaxy map is a mess and needs improvements.
 [x] Reach: only 3 to 6 systems reachable at start (built S8: warp_range 1 400–1 600, start search requires 3 to 6; how reach grows is open) (was about 2 000 in one jump range); better ships unlock more, by radius (user, 2026-12-15; docs/ideas/galaxy-population-density.md). Update the galaxy map spec first
-[ ] Design the ship jump range (loadout, escorts' minimum) that overrides the base jump range (system-galaxy_map.md §11, StarField.jump_range_for)
+[ ] [Ryan] Design the ship jump range (loadout, escorts' minimum) that overrides the base jump range (system-galaxy_map.md §11, StarField.jump_range_for)
 [x] Tune scale and camera (2026-12-05: drag follows the cursor at every zoom; scale feel not judged in game yet)
 [x] Free the map camera rotation (2026-12-05: right drag yaws and pitches about screen centre)
 [x] Redesign the map interface (2026-12-05: GalaxyMapUI, Figma GalaxyMapScreen v2; JUMP button)
@@ -45,44 +59,44 @@ User 2026-12-02: the galaxy map is a mess and needs improvements.
 [x] Indicate where the player can travel (2026-12-05: dashed range circle, out-of-range stars dimmed)
 [x] List of nearby stars (2026-12-05: NEARBY, 6 nearest)
 [x] List of recently visited stars (2026-12-05: RECENT, this session only)
-[ ] Star names overlap when two marked stars are close on screen
-[ ] Start systems for multiplayer: spec first (docs/ideas/multiplayer-start-systems.md)
+[ ] [Claude] Star names overlap when two marked stars are close on screen
+[ ] [Ryan] Start systems for multiplayer: spec first (docs/ideas/multiplayer-start-systems.md)
 
 ## Nebulae
 Spec: docs/spec/system-nebula/system-nebula.md (draft; settle the open points in §9 first). User 2026-12-07. 2026-12-17: ion storms are events inside nebula clouds (system-sites_hazard.md); settle the nebula foreground (§7) with the events idea.
-[ ] Region data: every system has a region (colour) and a nebula strength 0–1
-[ ] Galaxy map: 3D nebula clouds in region colours
-[ ] System background: detailed, varied nebula sky (styles, movement, lightning), no parallax, weak light tint
-[ ] System foreground (later, design first): thick cloud in gameplay that affects detection radius
+[ ] [Claude] Region data: every system has a region (colour) and a nebula strength 0–1
+[ ] [Claude] Galaxy map: 3D nebula clouds in region colours
+[ ] [Claude] System background: detailed, varied nebula sky (styles, movement, lightning), no parallax, weak light tint
+[ ] [Ryan] System foreground (later, design first): thick cloud in gameplay that affects detection radius
 
 ## System Map
 User 2026-12-02.
 [x] Location names: show a name only on hover over its map location or its list item (today names always show and block each other)
 [x] Travel with a button, not with a single click on a location
 [x] Location list: a warp button appears on item hover, one click warps
-[ ] Location hover popover: location name and important discovered things there (for example stations)
+[ ] [Claude] Location hover popover: location name and important discovered things there (for example stations)
 
 ## Discovery
 [x] Design interview, then spec (docs/ideas/discovery.md)
 [x] Build 10: contact / approach / scan tiers, basic scan, location pips, group share over PlayerRecord.group_id, manual share (built 2026-12-17, system-discovery.md)
-[ ] Group system: form a group, set PlayerRecord.group_id, UI (system-discovery.md Not built 3)
-[ ] Share UI for request_share_discovery and request_share_gate_code; cost of manual sharing (open)
-[ ] Scan upgrades by components, pip detail steps (kind, owner, size), separate long scan (needs ship systems design)
-[ ] Scan display of wreck contents and trap warning (system-sites_derelict.md)
-[ ] Server check that a warp target is a known location or pip (today any location id is accepted)
+[ ] [Ryan] Group system: form a group, set PlayerRecord.group_id, UI (system-discovery.md Not built 3)
+[ ] [Claude] Share UI for request_share_discovery and request_share_gate_code; cost of manual sharing (open)
+[ ] [Ryan] Scan upgrades by components, pip detail steps (kind, owner, size), separate long scan (needs ship systems design)
+[ ] [Ryan] Scan display of wreck contents and trap warning (system-sites_derelict.md)
+[ ] [Claude] Server check that a warp target is a known location or pip (today any location id is accepted)
 
 ## Visuals
-[ ] Asteroid belts and asteroid generation need work; improve visual fidelity (user, 2026-12-02) — spec: `docs/spec/system-asteroids/system-asteroids.md` (draft 2026-12-18)
-[ ] Galaxy resource density map (noise, like the inverse of population) feeds system and location richness: spec it in the galaxy generation spec (`docs/ideas/resource-density-and-asteroids.md`)
-[ ] Strange planet: machine-world surface mode, unique sites (crystal field, mote veil, crystal spire), remove the landmark cylinder (`system-exploration.md`)
-[ ] Gas cloud fog is invisible above 2000 m: flat haze quad for high zoom (user to decide; `system-sites_hazard.md`)
-[ ] `PhysicsOnlyCheck` fails on `core/starfield/StarField.gd`: 4 motion writes, 3 reviewed (not from the hazard work)
-[ ] In-system stars look really bad: research star rendering and propose visual ideas, then fix (user, 2026-12-02)
+[ ] [Claude] Asteroid belts and asteroid generation need work; improve visual fidelity (user, 2026-12-02) — spec: `docs/spec/system-asteroids/system-asteroids.md` (draft 2026-12-18)
+[ ] [Claude] Galaxy resource density map (noise, like the inverse of population) feeds system and location richness: spec it in the galaxy generation spec (`docs/ideas/resource-density-and-asteroids.md`)
+[ ] [Claude] Strange planet: machine-world surface mode, unique sites (crystal field, mote veil, crystal spire), remove the landmark cylinder (`system-exploration.md`)
+[ ] [Ryan] Gas cloud fog is invisible above 2000 m: flat haze quad for high zoom (user to decide; `system-sites_hazard.md`)
+[ ] [Claude] `PhysicsOnlyCheck` fails on `core/starfield/StarField.gd`: 4 motion writes, 3 reviewed (not from the hazard work)
+[ ] [Claude] In-system stars look really bad: research star rendering and propose visual ideas, then fix (user, 2026-12-02)
 
 ## Tooling
 User 2026-12-02.
-[ ] Celestial body authoring tool: planets, stars, black holes and other background objects (user, 2026-12-02)
-[ ] Research how an agent can model game assets (partly done 2026-12-05: the two items below are the plan)
+[ ] [Claude] Celestial body authoring tool: planets, stars, black holes and other background objects (user, 2026-12-02)
+[ ] [Claude] Research how an agent can model game assets (partly done 2026-12-05: the two items below are the plan)
 [x] Blender MCP: live Blender control for the agent (user, 2026-12-05; connected the same day)
     Goal: the agent models WITH the user in the open Blender session, and it can see its own work. Today the agent only runs headless scripts (`Blender -b <file> --python <script>`): it cannot see the viewport, so it judges shape from numbers. A screenshot review loop is the largest expected quality gain.
     Approach:
@@ -91,7 +105,7 @@ User 2026-12-02.
     - Only one client at a time (Claude Desktop or Claude Code). The extension runs generated Python with no real sandbox; save work before agent sessions.
     - Reference library for inspiration: 5–10 models the user likes in a folder such as `assets/reference/` (not under `content/`, never shipped). The agent studies silhouette, proportion and detail density; it does not copy geometry. Check each licence before anything enters the game (many Sketchfab models are non-commercial or need attribution); record source and licence next to each file.
     - Trial: one small part (a weapon or a station spine) with the MCP + the skill below; the user judges the result.
-[ ] Blender modelling skill: project rules and workflow for agent modelling (user, 2026-12-05)
+[ ] [Claude] Blender modelling skill: project rules and workflow for agent modelling (user, 2026-12-05)
     Goal: every agent session starts with the project's modelling rules and a tested workflow, so it does not re-read the README and specs each time and miss a rule. The MCP (above) gives the hands and eyes; the skill gives the knowledge. Hardpoints and vertex painting are project-specific and must be baked into the skill.
     Approach: a project skill, for example `.claude/skills/blender-modelling/SKILL.md`, plus a check script. Sources to condense (the specs stay authoritative; the skill links to them): `assets/blender/README.md`, `docs/spec/system-ship/system-ship.md` (§Faction colour scheme, §5 Parts GLB Structure, §Hardpoint Empties), `docs/spec/system-stations/system-stations.md` §6.1 model rules, the `new-ship` / `new-weapon` skills, and the existing generators in `tools/blender/` (examples of working code).
     Content:
@@ -108,80 +122,80 @@ User 2026-12-02.
 [x] Warp departure flown with thrust: fleet burns away on the travel heading before the cut to the streak view (spec review B-6 follow-up, 2026-11-28)
 [x] Warp and fold arrival flown with physics: fleet enters at the entry point at warp exit speed on the travel heading, in its slots, then brakes to a stop in formation (no spawn at rest, no snapped heading)
 [x] Transfer records: no saved-yaw snap on arrival (LocationManager ~216, 223, 591)
-[ ] Middle base drag: speed halves in about 3-5 s after thrust stops (today fighter 0.8, corvette 1.2); retune AIPilot braking, arrival, formation, orbit, group speed (user decision B-6)
+[ ] [Ryan] Middle base drag: speed halves in about 3-5 s after thrust stops (today fighter 0.8, corvette 1.2); retune AIPilot braking, arrival, formation, orbit, group speed (user decision B-6)
 [x] PhysicsOnlyCheck: headless guard that fails on new writes to ship position/rotation/velocity outside an allow-list (spawn placement, position.y = 0, client replicas)
-[ ] StressTest AI cost after the drag retune
+[ ] [Ryan] StressTest AI cost after the drag retune
 
 ## Stations
 Spec: docs/spec/system-stations/system-stations.md. Built: S1 layout rules and data, S2 station entity, S3 builder. Research report: https://claude.ai/artifact/6riCxBM7kQTATxKasfr24c
 Next (decided 2026-12-02): stations in the world generation (S6).
 [x] S6 (built 2026-12-02): several stations per site (count_min/max on the `station` entry, cluster placement with site_gap_m / site_cluster_radius_m, `max_per_site` per role, bigger `entry_ring_m` for the station kind, golden rewrite, unique Station node names and the station key). Also roles and role-based generated stations (§13.7): StationRoleDefinition + role.tres files (outpost, mining, manufacturing, shipyard, trade hub, garrison), `functions` on modules, generator, `StationDefinition.role`, StationGenerationCheck
 [x] New station modules for the roles (Independent kit, wave 2): built 2026-12-02. Next waves: more variety per role (a second dock type, a small habitat, a trade-hub market ring, mining drill rigs), module variants per faction
-[ ] S8: docking, first iteration — spec ready: docs/spec/system-stations/system-docking.md (phases D1 server core, D2 AI and procession, D3 key G and approach HUD, D4 services screen, undock, hosted test). Owner decisions: dock anywhere, no combat lock, always autopilot (thrust interrupts), instances with stored ships of connected players are not freed, key G. Old summary: (§10.1, §10.2): request (smallest berth that fits), approach by thrust with HUD guidance, docked = the ship leaves the world and is stored in the station (ShipTransferRecord), escorts follow in a procession, services list from module functions, undock rebuilds the ship at the exit point. Berth `kind` landing / construction; `size_class` on ShipDefinition and `StationConfig.ship_size_order`; station key `<location id>#<n>`
-[ ] More faction module sets (each faction has its own modules)
-[ ] Planet-type weights on station roles (mining near belts, trade hubs near planets). `spawn_zone_max_offset` 3000 m is smaller than a station cluster (3.1 km): raise or place zones outside clusters before adding spawn zones to station locations
+[ ] [Ryan] S8: docking, first iteration — spec ready: docs/spec/system-stations/system-docking.md (phases D1 server core, D2 AI and procession, D3 key G and approach HUD, D4 services screen, undock, hosted test). Owner decisions: dock anywhere, no combat lock, always autopilot (thrust interrupts), instances with stored ships of connected players are not freed, key G. Old summary: (§10.1, §10.2): request (smallest berth that fits), approach by thrust with HUD guidance, docked = the ship leaves the world and is stored in the station (ShipTransferRecord), escorts follow in a procession, services list from module functions, undock rebuilds the ship at the exit point. Berth `kind` landing / construction; `size_class` on ShipDefinition and `StationConfig.ship_size_order`; station key `<location id>#<n>`
+[ ] [Claude] More faction module sets (each faction has its own modules)
+[ ] [Claude] Planet-type weights on station roles (mining near belts, trade hubs near planets). `spawn_zone_max_offset` 3000 m is smaller than a station cluster (3.1 km): raise or place zones outside clusters before adding spawn zones to station locations
 Deferred (later):
-[ ] S4: module damage (damaged = not working), core destroyed = derelict, persistent wreck clusters, salvage and repair
-[ ] S5: construction sites, build in place or tow and weld; only the weld snap may write position (PhysicsOnlyCheck allow-list, CLAUDE.md note)
-[ ] S7: growth and atrophy with system wealth and economy (needs an economy spec)
-[ ] Station energy: power output, distance to the star, brownouts (postponed by the user)
-[ ] Core upgrades by swapping the core module
-[ ] Builder: in-game entry with ownership, load a built station into a running location, undo; shared server clock for spin; derive a shared net_id for stations before station events are sent; try the builder with a real mouse (zoom, pan, right-click remove, keys)
-[ ] Tactical and map display: station icon, selectable, dock order for escorts
-[ ] Replace the station and ship markers on the maps (local map, radar, pips) with custom icons that the user makes (user, 2026-12-04)
+[ ] [Claude] S4: module damage (damaged = not working), core destroyed = derelict, persistent wreck clusters, salvage and repair
+[ ] [Claude] S5: construction sites, build in place or tow and weld; only the weld snap may write position (PhysicsOnlyCheck allow-list, CLAUDE.md note)
+[ ] [Claude] S7: growth and atrophy with system wealth and economy (needs an economy spec)
+[ ] [Claude] Station energy: power output, distance to the star, brownouts (postponed by the user)
+[ ] [Claude] Core upgrades by swapping the core module
+[ ] [Claude] Builder: in-game entry with ownership, load a built station into a running location, undo; shared server clock for spin; derive a shared net_id for stations before station events are sent; try the builder with a real mouse (zoom, pan, right-click remove, keys)
+[ ] [Ryan] Tactical and map display: station icon, selectable, dock order for escorts
+[ ] [Claude] Replace the station and ship markers on the maps (local map, radar, pips) with custom icons that the user makes (user, 2026-12-04)
 
 ## Settings
-[ ] Game settings menu with key remapping (later; today the key map is fixed in project.godot)
+[ ] [Claude] Game settings menu with key remapping (later; today the key map is fixed in project.godot)
 
 ## Project docs
 [x] Rename the game from "All Space" (placeholder) to "Deep March" (user, 2026-12-02)
-[ ] Review CLAUDE.md scope: it should point to the spec index and state the working contract for agents. It should not hold spec details (architecture, directory map, hard constraints, test list, commands). Move details to the specs or docs/agent_brief.md. The weld-snap exception to the physics-only rule lives in the physics spec only (user, 2026-12-02)
+[ ] [Claude] Review CLAUDE.md scope: it should point to the spec index and state the working contract for agents. It should not hold spec details (architecture, directory map, hard constraints, test list, commands). Move details to the specs or docs/agent_brief.md. The weld-snap exception to the physics-only rule lives in the physics spec only (user, 2026-12-02)
 
 ## Cleanup
-[ ] Docking autopilot stops short on some station layouts: leader at rest 54 m from the hold point, never docks (seen 2026-12-08 with a pointer-order shipyard layout; berth holds near (75, -217) in sol_start/station_1). Reproduce (2026-12-15): remove `params.seed_id` from the `sol_start/planet_2` hub site; the new layout stops the leader about 180 m from the station centre
-[ ] PhysicsOnlyCheck fails on HEAD: core/starfield/StarField.gd has 4 motion writes, 3 reviewed
-[ ] PhysicsMotionCheck fails on HEAD: over FlightCheck 320 small position-bound hits (0.01–0.13 m) when ships start from rest; re-derive the one-step bound for the explicit-inertia / braking-curve steering (commit f37514e). Docking adds 15 hits of the same kind
-[ ] Formation flight has no obstacle avoidance: an escort that undocks on the far side of a station cannot reach its slot (seen in DockingFlightCheck, corvette 914 m)
-[ ] StressTest AI time after docking D2 (not measured)
+[ ] [Claude] Docking autopilot stops short on some station layouts: leader at rest 54 m from the hold point, never docks (seen 2026-12-08 with a pointer-order shipyard layout; berth holds near (75, -217) in sol_start/station_1). Reproduce (2026-12-15): remove `params.seed_id` from the `sol_start/planet_2` hub site; the new layout stops the leader about 180 m from the station centre
+[ ] [Claude] PhysicsOnlyCheck fails on HEAD: core/starfield/StarField.gd has 4 motion writes, 3 reviewed
+[ ] [Claude] PhysicsMotionCheck fails on HEAD: over FlightCheck 320 small position-bound hits (0.01–0.13 m) when ships start from rest; re-derive the one-step bound for the explicit-inertia / braking-curve steering (commit f37514e). Docking adds 15 hits of the same kind
+[ ] [Claude] Formation flight has no obstacle avoidance: an escort that undocks on the far side of a station cannot reach its slot (seen in DockingFlightCheck, corvette 914 m)
+[ ] [Claude] StressTest AI time after docking D2 (not measured)
 [x] EngineStreamer.gd:41 `is_visible_in_tree` on a null marker: seen 4× in one LocationWarpTest run (2026-12-02), not reproduced; probably a ship freed while its streamer still runs
 [x] StanceCheck fails on HEAD: "hold fire" max slot error 34.3 m (limit 15 m). Found 2026-12-02 on a clean worktree; suspect commit f37514e (explicit inertia and braking-curve steering)
 [x] PhysicsOnlyCheck fails on HEAD: LocationDirectory.gd (1 write, push_out) and SystemSky.gd (6 writes) from commit 9bb8828 need reviewed counts or removal
-[ ] Stations: shared server clock for the spin angle; derive a shared net_id for stations before S3 sends station events
-[ ] ProjectileManager `!is_inside_tree` errors at the end of a running battle: suspect GetWorld3D() in ProcessDumbCollisions / ProcessHitscanQueue (R2, 2026-11-28)
+[ ] [Claude] Stations: shared server clock for the spin angle; derive a shared net_id for stations before S3 sends station events
+[ ] [Claude] ProjectileManager `!is_inside_tree` errors at the end of a running battle: suspect GetWorld3D() in ProcessDumbCollisions / ProcessHitscanQueue (R2, 2026-11-28)
 [x] SpaceBody.apply_impulse_at has no caller: delete or use
-[ ] Headless runs exit with signal 11 / code 134 at quit (engine crash, since before the polish series)
+[ ] [Claude] Headless runs exit with signal 11 / code 134 at quit (engine crash, since before the polish series)
 [x] Ship default loadouts name modules that do not exist (powerplant_standard, armor_light); only engine_standard and shield_standard exist (R3)
-[ ] Hardcoded values to data: SolarSystemGenerator star light_energy / light_range, Radar.radar_range 1000, GalaxyStar size/alpha, PilotHUD font sizes and separations (R3)
+[ ] [Claude] Hardcoded values to data: SolarSystemGenerator star light_energy / light_range, Radar.radar_range 1000, GalaxyStar size/alpha, PilotHUD font sizes and separations (R3)
 [x] GalaxyMapCameraConfig: delete unused free_flight_*, focus_*, cluster_view_*, pan_speed, camera_rotation_speed fields; delete empty GalaxyMap.crossfade_update metric pair (R3)
-[ ] WeaponComponent sends guidance "auto_lock" and balance missile values; use the weapon's own stats (R3, with guided weapon work)
+[ ] [Claude] WeaponComponent sends guidance "auto_lock" and balance missile values; use the weapon's own stats (R3, with guided weapon work)
 [x] Stale doc refs: physics spec phase-physics_forces.md / ChunkStreamer; system-locations.md:5 supersedes chunk_streamer; GameCamera.gd:104 comment names system-solar_system.md §4 (R3)
 
 ## Ship Classes, Fleets and Identification
 User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/spec/system-sensors/system-ship_identification.md. Variants are kit assemblies (system-shipgen.md, Kit assembly in the game).
 [x] Class / variant terms: system-ship.md §1 stays; a variant is a combination of parts, assembled in Godot (user, 2026-12-14)
-[ ] Spawn kit ships in systems (variant id `kit`); nothing places them yet
-[ ] Fleet mix per system: classes and counts from faction strength and system needs (needs economy and war data)
-[ ] Ship identification: pips at far range (size by class), class icons at detailed radar range, class name on hover, variant details by ship scan
-[ ] Ship capture: design interview (hard, not at game start; captured variant keeps its seed)
-[ ] Codex of seen variants: design interview
+[ ] [Claude] Spawn kit ships in systems (variant id `kit`); nothing places them yet
+[ ] [Claude] Fleet mix per system: classes and counts from faction strength and system needs (needs economy and war data)
+[ ] [Claude] Ship identification: pips at far range (size by class), class icons at detailed radar range, class name on hover, variant details by ship scan
+[ ] [Ryan] Ship capture: design interview (hard, not at game start; captured variant keeps its seed)
+[ ] [Ryan] Codex of seen variants: design interview
 
 ## Economy
 User 2026-12-11. Idea: docs/ideas/economy.md.
 [x] Economy spec written 2026-12-11 (docs/spec/system-economy/system-economy.md)
 [x] Economy E1 (2026-12-12): data and pure core (goods, config, role targets, module lines, Pricing, Trade, Repair) + checks
 [x] Economy E2 (2026-12-12): EconomyService, wallet, tick, cargo + mass, router and DockingService wiring
-[ ] Economy: run HostedSessionTest with a trading client bot (spec §13), and send cargo_changed on peer join
+[ ] [Claude] Economy: run HostedSessionTest with a trading client bot (spec §13), and send cargo_changed on peer join
 [x] Economy E3 (2026-12-12): station screen header + MARKET tab
 [x] Economy: trade live in the running game (2026-12-12, EconomyLiveTest); [ ] repair of a damaged ship live
 [x] Economy E4 (2026-12-12): REPAIR tab
-[ ] Economy E5: tuning pass in play (prices, targets, hold sizes, 2,000 starting credits; trader profit about 2,100 credits per hour)
+[ ] [Ryan] Economy E5: tuning pass in play (prices, targets, hold sizes, 2,000 starting credits; trader profit about 2,100 credits per hour)
 [x] Agent decisions A1–A5 of the economy spec confirmed 2026-12-12 (A1 became the supply and demand model: recipes on modules, price from coverage; A5: cargo pods later with salvage and player death)
-[ ] Cargo pods, wreck salvage and player death/insurance: one pickup entity (after the economy and quests)
-[ ] Quest spec (kill contract, haul goods): the main credit faucet, after E3
+[ ] [Ryan] Cargo pods, wreck salvage and player death/insurance: one pickup entity (after the economy and quests)
+[ ] [Claude] Quest spec (kill contract, haul goods): the main credit faucet, after E3
 [x] Decide the 8 goods with the user (2026-12-11, docs/ideas/economy.md); [ ] the user gets the images
 [x] Research economies in games and multiplayer games, first pass (2026-12-11, docs/ideas/economy.md § Research); deeper research only if the tick design needs it
-[ ] Economy tick (server job, about every 10 minutes) and AI large scale trade: design interview, idea first
-[ ] Check the 2,000 starting credits when prices exist
+[ ] [Ryan] Economy tick (server job, about every 10 minutes) and AI large scale trade: design interview, idea first
+[ ] [Claude] Check the 2,000 starting credits when prices exist
 
 ## Station view
 User 2026-12-12. Idea: docs/ideas/station-map.md. Spec: docs/spec/system-stations/system-docking.md §12.3, system-camera.md §Station View.
@@ -190,8 +204,8 @@ User 2026-12-12. Idea: docs/ideas/station-map.md. Spec: docs/spec/system-station
 [x] SV2: module outline shader, picking (cursor to station cell), hover name
 [x] SV3: overview column (directory, status, UNDOCK) and module window (INFO + service tabs); flight HUD hidden while docked
 [x] SV4: live test in Main.tscn with screenshots (dock, hover, overview F, module window, market buy, back, undock)
-[ ] Station view play test by the user (pan feel, zoom limits, outline look, column width)
-[ ] Personnel per module (contracts, crew): after the quest spec
+[ ] [Ryan] Station view play test by the user (pan feel, zoom limits, outline look, column width)
+[ ] [Claude] Personnel per module (contracts, crew): after the quest spec
 
 ## Sites and location contents
 User 2026-12-15. Spec: docs/spec/system-locations/system-sites.md (draft) and its sibling starter specs. Ideas: docs/ideas/location-contents.md. Branch: feat/sites.
@@ -206,7 +220,7 @@ Build slices (order):
 [x] S8 Population density map, start-system search, galaxy map reach of 3 to 6 systems (built 2026-12-15: system-sites.md §7, §8, system-start_systems.md, system-galaxy_map.md §11)
 [x] S9 Gates: common jump gate pairs, ancient gates, ruins and codes (built 2026-12-15: system-sites_gate.md; open: gate models, jump cost, gates for dead ends)
 [x] S10a Exploration kinds (built 2026-12-16: system-exploration.md; strange planet, rogue body, natural wonder, spatial rift; landmark marker sites)
-[ ] S10b Experience and landing rewards, special marker after landing (needs the experience design; system-exploration.md Open)
+[ ] [Ryan] S10b Experience and landing rewards, special marker after landing (needs the experience design; system-exploration.md Open)
 [x] S11 Rename Site Plane / Site Band / Free Site to Location Plane / Location Band / Free Location in the sky spec and code
 [x] S12 Site entities (natural, prop, derelict placeholders) (built 2026-12-16: system-sites.md §6.1; open: visibility of undiscovered bodies (§12 point 17), local map markers for non-gate sites, loot, mining, mines)
 Flesh out the starter specs (user 2026-12-15, after the foundations are laid; each spec has an Open section):
@@ -219,7 +233,7 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [x] system-sites_flotsam.md: build flotsam (built 2026-12-17: FlotsamDefinition, flotsam_table, count and tick catch-up, container and escape pod moved; open: pickup, scan pips, smuggler cache, cargo drop, war husks)
 [x] system-sites_traffic.md (fleshed out 2026-12-17)
 [x] Build traffic types and routes: trade, military, industry; stops at nodes; flotsam drop (built 2026-12-17, system-sites_traffic.md "Built so far")
-[ ] Traffic: standing cost of attacking ambient ships and the patrol call (needs a standing system; system-sites_traffic.md)
+[ ] [Claude] Traffic: standing cost of attacking ambient ships and the patrol call (needs a standing system; system-sites_traffic.md)
 [x] system-sites_hazard.md (fleshed out 2026-12-17)
 [x] Build hazards (2026-12-17): mines, radiation zone, gas cloud, site table entries (system-sites_hazard.md). Open: scan reveal, zone look, ion storm (events)
 [x] system-sites_gate.md (common jump gates, fleshed out 2026-12-17)
@@ -229,42 +243,42 @@ Flesh out the starter specs (user 2026-12-15, after the foundations are laid; ea
 [x] system-cruise.md (interrupt and fuel or heat closed for this series, 2026-12-17)
 [x] Build escorts in cruise (built 2026-12-17): escorts cruise with the player (system-cruise.md)
 [x] system-discovery.md (how a site and a location are found) (decisions 2026-12-16; scan, pips, sharing not built)
-[ ] system-saving.md: fill the register and design the save file (starter 2026-12-16; other specs add rows when they decide saved state)
+[ ] [Ryan] system-saving.md: fill the register and design the save file (starter 2026-12-16; other specs add rows when they decide saved state)
 [x] system-start_systems.md (basic start, 2026-12-17)
 [x] Build start: hub market and repair role, default start_mode search, several starts apart (system-start_systems.md) (9a)
 [x] Authored test systems `test_hub` and `test_gates` and TestSystemCoverageCheck (9b, system-start_systems.md); 8 checks moved off sol_start
 [x] Command-line start override `--start <system>` `--start-location <id>` for hand play in test_hub / test_gates (system-start_systems.md)
-[ ] Move the remaining tests off sol_start (docking, station view, Main live tests, golden and seed checks), then remove sol_start
+[ ] [Claude] Move the remaining tests off sol_start (docking, station view, Main live tests, golden and seed checks), then remove sol_start
 [x] system-exploration.md (props allowed; experience later, 2026-12-17)
 [x] Add props to the four exploration kinds' site tables (built 2026-12-17) (system-exploration.md)
-[ ] system-pirates.md (flesh out pirate presence: raids, cap, source systems, Corsair ship roles)
+[ ] [Claude] system-pirates.md (flesh out pirate presence: raids, cap, source systems, Corsair ship roles)
 Open points: system-sites.md §12. Placeholders first, then play test the counts.
 
 ## Art to build or buy (user, 2026-12-17: remember this)
 Everything in the sites build uses placeholder shapes. Each needs art, built in Blender (shipbuilding skill) or bought:
-[ ] Site bodies: asteroids by size, ice pocket, very large asteroid, debris, wreck husks (by faction), derelict ships, graveyard, dead satellite
-[ ] Props: container, escape pod, probes and buoys, research probe, salvage beacon later
-[ ] Hazards: mine, radiation zone, gas and plasma cloud, ion storm (effects and map markers)
-[ ] Gates: common jump gate ring, ancient gate structure, ancient ruin, the glyph set for ancient gate codes
-[ ] Traffic ships by type (trade, industry, military) and pirate hideout and station art
-[ ] Exploration wonders: strange planet, rogue body, natural wonder, spatial rift (background and landmark scenes)
-[ ] UI icons: site and location pips on the maps, gate link lines, toll prompt, discovery tiers
+[ ] [Claude] Site bodies: asteroids by size, ice pocket, very large asteroid, debris, wreck husks (by faction), derelict ships, graveyard, dead satellite
+[ ] [Claude] Props: container, escape pod, probes and buoys, research probe, salvage beacon later
+[ ] [Claude] Hazards: mine, radiation zone, gas and plasma cloud, ion storm (effects and map markers)
+[ ] [Claude] Gates: common jump gate ring, ancient gate structure, ancient ruin, the glyph set for ancient gate codes
+[ ] [Claude] Traffic ships by type (trade, industry, military) and pirate hideout and station art
+[ ] [Claude] Exploration wonders: strange planet, rogue body, natural wonder, spatial rift (background and landmark scenes)
+[ ] [Claude] UI icons: site and location pips on the maps, gate link lines, toll prompt, discovery tiers
 
 ## Next phase after the sites build (user, 2026-12-18; do in this order)
-[ ] 1. Play test the sites build (README: `--start test_hub`), then merge `feat/sites` to main (the user decides)
+[ ] [Ryan] 1. Play test the sites build (README: `--start test_hub`), then merge `feat/sites` to main (the user decides)
 [x] 2. Upgrade Godot 4.7 to 4.8 on its own branch (ask the user before creating it, e.g. `chore/godot-4.8`): a sonnet agent reads https://docs.godotengine.org/en/4.8/tutorials/migrating/upgrading_to_godot_4.8.html in full, greps our code for each listed change (known: UI auto focus strategy default, MSDF text scaling fix, `Image.compress` argument, .NET 10 minimum, which we have), fixes, then runs the full check set including windowed live tests against today's baseline (PhysicsOnlyCheck StarField 4 vs 3, LocationWarpTest 4 arrival-brake fails, headless exit crashes). Opus only if physics, shaders, netcode or the C# ProjectileManager regress. Then update the engine version in CLAUDE.md and log it in decisions_log.md
     Done 2026-12-18 on `chore/godot-4.8`, not merged: see `docs/godot_4_8_migration.md`. Open: `StanceCheck` repeat-attack case flaky on 4.8; VRAM 902 MB vs 482 MB in PerfProbe.
-[ ] 3. Audit the hand-built systems against Godot native features (effects, particles, shaders, UI, fog, decals and so on), against 4.8. Read-only research; results go to docs/ideas/godot-native-replacements.md (the effects the user saw: ask which). Decide per entry before building new visuals
-[ ] 4. Visual pass for sites and ambience, using what the audit chose: docs/ideas/site-visuals.md first, then a spec after the user decides the looks; art list is in the section above
+[ ] [Ryan] 3. Audit the hand-built systems against Godot native features (effects, particles, shaders, UI, fog, decals and so on), against 4.8. Read-only research; results go to docs/ideas/godot-native-replacements.md (the effects the user saw: ask which). Decide per entry before building new visuals
+[ ] [Ryan] 4. Visual pass for sites and ambience, using what the audit chose: docs/ideas/site-visuals.md first, then a spec after the user decides the looks; art list is in the section above
 
 ## Found in the sites tour (2026-12-18, docs/screens/sites_tour; `test/SitesTourTest.tscn`)
-[ ] Hazard zones draw nothing: radiation zone, gas cloud, and mines show only as far dots; a scan changes nothing on screen (system-sites_hazard.md 'zone look')
-[ ] The four exploration landmarks (strange planet, rogue body, natural wonder, spatial rift) share one white cylinder; no kind look
-[ ] Pirate hideout looks the same as the hub station; trapped and plain derelicts look the same; graveyard, ice pocket, dead satellite are tiny dots
-[ ] Map window title is overlapped by the tab buttons (system and local map)
-[ ] 9 `Condition "!is_inside_tree()" ... Returning: Transform3D()` errors per run in the tour log: trace the source
-[ ] Patrol checkpoint showed no ships in the tour (camera placement may explain it); check by hand with `--start test_hub`
+[ ] [Claude] Hazard zones draw nothing: radiation zone, gas cloud, and mines show only as far dots; a scan changes nothing on screen (system-sites_hazard.md 'zone look')
+[ ] [Claude] The four exploration landmarks (strange planet, rogue body, natural wonder, spatial rift) share one white cylinder; no kind look
+[ ] [Claude] Pirate hideout looks the same as the hub station; trapped and plain derelicts look the same; graveyard, ice pocket, dead satellite are tiny dots
+[ ] [Claude] Map window title is overlapped by the tab buttons (system and local map)
+[ ] [Claude] 9 `Condition "!is_inside_tree()" ... Returning: Transform3D()` errors per run in the tour log: trace the source
+[ ] [Claude] Patrol checkpoint showed no ships in the tour (camera placement may explain it); check by hand with `--start test_hub`
 
 
 ## Found in the Godot 4.8 check (2026-12-18)
-[ ] Friendly fire: an escort's shots can hit the player ship (no faction filter in `ProjectileManager` rays), and Defensive stance then makes every escort attack that escort. `StanceCheck` "repeat attack, same target" fails about 5 of 10 runs on 4.8 (0 of 10 on 4.7.2) because of it; decide the rule in a spec (system-weapons), then fix the code or the check
+[ ] [Ryan] Friendly fire: an escort's shots can hit the player ship (no faction filter in `ProjectileManager` rays), and Defensive stance then makes every escort attack that escort. `StanceCheck` "repeat attack, same target" fails about 5 of 10 runs on 4.8 (0 of 10 on 4.7.2) because of it; decide the rule in a spec (system-weapons), then fix the code or the check
