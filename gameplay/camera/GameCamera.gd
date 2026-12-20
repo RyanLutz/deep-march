@@ -145,6 +145,8 @@ var _scene_camera: Camera3D = null
 var _backdrop_quad: MeshInstance3D = null
 var _system_sky: SystemSky = null
 var _celestial_render_ms: int = 0
+var _celestial_last_xform := Transform3D()   # camera transform and fov at the last celestial render
+var _celestial_last_fov := 0.0
 
 
 func _ready() -> void:
@@ -257,8 +259,11 @@ func _update_celestial_pass() -> void:
 	var sky_cfg := LocationDirectory.config().system_sky
 	var hz := sky_cfg.background_update_hz if sky_cfg != null else 0.0
 	var now := Time.get_ticks_msec()
-	if hz <= 0.0 or now - _celestial_render_ms >= int(1000.0 / hz):
+	var moved := global_transform != _celestial_last_xform or fov != _celestial_last_fov   # no 30 Hz judder while the view moves
+	if hz <= 0.0 or moved or now - _celestial_render_ms >= int(1000.0 / hz):
 		_celestial_render_ms = now
+		_celestial_last_xform = global_transform
+		_celestial_last_fov = fov
 		_celestial_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 

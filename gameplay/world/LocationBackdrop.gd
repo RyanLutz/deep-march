@@ -20,6 +20,8 @@ var _light_energy: Array[float] = []
 var _layers: Array = []
 ## [root, parallax, debris material, mean depth, wrap] per asteroid_field layer (height-scaled).
 var _fields: Array = []
+var _lag: Dictionary = {}   # field root -> Vector2 parallax lag in screen (camera height) units
+var _prev_cam := Vector2.INF
 ## [material, base values] per dust layer: a hazard zone blends them (sites_hazard.md, HazardFeel).
 var _dust: Array = []
 
@@ -35,6 +37,7 @@ func build(def: LocationDefinition, cfg: LocationsConfig) -> void:
 		light.light_color = l.color
 		light.light_energy = l.energy
 		light.shadow_enabled = false
+		light.layers = 1 | _BACKDROP_LAYER   # a camera uses only lights on its own cull layers: the celestial camera sees layer 2 only
 		var dir: Vector3 = l.direction
 		light.basis = Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.999 else Vector3.FORWARD)
 		add_child(light)
@@ -268,6 +271,7 @@ static func sky_noise(corona: bool) -> NoiseTexture2D:
 ## so rocks move on screen at `parallax` × the play plane's speed.
 func _process(_delta: float) -> void:
 	if get_tree().root.world_3d != get_world_3d():
+		_prev_cam = Vector2.INF   # not shown: no jump when it is shown again
 		return
 	var cam := get_tree().root.get_camera_3d()
 	if cam == null:
@@ -277,12 +281,20 @@ func _process(_delta: float) -> void:
 	for l: Array in _layers:
 		(l[0] as Node3D).global_transform = Transform3D(sky_basis(cb, float(l[2])), cp * (1.0 - float(l[1])))
 	var h := maxf(cp.y, 1.0)
+	var cxz := Vector2(cp.x, cp.z)
+	var dc := Vector2.ZERO if _prev_cam == Vector2.INF else cxz - _prev_cam
+	_prev_cam = cxz
 	for f: Array in _fields:
 		var k := minf(float(f[1]) * (1.0 + float(f[3])), 1.0)
 		var root := f[0] as Node3D
-		root.global_position = Vector3(cp.x * (1.0 - k), cp.y, cp.z * (1.0 - k))
+		var wrap := float(f[4])
+		# Lag in screen units: zoom never moves the rocks, panning moves them opposite to the camera.
+		var lag: Vector2 = _lag.get(root, Vector2.ZERO) - dc * (k / h)
+		lag = Vector2(fposmod(lag.x + wrap * 0.5, wrap) - wrap * 0.5, fposmod(lag.y + wrap * 0.5, wrap) - wrap * 0.5)
+		_lag[root] = lag
+		root.global_position = Vector3(cp.x + lag.x * h, cp.y, cp.z + lag.y * h)
 		root.scale = Vector3.ONE * h
-		(f[2] as ShaderMaterial).set_shader_parameter("wrap_size", float(f[4]) * h)
+		(f[2] as ShaderMaterial).set_shader_parameter("wrap_size", wrap * h)
 
 
 ## Sky-layer root rotation (§4.5): between the straight-down reference (0, world-fixed like the

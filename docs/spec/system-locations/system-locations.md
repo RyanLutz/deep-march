@@ -207,6 +207,8 @@ Tunables in `LocationsConfig` (`data/locations_config.tres`, group *Star light*)
 | Colour | Star 0 of a catalog system: the colour of its catalog star type (`GalaxyDataConfig.star_types`). Other stars and non-catalog systems: `star_light_colors[star_type]`. Then mixed toward white by `light_color_white_mix` so ships stay readable |
 | Shadows | Off |
 
+**Asteroid-field pan (user, 2026-12-19).** An `asteroid_field` layer is in camera-height units, so its parallax lag is kept in screen units too: each frame the lag grows by `−k × Δcamera_xz / height` (`k` = the layer's effective parallax, as before) and is wrapped to the field width. The root is at `camera_xz + lag × height`. Zoom (a height change) never moves the rocks on screen; panning moves them opposite to the camera at `k` times the speed of the play plane. (The old root position `camera × (1 − k)` was in metres and slid the field across the screen on zoom, worse the farther from the origin.)
+
 **Background layers.** The kind's `background_layers` (§4.6) choose the layers; each `source`
 is a code strategy (or a `res://` scene path, instanced as is). All layer meshes are on visual
 Layer 2 (backdrop pass, `system-camera.md`). Each layer has its own root; every frame, while

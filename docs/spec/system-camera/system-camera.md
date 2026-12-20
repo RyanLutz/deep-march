@@ -134,7 +134,7 @@ The Camera system is the **authoritative owner** of this pass; `LocationBackdrop
 
 **Why a SubViewport.** Godot has no "depth-clear-only" `Camera3D` mode, and one `Viewport` renders only its single current camera. Two passes therefore require two viewports.
 
-**Redraw rate (2026-12-18).** The celestial viewport and the system sky viewport are `UPDATE_DISABLED` between renders. Their cameras are placed every frame; a render is requested with `UPDATE_ONCE` every `1 / background_update_hz` seconds (`SystemSkyConfig.background_update_hz`, default 30; 0 = every frame). The first frame after `shown_location_changed` or a viewport resize renders at once. The system sky renders every frame during a warp transit and while the warp view camera is set (`WarpStreakView`).
+**Redraw rate (2026-12-18).** The celestial viewport and the system sky viewport are `UPDATE_DISABLED` between renders. Their cameras are placed every frame; a render is requested with `UPDATE_ONCE` every `1 / background_update_hz` seconds (`SystemSkyConfig.background_update_hz`, default 30; 0 = every frame). The first frame after `shown_location_changed` or a viewport resize renders at once. **While the camera moves, zooms or turns (its transform or fov changed since the last render) the celestial viewport renders every frame (user, 2026-12-19)**: the asteroid backdrop is a near parallax layer and judders at 30 Hz against the gameplay plane; the pacing applies only while the camera is still (dust tumble and twinkle). The system sky renders every frame during a warp transit and while the warp view camera is set (`WarpStreakView`).
 
 **Structure:**
 
