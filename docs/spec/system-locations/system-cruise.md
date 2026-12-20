@@ -48,7 +48,7 @@ Only the controlled ship gets a cruise order. Escorts follow its cruise state (n
 Cruise ends when the cruise order ends. `AIPilot._end_order` turns cruise off and emits `cruise_changed(ship, false)`. That covers:
 
 - arrival at the stop point (`navigation_order_completed`);
-- the player: a stop order (the `tactical_stop` key), a new move, attack, mine or dock order, a new cruise order, or direct pilot control (N-20 sends a stop);
+- the player: a stop order (the `tactical_stop` key), a new move, attack, mine or dock order, a new cruise order, or pilot thrust or strafe (N-20 sends a stop; a Pilot command with no thrust does not);
 - a warp request (`LocationManager` sends a stop when the form-up starts);
 - a dock goal (`request_dock_goal` ends the order);
 - the interrupt hook (below).

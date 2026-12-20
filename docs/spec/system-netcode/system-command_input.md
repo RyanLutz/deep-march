@@ -65,8 +65,9 @@ Wire size target: 16 bytes (quantized in P5: `tick` u32, `thrust`/`strafe` s8, `
    applies a command with `pilot` true to a ship that has a pending tactical order (move or
    attack, or a dock goal: `AIController.has_tactical_order()`; mine orders have no receiver yet, so
    there is nothing to cancel, R1b B-27), it emits `request_tactical_stop([ship])` on that ship's instance bus
-   once. Every command built in Pilot mode counts as direct control, so no tactical order of
-   the player's own ship survives in Pilot mode. **Dock goals (D2, `system-docking.md` §11.3):** docking is
+   once. **Only thrust or strafe cancels (user, 2026-12-19):** a Pilot command with no thrust and no strafe
+   leaves the order running (switching from Tactical to Pilot does not end the last command); like a dock goal
+   it is not copied (aim and fire are not copied either). **Dock goals (D2, `system-docking.md` §11.3):** docking is
    always autopilot. A Pilot command with no thrust and no strafe is not copied while the ship has a dock goal
    (`Session._has_dock_goal(ship)`; aim and fire are not copied either) and does not cancel it. A Pilot command
    with thrust or strafe is copied and cancels the dock (N-20 as above). Orders issued in Tactical mode run there

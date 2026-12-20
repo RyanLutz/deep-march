@@ -10,7 +10,7 @@ extends "res://test/PilotLoopTest.gd"
 ##   4. RequestRouter: an order for a ship the player does not own is rejected;
 ##   5. escort + stance through the server PlayerRecord (client sees escort_queue_changed,
 ##      the AI gets ship_stance_changed);
-##   6. N-20: a move order given in Tactical mode is cancelled by Pilot-mode control.
+##   6. N-20: a move order given in Tactical mode survives the switch to Pilot mode and is cancelled by pilot thrust.
 
 @export var test_latency_ms: int = 150
 @export var test_jitter_ms: int = 10
@@ -127,7 +127,11 @@ func _run() -> void:
 	_log("N-20: tactical move order active in Tactical mode: %s" % pai.has_tactical_order())
 	PlayerState.request_mode("pilot")
 	await get_tree().create_timer(1.0).timeout
-	_log("N-20: after Pilot control, order active: %s" % pai.has_tactical_order())
+	_log("N-20: after the switch to Pilot (no thrust), order active (expect true): %s" % pai.has_tactical_order())
+	Input.action_press(&"move_forward")
+	await get_tree().create_timer(1.0).timeout
+	Input.action_release(&"move_forward")
+	_log("N-20: after pilot thrust, order active (expect false): %s" % pai.has_tactical_order())
 	_log("DONE")
 	get_tree().quit(0)   # R2: the run ends by itself
 

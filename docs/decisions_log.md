@@ -4536,3 +4536,6 @@ Manual cruise starts after `cruise_spool_s` (3 s, `SitesConfig`); toast "CRUISE 
 
 ## 2026-12-19 — Cruise does not collide
 While a ship cruises its collision layer and mask are 0: no collisions, weapons cannot hit it, AI detection does not see it. Leaving cruise: limits return at once, collision returns when the hull overlaps nothing (`body_test_motion`); no refusal to leave cruise (changed from the proposal, so stop and interrupt cannot trap a ship). Reason: tunneling at about 2 km/s. Spec updated: yes (system-cruise.md). Jolt `max_linear_velocity` still open.
+
+## 2026-12-19 — Only thrust or strafe cancels an order (N-20 narrowed)
+Switching Tactical to Pilot no longer cancels the player ship's order. A Pilot command with no thrust and no strafe is not copied and leaves the order (like a dock goal); thrust or strafe cancels it. Spec updated: yes (system-command_input.md, system-cruise.md). Test: NetLagTest step 6.

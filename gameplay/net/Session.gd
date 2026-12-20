@@ -453,8 +453,9 @@ func _physics_process(_delta: float) -> void:
 			cmd = ShipCommand.neutral(ship.global_position + rec.warp_heading)
 			cmd.thrust = rec.warp_thrust   # departure burn / arrival brake
 		rec.pilot = cmd.pilot
-		if cmd.pilot and cmd.thrust == 0.0 and cmd.strafe == 0.0 and _has_dock_goal(ship):
-			continue   # autopilot dock flies the ship; aim and fire are not copied (system-docking.md §11.3)
+		if cmd.pilot and cmd.thrust == 0.0 and cmd.strafe == 0.0 and (_has_dock_goal(ship) or _has_order(ship)):
+			continue   # an order or dock goal flies the ship; only thrust or strafe cancels it (N-20, 2026-12-19);
+			           # aim and fire are not copied (system-docking.md §11.3)
 		if not cmd.pilot and rec.warp_heading == Vector3.ZERO and _has_order(ship):
 			continue   # F4 fix: Ship applies forces before its AIPilot child writes, so the neutral
 			           # Tactical command would replace the order's inputs every frame
