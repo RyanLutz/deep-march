@@ -57,17 +57,33 @@ class_name GatesConfig
 ## Speed cap (m/s) of the auto fly-through (lower than the ship's top speed so it threads the hole).
 @export var pass_speed_mps: float = 120.0
 
-@export_group("Ancient gate rings")
+@export_group("Ancient gate orb")
 ## An ancient gate uses everything (prompt, code list, choose, jump, choice reset) within this distance (m).
 ## system-sites_ancient_gate.md §6.2
 @export var ancient_radius_m: float = 1000.0
-## Closed: each ring tumbles at a random rate in this range (degrees per second).
-@export var tumble_dps_min: float = 1.5
-@export var tumble_dps_max: float = 4.0
-## Open: seconds for the rings to settle into one pose (about 95 % of the way).
-@export var align_sec: float = 6.0
-## Open: distance (m) between the rings along the hole axis.
-@export var ring_spacing_m: float = 40.0
+## Seconds the sphere heats up (dark, red, yellow, white, blue) before it bursts.
+@export var heat_sec: float = 8.0
+## Seconds of the burst: shock rings leave and, at half, the sphere becomes the toroid.
+@export var burst_sec: float = 1.6
+## Seconds the toroid cools back to a mirror finish after the burst.
+@export var cool_sec: float = 10.0
+## Closing runs the clock back this many times faster than opening runs forward.
+@export var collapse_rate: float = 4.0
+## Heat colour ramp, evenly spaced from cold (index 0) to hottest (last).
+@export var heat_colors: PackedColorArray = PackedColorArray([Color(0.25, 0.02, 0.0), Color(1.0, 0.1, 0.02),
+		Color(1.0, 0.75, 0.1), Color(1.0, 1.0, 0.95), Color(0.25, 0.5, 1.0)])
+## Emission strength at heat 1 (heat² scales it).
+@export var heat_emission_max: float = 10.0
+## Shock rings in the burst, how long each lives (s) and how large it grows (m, from the gate radius).
+@export var pulse_count: int = 3
+@export var pulse_life_sec: float = 2.5
+@export var pulse_radius_m: float = 1800.0
+## Seconds the portal in the hole fades in after the toroid forms.
+@export var portal_fade_sec: float = 2.0
+## The toroid turns toward the ship at most this fast (degrees per second) and holds still
+## while the ship is closer than face_lock_m (m) to the gate centre.
+@export var face_turn_dps: float = 30.0
+@export var face_lock_m: float = 700.0
 
 @export_group("Toll")
 ## Share of common gates with a credit toll (per gate, seeded; user 2026-12-17: some, not all).

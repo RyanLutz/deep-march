@@ -89,19 +89,31 @@ On discovery (`DiscoveryService.check`) the mystery is learned like a code and t
 - **Code list** (`LocalMapView`, button `ANCIENT GATE · n CODES`, enabled inside `use_radius_m`): rows show the code only (not the gate's own); a row sends `request_gate_choose(code)`; the chosen row is marked `>`. No codes: one disabled row `NO ACCESS CODES`.
 - **Dock key** (G) with a prompt up and a code chosen: `request_gate_jump("")` (auto fly-through). With no choice a toast `PICK A CODE FIRST` shows.
 - **Galaxy map:** no link line for ancient gates (unchanged). **System map:** an `ancient_gate` location is listed once its code is known.
-- Gate model: three rings that move (§6.2). The common gate keeps its frozen torus ring.
+- Gate model: mirror sphere that opens into a toroid (§6.2). The common gate keeps its frozen torus ring.
 
-## 6.2 Gate model: three rings (user, 2026-12-20)
+## 6.2 Gate model: mirror sphere that opens into a toroid (user, 2026-12-21; replaces the three rings of 2026-12-20)
 
-The gate is a dynamo of 3 identical rings (one mesh, `assets/blender/ancient_gate.glb`, source `ancient_gate.blend`; outer 300 m, inner 260 m before the site scale; the gate site scale is 2, so 600 m and 520 m in the game; hole axis along the gate heading). All 3 share the gate centre. Site entity `shape: "gate_rings"` (`SiteBody` builds `AncientGateRings`).
+The gate is one giant mirrored sphere (radius 600 m in the game: `outer_m` 300 × site scale 2). A space-time rift opens in its middle when a player uses it: the sphere heats up, bursts, and collapses into a toroid whose hole shows the destination. Site entity `shape: "gate_orb"` (`SiteBody` builds `AncientGateOrb`). The mesh is built in code (`SphereMesh`, `TorusMesh`); there is no model file.
 
-- **Use radius:** an ancient gate uses `GatesConfig.ancient_radius_m` (1 000 m) for everything: the near prompt, the code list button, `request_gate_choose` (`gate_too_far`), `request_gate_jump` (`gate_too_far`) and the choice reset. A code cannot be chosen from farther away. A common gate keeps `use_radius_m` (4 000 m).
-- **Choice reset:** the server clears `PlayerRecord.gate_choice` (and tells the client) when the chosen player's ship is in the gate's location and farther than `ancient_radius_m` from the gate.
-- **Closed** (the gate is not open, below): each ring tumbles slowly about its own random axis (`tumble_dps_min`..`max`), from a random start. The seed is the gate site key, so every client draws the same start.
-- **Open:** the 3 rings turn together (`align_sec`) into one pose with the hole axis along the gate heading, side by side along that axis (`ring_spacing_m`), and stop. The player flies through. When it closes, they tumble again from where they are.
-- **Open means:** a player ship in the location is within `ancient_radius_m` and its player has a chosen code. The client picture uses the local player (`PlayerState.gate_choice`, the local ship); the server uses every player ship in the instance. So a second player with no choice sees tumbling rings while the server treats the gate as open for the first player. The picture does not move ships and is not replicated.
-- **Collision (server, `SiteBody`):** closed: one sphere of the ring outer radius (600 m; the tumbling rings are a solid obstacle). Open: the frozen ring (torus, §6 gate shape) so the hole is clear. The shape switches with the state, at once. There is no collision damage in the game yet, so the extra damage of a ring hit waits for it (§7).
-- All numbers are `GatesConfig` exports (group "Ancient gate rings"), not code.
+- **Use radius** and **choice reset:** unchanged from the earlier design. An ancient gate uses `GatesConfig.ancient_radius_m` (1 000 m) for the near prompt, the code list button, `request_gate_choose`, `request_gate_jump` (`gate_too_far`) and the choice reset: the server clears `PlayerRecord.gate_choice` (and tells the client) when the chosen player's ship is in the gate's location and farther than the radius. A common gate keeps `use_radius_m` (4 000 m).
+- **Open means:** a player ship in the location is within `ancient_radius_m` and its player has a chosen code. The picture uses the local player (`PlayerState.gate_choice`, the local ship); the server uses every player's controlled ship in the instance (escorts do not count).
+- **Timeline.** One clock `t` (seconds) per peer. While open it runs forward to `T_end`; while closed it runs back to 0, `collapse_rate` times faster. The picture and the collision are both functions of `t` (same rule, same numbers). Times from `GatesConfig`: `heat_sec`, `burst_sec`, `cool_sec`.
+
+  | `t` | Picture | Shape |
+  |---|---|---|
+  | 0 | mirror sphere (metal, rough 0), heat 0 | sphere |
+  | 0 .. `heat_sec` | heat 0 → 1: emission follows the ramp `heat_colors` (dark red, red, yellow, white, blue) and the strength grows to `heat_emission_max` | sphere |
+  | `heat_sec` .. + `burst_sec` | heat 1 (blue-white). `pulse_count` shock rings leave the gate in a vertical plane that faces the ship (an emissive ring grows to `pulse_radius_m` and fades). At half of `burst_sec` the mesh swaps to the toroid under the flash. | sphere, then toroid from the half |
+  | + `burst_sec` .. + `cool_sec` | heat 1 → 0: the toroid cools back to a mirror finish. The portal fades in over `portal_fade_sec` after the swap. | toroid |
+  | `T_end` and open | stays cooled: mirror toroid with the portal | toroid |
+
+  Closing runs `t` back, so the portal fades, the toroid turns back into the sphere (the swap point) and the heat goes to 0. The shock rings show on the forward run only.
+- **Facing:** the toroid's hole axis is horizontal and points at the ship (yaw only; ships fly at Y = 0 through the hole). The yaw turns at most `face_turn_dps` degrees per second. It is held still while the ship is closer than `face_lock_m` (so it does not spin when the ship passes through the hole). The toroid is symmetric, so the turn takes the shorter way (the yaw is modulo 180°). The picture follows the local ship; the server collision follows the nearest ship that opens the gate. With two players at one gate the two can differ (§7).
+- **Mirror:** the game background is a composite of two screen textures (galaxy and system sky), not an environment sky. The mirror shader samples those same textures at the screen position moved by the surface normal (a lens look), adds a rim (Fresnel) and takes the star lights for specular. Ships are not reflected.
+- **Portal:** the toroid hole holds a disc that shows the destination location's system sky: a second `SystemSky` (`portal` mode: no bus, not the active sky) built for the destination of the chosen code (`GateNetwork.system_of_code`, `GateNetwork.gate_location`), sampled with the screen position. It exists only while `t` is past the swap or the gate is closing. It shows the sky only, not ships or the destination gate.
+- **Collision (server, `SiteBody`):** sphere of radius 600 m while `t` < swap; toroid (hole axis +Z of the body's yaw child, `inner_m` 150 → hole radius 300 m, `outer_m` 300 → 600 m) from the swap. The torus shape follows the facing yaw. There is no collision damage in the game yet, so the extra damage of a hit waits for it (§7).
+- **Fly-through waits for the toroid:** `request_gate_jump` is refused with `gate_opening` (toast `GATE OPENING`) until the server clock `t` is past the swap point (the hole is open). So choose a code, wait for the burst, then fly through.
+- All numbers are `GatesConfig` exports (group "Ancient gate orb"), not code.
 
 ## 6.1 Not built yet
 
@@ -118,5 +130,5 @@ Built in Step 8: glyph code (§4), blind jump list and fly-through (§5, §6), m
 - Placement: spread (12 000 apart today) and how far a jump goes. Charge time (3 s today).
 - The glyph system as a game design (real alien glyph art needs a font with the glyphs; placeholder is letters).
 - A UI for sharing codes; whether the group should replace "same location".
-- Gate model: §6.2 (three rings). Open: the extra damage of a ring hit (the game has no collision damage yet), glyph texture on the ring face, collision while the rings turn from closed to open (the switch is instant today).
+- Gate model: §6.2 (mirror sphere, toroid). Open: the extra damage of a hit (the game has no collision damage yet); the facing yaw is not replicated, so with two players at one gate the picture and the collision can face different ships; the portal shows the sky only; a real reflection of ships; a ship inside the sphere when it closes.
 - Waking (`docs/ideas/ancient-gate-waking.md`) and in-game decoding (later).

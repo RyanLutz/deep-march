@@ -42,8 +42,8 @@ const ALLOWED: Dictionary = {
 	"res://gameplay/world/LocationSpawner.gd": 1,        # asteroid spawn position (the station stub position write moved to Station.gd)
 	"res://gameplay/world/Mine.gd": 1,                  # child visual: the spot node on top of the body
 	"res://gameplay/world/Planet.gd": 3,
-	"res://gameplay/world/SiteBody.gd": 4,               # child visuals only (upright torus mesh + collision, name label height, gate ring collision); the body is placed once at spawn (S12)
-	"res://gameplay/world/AncientGateRings.gd": 1,       # child ring visuals of the ancient gate (pose and offset in _apply); no ship
+	"res://gameplay/world/SiteBody.gd": 5,               # child visuals only (upright torus mesh + collision, name label height, gate torus collision and its facing); the body is placed once at spawn (S12)
+	"res://gameplay/world/AncientGateOrb.gd": 3,         # child visuals of the ancient gate (facing yaw, pulse rings, torus turn); no ship
 	"res://gameplay/world/SolarSystemGenerator.gd": 1,
 	"res://gameplay/world/StationBuilderModel.gd": 2, # the builder's own quarter-turn counter `rotation` (an int, not a body)
 	"res://gameplay/world/LocationDirectory.gd": 1,     # system map position of a location definition (data)

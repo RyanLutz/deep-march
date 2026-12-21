@@ -156,6 +156,10 @@ func _sharing(anc: Array[StringName], gs: int) -> void:
 
 func _live(anc: Array[StringName], gs: int) -> void:
 	var c := GateNetwork.config()
+	var saved := [c.heat_sec, c.burst_sec, c.cool_sec]
+	c.heat_sec = 1.0   # short orb timeline for the test (the swap is at 1.2 s)
+	c.burst_sec = 0.4
+	c.cool_sec = 0.5
 	var s0: StringName = anc[0]
 	var s1: StringName = anc[1]
 	var s2: StringName = anc[2]
@@ -223,7 +227,11 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	GameEventBus.request_gate_choose.emit(c1)
 	await _frames(5)
 	_expect(rec.gate_choice == c1 and PlayerState.gate_choice == c1, "a known code is chosen (server and client)")
-	await _frames(30)   # the gate checks every 0.25 s: a chosen code inside the radius opens it
+	_rejects.clear()
+	GameEventBus.request_gate_jump.emit("")
+	await _frames(3)
+	_expect(_rejects.has("gate_opening") and not (ship.get_node("AIPilot") as AIPilot).has_gate_pass(), "fly-through refused while the toroid forms %s" % [_rejects])
+	await get_tree().create_timer(2.5).timeout   # the gate checks every 0.25 s; the swap is at 1.2 s
 	var open_shape := inst.find_child("OpenShape", true, false) as CollisionShape3D
 	var closed_shape := inst.find_child("ClosedShape", true, false) as CollisionShape3D
 	_expect(open_shape != null and not open_shape.disabled and closed_shape.disabled, "chosen code inside the radius: the gate is open (ring shape, no sphere)")
@@ -248,12 +256,15 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	_place(ship, inst.to_global(ring.pos + ring.axis * GateNetwork.config().ancient_radius_m * 0.8))
 	await _frames(5)
 	GameEventBus.request_gate_choose.emit(c2)
-	await _frames(5)
+	await get_tree().create_timer(2.5).timeout   # the toroid forms
 	_charges.clear()
 	GameEventBus.request_gate_jump.emit("")
 	at = await _await_location(GateNetwork.gate_location(s2))
 	_log("jump 2: charges %s rejects %s arrived %s" % [_charges, _rejects, at])
 	_expect(at == GateNetwork.gate_location(s2) and Session.economy.balance(acct) == 777, "any gate leads to any other whose code is known, free")
+	c.heat_sec = saved[0]
+	c.burst_sec = saved[1]
+	c.cool_sec = saved[2]
 
 
 ## Test placement of a ship at rest: set the physics state too, or the body snaps back.

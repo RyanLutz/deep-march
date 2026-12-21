@@ -108,7 +108,7 @@ const WARP_REASON_TEXT := {
 	"combat": "IN COMBAT", "busy": "DRIVE BUSY", "unknown_location": "UNKNOWN DESTINATION",
 	"same_location": "ALREADY HERE", "out_of_range": "OUT OF RANGE", "full": "DESTINATION FULL",
 	"not_owner": "NOT YOUR SHIP", "not_in_transit": "NOT IN TRANSIT", "docked": "DOCKED",
-	"no_credits": "NOT ENOUGH CREDITS FOR THE TOLL", "gate_too_far": "GATE TOO FAR", "gate_unknown": "GATE NOT FOUND",
+	"no_credits": "NOT ENOUGH CREDITS FOR THE TOLL", "gate_too_far": "GATE TOO FAR", "gate_opening": "GATE OPENING", "gate_unknown": "GATE NOT FOUND",
 	"no_gate": "NO GATE HERE",
 }
 

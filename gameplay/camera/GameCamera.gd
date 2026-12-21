@@ -235,6 +235,12 @@ func _create_celestial_pass() -> void:
 	_update_backdrop_quad()
 
 
+## The two background textures [galaxy pass, system sky], screen-sized and premultiplied: the mirror of the
+## ancient gate samples them (system-sites_ancient_gate.md §6.2).
+func backdrop_textures() -> Array[Texture2D]:
+	return [_celestial_viewport.get_texture(), _system_sky.get_texture()]
+
+
 ## Mirror the gameplay camera into the scene camera and keep the composite quad
 ## sized to the frustum. Called each frame after this camera's transform settles.
 func _update_celestial_pass() -> void:

@@ -31,11 +31,14 @@ var _eye: Vector3 = Vector3.ZERO         # last eye position (Location Plane, y 
 var _view_cam: Camera3D = null           # warp view camera while it is shown
 var _shown: bool = true
 var _last_render_ms: int = 0
-var _near: float = 45.0                  # offset of the nearest body × near_ratio
+var _near: float = 45.0
+## A second sky for another system (the portal of an ancient gate): not the active sky, no bus.
+var portal: bool = false                  # offset of the nearest body × near_ratio
 
 
 func _ready() -> void:
-	active = self
+	if not portal:
+		active = self
 	own_world_3d = true
 	transparent_bg = true
 	handle_input_locally = false
@@ -48,8 +51,9 @@ func _ready() -> void:
 	_cam.cull_mask = _LAYER
 	_cam.current = true
 	add_child(_cam)
-	GameEventBus.shown_location_changed.connect(_on_shown_location_changed)
-	GameEventBus.warp_transit_changed.connect(_on_transit_changed)
+	if not portal:
+		GameEventBus.shown_location_changed.connect(_on_shown_location_changed)
+		GameEventBus.warp_transit_changed.connect(_on_transit_changed)
 
 
 func _exit_tree() -> void:
@@ -68,6 +72,13 @@ func set_shown(on: bool) -> void:
 ## Camera whose rotation the system camera copies (warp view); null = the root viewport camera.
 func set_view_camera(cam: Camera3D) -> void:
 	_view_cam = cam
+
+
+## Portal sky: show location `def` (its system).
+func show_location(def: LocationDefinition) -> void:
+	_loc = def
+	if def.system_id != _system_id or _model == null:
+		_build(def)
 
 
 func _on_shown_location_changed(id: StringName) -> void:

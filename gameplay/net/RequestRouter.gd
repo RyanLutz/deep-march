@@ -308,6 +308,10 @@ func _gate_jump(rec: PlayerRecord, args: Array, crossed := false) -> void:
 		_reject(rec.peer_id, &"request_gate_jump", why.substr(1))
 		Session.to_peer(rec.peer_id, Session.client_emit, [&"warp_request_rejected", [why.substr(1)]], true, 32)
 		return
+	if not crossed and not common and not AncientGateOrb.hole_open(inst):   # the toroid has not formed yet
+		_reject(rec.peer_id, &"request_gate_jump", "gate_opening")
+		Session.to_peer(rec.peer_id, Session.client_emit, [&"warp_request_rejected", ["gate_opening"]], true, 32)
+		return
 	if not crossed:   # common and ancient gate: the auto fly-through (the ancient one with the chosen code)
 		var ring := GateNetwork.ring_of(inst.definition)
 		var c := GateNetwork.config()
