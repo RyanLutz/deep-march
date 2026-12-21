@@ -83,6 +83,8 @@ class_name GatesConfig
 ## The toroid turns toward the ship at most this fast (degrees per second) and holds still
 ## while the ship is closer than face_lock_m (m) to the gate centre.
 @export var face_turn_dps: float = 30.0
+## The picture (only) tilts the toroid up by this many degrees toward the camera so the hole shows from above.
+@export_range(0.0, 90.0) var view_tilt_deg: float = 50.0
 @export var face_lock_m: float = 700.0
 
 @export_group("Toll")

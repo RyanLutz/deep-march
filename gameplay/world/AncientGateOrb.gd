@@ -2,7 +2,7 @@ extends Node3D
 class_name AncientGateOrb
 
 ## The ancient gate model (system-sites_ancient_gate.md §6.2): a mirror sphere that heats up, bursts and
-## becomes a toroid with a portal in its hole. Child of the gate's SiteBody.
+## becomes a toroid with a portal in its hole. The picture turns toward the local ship and tilts toward the camera. Child of the gate's SiteBody.
 ## One clock `_t` drives the picture and the collision: it runs forward while the gate is open and back
 ## while it is closed. Picture: every peer, from the local player's choice and ship. Server: also the
 ## collision shape (sphere before the swap, toroid after), the gate_opening check, and the clearing of
@@ -20,7 +20,8 @@ var _outer: float = 1.0   # m, after the site scale
 var _inner: float = 0.5
 var _t: float = 0.0       # clock (s)
 var _dir: float = 0.0     # +1 opening, -1 closing
-var _yaw: float = 0.0     # hole axis yaw, local to the body
+var _yaw: float = 0.0     # picture: hole axis yaw, local to the body
+var _col_yaw: float = 0.0 # server collision: hole axis yaw
 var _facing: Node3D
 var _sphere: MeshInstance3D
 var _torus: MeshInstance3D
@@ -194,32 +195,36 @@ func _server_check() -> void:
 
 # ── Facing ─────────────────────────────────────────────────────────────────────
 
-## The ship the toroid faces: on the server the nearest ship that opens the gate, else the local ship.
-func _face_ship() -> Node3D:
-	if not _body.is_replica() and is_instance_valid(_srv_ship):
-		return _srv_ship
-	var ship := PlayerState.active_ship
-	return ship if _same_place(ship) else null
-
-
+## The picture faces the local ship (an effect: every player sees the toroid turned to their own ship and
+## tilted up toward their camera). The server collision faces the nearest ship that opens the gate.
 func _face(delta: float) -> void:
-	var ship := _face_ship()
-	if ship == null:
-		return
+	var local := PlayerState.active_ship
+	var view_ship: Node3D = local if _same_place(local) else _srv_ship
+	if view_ship != null:
+		_yaw = _turned(_yaw, view_ship, delta)
+	_facing.rotation = Vector3(-deg_to_rad(_cfg.view_tilt_deg), _yaw, 0.0)
+	if not _body.is_replica():
+		var col_ship: Node3D = _srv_ship if is_instance_valid(_srv_ship) else view_ship
+		if col_ship != null:
+			_col_yaw = _turned(_col_yaw, col_ship, delta)
+			_body.set_gate_facing(_col_yaw)
+
+
+## `yaw` turned toward `ship`: snapped while the sphere shows no direction, then at most face_turn_dps,
+## and held while the ship is inside face_lock_m.
+func _turned(yaw: float, ship: Node3D, delta: float) -> float:
 	var d := ship.global_position - global_position
 	d.y = 0.0
 	var dist := d.length()
 	if dist < 1.0:
-		return
+		return yaw
 	var target := atan2(d.x, d.z) - _body.global_rotation.y
 	if _t < _t_swap() - 1.0:
-		_yaw = target   # the sphere shows no direction yet
-	elif dist > _cfg.face_lock_m:
+		return target
+	if dist > _cfg.face_lock_m:
 		var step := deg_to_rad(_cfg.face_turn_dps) * delta
-		_yaw += clampf(wrapf(target - _yaw, -PI * 0.5, PI * 0.5), -step, step)   # the toroid repeats every 180°
-	_facing.rotation.y = _yaw
-	if not _body.is_replica():
-		_body.set_gate_facing(_yaw)
+		return yaw + clampf(wrapf(target - yaw, -PI * 0.5, PI * 0.5), -step, step)   # the toroid repeats every 180°
+	return yaw
 
 
 # ── Picture ────────────────────────────────────────────────────────────────────

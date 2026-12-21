@@ -62,16 +62,5 @@ func _run() -> void:
 	await _shot("7_toroid", 1.5)
 	await _shot("8_cooling", 3.0)
 	await _shot("9_cool", 9.0)
-	# A side camera (test only): the game camera looks straight down, so the hole is edge-on there.
-	var side := Camera3D.new()
-	side.far = 100000.0
-	add_child(side)
-	side.global_position = Vector3(1900, 700, 2000)
-	side.look_at(Vector3.ZERO)
-	side.current = true
-	await _shot("10_side", 1.0)
-	side.global_position = Vector3(700, 300, 1800)
-	side.look_at(Vector3.ZERO)
-	await _shot("11_side_close", 1.0)
 	print("[GateLive] DONE")
 	get_tree().quit()
