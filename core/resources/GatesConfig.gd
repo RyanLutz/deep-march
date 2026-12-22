@@ -77,7 +77,7 @@ class_name GatesConfig
 ## Shock rings in the burst, how long each lives (s) and how large it grows (m, from the gate radius).
 @export var pulse_count: int = 3
 @export var pulse_life_sec: float = 2.5
-@export var pulse_radius_m: float = 1800.0
+@export var pulse_radius_m: float = 900.0
 ## Seconds the portal in the hole fades in after the toroid forms.
 @export var portal_fade_sec: float = 2.0
 ## The toroid turns toward the ship at most this fast (degrees per second) and holds still
@@ -85,7 +85,7 @@ class_name GatesConfig
 @export var face_turn_dps: float = 30.0
 ## The picture (only) tilts the toroid up by this many degrees toward the camera so the hole shows from above.
 @export_range(0.0, 90.0) var view_tilt_deg: float = 50.0
-@export var face_lock_m: float = 700.0
+@export var face_lock_m: float = 350.0
 
 @export_group("Toll")
 ## Share of common gates with a credit toll (per gate, seeded; user 2026-12-17: some, not all).

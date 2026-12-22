@@ -196,7 +196,7 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	GameEventBus.request_gate_choose.emit(own)
 	await _frames(5)
 	_expect(rec.gate_choice == "", "choose refused outside the ancient radius")
-	_place(ship, inst.to_global(ring.pos + ring.axis * GateNetwork.config().ancient_radius_m * 0.8))   # outside the closed sphere (600 m)
+	_place(ship, inst.to_global(ring.pos + ring.axis * GateNetwork.config().ancient_radius_m * 0.8))   # outside the closed sphere (300 m)
 	await _frames(5)
 	var near := DockPanel.near_gate(LocationDirectory.get_definition(loc0), ship.position)
 	_expect(near.get("ancient", false) and not near.has("dest") and not near.has("toll"), "near prompt data: ancient, no destination %s" % [near])
