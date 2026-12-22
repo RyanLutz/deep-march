@@ -1,0 +1,21 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ShipDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ship_class = "civic_shuttle"
+display_name = "Civic Shuttle"
+class_type = "shuttle"
+size_class = &"shuttle"
+description = "Civic Transit Union civilian shuttle built from the kit (hull, cab, wings, nacelles, dorsal pod). Stats are placeholders."
+base_stats = {"hp": 120, "mass": 1400, "max_speed": 170, "linear_drag": 0.6, "angular_drag": 3, "alignment_drag_base": 0.3, "thruster_force": 120000, "torque_thrust_ratio": 0.28, "gyration_radius": 1.6, "max_torque": 6000, "power_capacity": 200, "power_regen": 40, "shield_max": 60, "shield_regen_rate": 8, "shield_regen_delay": 5, "shield_regen_power_draw": 10}
+part_stats = {"hull_A01": {"hp": 80, "mass": 700}, "cab_A01": {"hp": 30, "mass": 150}, "wing_L_A01": {"hp": 20, "mass": 80}, "wing_R_A01": {"hp": 20, "mass": 80}, "nacelle_L_A01": {"hp": 30, "mass": 120, "thruster_force": 8000}, "nacelle_R_A01": {"hp": 30, "mass": 120, "thruster_force": 8000}, "dorsal_A01": {"hp": 15, "mass": 60}}
+hardpoint_types = {"hull_hp_1": "fixed", "hull_hp_2": "fixed", "hull_hp_3": "fixed", "turret_hull_A01_1_hp_1": "full_turret"}
+turret_arcs = {"turret_hull_A01_1_hp_1": 360}
+module_slots = [{"id": "slot_shield", "type": "shield", "size": "medium"}, {"id": "slot_engine", "type": "engine", "size": "medium"}, {"id": "slot_power", "type": "powerplant", "size": "medium"}, {"id": "slot_armor", "type": "armor", "size": "medium"}]
+default_loadout = {"weapons": {"hull_hp_1": "autocannon_light", "hull_hp_2": "autocannon_light", "hull_hp_3": "autocannon_light", "turret_hull_A01_1_hp_1": "autocannon_light"}, "fire_groups": {"hull_hp_1": [1], "hull_hp_2": [1], "hull_hp_3": [1], "turret_hull_A01_1_hp_1": [1]}, "modules": {"slot_shield": "shield_standard", "slot_engine": "engine_standard"}}
+kit = {"parts_file": "kit.blend", "slots": [{"parts": {"hull": "hull_%s"}, "ids": ["A01"]}, {"parts": {"cab": "cab_%s"}, "ids": ["A01"]}, {"parts": {"wing_l": "wing_L_%s", "wing_r": "wing_R_%s"}, "ids": ["A01"]}, {"parts": {"nacelle_l": "nacelle_L_%s", "nacelle_r": "nacelle_R_%s"}, "ids": ["A01"]}, {"parts": {"dorsal": "dorsal_%s"}, "ids": ["A01"]}], "joins": [["cab", "hull", "Mount_fore", "Mount_aft"], ["wing_l", "hull", "Mount_wing_l", "Mount_hull"], ["wing_r", "hull", "Mount_wing_r", "Mount_hull"], ["nacelle_l", "hull", "Mount_nacelle_l", "Mount_hull"], ["nacelle_r", "hull", "Mount_nacelle_r", "Mount_hull"], ["dorsal", "hull", "Mount_dorsal", "Mount_hull"]], "centre": true}
+variants = {"civic_shuttle_a": {"display_name": "Civic Shuttle", "rarity": "common", "kit_id": "kit:A01-A01-A01-A01-A01"}}
+assets = {}
+effects = {"explosion": {"id": "explosion", "scale": 0.8}, "shield_hit": "shield_ripple"}
