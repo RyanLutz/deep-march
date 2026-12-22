@@ -20,6 +20,10 @@ var _recent: Array[SFStarRecord] = []
 var _last_system: SFStarRecord = null
 var _shown_sel: int = -2          # star id the SELECTED block shows (-1 = none)
 var _warp_cfg: WarpConfig
+var _std_box: VBoxContainer       # NEARBY and RECENT
+var _gates_box: VBoxContainer     # known gates (gate mode, system-sites_ancient_gate.md §6.3)
+var _gate_mode := false
+var _gate_codes: Dictionary = {}  # system id → ancient gate code, known gates only
 
 
 func _ready() -> void:
@@ -54,10 +58,62 @@ func open() -> void:
 	for b in _rows:
 		b.queue_free()
 	_rows.clear()
+	_gate_mode = PlayerState.gate_menu
+	_std_box.visible = not _gate_mode
+	_gates_box.visible = _gate_mode
+	if _gate_mode:
+		_build_gate_rows()
+		return
 	for star in _map.nearest_stars(UITokens.GALAXY_NEARBY_ROWS):
 		_add_row(_nearby, star)
 	for star in _recent:
 		_add_row(_recent_list, star)
+
+
+## Gate mode: the known ancient gates (code only; the system name once its gate location was visited).
+func _build_gate_rows() -> void:
+	for c in _gates_box.get_children().slice(1):
+		c.queue_free()
+	_gate_codes.clear()
+	var gs := StarField.get_galaxy_seed()
+	var cur: SFStarRecord = StarField.current_system
+	var codes: Array = PlayerState.known_gate_codes.keys()
+	codes.sort()
+	for code: String in codes:
+		var sys := GateNetwork.system_of_code(code, gs)
+		var star := StarField.record_for(sys) if sys != &"" else null
+		if star == null or (cur != null and star.id == cur.id):
+			continue
+		_gate_codes[sys] = code
+		_add_gate_row(star, code)
+	if _gate_codes.is_empty():
+		var none := _data_label(UITokens.GATE_TEXT_NO_GATES, UITokens.TEXT_MUTED, UITokens.SIZE_DATA)
+		_gates_box.add_child(none)
+
+
+func _gate_visited(sys: StringName) -> bool:
+	var loc := GateNetwork.gate_location(sys)
+	return loc != &"" and PlayerState.visited_locations.has(String(loc))
+
+
+func _gate_title(sys: StringName) -> String:
+	var code: String = _gate_codes.get(sys, "")
+	return UITokens.GATE_TEXT_NAMED % [code, _name(StarField.record_for(sys))] if _gate_visited(sys) else code
+
+
+func _add_gate_row(star: SFStarRecord, code: String) -> void:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.set_meta("id", star.id)
+	UITokens.style_button(b)
+	b.custom_minimum_size.y = UITokens.SIZE_DATA + UITokens.SPACE_SM * 2
+	var title := _data_label(_gate_title(star.system_id), UITokens.TEXT_SECONDARY, UITokens.SIZE_DATA)
+	title.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title.offset_left = UITokens.SPACE_MD
+	b.add_child(title)
+	b.pressed.connect(func() -> void: GameEventBus.galaxy_select_requested.emit(star.system_id))
+	_gates_box.add_child(b)
+	_rows.append(b)
 
 
 func _process(_delta: float) -> void:
@@ -81,6 +137,8 @@ func _draw_markers() -> void:
 	var font := UITokens.get_font_data()
 	_draw_range(cam, cur, font)
 	_draw_gate_links(cam)
+	if _gate_mode:
+		_draw_known_gates(cam, font)
 	var sel := _map.get_active_selection()
 	var hov := _map.hovered_star
 	var p: Variant = _screen(cam, cur)
@@ -92,7 +150,7 @@ func _draw_markers() -> void:
 		p = _screen(cam, sel)
 		if p != null:
 			_draw_brackets(p)
-			_label(font, p, _name(sel), _fmt(_dist(sel)),
+			_label(font, p, _gate_title(sel.system_id) if _gate_mode and _gate_codes.has(sel.system_id) else _name(sel), _fmt(_dist(sel)),
 				UITokens.TEXT_SECONDARY if cur.can_reach(sel) else UITokens.STATUS_WARNING)
 	if hov != null and hov.id != cur.id and (sel == null or hov.id != sel.id):
 		p = _screen(cam, hov)
@@ -133,6 +191,18 @@ func _draw_gate_links(cam: Camera3D) -> void:
 		var b: Variant = _screen(cam, StarField.record_for(pair[1]))
 		if a != null and b != null:
 			_overlay.draw_line(a, b, UITokens.ACCENT_DIM, UITokens.MAP_LINE_WIDTH)
+
+
+## Gate mode: every known ancient gate system gets a ring and its code (and name when visited).
+func _draw_known_gates(cam: Camera3D, font: Font) -> void:
+	var sel := _map.get_active_selection()
+	for sys: StringName in _gate_codes:
+		if sel != null and sel.system_id == sys:
+			continue   # the selection draws its own brackets and label
+		var p: Variant = _screen(cam, StarField.record_for(sys))
+		if p != null:
+			_overlay.draw_arc(p, UITokens.GALAXY_RING_R, 0.0, TAU, 32, UITokens.ACCENT, UITokens.MAP_LINE_WIDTH)
+			_label(font, p, _gate_title(sys), "", UITokens.TEXT_MUTED)
 
 
 ## True when `sel` is the partner of a found common gate in `cur`: reachable through the gate.
@@ -182,12 +252,19 @@ func _build_panel() -> void:
 	vb.add_theme_constant_override("separation", UITokens.SPACE_MD)
 	panel.add_child(vb)
 
-	vb.add_child(_heading("NEARBY"))
+	_std_box = VBoxContainer.new()
+	_std_box.add_theme_constant_override("separation", UITokens.SPACE_MD)
+	vb.add_child(_std_box)
+	_std_box.add_child(_heading("NEARBY"))
 	_nearby = VBoxContainer.new()
-	vb.add_child(_nearby)
-	vb.add_child(_heading("RECENT"))
+	_std_box.add_child(_nearby)
+	_std_box.add_child(_heading("RECENT"))
 	_recent_list = VBoxContainer.new()
-	vb.add_child(_recent_list)
+	_std_box.add_child(_recent_list)
+	_gates_box = VBoxContainer.new()
+	_gates_box.visible = false
+	vb.add_child(_gates_box)
+	_gates_box.add_child(_heading("KNOWN GATES"))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(spacer)
@@ -214,7 +291,11 @@ func _build_panel() -> void:
 	UITokens.style_button(_jump, true)
 	_jump.pressed.connect(func() -> void:
 		var sel := _map.get_active_selection()
-		if sel != null and via_gate(StarField.current_system, sel):   # the gate is the way (system-sites_gate.md §3)
+		if _gate_mode:
+			if sel != null and _gate_codes.has(sel.system_id):
+				GameEventBus.request_gate_jump.emit(_gate_codes[sel.system_id])
+				PlayerState.request_mode("pilot")
+		elif sel != null and via_gate(StarField.current_system, sel):   # the gate is the way (system-sites_gate.md §3)
 			GameEventBus.toast_requested.emit(&"gate_go", &"info", UITokens.GATE_TEXT_GO % _name(sel), false)
 			PlayerState.request_mode("pilot")
 		elif sel != null:
@@ -283,6 +364,14 @@ func _show_selection(sel: SFStarRecord) -> void:
 	_sel_name.text = _name(sel)
 	_sel_facts["STAR"].text = String(sel.star_type).replace("_", " ").to_upper()
 	_sel_facts["DISTANCE"].text = _fmt(_dist(sel))
+	if _gate_mode:   # a known gate: the jump is the fly-through; no range, no charge shown
+		var known := _gate_codes.has(sel.system_id)
+		_sel_name.text = _gate_title(sel.system_id) if known else _name(sel)
+		_sel_facts["CHARGE"].text = "%.1f S" % GateNetwork.config().ancient_gate_charge_sec if known else "—"
+		_jump.disabled = not known
+		_jump.text = UITokens.GATE_TEXT_FLY
+		UITokens.style_button(_jump, known)
+		return
 	var here := cur != null and sel.id == cur.id
 	var reach := cur != null and not here and cur.can_reach(sel)
 	var gate := not here and via_gate(cur, sel)

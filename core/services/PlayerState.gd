@@ -32,6 +32,10 @@ var visible_sites: Dictionary = {}       # site key → true
 var known_gate_codes: Dictionary = {}
 ## The ancient gate code chosen for the next jump (server tells: client_set_gate_choice).
 var gate_choice: String = ""
+## Server-sent woken ancient gates (system id → true) (system-sites_ancient_gate.md §6.3).
+var woken_gates: Dictionary = {}
+## True while the galaxy map shows the gate menu (set by SystemMap, read by GalaxyMapUI).
+var gate_menu: bool = false
 ## Server-sent found common gates (system id → true) (system-sites_gate.md §3).
 var found_gates: Dictionary = {}
 ## Server-sent scan state (system-discovery.md Build 10): location pips (String id → true) and
@@ -168,7 +172,10 @@ static func _set_keys(d: Dictionary, keys: Array) -> void:
 
 ## Server → client: every ancient gate code the player knows, the found common gates
 ## (on entry, when one is found).
-func client_set_gate_codes(codes: Array, gates: Array = []) -> void:
+func client_set_gate_codes(codes: Array, gates: Array = [], woken: Array = []) -> void:
+	woken_gates.clear()
+	for w in woken:
+		woken_gates[StringName(w)] = true
 	known_gate_codes.clear()
 	for c in codes:
 		known_gate_codes[String(c)] = true

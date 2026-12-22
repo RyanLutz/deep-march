@@ -58,9 +58,9 @@ class_name GatesConfig
 @export var pass_speed_mps: float = 120.0
 
 @export_group("Ancient gate orb")
-## An ancient gate uses everything (prompt, code list, choose, jump, choice reset) within this distance (m).
+## An ancient gate uses everything (prompt, wake, jump, fly-through, choice reset) within this distance (m).
 ## system-sites_ancient_gate.md §6.2
-@export var ancient_radius_m: float = 1000.0
+@export var ancient_radius_m: float = 2000.0
 ## Seconds the sphere heats up (dark, red, yellow, white, blue) before it bursts.
 @export var heat_sec: float = 8.0
 ## Seconds of the burst: shock rings leave and, at half, the sphere becomes the toroid.

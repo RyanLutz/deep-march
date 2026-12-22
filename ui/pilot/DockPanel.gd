@@ -164,7 +164,8 @@ func _update_gate_prompt() -> void:
 			and not ship.is_warp_active() and ship.get_parent() is LocationInstance:
 		var g := near_gate((ship.get_parent() as LocationInstance).definition, ship.position)
 		if not g.is_empty():
-			text = ancient_prompt_text(_dock_key_name(), PlayerState.known_gate_codes.size(), PlayerState.gate_choice) \
+			text = ancient_prompt_text(_dock_key_name(), PlayerState.known_gate_codes.size(),
+					PlayerState.woken_gates.has((ship.get_parent() as LocationInstance).definition.system_id)) \
 				if g.get("ancient", false) else gate_prompt_text(_dock_key_name(), g.dest, g.toll)
 	if text == _gate_text:
 		return
@@ -193,10 +194,9 @@ static func near_gate(def: LocationDefinition, pos: Vector3) -> Dictionary:
 	return {"dest": GateNetwork.partner_of(def.system_id, gs), "toll": GateNetwork.toll_of(def.system_id, gs)}
 
 
-## Prompt text at an ancient gate: the number of known codes and the chosen code only.
-static func ancient_prompt_text(key: String, codes: int, choice: String) -> String:
-	return UITokens.GATE_TEXT_ANCIENT % [key, codes,
-		UITokens.GATE_TEXT_CHOSEN % choice if choice != "" else UITokens.GATE_TEXT_PICK]
+## Prompt text at an ancient gate: wake it, or the number of known gates once woken.
+static func ancient_prompt_text(key: String, gates: int, woken: bool) -> String:
+	return UITokens.GATE_TEXT_ANCIENT % [key, gates] if woken else UITokens.GATE_TEXT_WAKE % key
 
 
 ## Prompt text: the destination and the toll (paid by flying through).
@@ -239,8 +239,11 @@ func on_dock_key() -> void:
 					if ship != null else ""
 			var g := near_gate((ship.get_parent() as LocationInstance).definition, ship.position) \
 				if key == "" and ship != null and ship.get_parent() is LocationInstance else {}
-			if not g.is_empty() and g.get("ancient", false) and PlayerState.gate_choice == "":
-				_toast(&"gate_pick", &"warning", UITokens.GATE_TEXT_PICK_FIRST)
+			if not g.is_empty() and g.get("ancient", false):
+				if PlayerState.woken_gates.has((ship.get_parent() as LocationInstance).definition.system_id):
+					GameEventBus.gate_menu_requested.emit()
+				else:
+					GameEventBus.request_gate_wake.emit()
 			elif not g.is_empty():
 				GameEventBus.request_gate_jump.emit("")   # auto fly-through (system-sites_gate.md §3)
 			elif key == "":

@@ -59,8 +59,16 @@ func _ready() -> void:
 			_map.clear_overlay(StringName("tr_%d_%s" % [net_id, k])))
 	GameEventBus.warp_destination_selected.connect(func(system_id: StringName) -> void:
 		GameEventBus.request_warp.emit(LocationDirectory.arrival_of(system_id)))
+	GameEventBus.gate_menu_requested.connect(func() -> void:   # the dock key at a woken ancient gate
+		if _open or PlayerState.game_mode != "pilot":
+			return
+		PlayerState.gate_menu = true
+		_open_window()
+		_show_galaxy_view())
 	GameEventBus.game_mode_changed.connect(func(o: String, n: String) -> void:
 		_galaxy_open = n == "galaxy_map"
+		if o == "galaxy_map":
+			PlayerState.gate_menu = false
 		if o == "galaxy_map" and _open and not _panel.visible:
 			_close()   # the galaxy closed from outside the window (JUMP)
 		_update_switch())

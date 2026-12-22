@@ -19,9 +19,8 @@ var _dock_button := Button.new()         # shown at a picked station
 var _cruise_button := Button.new()       # shown at a picked station site (system-cruise.md)
 var _buttons := HBoxContainer.new()      # DOCK, CRUISE
 var _def: LocationDefinition = null      # shown location (gate and code site markers, S9)
-var _gate_box := VBoxContainer.new()     # gate button, then the ancient code list (system-sites_gate.md §6)
+var _gate_box := VBoxContainer.new()     # common gate button (system-sites_gate.md §6)
 var _gate_button := Button.new()
-var _codes := VBoxContainer.new()
 var _scan_button := Button.new()         # top left (system-discovery.md Build 10)
 var _scanning := false
 
@@ -52,11 +51,8 @@ func _ready() -> void:
 	_gate_button.focus_mode = Control.FOCUS_NONE
 	_gate_button.pressed.connect(gate_pressed)
 	_gate_box.add_theme_constant_override("separation", UITokens.SPACE_SM)
-	_codes.add_theme_constant_override("separation", UITokens.SPACE_SM)
-	_codes.visible = false
 	_gate_box.visible = false
 	_gate_box.add_child(_gate_button)
-	_gate_box.add_child(_codes)
 	add_child(_gate_box)
 	_gate_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # top right corner, grows left
 	_gate_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, UITokens.SPACE_LG)
@@ -85,7 +81,6 @@ func _ready() -> void:
 func open(radius_m: float, def: LocationDefinition = null) -> void:
 	_radius_m = radius_m
 	_def = def
-	_codes.visible = false
 	_half_m = UITokens.LOCAL_MAP_START_HALF_M
 	var me := _controlled()
 	_center = _flat(me.global_position) if me else Vector2.ZERO
@@ -319,7 +314,7 @@ func _gate_role() -> String:
 
 ## GATE button: a common gate is a shortcut (system-sites_gate.md §3): beyond use_radius_m the ship
 ## cruises to the gate (then the near prompt asks), inside it the auto fly-through starts. An ancient
-## gate opens the list of known codes.
+## gate has no button here (system-sites_ancient_gate.md §6).
 func gate_pressed() -> void:
 	if _gate_role() == "jump_gate":
 		var me := _controlled()
@@ -330,37 +325,13 @@ func gate_pressed() -> void:
 		else:
 			GameEventBus.request_gate_jump.emit("")
 		return
-	_codes.visible = not _codes.visible
-	for c in _codes.get_children():
-		c.queue_free()
-	if not _codes.visible:
-		return
-	var gs := StarField.get_galaxy_seed()
-	var codes: Array = PlayerState.known_gate_codes.keys()
-	codes.sort()
-	for code: String in codes:
-		if code == GateNetwork.code_of(_def.system_id, gs):   # not the gate's own code; no destination shown (blind jump)
-			continue
-		var b := Button.new()
-		UITokens.style_button(b)
-		b.focus_mode = Control.FOCUS_NONE
-		b.text = ("> " if code == PlayerState.gate_choice else "") + code
-		b.pressed.connect(func() -> void:
-			_codes.visible = false
-			GameEventBus.request_gate_choose.emit(code))
-		_codes.add_child(b)
-	if _codes.get_child_count() == 0:
-		var none := Button.new()
-		UITokens.style_button(none)
-		none.disabled = true
-		none.text = "NO ACCESS CODES"
-		_codes.add_child(none)
+	return   # an ancient gate has no local map button (system-sites_ancient_gate.md §6)
 
 
 func _update_gate_button() -> void:
 	var i := gate_index()
 	var me := _controlled()
-	_gate_box.visible = i >= 0 and me != null
+	_gate_box.visible = i >= 0 and me != null and _gate_role() == "jump_gate"
 	if not _gate_box.visible:
 		return
 	var p: Vector3 = (_def.sites[i] as Dictionary).get("position", Vector3.ZERO)
@@ -372,10 +343,8 @@ func _update_gate_button() -> void:
 	var toll := GateNetwork.toll_of(_def.system_id, gs)
 	var text := "GATE → %s · %s" % [String(GateNetwork.partner_of(_def.system_id, gs)).to_upper(),
 		UITokens.GATE_TEXT_TOLL % toll if toll > 0 else UITokens.GATE_TEXT_NO_TOLL] \
-		if common else "ANCIENT GATE · %d CODES" % PlayerState.known_gate_codes.size()
+		if common else ""
 	_gate_button.text = text + (" · %.1f km" % (d / 1000.0) if far else "")
-	if _gate_button.disabled:
-		_codes.visible = false
 	_gate_box.reset_size()
 
 

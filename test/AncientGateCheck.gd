@@ -200,9 +200,9 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	await _frames(5)
 	var near := DockPanel.near_gate(LocationDirectory.get_definition(loc0), ship.position)
 	_expect(near.get("ancient", false) and not near.has("dest") and not near.has("toll"), "near prompt data: ancient, no destination %s" % [near])
-	var text := DockPanel.ancient_prompt_text("G", 2, "")
-	_expect(text.contains("PICK A CODE") and not text.contains(String(s1)) and DockPanel.ancient_prompt_text("G", 2, "AB-CD-EF").contains("AB-CD-EF"),
-		"prompt text: code only [%s]" % text)
+	var text := DockPanel.ancient_prompt_text("G", 2, false)
+	_expect(text.contains("WAKE") and not text.contains(String(s1)) and DockPanel.ancient_prompt_text("G", 2, true).contains("2 GATES"),
+		"prompt text: wake, then the number of gates [%s]" % text)
 	# Blind jump needs a known, chosen code.
 	_rejects.clear()
 	GameEventBus.request_gate_jump.emit("")
@@ -221,6 +221,17 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	GameEventBus.request_gate_jump.emit("")
 	await _frames(10)
 	_expect(_rejects.has("same_location") and _charges.is_empty(), "own code names the same gate %s" % [_rejects])
+	# Waking (§6.3): refused from afar, kept for the player once done.
+	_place(ship, inst.to_global(ring.pos + ring.axis * GateNetwork.config().ancient_radius_m * 2.0))
+	_rejects.clear()
+	GameEventBus.request_gate_wake.emit()
+	await _frames(5)
+	_expect(not rec.woken_gates.has(s0), "wake refused outside the radius")
+	_place(ship, inst.to_global(ring.pos + ring.axis * GateNetwork.config().ancient_radius_m * 0.8))
+	await _frames(5)
+	GameEventBus.request_gate_wake.emit()
+	await _frames(5)
+	_expect(rec.woken_gates.has(s0) and PlayerState.woken_gates.has(s0), "wake inside the radius: kept on the server and the client")
 	# Jump 1: s0 -> s1, free.
 	DiscoveryService.learn_code(rec, {"params": {"gate_code": c1}})
 	Session.economy.wallets[acct] = 777
@@ -234,7 +245,7 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	await get_tree().create_timer(2.5).timeout   # the gate checks every 0.25 s; the swap is at 1.2 s
 	var open_shape := inst.find_child("OpenShape", true, false) as CollisionShape3D
 	var closed_shape := inst.find_child("ClosedShape", true, false) as CollisionShape3D
-	_expect(open_shape != null and not open_shape.disabled and closed_shape.disabled, "chosen code inside the radius: the gate is open (ring shape, no sphere)")
+	_expect(open_shape != null and not open_shape.disabled and closed_shape.disabled, "woken gate: open (ring shape, no sphere)")
 	_rejects.clear()
 	GameEventBus.request_gate_jump.emit("")
 	await _frames(5)
@@ -255,6 +266,7 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	ring = GateNetwork.ring_of(inst.definition)
 	_place(ship, inst.to_global(ring.pos + ring.axis * GateNetwork.config().ancient_radius_m * 0.8))
 	await _frames(5)
+	GameEventBus.request_gate_wake.emit()
 	GameEventBus.request_gate_choose.emit(c2)
 	await get_tree().create_timer(2.5).timeout   # the toroid forms
 	_charges.clear()

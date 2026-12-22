@@ -31,8 +31,8 @@ The very rare `ancient_gate` location kind, the ancient ruin that gives access c
 - **Blind jump:** the destination is completely unknown before the jump. No danger hint, no region info, no system id in the code list. The player learns where a code leads only by arriving. A code is just a code (the destination is still the gate that owns it).
 - **Network:** an ancient gate can jump to any other ancient gate whose code the player knows.
 - **The code is a coordinate in an alien script.** The only hint of where a gate leads is its code: the destination's galaxy position, written in an unknown glyph system. A player who studies it can learn to read it. Decoding is **up to the players** for now: the game gives no decoding help (user, 2026-12-17; may expand later, `docs/ideas/jump-gates.md`). The game keeps one fixed glyph system, so a player can crack it by comparing codes with gate positions.
-- **In the world:** the same ring and fly-through as the common gate (`system-sites_gate.md` §3), with no toll. When the ship is near, a prompt shows the list of known codes (code only, no destination hint). Choosing a code while inside the zone and flying through the hole starts the jump. The docking key flies the ship through for you. The galaxy map shows no link lines for ancient gates, because the jump is blind.
-- **Waking** the gate is an idea for later (`docs/ideas/ancient-gate-waking.md`).
+- **In the world:** the same ring and fly-through as the common gate (`system-sites_gate.md` §3), with no toll. Each player must first **wake** the gate (§6.3). A woken gate shows a list of known gates on the galaxy map (§6.3); choosing a row starts the auto fly-through, as docking does. The galaxy map shows no link lines for ancient gates, because the jump is blind.
+- **Waking** (user, 2026-12-21): one press of the dock key near the gate, kept for that player (§6.3). The older idea file `docs/ideas/ancient-gate-waking.md` is covered by it.
 
 ## 3. Galaxy pass (built S9)
 
@@ -85,9 +85,9 @@ On discovery (`DiscoveryService.check`) the mystery is learned like a code and t
 
 ## 6. UI (placeholder)
 
-- **Near prompt** (`DockPanel`, held toast `gate_prompt`): the ship is within `use_radius_m` of a known ancient gate: `G  ANCIENT GATE · <n> CODES` plus, with a choice, `· <CODE> · FLY THROUGH`, else `· PICK A CODE`. Only the code, no destination hint, no system id, no name.
-- **Code list** (`LocalMapView`, button `ANCIENT GATE · n CODES`, enabled inside `use_radius_m`): rows show the code only (not the gate's own); a row sends `request_gate_choose(code)`; the chosen row is marked `>`. No codes: one disabled row `NO ACCESS CODES`.
-- **Dock key** (G) with a prompt up and a code chosen: `request_gate_jump("")` (auto fly-through). With no choice a toast `PICK A CODE FIRST` shows.
+- **Near prompt** (`DockPanel`, held toast `gate_prompt`): the ship is within `ancient_radius_m` of an ancient gate it knows (site visible). Not woken: `G  WAKE ANCIENT GATE`. Woken: `G  ANCIENT GATE · <n> GATES`. Same place and style as the station dock prompt.
+- **No code list on the local map** (removed 2026-12-21). The local map has no ancient gate button.
+- **Dock key** (G) with the prompt up: not woken sends `request_gate_wake`; woken opens the gate menu (§6.3).
 - **Galaxy map:** no link line for ancient gates (unchanged). **System map:** an `ancient_gate` location is listed once its code is known.
 - Gate model: mirror sphere that opens into a toroid (§6.2). The common gate keeps its frozen torus ring.
 
@@ -95,8 +95,8 @@ On discovery (`DiscoveryService.check`) the mystery is learned like a code and t
 
 The gate is one giant mirrored sphere (radius 600 m in the game: `outer_m` 300 × site scale 2). A space-time rift opens in its middle when a player uses it: the sphere heats up, bursts, and collapses into a toroid whose hole shows the destination. Site entity `shape: "gate_orb"` (`SiteBody` builds `AncientGateOrb`). The mesh is built in code (`SphereMesh`, `TorusMesh`); there is no model file.
 
-- **Use radius** and **choice reset:** unchanged from the earlier design. An ancient gate uses `GatesConfig.ancient_radius_m` (1 000 m) for the near prompt, the code list button, `request_gate_choose`, `request_gate_jump` (`gate_too_far`) and the choice reset: the server clears `PlayerRecord.gate_choice` (and tells the client) when the chosen player's ship is in the gate's location and farther than the radius. A common gate keeps `use_radius_m` (4 000 m).
-- **Open means:** a player ship in the location is within `ancient_radius_m` and its player has a chosen code. The picture uses the local player (`PlayerState.gate_choice`, the local ship); the server uses every player's controlled ship in the instance (escorts do not count).
+- **Use radius:** one radius, `GatesConfig.ancient_radius_m` (2 000 m; the sphere is 600 m, so the band to fly in is wide), for the near prompt, `request_gate_wake`, `request_gate_jump` (`gate_too_far`) and the fly-through approach. A common gate keeps `use_radius_m` (4 000 m). A chosen code (`PlayerRecord.gate_choice`, set by `request_gate_jump(code)`) is still cleared when its player leaves the radius, so a stale choice cannot start a jump.
+- **Open means (user, 2026-12-21):** the gate is woken for the player. The picture uses the local player's woken set (`PlayerState.woken_gates`) and needs the local ship in the location; it has no radius. The server opens the gate when a player with the gate woken has a controlled ship (not an escort) in the instance; the nearest such ship sets the collision facing. Another player's wake does not show on your screen; it only keeps the gate open in the shared collision.
 - **Timeline.** One clock `t` (seconds) per peer. While open it runs forward to `T_end`; while closed it runs back to 0, `collapse_rate` times faster. The picture and the collision are both functions of `t` (same rule, same numbers). Times from `GatesConfig`: `heat_sec`, `burst_sec`, `cool_sec`.
 
   | `t` | Picture | Shape |
@@ -116,6 +116,14 @@ The gate is one giant mirrored sphere (radius 600 m in the game: `outer_m` 300 �
 - **Fly-through waits for the toroid:** `request_gate_jump` is refused with `gate_opening` (toast `GATE OPENING`) until the server clock `t` is past the swap point (the hole is open). So choose a code, wait for the burst, then fly through.
 - All numbers are `GatesConfig` exports (group "Ancient gate orb"), not code.
 
+## 6.3 Waking and the gate menu (user, 2026-12-21)
+
+- **Wake:** `GameEventBus.request_gate_wake()` (dock key near a gate that is not woken). The server checks: a controlled ship in space with no warp (`no_ship`, `busy`), in an ancient gate location with a visible gate site (`no_gate`, `gate_unknown`), within `ancient_radius_m` (`gate_too_far`). It sets `PlayerRecord.woken_gates[system_id] = true` and sends the set to the client (`PlayerState.woken_gates`, with the code lists). A woken gate stays woken for that player: the orb heats and opens from clock 0 on each visit, with no further input.
+- **Saved state:** `woken_gates` is in the register of `system-saving.md` §3 (not saved yet, as the codes).
+- **Gate menu:** the dock key at a woken gate opens the galaxy map in gate mode (`PlayerState.request_mode("galaxy_map")`, then `GalaxyMapUI.show_gates()`). The map zooms out and pans until the current system and every known gate fit the area `UITokens.GATE_MENU_AREA` (clear of the right panel and the tabs); the zoom is the scroll zoom's depth change, limited by the map's zoom range. Every known gate system is marked with a ring and its code. The right panel lists the known gates (instead of NEARBY and RECENT): the code only, plus the system name once the player has visited that system (`PlayerState.visited_locations` has its gate location). The gate of the shown location is not listed. A row selects the star (as a nearby row) and fills SELECTED; the button `FLY THROUGH` sends `request_gate_jump(code)`, closes the map to Pilot mode, and the auto fly-through starts as at a station dock. If the toroid is not formed, the jump is refused with `gate_opening` as before.
+- **Known gate:** a gate whose code is in `known_gate_codes` (`GateNetwork.system_of_code`).
+- Strings are `UITokens.GATE_TEXT_*`. Numbers are `GatesConfig`.
+
 ## 6.1 Not built yet
 
 - Showing the learned technology, lore and leads (no tech system, no log).
@@ -132,4 +140,4 @@ Built in Step 8: glyph code (§4), blind jump list and fly-through (§5, §6), m
 - The glyph system as a game design (real alien glyph art needs a font with the glyphs; placeholder is letters).
 - A UI for sharing codes; whether the group should replace "same location".
 - Gate model: §6.2 (mirror sphere, toroid). Open: the extra damage of a hit (the game has no collision damage yet); the picture is tilted for the camera, so the hole you see is not exactly the flight path; the portal shows the sky only; a real reflection of ships; a ship inside the sphere when it closes.
-- Waking (`docs/ideas/ancient-gate-waking.md`) and in-game decoding (later).
+- In-game decoding (later). Waking is built (§6.3); a cost for waking is still open (`docs/ideas/ancient-gate-waking.md`).

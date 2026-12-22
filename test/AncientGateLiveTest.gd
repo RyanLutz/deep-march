@@ -1,6 +1,6 @@
 extends Node
 
-## Windowed look at the three-ring ancient gate (system-sites_ancient_gate.md §6.2): closed (tumbling), then open (aligned).
+## Windowed run of the ancient gate flow (system-sites_ancient_gate.md §6.3): prompt, wake (G), open, gate menu (G), select.
 ## Godot --path . res://test/AncientGateLiveTest.tscn --resolution 1280x720 -- --start test_hub --start-location test_hub/ancient_gate_1 --shots <dir>
 
 const _MAIN := preload("res://Main.tscn")
@@ -32,35 +32,45 @@ func _shot(name: String, delay: float) -> void:
 	print("[GateLive] ", name, " choice=", PlayerState.gate_choice, " ship=", PlayerState.get_active_ship().global_position)
 
 
+func _press(action: StringName) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	e.pressed = false
+	Input.parse_input_event(e)
+
+
 func _run() -> void:
 	while not _shown or PlayerState.get_active_ship() == null:
 		await get_tree().process_frame
 	await get_tree().create_timer(2.0).timeout
 	var ship := PlayerState.get_active_ship() as Ship
-	for n in get_tree().root.find_children("*", "CanvasLayer", true, false):
-		(n as CanvasLayer).visible = false
 	var cam := get_viewport().get_camera_3d() as GameCamera
 	cam._target_height = 3200.0
-	_place(ship, Vector3(0, 0, 1500))   # outside 1 km: closed
-	await _shot("0_closed", 2.0)
 	var rec: PlayerRecord = Session.records.values()[0]
 	var gs := StarField.get_galaxy_seed()
-	var code := ""
-	for sys in GateNetwork.ancient_systems(gs):
+	for sys in GateNetwork.ancient_systems(gs).slice(0, 3):   # a few known gates for the menu
 		if sys != &"test_hub":
-			code = GateNetwork.code_of(sys, gs)
-			break
-	rec.gate_choice = code
-	PlayerState.gate_choice = code
-	_place(ship, Vector3(0, 0, 900))    # inside 1 km, in front of the gate
-	await _shot("1_red", 2.5)
-	await _shot("2_yellow", 2.0)
-	await _shot("3_white", 2.0)
-	await _shot("4_blue", 1.2)
-	await _shot("5_burst", 0.8)
-	await _shot("6_burst2", 0.5)
-	await _shot("7_toroid", 1.5)
-	await _shot("8_cooling", 3.0)
-	await _shot("9_cool", 9.0)
-	print("[GateLive] DONE")
+			DiscoveryService.learn_code(rec, {"params": {"gate_code": GateNetwork.code_of(sys, gs)}})
+	DiscoveryService.send_gate_codes(rec)
+	_place(ship, Vector3(0, 0, 1500))   # inside 2 km of the gate, outside the sphere
+	await _shot("0_prompt", 2.0)
+	await _press(&"dock")               # wake
+	await _shot("1_waking", 3.0)
+	await _shot("2_open", 14.0)
+	await _press(&"dock")               # gate menu
+	await _shot("3_menu", 1.5)
+	var gc := get_tree().root.find_children("*", "GalaxyContainer", true, false)[0] as GalaxyContainer
+	var vc := get_viewport().get_camera_3d()
+	for code: String in PlayerState.known_gate_codes:
+		var st := StarField.record_for(GateNetwork.system_of_code(code, gs))
+		var w := gc.get_star_world_position(st)
+		print("[GateLive] gate ", code, " screen ", vc.unproject_position(w), " behind ", vc.is_position_behind(w), " dist_gu ", StarField.current_system.galaxy_position.distance_to(st.galaxy_position), " cam_h ", vc.global_position.y)
+	var ids: Array = PlayerState.known_gate_codes.keys()
+	var target := GateNetwork.system_of_code(ids[0], gs)
+	GameEventBus.galaxy_select_requested.emit(target)
+	await _shot("4_selected", 1.0)
+	print("[GateLive] DONE woken=", PlayerState.woken_gates, " mode=", PlayerState.game_mode)
 	get_tree().quit()

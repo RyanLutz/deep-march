@@ -38,6 +38,8 @@ var known_gate_codes: Dictionary = {}
 var found_gates: Dictionary = {}
 ## Ancient gate code the player chose for the next jump (system-sites_ancient_gate.md §5). Not saved.
 var gate_choice: String = ""
+## Ancient gates the player woke (system-sites_ancient_gate.md §6.3): system id → true. Not saved.
+var woken_gates: Dictionary = {}
 ## Ancient mystery finds (system-sites_ancient_gate.md §5.1): technology id, lore id, lead place
 ## (a system id, never a code) → true. Kept for good; in memory until PlayerRecord is saved.
 var known_technologies: Dictionary = {}

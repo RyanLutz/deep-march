@@ -468,6 +468,8 @@ func _enter_galaxy_map() -> void:
 	_set_backdrop_shown(false)
 	if _galaxy_container != null:
 		_map_dist = _galaxy_container.activate_map_rendering()
+		if PlayerState.gate_menu:
+			_fit_known_gates()
 	_update_procedural_field()
 	_update_celestial_pass()
 	if _event_bus:
@@ -630,6 +632,41 @@ func _rotate_container(yaw: float, pitch: float) -> void:
 	t.origin = pivot + rot * (t.origin - pivot)
 	t.basis = (rot * t.basis).orthonormalized()
 	_galaxy_container.global_transform = t
+
+
+## Gate menu (system-sites_ancient_gate.md §6.3): zoom and pan the map until the current system and every
+## known ancient gate sit inside UITokens.GATE_MENU_AREA (clear of the right panel and the tabs). The
+## plane is tilted, so a few passes settle it. Zoom is the scroll zoom's depth change.
+func _fit_known_gates() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var area := UITokens.GATE_MENU_AREA
+	var gs := StarField.get_galaxy_seed()
+	for _pass in 4:
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		var stars: Array = [StarField.current_system]
+		for code: String in PlayerState.known_gate_codes:
+			stars.append(StarField.record_for(GateNetwork.system_of_code(code, gs)))
+		for star: SFStarRecord in stars:
+			if star == null:
+				continue
+			var w := _galaxy_container.get_star_world_position(star)
+			if not is_position_behind(w):
+				var p := unproject_position(w) / vp
+				lo = lo.min(p)
+				hi = hi.max(p)
+		if lo.x == INF:
+			return
+		var need := maxf((hi.x - lo.x) / area.size.x, (hi.y - lo.y) / area.size.y)
+		if need > 0.0:   # one system only: no zoom
+			var dist := clampf(_map_dist * need, _container_zoom_min, _container_zoom_max)
+			_galaxy_container.global_transform.origin.y += _map_dist - dist
+			_map_dist = dist
+			_galaxy_container.map_focus_dist = dist
+		# Pan: the middle of the stars to the middle of the area (screen share → world at the focus depth).
+		var wpp := 2.0 * tan(deg_to_rad(fov) * 0.5) * _map_dist / vp.y
+		var d := (area.get_center() - (lo + hi) * 0.5 / (1.0 if need <= 0.0 else need)) * vp
+		_galaxy_container.global_transform.origin += (global_basis.x * d.x - global_basis.y * d.y) * wpp
 
 
 ## Scroll zoom: change the focus depth, clamped to a band below the fixed camera.

@@ -4,9 +4,9 @@ class_name AncientGateOrb
 ## The ancient gate model (system-sites_ancient_gate.md §6.2): a mirror sphere that heats up, bursts and
 ## becomes a toroid with a portal in its hole. The picture turns toward the local ship and tilts toward the camera. Child of the gate's SiteBody.
 ## One clock `_t` drives the picture and the collision: it runs forward while the gate is open and back
-## while it is closed. Picture: every peer, from the local player's choice and ship. Server: also the
+## while it is closed. Picture: every peer, from the local player's woken set and ship. Server: also the
 ## collision shape (sphere before the swap, toroid after), the gate_opening check, and the clearing of
-## the choice of a player who left `ancient_radius_m`.
+## the choice of a player who left `ancient_radius_m`. Open = woken (system-sites_ancient_gate.md §6.3).
 
 const CHECK_SEC := 0.25
 const GROUP := &"ancient_gate_orb"
@@ -164,30 +164,34 @@ func _same_place(ship: Node3D) -> bool:
 	return is_instance_valid(ship) and ship.get_parent() == _body.get_parent()
 
 
-## Picture: the local player has a chosen code and is inside the radius.
+## System id of the gate's location (the key of the woken set).
+func _system() -> StringName:
+	var inst := _body.get_parent() as LocationInstance
+	return inst.definition.system_id if inst != null and inst.definition != null else &""
+
+
+## Picture: the gate is woken for the local player and the local ship is in this location.
 func _local_open() -> bool:
-	var ship := PlayerState.active_ship
-	return PlayerState.gate_choice != "" and _same_place(ship) \
-			and _flat_dist(ship.global_position) <= _cfg.ancient_radius_m
+	return PlayerState.woken_gates.has(_system()) and _same_place(PlayerState.active_ship)
 
 
-## Server: every player's controlled ship (not escorts) with a chosen code inside the radius opens the
-## gate; a chosen code is cleared when its player leaves the radius.
+## Server: a player who woke the gate and has a controlled ship (not escorts) here opens it; the nearest
+## such ship sets the collision facing. A chosen code is cleared when its player leaves the radius.
 func _server_check() -> void:
 	var open := false
 	var best := INF
 	_srv_ship = null
 	for rec: PlayerRecord in Session.records.values():
 		var ship := rec.controlled_ship()
-		if rec.gate_choice == "" or ship == null or ship.get_parent() != _body.get_parent():
+		if ship == null or ship.get_parent() != _body.get_parent():
 			continue
 		var d := _flat_dist(ship.global_position)
-		if d <= _cfg.ancient_radius_m:
+		if rec.woken_gates.has(_system()):
 			open = true
 			if d < best:
 				best = d
 				_srv_ship = ship
-		else:
+		if rec.gate_choice != "" and d > _cfg.ancient_radius_m:
 			rec.gate_choice = ""
 			Session.to_peer(rec.peer_id, PlayerState.client_set_gate_choice, [""], true, 8)
 	_srv_open = open

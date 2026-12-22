@@ -103,6 +103,8 @@ signal peer_left(peer_id: int)                                                  
 # ─── Server-only (P5) ──────────────────────────────────────────────────────────
 signal instance_bus_ready(bus: Node)                                              # [G server] each LocationEventBus
 signal request_gate_choose(code: String)                                               # [G→I] Step 8; choose a known ancient gate code for the next jump; RequestRouter checks it is known, sets PlayerRecord.gate_choice (system-sites_ancient_gate.md §5)
+signal request_gate_wake()                                                            # [G→I] ancient gate: wake it for this player (system-sites_ancient_gate.md §6.3); RequestRouter checks, sets PlayerRecord.woken_gates
+signal gate_menu_requested()                                                          # [G] the dock key at a woken ancient gate: open the galaxy map in gate mode (SystemMap)
 signal request_share_gate_code(code: String, to_peer: int)                             # [G→I] Step 8; send one known code to a player in the same location (system-sites_ancient_gate.md §5.2)
 signal code_shared(from_peer: int, to_peer: int)                                       # [G client] Step 8; server → both players after a share; no code in it
 signal request_scan()                                                                  # [G→I] Build 10; scan from the controlled ship; RequestRouter → DiscoveryService.start_scan (system-discovery.md)

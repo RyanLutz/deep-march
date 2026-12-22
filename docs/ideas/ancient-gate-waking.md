@@ -1,6 +1,6 @@
 # Waking an ancient gate
 
-Status: raw (user, 2026-12-17). For later. First the basic mechanic (`system-sites_ancient_gate.md`) is settled.
+Status: in spec (the basic wake, free, one press, kept per player: `system-sites_ancient_gate.md` §6.3, user 2026-12-21). A wake cost is still raw. First the basic mechanic (`system-sites_ancient_gate.md`) is settled.
 
 ## User's idea
 - An ancient gate is woken before it opens. The user likes this idea.

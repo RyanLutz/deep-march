@@ -28,6 +28,7 @@ func _ready() -> void:
 	sigs.append(&"request_cruise_toggle")
 	sigs.append(&"request_gate_jump")
 	sigs.append(&"request_gate_choose")
+	sigs.append(&"request_gate_wake")
 	sigs.append(&"request_share_gate_code")
 	sigs.append(&"request_scan")
 	sigs.append(&"request_share_discovery")
@@ -76,6 +77,9 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		return
 	if sig == &"request_gate_jump":
 		_gate_jump(rec, args)
+		return
+	if sig == &"request_gate_wake":
+		_gate_wake(rec)
 		return
 	if sig == &"request_gate_choose":
 		choose_code(rec, String(args[0]))
@@ -329,6 +333,33 @@ func _gate_jump(rec: PlayerRecord, args: Array, crossed := false) -> void:
 		rec.gate_choice = ""   # the choice is used up by the jump
 		Session.to_peer(rec.peer_id, PlayerState.client_set_gate_choice, [""], true, 8)
 	GameEventBus.gate_jump_requested.emit(rec.peer_id, ship, StringName(why))
+
+
+## Wake the ancient gate of the sender's location for the sender (system-sites_ancient_gate.md §6.3).
+func _gate_wake(rec: PlayerRecord) -> void:
+	var ship := rec.controlled_ship()
+	var inst := ship.get_parent() as LocationInstance if ship != null else null
+	var why := ""
+	if ship == null or rec.docked_at != "":
+		why = "no_ship"
+	elif ship.is_warp_active():
+		why = "busy"
+	elif inst == null or ContentRegistry.get_location_kind(inst.definition.kind).galaxy_pass != "ancient_gate":
+		why = "no_gate"
+	else:
+		var def := inst.definition
+		var index := GateNetwork.gate_site_index(def)
+		var at := inst.to_local(ship.global_position)
+		at.y = 0.0
+		if index < 0 or not DiscoveryService.is_visible(rec, def, index):
+			why = "gate_unknown"
+		elif at.distance_to((def.sites[index] as Dictionary).get("position", Vector3.ZERO)) > GateNetwork.config().ancient_radius_m:
+			why = "gate_too_far"
+	if why != "":
+		_reject(rec.peer_id, &"request_gate_wake", why)
+		return
+	rec.woken_gates[inst.definition.system_id] = true
+	DiscoveryService.send_gate_codes(rec)
 
 
 ## Choose an ancient gate code for the next jump (system-sites_ancient_gate.md §5). False when unknown.
