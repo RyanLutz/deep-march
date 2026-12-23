@@ -10,6 +10,11 @@ class_name WeaponDefinition
 @export var description: String = ""
 
 # ─── Stats ────────────────────────────────────────────────────────────────────
+## Loadout item fields (system-loadout.md §5).
+@export_enum("small", "medium", "large") var size: String = "small"
+@export var power_draw: float = 0.0
+@export var mass: float = 0.0
+@export var price: int = 0
 @export var stats: Dictionary = {}
 
 # ─── Assets & Effects ─────────────────────────────────────────────────────────

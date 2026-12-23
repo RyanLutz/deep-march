@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"very_large_asteroid"
 display_name = "Very Large Asteroid"
+always_visible = true
 category = "natural"
 params = {
 "entity": {

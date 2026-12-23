@@ -13,6 +13,7 @@ var _current: StringName = &""
 var _hovered: StringName = &""
 var _list_hovered: StringName = &""      # row under the mouse in the location list
 var _selected: StringName = &""
+var _pan := Vector2.ZERO                  # pixels
 var _extent: float = 1.0                 # map units at MAP_FIT_FRACTION of the half-size
 var _overlays: Dictionary = {}           # key → { points: PackedVector3Array, color, label }
 
@@ -32,6 +33,7 @@ func set_system(system_id: StringName, current: StringName) -> void:
 	_list_hovered = &""
 	_selected = &""
 	_extent = 1.0
+	_pan = Vector2.ZERO
 	for d in _defs:
 		_extent = maxf(_extent, _flat(d.system_position).length())
 	for p: Dictionary in _bodies.get("planets", []):
@@ -69,7 +71,7 @@ func clear_overlay(key: StringName) -> void:
 
 ## System-map position (Y = 0) → local pixel position in this control.
 func map_to_view(map_pos: Vector3) -> Vector2:
-	return size * 0.5 + _flat(map_pos) * _scale()
+	return size * 0.5 + _pan + _flat(map_pos) * _scale()
 
 
 func _scale() -> float:
@@ -88,7 +90,14 @@ static func _star_pos(s: Dictionary) -> Vector2:
 # ─── Input ───────────────────────────────────────────────────────────────────
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
+	if event is InputEventPanGesture:
+		_pan -= event.delta * UITokens.MAP_GESTURE_PAN_PX
+		queue_redraw()
+		accept_event()
+	elif event is InputEventMouseMotion:
+		if event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_MIDDLE | MOUSE_BUTTON_MASK_RIGHT):
+			_pan += event.relative
+			queue_redraw()
 		var hit := _pick(event.position)
 		if hit != _hovered:
 			_hovered = hit
@@ -120,7 +129,7 @@ func _pick(pos: Vector2) -> StringName:
 # ─── Drawing ─────────────────────────────────────────────────────────────────
 
 func _draw() -> void:
-	var c := size * 0.5
+	var c := size * 0.5 + _pan
 	var k := _scale()
 	var w := UITokens.MAP_LINE_WIDTH
 	for b: Dictionary in _bodies.get("belts", []):

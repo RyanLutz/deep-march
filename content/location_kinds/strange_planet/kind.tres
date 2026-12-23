@@ -54,6 +54,7 @@ own_stream = true
 
 [resource]
 script = ExtResource("1")
+always_known = true
 display_name = "Strange Planet"
 order = 60
 placement = "at_planet"

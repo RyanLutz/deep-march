@@ -26,6 +26,8 @@ var _turrets = null   # Array of TurretComponent, built on first get_turrets()
 var thruster_force: float = 0.0
 var torque_thrust_ratio: float = 0.0
 var max_torque: float = 0.0
+## Share of max_torque the steering assist plans to brake with: below 1 it starts to brake earlier.
+var steering_brake: float = 1.0
 ## Cruise (system-cruise.md): thruster_force and max_speed are scaled while true. Writer: set_cruise.
 var cruise: bool = false
 var _ghost := false           # cruise ended but the ship still overlaps a body: not solid yet
@@ -136,12 +138,14 @@ func initialize_stats(stats: Dictionary) -> void:
 	_apply_mass()
 	max_speed = stats.get("max_speed", 300.0)
 	linear_damp = stats.get("linear_drag", 0.05)
+	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE   # no project default on top: 0 = no turn-rate limit
 	angular_damp = stats.get("angular_drag", 3.0)
 	alignment_drag_base = stats.get("alignment_drag_base", stats.get("alignment_drag", 0.3))
 	alignment_drag_current = alignment_drag_base
 	thruster_force = stats.get("thruster_force", 12000.0)
 	torque_thrust_ratio = stats.get("torque_thrust_ratio", 0.3)
 	max_torque = stats.get("max_torque", 4000.0)
+	steering_brake = stats.get("steering_brake", 1.0)
 
 	# Combat
 	hull_max = stats.get("hp", 100.0)
@@ -237,12 +241,12 @@ func _compute_steering_torque() -> float:
 	var omega := angular_velocity.y
 
 	var inv_tensor := get_inverse_inertia_tensor()
-	var I_yy := 1.0 / maxf(inv_tensor.y.y, 0.001)
-	var max_alpha := max_torque / maxf(I_yy, 0.001)
+	var I_yy := 1.0 / maxf(inv_tensor.y.y, 1e-12)   # inverse of a heavy ship is far below 0.001
+	var max_alpha := max_torque / I_yy
 	# Follow the braking curve: full torque far out, full reverse torque past the curve,
 	# linear near the target (no frame-by-frame torque flips). Physics spec §Assisted Steering.
 	var e := absf(heading_error)
-	var omega_target := signf(heading_error) * minf(sqrt(2.0 * max_alpha * e), _BALANCE.steering_settle_gain * e)
+	var omega_target := signf(heading_error) * minf(sqrt(2.0 * max_alpha * steering_brake * e), _BALANCE.steering_settle_gain * e)
 	var torque := I_yy * (omega_target - omega) / get_physics_process_delta_time()
 	return clampf(torque, -max_torque, max_torque)
 

@@ -17,6 +17,8 @@ var _event_bus: Node
 
 
 func _ready() -> void:
+	# The map window is 80 % opaque: HUD text must not show through. Alpha, so the mode's own `visible` stays.
+	GameEventBus.system_map_toggled.connect(func(open: bool) -> void: modulate.a = 0.0 if open else 1.0)
 	_event_bus = GameEventBus
 	if _event_bus:
 		_event_bus.game_mode_changed.connect(_on_game_mode_changed)

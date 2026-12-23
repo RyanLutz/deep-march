@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"asteroid_field"
 display_name = "Asteroid Field"
+always_visible = true
 category = "natural"
 params = {
 "field": {

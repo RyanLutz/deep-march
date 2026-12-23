@@ -94,3 +94,7 @@ Corner minimap, sensor range for ships, order queue (Shift right click), context
 - A move point outside the boundary is clamped.
 
 The contact and known tiers are checked in `test/DiscoveryCheck.tscn` (`LocalMapView.tier_of`).
+
+## Pan and window (user 2026-12-21)
+
+Pan on LOCAL and SYSTEM: right drag, middle drag or a trackpad two-finger gesture (SYSTEM also left drag). On LOCAL, a right click without a drag still gives an order (on release). The window background is `MAP_BG_ALPHA` (80 %) opaque. The list is narrow (`MAP_LIST_WIDTH`), laid over the right side of the map, with no background of its own.

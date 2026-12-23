@@ -10,6 +10,7 @@ point_count = 3
 script = ExtResource("1")
 id = &"radiation_zone"
 display_name = "Radiation Zone"
+always_visible = true
 category = "hazard"
 params = {
 "footprint_m": 3000.0,

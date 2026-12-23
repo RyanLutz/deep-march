@@ -34,9 +34,9 @@ galaxy_data = ExtResource("2")
 galaxy_scene = ExtResource("3")
 galaxy_camera = ExtResource("4")
 orchestrator = {
-"player_faction": "sol",
-"player_ship_class": "zenith",
-"player_ship_variant": "zenith_sol_c01",
+"player_faction": "civic_transit_union",
+"player_ship_class": "civic_shuttle",
+"player_ship_variant": "civic_shuttle_a",
 "player_starting_escorts": [{
 "ai_profile": "fleet_default",
 "offset": [-60.0, 60.0],

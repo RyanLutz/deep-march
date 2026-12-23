@@ -5,7 +5,10 @@
 [resource]
 script = ExtResource("1")
 display_name = "Standard Shield Generator"
-type = "shield"
+category = "shield"
 size = "medium"
-stats = {"shield_max": 200, "shield_regen_rate": 14, "shield_regen_delay": 4, "shield_regen_power_draw": 20, "power_capacity": 0, "mass": 50}
+stats = {"shield_max": 60, "shield_regen_rate": 8, "shield_regen_delay": 5, "shield_regen_power_draw": 10}
+power_draw = 8.0
+mass = 50.0
+price = 2000
 assets = {"icon": "icon.png"}

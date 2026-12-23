@@ -4564,3 +4564,22 @@ User: rethink the gate as a giant mirrored sphere. It starts to glow red, then y
 ## 2026-12-21 — Ancient gate: wake with the dock key, gate menu on the galaxy map
 User: the 1 km use radius was too small for the 600 m sphere, and the gate must not be used from the local map. It works like a station: a toast and the dock key (G). The first G wakes the gate for that player and it stays woken. A woken gate opens (heat, burst, toroid) with no more input and no radius. G at a woken gate opens the galaxy map zoomed out with every known gate marked and a right-hand list of known gates: code only, plus the system name once that system was visited. Picking a row and FLY THROUGH starts the auto fly-through as docking does. The picture is per player: another player's wake is not shown to you. Radius: `ancient_radius_m` 2 000 m for the prompt, wake and jump. Removed: the code list on the local map and the open-by-choice rule. New: `request_gate_wake`, `PlayerRecord.woken_gates`, `PlayerState.woken_gates`, `PlayerState.gate_menu`, `gate_menu_requested`, `GameCamera._fit_known_gates`, `UITokens.GATE_MENU_AREA`. Woken gates are not saved yet (register row added). Spec updated: yes (`system-sites_ancient_gate.md` §6, §6.2, §6.3).
 
+
+## 2026-12-21 — Test player ship: hand-built civic shuttle
+User: the player is the civilian shuttle with all the A parts, faction civilian; delete the B variants. kit.blend is now built from the hand parts in parts.blend (`assets/blender/shipgen/civic_kit_from_parts.py`); `data/world_config.tres` sets the player ship and faction `civic_transit_union`. Spec updated: no
+Follow-up: the shuttle whipped round. angular_drag 0.8 and new ship stat steering_brake 0.5 (brake earlier). Spec updated: yes
+Root cause of the whip: the steering assist clamped inverse inertia to 0.001, so any ship with inertia over 1000 braked too late. Fixed for all ships; shuttle steering_brake 0.7. Spec updated: yes (formula unchanged)
+
+## 2026-12-21 — Maps: natural objects always visible, pan, narrow list
+User: large and natural objects are always visible; the maps need pan; the right side lists are too large and opaque; try an 80 % map background. Spec updated: yes
+- 2026-12-22 Item art: the 8 goods have pictures (`item-art` skill: accurate isometric drawing, cel shading, light from the upper left); the MARKET row shows them (32 px, row 36 px). Spec updated: yes
+- 2026-12-22 Loadout (user): spare items in station storage; fit limited by slot, size, power; refit at stations and for small ships docked in larger ships; modules have stats and active abilities. Draft spec system-loadout.md. Civic shuttle cargo_volume 40. Spec updated: yes
+- 2026-12-22 Loadout (user): all parts swappable (replaces "parts are fixed by the variant"); parts are ship specific, cores and modules are not; sized cores give power; parts draw power; module slots come from parts; parts have kinds and tiers. Spec updated: yes (draft)
+- 2026-12-22 Loadout (user): a module slot accepts one module type only. Spec updated: yes (draft)
+- 2026-12-23 Loadout (user): a module has one category; a module slot, defined on a part, accepts one or more categories; no per-ship category limit. Replaces 'one module type per slot'. Spec updated: yes (draft)
+- 2026-12-23 Loadout UI (user): dock module has a ship trading tab and a FLEET tab; loadout screen with top-down ship preview and parts list; simpler in-flight version. Spec updated: yes (draft)
+- 2026-12-23 Loadout UI (user): weapons column left, preview centre, parts right; swap lists show stored and for-sale items; in-flight menu is view only. Spec updated: yes (draft)
+- 2026-12-23 Loadout UI (user): in the flight menu, modules that use power can be switched on and off; replaces 'view only'. Spec updated: yes (draft)
+- 2026-12-23 Loadout UI (user): a switched-off module gives no effect; weapon fire groups can be changed in the flight menu. Spec updated: yes (draft)
+- 2026-12-23 Loadout UI (user): module selection view has the fitted module info on top and OWNED / FOR SALE tabs below. Spec updated: yes (draft)
+- 2026-12-23 Loadout L1 built: part entry is the part_stats entry with extra keys (not a nested 'stats'); a part position is one kit slot; hardpoint sizes are listed on the part; shuttle core mass and shield moved out of base stats into core_civic_small and shield_standard (same totals). Slot categories and power numbers are placeholders. Spec updated: yes

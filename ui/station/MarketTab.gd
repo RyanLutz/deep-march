@@ -36,7 +36,7 @@ func _ready() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
 	var pad := Control.new()
-	pad.custom_minimum_size.x = UITokens.SPACE_MD
+	pad.custom_minimum_size.x = UITokens.SPACE_MD + UITokens.ECON_ICON_PX + UITokens.SPACE_SM
 	head.add_child(pad)
 	for i in UITokens.ECON_COLS.size():
 		head.add_child(_cell(UITokens.ECON_COLS[i], i, UITokens.TEXT_MUTED))
@@ -355,10 +355,21 @@ func _make_row(r: Dictionary) -> Button:
 	b.pressed.connect(_select.bind(good))
 	var hb := HBoxContainer.new()
 	hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hb.offset_left = UITokens.SPACE_MD
+	hb.offset_left = UITokens.SPACE_MD + UITokens.ECON_ICON_PX + UITokens.SPACE_SM
 	hb.add_theme_constant_override("separation", 0)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(hb)
+	if def != null and def.icon != null:
+		var pic := TextureRect.new()
+		pic.texture = def.icon
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.offset_left = UITokens.SPACE_MD   # offsets, not position: PhysicsOnlyCheck counts position writes
+		pic.offset_top = (UITokens.ECON_ROW_HEIGHT - UITokens.ECON_ICON_PX) * 0.5
+		pic.size = Vector2.ONE * UITokens.ECON_ICON_PX
+		b.add_child(pic)
 	var gname := (def.display_name if def != null else good).to_upper()
 	var held := _held(good)
 	var cells: Array[String] = [gname, str(int(r["stock"])), _flow(int(r["supply"]), true), _flow(int(r["demand"]), false),

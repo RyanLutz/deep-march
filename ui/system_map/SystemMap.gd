@@ -293,7 +293,7 @@ func _refresh() -> void:
 func _refresh_local() -> void:
 	var def := LocationDirectory.get_definition(_current)
 	_title.text = "LOCAL MAP — %s" % (def.display_name.to_upper() if def else "")
-	_hint.text = "Left: select.  Right: order.  Wheel: zoom.  Middle drag: pan.  1 / 2 / 3: tabs.  M / Esc: close."
+	_hint.text = "Left: select.  Right: order.  Wheel: zoom.  Right drag: pan.  1 / 2 / 3: tabs.  M / Esc: close."
 	_local_map.open(LocationDirectory.radius_of(def), def)
 	for node: Node3D in _local_map.listed():
 		var b := _list_button(_local_map.name_of(node))
@@ -336,7 +336,7 @@ func _list_button(text: String) -> Button:
 
 func _style_list_button(b: Button, active: bool) -> void:
 	UITokens.style_button(b, active)
-	UITokens.apply_font_data(b, UITokens.SIZE_DATA)
+	UITokens.apply_font_data(b, UITokens.SIZE_DATA_SMALL)
 
 
 func _select(id: StringName) -> void:
@@ -379,7 +379,7 @@ func _build() -> void:
 	_panel.anchor_right = 1.0 - margin
 	_panel.anchor_bottom = 1.0 - margin
 	var sb := UITokens.panel_style()
-	sb.bg_color = UITokens.SURFACE_OPAQUE   # full screen: the HUD must not show through
+	sb.bg_color = Color(UITokens.SURFACE_OPAQUE, UITokens.MAP_BG_ALPHA)
 	sb.set_content_margin_all(UITokens.SPACE_LG)
 	_panel.add_theme_stylebox_override("panel", sb)
 	_layer.add_child(_panel)
@@ -391,24 +391,23 @@ func _build() -> void:
 	_title.add_theme_color_override("font_color", UITokens.TEXT_PRIMARY)
 	vb.add_child(_title)
 
-	var hb := HBoxContainer.new()
-	hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(hb)
+	var area := Control.new()
+	area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(area)
 	_map = SystemMapView.new()
-	_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_map.location_clicked.connect(_select)
-	hb.add_child(_map)
+	area.add_child(_map)
 	_local_map = LocalMapView.new()
-	_local_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_local_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_local_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_local_map.visible = false
-	hb.add_child(_local_map)
+	area.add_child(_local_map)
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_stretch_ratio = UITokens.MAP_LIST_RATIO
-	hb.add_child(scroll)
+	var scroll := ScrollContainer.new()   # laid over the map, no background of its own
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	scroll.offset_left = -UITokens.MAP_LIST_WIDTH
+	scroll.offset_top = UITokens.MAP_LIST_TOP
+	area.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)

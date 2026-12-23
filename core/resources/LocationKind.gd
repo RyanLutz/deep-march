@@ -64,3 +64,5 @@ class_name LocationKind
 ## Replace the global minimum star-light elevation for this kind (Q2), e.g. a corona-skim silhouette.
 @export var override_light_elevation: bool = false
 @export_range(0.0, 90.0) var light_min_elevation_deg: float = 35.0
+## Large natural place: the system map always shows it (system-discovery.md).
+@export var always_known: bool = false

@@ -7,6 +7,7 @@ extends Node
 var ships: Dictionary = {}       # id -> ShipDefinition
 var weapons: Dictionary = {}     # id -> WeaponDefinition
 var modules: Dictionary = {}     # id -> ModuleDefinition
+var cores: Dictionary = {}       # id -> CoreDefinition (system-loadout.md §5)
 var effect_atoms: Dictionary = {}      # id -> AtomResource subclass
 var effect_composites: Dictionary = {} # id -> EffectResource
 var systems: Dictionary = {}     # system id (folder) -> SystemData (authored systems)
@@ -35,6 +36,7 @@ func _ready() -> void:
 	_scan_content_directory("res://content/ships", ships, "ship.tres")
 	_scan_content_directory("res://content/weapons", weapons, "weapon.tres")
 	_scan_content_directory("res://content/modules", modules, "module.tres")
+	_scan_content_directory("res://content/cores", cores, "core.tres")
 	_scan_content_directory("res://content/effects/atoms", effect_atoms, "atom.tres")
 	_scan_content_directory("res://content/effects/composites", effect_composites, "effect.tres")
 	_scan_content_directory("res://content/systems", systems, "system.tres")
@@ -144,6 +146,10 @@ func get_weapon(id: String) -> WeaponDefinition:
 
 func get_module(id: String) -> ModuleDefinition:
 	return modules.get(id, null)
+
+
+func get_core(id: String) -> CoreDefinition:
+	return cores.get(id, null)
 
 
 func get_composite(id: String) -> EffectResource:

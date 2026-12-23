@@ -181,6 +181,7 @@ start_fraction = 0.0
 
 [resource]
 script = ExtResource("1")
+always_known = true
 display_name = "Planet Orbit"
 order = 10
 placement = "at_planet"

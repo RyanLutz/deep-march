@@ -387,6 +387,8 @@ produces the same name.
 loadout override. Parts are fixed by the variant; only weapons and modules can be
 overridden at spawn.
 
+**Changed 2026-12-22 (not built):** players will swap parts. A variant then is only a starting preset. See `system-loadout/system-loadout.md`.
+
 The spawn flow resolves stats from the class Resource, assembles the part tree,
 discovers hardpoints, mounts weapons, attaches turret components, applies faction colors, and attaches AI or
 player components. `ShipFactory.build_visual(class_id, variant_id, faction)` builds the same

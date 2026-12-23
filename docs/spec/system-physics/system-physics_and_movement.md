@@ -232,13 +232,15 @@ decision is based on whether the ship's angular velocity is large enough that it
 overshoot the target before it can stop at maximum torque.
 
 The controller follows the braking curve: target spin
-`ω_target = sign(error) · min(√(2 · α_max · |error|), k · |error|)` (α_max = `max_torque` / I;
+`ω_target = sign(error) · min(√(2 · α_max · b · |error|), k · |error|)` (b = ship stat
+`steering_brake`, default 1; below 1 the ship starts to brake earlier) (α_max = `max_torque` / I;
 k = `GameplayBalance.steering_settle_gain`, the linear zone near the target). Torque is
 `I · (ω_target − ω) / Δt`, clamped to ±`max_torque`. Far from the target this is full torque
 (accelerate); past the curve it is full reverse torque (brake); near the target it falls
 to zero, so the ship settles without frame-by-frame torque flips (decision 2026-11-29).
 Fighters use low `angular_drag`, so the spin-up and slow-down are visible; high
 `angular_drag` caps spin speed fast and reads as a constant turn rate.
+`angular_drag` replaces the project default damping, so 0 gives no turn-rate limit: only torque and inertia act.
 
 This produces smooth deceleration that lands on the cursor heading without oscillation.
 Heavier ships with higher moment of inertia simply take longer to turn — the lag is

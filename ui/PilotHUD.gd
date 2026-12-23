@@ -81,6 +81,8 @@ var _weapon_grid: GridContainer = null
 # ─── Lifecycle ────────────────────────────────────────────────────────────────
 
 func _ready() -> void:
+	# The map window is 80 % opaque: HUD text must not show through. Alpha, so the mode's own `visible` stays.
+	GameEventBus.system_map_toggled.connect(func(open: bool) -> void: modulate.a = 0.0 if open else 1.0)
 	_event_bus = GameEventBus
 	_perf      = PerformanceMonitor
 

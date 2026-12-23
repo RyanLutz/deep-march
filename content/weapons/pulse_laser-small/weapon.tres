@@ -8,6 +8,9 @@ weapon_id = "pulse_laser"
 display_name = "Pulse Laser"
 archetype = "energy_pulse"
 description = "Energy weapon firing concentrated photon bursts. Effective against shields."
+size = "small"
+power_draw = 6.0
+price = 1500
 stats = {
 "component_damage_ratio": 0.6,
 "damage": 15,

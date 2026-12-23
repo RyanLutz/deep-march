@@ -23,6 +23,8 @@ class_name ShipDefinition
 @export var hardpoint_types: Dictionary = {}
 ## Arc in degrees per turret hardpoint id; overrides the type's arc (weapons spec §5, Built-in Turrets).
 @export var turret_arcs: Dictionary = {}
+## Largest core the ship takes. Module slots come from the parts (part_stats, system-loadout.md §5).
+@export_enum("small", "medium", "large") var core_size: String = "small"
 @export var module_slots: Array = []
 @export var default_loadout: Dictionary = {}
 @export var color_scheme: Dictionary = {}

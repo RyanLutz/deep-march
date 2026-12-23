@@ -109,6 +109,7 @@ start_fraction = 0.0
 
 [resource]
 script = ExtResource("1")
+always_known = true
 display_name = "Moon Orbit"
 order = 25
 placement = "at_moon"

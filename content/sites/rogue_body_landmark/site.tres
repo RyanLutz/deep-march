@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"rogue_body_landmark"
 display_name = "Rogue Body Landmark"
+always_visible = true
 category = "natural"
 params = {
 "entity": {

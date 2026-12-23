@@ -128,6 +128,8 @@ func knows_location(d: LocationDefinition) -> bool:
 	if SiteGenerator.manual_start and sd != null and sd.test_only:
 		return true   # --start (manual testing): a test system lists every location
 	var k: LocationKind = ContentRegistry.get_location_kind(d.kind)
+	if k != null and k.always_known:
+		return true
 	if k == null or k.galaxy_pass == "none":
 		return false
 	return k.galaxy_pass == "jump_gate" \

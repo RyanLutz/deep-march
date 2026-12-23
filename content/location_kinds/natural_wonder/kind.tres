@@ -54,6 +54,7 @@ own_stream = true
 
 [resource]
 script = ExtResource("1")
+always_known = true
 display_name = "Natural Wonder"
 order = 62
 placement = "random"

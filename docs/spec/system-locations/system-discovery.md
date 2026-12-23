@@ -107,3 +107,7 @@ Values are data in `SitesConfig` (`data/sites_config.tres`, group Discovery). Th
 - Cost and UI of manual sharing.
 - Whether faction data can be bought.
 - How the scan fits `system-sensors/system-ship_identification.md` (detection and identification ranges are not designed yet).
+
+## Large natural objects (user 2026-12-21)
+
+Large natural objects are always visible on the maps. System map: a location kind with `always_known` (belt, planet and moon orbit, wonders). Local map: a site with `always_visible` (asteroid field, very large asteroid, debris field, ice pocket, gas cloud, radiation zone, landmarks) draws as a ring at its size, with its name. This replaces "hidden until discovered" for their position and name on the maps only. Discovery, `discover_xp` and hidden objects do not change.

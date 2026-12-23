@@ -61,6 +61,7 @@ own_stream = true
 
 [resource]
 script = ExtResource("1")
+always_known = true
 display_name = "Spatial Rift"
 order = 63
 placement = "random"

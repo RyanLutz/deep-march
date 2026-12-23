@@ -40,6 +40,7 @@ graphify update .
 - `test/LocationSeedCheck.tscn` — headless check that authored locations do not change seeded generation
 - `test/TrafficCheck.tscn` — headless check of traffic sites and spawns (determinism, counts by population, path flight by thrust, no hostile traffic); wrap it in PhysicsMotionCheck for the physics-only rule
 - `test/KitShipTest.tscn` — spawns the kit-built Zenith and prints parts, hulls, hardpoints, engine points; with `-- --out <folder>` (windowed) saves top, angle and rear pictures
+- `test/FitCheck.tscn` — headless check of the loadout fit rules (slot category, size, power budget, part swap) and stat sums
 - `test/FixedCantCheck.tscn` — headless check that a fixed hardpoint cants up to ±2° toward the aim point
 - `test/TurretCheck.tscn` — headless check that a built-in turret aims within its arc, its hardpoints share the yaw, and other hardpoints still aim alone
 - `test/TurretImportCheck.tscn` — headless check that turrets from a real parts.blend (`test/turret_parts/`, made by its `make_parts.py`) import under their hull parts, share meshes, carry weapons and aim

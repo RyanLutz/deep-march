@@ -15,6 +15,7 @@ var _mouse := Vector2.ZERO
 var _press := Vector2.ZERO
 var _pressed := false
 var _boxing := false
+var _right_from := Vector2.INF   # right button down here; INF after it became a drag
 var _dock_button := Button.new()         # shown at a picked station
 var _cruise_button := Button.new()       # shown at a picked station site (system-cruise.md)
 var _buttons := HBoxContainer.new()      # DOCK, CRUISE
@@ -386,7 +387,10 @@ func _live_selection() -> Array[int]:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		_mouse = event.position
-		if event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+		if _right_from.distance_to(_mouse) >= UITokens.LOCAL_MAP_DRAG_PX:
+			_right_from = Vector2.INF
+		if event.button_mask & MOUSE_BUTTON_MASK_MIDDLE \
+				or (event.button_mask & MOUSE_BUTTON_MASK_RIGHT and _right_from == Vector2.INF):
 			pan(event.relative)
 		if _pressed and _press.distance_to(_mouse) >= UITokens.LOCAL_MAP_DRAG_PX:
 			_boxing = true
@@ -397,8 +401,11 @@ func _gui_input(event: InputEvent) -> void:
 				zoom_at(e.position, 1.0 / UITokens.LOCAL_MAP_ZOOM_STEP)
 			MOUSE_BUTTON_WHEEL_DOWN when e.pressed:
 				zoom_at(e.position, UITokens.LOCAL_MAP_ZOOM_STEP)
-			MOUSE_BUTTON_RIGHT when e.pressed:
-				right_click(e.position)
+			MOUSE_BUTTON_RIGHT:
+				if e.pressed:
+					_right_from = e.position
+				elif _right_from != Vector2.INF:
+					right_click(e.position)
 			MOUSE_BUTTON_LEFT:
 				if e.pressed:
 					_pressed = true
@@ -410,6 +417,8 @@ func _gui_input(event: InputEvent) -> void:
 						left_click(e.position, e.shift_pressed)
 					_pressed = false
 					_boxing = false
+	elif event is InputEventPanGesture:
+		pan(-event.delta * UITokens.MAP_GESTURE_PAN_PX)
 	accept_event()
 
 
@@ -466,6 +475,21 @@ func _draw() -> void:
 			draw_arc(ap, _marker(a), 0.0, TAU, 12, UITokens.TEXT_MUTED, w, true)
 	for st: Node3D in _query(&"station"):
 		draw_arc(world_to_view(_pos(st)), _marker(st), 0.0, TAU, 48, UITokens.TEXT_PRIMARY, w, true)
+	# Large natural sites are always shown, at their size (system-discovery.md).
+	if _def != null:
+		var scfg := ContentRegistry.get_station_config()
+		for i in _def.sites.size():
+			var s: Dictionary = _def.sites[i]
+			var sd: SiteDefinition = ContentRegistry.sites.get(String(s.get("site_id", "")))
+			if sd == null or not sd.always_visible:
+				continue
+			var fld := SiteGenerator.site_field(_def, i)
+			var r := float(fld["radius"]) if not fld.is_empty() else SiteGenerator.footprint(sd, scfg)
+			var at := world_to_view(s.get("position", Vector3.ZERO))
+			var rpx := maxf(r * k, UITokens.MAP_RING_RADIUS)
+			draw_arc(at, rpx, 0.0, TAU, 48, UITokens.TEXT_MUTED, w, true)
+			draw_string(font, at + Vector2(rpx + UITokens.SPACE_SM, fs * 0.5), sd.display_name,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITokens.TEXT_MUTED)
 	# Known gate and code sites (S9): placeholder markers, no entity.
 	if _def != null:
 		for i in _def.sites.size():

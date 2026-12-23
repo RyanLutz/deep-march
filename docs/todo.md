@@ -282,3 +282,8 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 
 ## Found in the Godot 4.8 check (2026-12-18)
 [ ] [Ryan] Friendly fire: an escort's shots can hit the player ship (no faction filter in `ProjectileManager` rays), and Defensive stance then makes every escort attack that escort. `StanceCheck` "repeat attack, same target" fails about 5 of 10 runs on 4.8 (0 of 10 on 4.7.2) because of it; decide the rule in a spec (system-weapons), then fix the code or the check
+
+## Loadout and outfitting (2026-12-22; spec `docs/spec/system-loadout/system-loadout.md`, draft)
+[ ] [Ryan] Review the draft and answer its open points (§12)
+[x] Phase L1: part data, cores, fit rules, module stats at spawn (test/FitCheck.tscn)
+[ ] Phase L2: loadout per ship, station storage, server requests

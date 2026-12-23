@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"debris_field"
 display_name = "Debris Field"
+always_visible = true
 category = "natural"
 params = {
 "entity": {

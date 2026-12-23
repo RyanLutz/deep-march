@@ -17,5 +17,7 @@ class_name SiteDefinition
 @export var discover_xp: int = 0
 ## True: the count follows the local population. False: natural sites ignore it.
 @export var population_driven: bool = false
+## Large natural object: the local map always shows it (system-discovery.md). Discovery and XP do not change.
+@export var always_visible: bool = false
 ## True: needs an owner faction (stations, checkpoints).
 @export var owner_required: bool = false

@@ -4,9 +4,16 @@ class_name ModuleDefinition
 ## Typed resource for module data. Replaces raw JSON module definitions.
 
 @export var display_name: String = ""
-@export var type: String = ""
+## One category; a module slot lists the categories it takes (system-loadout.md §6).
+@export var category: String = ""
 @export var size: String = ""
 @export var stats: Dictionary = {}
+## Fit power it uses.
+@export var power_draw: float = 0.0
+@export var mass: float = 0.0
+@export var price: int = 0
+## Active ability, empty = passive (not built yet).
+@export var ability: Dictionary = {}
 @export var assets: Dictionary = {}
 
 # ─── Internal (set by ContentRegistry at load time) ───────────────────────────

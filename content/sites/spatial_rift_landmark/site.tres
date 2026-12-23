@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"spatial_rift_landmark"
 display_name = "Spatial Rift Landmark"
+always_visible = true
 category = "natural"
 params = {
 "entity": {

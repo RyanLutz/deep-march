@@ -10,6 +10,7 @@ point_count = 3
 script = ExtResource("1")
 id = &"gas_cloud"
 display_name = "Gas Cloud"
+always_visible = true
 category = "hazard"
 params = {
 "footprint_m": 2500.0,

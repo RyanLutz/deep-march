@@ -45,8 +45,17 @@ func spawn_ship(
 
 	_perf.begin("ShipFactory.assemble")
 
-	# 1. Resolve stats
-	var resolved_stats := _resolve_stats(class_data, variant_id)
+	# 1. Resolve loadout, then stats
+	var loadout: Dictionary = class_data.default_loadout.duplicate(true)
+	for key in ["weapons", "fire_groups", "parts"]:   # merged per entry
+		if weapon_loadout_override.has(key):
+			if not loadout.has(key):
+				loadout[key] = {}
+			loadout[key].merge(weapon_loadout_override[key], true)
+	for key in ["core", "modules"]:   # replaced whole, so a removed module stays removed
+		if weapon_loadout_override.has(key):
+			loadout[key] = weapon_loadout_override[key]
+	var resolved_stats := _resolve_stats(class_data, variant_id, loadout)
 
 	# 2. Instantiate base scene
 	var ship_scene := preload("res://gameplay/entities/Ship.tscn")
@@ -58,15 +67,12 @@ func spawn_ship(
 	ship.rotation.y = yaw
 	ship.linear_velocity = Vector3(velocity.x, 0.0, velocity.z)
 
-	# 3. Resolve loadout
-	var loadout: Dictionary = class_data.default_loadout.duplicate(true)
-	if weapon_loadout_override.has("weapons"):
-		loadout["weapons"].merge(weapon_loadout_override["weapons"], true)
-	if weapon_loadout_override.has("fire_groups"):
-		loadout["fire_groups"].merge(weapon_loadout_override["fire_groups"], true)
-
 	# 4. Assemble parts from GLB
-	var variant_data: Dictionary = class_data.get_variant(variant_id)
+	var variant_data: Dictionary = class_data.get_variant(variant_id).duplicate(true)
+	var chosen: Dictionary = loadout.get("parts", {})
+	var fitted := Fit.parts(class_data, loadout)
+	for position: String in chosen:
+		variant_data["parts"].merge(fitted.get(position, {}), true)
 	var ship_visual := ship.get_node("ShipVisual")
 
 	# Clear placeholder hardpoints from base scene immediately — queue_free() leaves
@@ -253,20 +259,46 @@ func stats_of(class_id: String, variant_id: String) -> Dictionary:
 	return _resolve_stats(class_data, variant_id)
 
 
-func _resolve_stats(class_data: ShipDefinition, variant_id: String) -> Dictionary:
+## Base stats plus fitted parts, core, modules and weapon mass (system-loadout.md §5). Additive only.
+func _resolve_stats(class_data: ShipDefinition, variant_id: String, loadout: Dictionary = {}) -> Dictionary:
+	if loadout.is_empty():
+		loadout = class_data.default_loadout
 	var stats: Dictionary = class_data.base_stats.duplicate(true)
-	var variant: Dictionary = class_data.get_variant(variant_id)
-	var part_stats: Dictionary = class_data.part_stats
+	var parts: Dictionary = class_data.get_variant(variant_id)["parts"].duplicate()
+	var fitted := Fit.parts(class_data, loadout)
+	for position: String in loadout.get("parts", {}):
+		parts.merge(fitted.get(position, {}), true)
 
-	for category in variant["parts"]:
-		var node_name: String = variant["parts"][category]
-		var deltas: Dictionary = part_stats.get(node_name, {})
+	for category in parts:
+		var node_name: String = parts[category]
+		var deltas: Dictionary = class_data.part_stats.get(node_name, {})
 		if deltas.is_empty():
 			push_warning("ShipFactory: no part_stats entry for '%s'" % node_name)
-		for stat in deltas:
-			stats[stat] = stats.get(stat, 0.0) + deltas[stat]
+		_add_stats(stats, deltas)
+
+	var core: CoreDefinition = _content_registry.get_core(loadout.get("core", ""))
+	if core != null:
+		_add_stats(stats, core.stats)
+		_add_stats(stats, {"mass": core.mass})
+	var slots := Fit.module_slots(class_data, loadout)
+	var modules: Dictionary = loadout.get("modules", {})
+	for slot_id: String in modules:
+		var module: ModuleDefinition = _content_registry.get_module(modules[slot_id]) if slots.has(slot_id) else null
+		if module != null:
+			_add_stats(stats, module.stats)
+			_add_stats(stats, {"mass": module.mass})
+	for weapon_id: String in loadout.get("weapons", {}).values():
+		var weapon: WeaponDefinition = _content_registry.get_weapon(weapon_id)
+		if weapon != null and weapon.mass > 0.0:
+			_add_stats(stats, {"mass": weapon.mass})
 
 	return stats
+
+
+func _add_stats(stats: Dictionary, deltas: Dictionary) -> void:
+	for stat: String in deltas:
+		if not Fit.PART_KEYS.has(stat):
+			stats[stat] = stats.get(stat, 0.0) + deltas[stat]
 
 
 # ─── Part Assembly ──────────────────────────────────────────────────────────
