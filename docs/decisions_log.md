@@ -4583,3 +4583,6 @@ User: large and natural objects are always visible; the maps need pan; the right
 - 2026-12-23 Loadout UI (user): a switched-off module gives no effect; weapon fire groups can be changed in the flight menu. Spec updated: yes (draft)
 - 2026-12-23 Loadout UI (user): module selection view has the fitted module info on top and OWNED / FOR SALE tabs below. Spec updated: yes (draft)
 - 2026-12-23 Loadout L1 built: part entry is the part_stats entry with extra keys (not a nested 'stats'); a part position is one kit slot; hardpoint sizes are listed on the part; shuttle core mass and shield moved out of base stats into core_civic_small and shield_standard (same totals). Slot categories and power numbers are placeholders. Spec updated: yes
+
+## 2026-12-23 — Godot path and 4.8 migration notes
+Godot 4.8 now lives at `/Applications/Godot.app`; 4.7 is removed. `CLAUDE.md` and `README.md` use the new path. `docs/godot_4_8_migration.md` is deleted: the upgrade is done and its findings are in git history (last version in commit before this one). Spec updated: n/a

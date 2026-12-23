@@ -9,11 +9,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Godot binary: `/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot` (default, used in the commands below). Legacy 4.7.2: `/Applications/Godot_mono.app/Contents/MacOS/Godot` (do not use for the project after the 4.8 upgrade). Migration notes: `docs/godot_4_8_migration.md`.
+Godot binary: `/Applications/Godot.app/Contents/MacOS/Godot` (4.8, used in the commands below).
 
 **Syntax check (headless):**
 ```
-/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot --headless --check-only --script res://path/to/File.gd
+/Applications/Godot.app/Contents/MacOS/Godot --headless --check-only --script res://path/to/File.gd
 ```
 Autoload names (e.g. `GameEventBus`) show as false "not declared" errors in this mode; ignore those. The check and a running game write the same `user://logs/godot.log`; do not tail it during a check.
 
@@ -54,7 +54,7 @@ graphify update .
 - `test/AsteroidBench.tscn` — windowed bench of the asteroid meshers (`-- --lod-px 1,2,4 --frames 300`): 100 asteroids at 200 / 500 m (GPU ms, draw calls, triangles drawn) and 100 RigidBody3D asteroids with 10 bumpers (physics ms), table on the console
 - `test/GroupMoveCheck.tscn` — headless check of group moves (speed, formation, obstacle path, follower dodge, player-only order, stop)
 - `test/GroupMoveLiveTest.tscn` — Main + warp to a belt + Tactical group move of the player and escorts (path line, formation)
-- `test/HostedSessionTest.tscn` — 2-player hosted session: run the host in the editor, then start a client with `/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot --path . res://test/HostedSessionTest.tscn -- --join 127.0.0.1 --bot`
+- `test/HostedSessionTest.tscn` — 2-player hosted session: run the host in the editor, then start a client with `/Applications/Godot.app/Contents/MacOS/Godot --path . res://test/HostedSessionTest.tscn -- --join 127.0.0.1 --bot`
 
 - `test/StartOverrideLiveTest.tscn` — windowed: `-- --start test_hub [--shots <dir>]`, system map lists all locations, warps to 3 kinds, common gate jump to `test_gates`
 - `test/HazardFeelLiveTest.tscn` — windowed: `-- --start test_hub --start-location test_hub/radiation_1 --shots <dir>`; ship at 5 distances from a zone centre (test-only placement), prints camera blend, dust and Geiger rate, one picture each
@@ -66,7 +66,7 @@ graphify update .
 
 **Dedicated server export:**
 ```
-/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot --headless --path . --export-release "macOS Dedicated Server" build/server/AllSpaceServer.app
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release "macOS Dedicated Server" build/server/AllSpaceServer.app
 "build/server/AllSpaceServer.app/Contents/MacOS/All Space" --headless -- --server
 ```
 
