@@ -7,7 +7,7 @@ Space combat and trade game. Godot 4.8 (.NET), GDScript. Docs start at `docs/age
 `test_hub` has 17 hand-placed locations that cover every location kind and site type. `test_gates` holds the gate partner. Both are test-only: the map, the start search and the gate pass never pick them.
 
 ```
-/Users/ryan/Applications/Godot_4.8_mono.app/Contents/MacOS/Godot --path . res://Main.tscn -- --start test_hub
+/Applications/Godot.app/Contents/MacOS/Godot --path . res://Main.tscn -- --start test_hub
 ```
 
 - Start at another location: add `--start-location test_hub/belt_2`.
