@@ -5,32 +5,47 @@
 [resource]
 script = ExtResource("1")
 id = &"ancient_ruin"
-display_name = "Ancient Ruin"
+display_name = "Collapsed Gate"
 category = "derelict"
 params = {
 "entity": {
 "count": 1,
+"destructible": false,
+"fold_exit_m": 14.0,
+"fold_radius_m": 26.0,
+"folds": [{"a": [470.0, 70.0], "b": [-430.0, -250.0], "part": "mirror_shard_a", "tint": Color(0.1, 0.5, 1, 1), "yaw_a": 20.0, "yaw_b": 140.0}, {"a": [70.0, -490.0], "b": [-70.0, 120.0], "part": "mirror_shard_b", "tint": Color(0.75, 0.2, 1, 1), "yaw_a": 0.0, "yaw_b": 250.0}, {"a": [-310.0, 400.0], "b": [350.0, -330.0], "part": "mirror_shard_c", "tint": Color(1, 0.55, 0.12, 1), "yaw_a": 75.0, "yaw_b": -60.0}],
 "hp": 1000000.0,
-"kit": "landmarks",
+"kit": "ancient",
 "kit_look": {
-"detail_m": 5.0,
-"light": Color(0.35, 1, 0.8, 1),
-"light_strength": 2.2,
-"metal": Color(0.13, 0.14, 0.16, 1),
-"paint": Color(0.09, 0.095, 0.11, 1),
-"paint2": Color(0.2, 0.22, 0.25, 1),
-"wear": 0.35
+"detail_m": 2.0,
+"light": Color(1, 0.62, 0.25, 1),
+"light_strength": 3.0,
+"metal": Color(0.3, 0.31, 0.33, 1),
+"paint": Color(0.42, 0.4, 0.36, 1),
+"paint2": Color(0.6, 0.58, 0.52, 1),
+"wear": 0.45
 },
-"kit_sets": [["ancient_ruin"]],
+"kit_sets": [[{"part": "mirror_bowl_0", "at": [0.0, 0.0, 0.0], "yaw": 0.0, "scale": 1.00}, {"part": "mirror_bowl_1", "at": [0.0, 0.0, 0.0], "yaw": 0.0, "scale": 1.00}, {"part": "mirror_bowl_2", "at": [0.0, 0.0, 0.0], "yaw": 0.0, "scale": 1.00}, {"part": "mirror_rim_0", "at": [0.0, 0.0, 0.0], "yaw": 0.0, "scale": 1.00}, {"part": "mirror_rim_1", "at": [0.0, 0.0, 0.0], "yaw": 0.0, "scale": 1.00}, {"part": "mirror_rim_2", "at": [0.0, 0.0, 0.0], "yaw": 0.0, "scale": 1.00}, {"part": "mirror_rim_3", "at": [0.0, 0.0, 0.0], "yaw": 0.0, "scale": 1.00}, {"part": "mirror_rim_4", "at": [0.0, 0.0, 0.0], "yaw": 0.0, "scale": 1.00}, {"part": "mirror_shard_a", "at": [-495.1, 0.7, 79.8], "yaw": 51.3, "scale": 0.46}, {"part": "mirror_shard_b", "at": [-299.9, 3.8, 300.8], "yaw": 248.6, "scale": 0.87}, {"part": "mirror_shard_c", "at": [280.0, -10.4, 362.4], "yaw": 326.2, "scale": 0.49}, {"part": "mirror_shard_a", "at": [161.3, 1.1, -349.5], "yaw": 121.3, "scale": 0.73}, {"part": "mirror_shard_b", "at": [513.2, -2.8, 206.1], "yaw": 32.8, "scale": 1.14}, {"part": "mirror_shard_c", "at": [370.7, -4.7, -129.0], "yaw": 48.6, "scale": 0.67}, {"part": "mirror_shard_a", "at": [-291.0, 1.3, -278.3], "yaw": 18.5, "scale": 0.57}, {"part": "mirror_shard_b", "at": [-427.0, -3.5, 238.8], "yaw": 138.4, "scale": 0.47}, {"part": "mirror_shard_c", "at": [-83.5, 7.5, -557.3], "yaw": 238.9, "scale": 0.70}, {"part": "mirror_shard_a", "at": [-181.0, -8.8, -348.6], "yaw": 130.8, "scale": 0.81}, {"part": "mirror_shard_b", "at": [173.3, -13.4, -436.9], "yaw": 296.1, "scale": 0.75}, {"part": "mirror_shard_c", "at": [-411.5, -4.6, -49.4], "yaw": 139.8, "scale": 0.99}, {"part": "mirror_shard_a", "at": [383.6, -10.1, 288.5], "yaw": 250.5, "scale": 0.48}, {"part": "mirror_shard_b", "at": [-72.9, 0.0, 432.7], "yaw": 18.7, "scale": 0.77}, {"part": "mirror_shard_c", "at": [109.2, -3.5, 412.2], "yaw": 345.1, "scale": 0.79}, {"part": "mirror_shard_a", "at": [193.6, 6.1, 482.3], "yaw": 2.4, "scale": 0.64}, {"kit": "wreck", "part": "bow_bridge", "at": [-20.0, 2.0, -62.0], "yaw": 205.0, "scale": 1.5}, {"kit": "wreck", "part": "mid_tanks", "at": [-6.0, -3.0, -26.0], "yaw": 190.0, "scale": 1.5}, {"kit": "wreck", "part": "stern_triple", "at": [22.0, 0.0, 14.0], "yaw": 170.0, "scale": 1.5}, {"kit": "wreck", "part": "loose_plate", "at": [-34.0, 5.0, -30.0], "yaw": 40.0}, {"kit": "wreck", "part": "loose_rib", "at": [14.0, 8.0, -34.0], "yaw": 80.0}, {"kit": "wreck", "part": "loose_girder", "at": [38.0, -6.0, -14.0], "yaw": 120.0}, {"kit": "wreck", "part": "bow_wedge", "at": [92.0, 0.0, 78.0], "yaw": 320.0, "scale": 1.5}, {"kit": "wreck", "part": "mid_hold", "at": [118.0, 2.0, 108.0], "yaw": 318.0, "scale": 1.5}, {"kit": "wreck", "part": "loose_tank", "at": [70.0, 6.0, 60.0], "yaw": 20.0}, {"kit": "wreck", "part": "loose_chunk", "at": [-46.0, -5.0, 4.0], "yaw": 60.0}, {"part": "burst", "at": [2.0, 3.0, -6.0], "yaw": 0.0, "scale": 1.00}, {"part": "burst", "at": [108.0, 2.0, 94.0], "yaw": 70.0, "scale": 0.60}, {"part": "shot", "at": [84.0, 0.0, 66.0], "yaw": 48.0, "scale": 1.00}, {"part": "shot", "at": [69.0, 0.0, 52.5], "yaw": 48.0, "scale": 1.00}, {"part": "shot", "at": [54.0, 0.0, 39.0], "yaw": 48.0, "scale": 1.00}, {"part": "shot", "at": [39.0, 0.0, 25.5], "yaw": 48.0, "scale": 1.00}, {"part": "shot", "at": [24.0, 0.0, 12.0], "yaw": 48.0, "scale": 1.00}, {"part": "shot", "at": [9.0, 0.0, -1.5], "yaw": 48.0, "scale": 1.00}, {"part": "shot", "at": [-6.0, 0.0, -15.0], "yaw": 48.0, "scale": 1.00}, {"part": "shot", "at": [10.0, 0.0, -52.0], "yaw": -40.0, "scale": 1.00}, {"part": "shot", "at": [27.0, 0.0, -32.0], "yaw": -40.0, "scale": 1.00}, {"part": "shot", "at": [44.0, 0.0, -12.0], "yaw": -40.0, "scale": 1.00}, {"part": "shot", "at": [61.0, 0.0, 8.0], "yaw": -40.0, "scale": 1.00}]],
 "label": true,
-"label_height_m": 52.0,
+"label_height_m": 60.0,
 "label_pixel_size": 0.002,
 "radius": 0.0,
 "shape": "kit",
 "static": true
 },
-"footprint_m": 500.0,
-"gives_gate_code": "ruin"
+"footprint_m": 650.0,
+"gives_gate_code": "ruin",
+"zone": {
+"drag_max": 8.0,
+"kind": "time",
+"look": {
+"ambient_color": Color(0.62, 0.7, 0.95, 1),
+"smooth_sec": 0.6,
+"tint": Color(0.8, 0.88, 1, 1)
+},
+"radius_m": 260.0,
+"shot_slow": 0.97
+}
 }
 discover_xp = 50
 owner_required = false

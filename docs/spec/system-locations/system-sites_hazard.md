@@ -120,6 +120,8 @@ Status: built 2026-12-18 except that the FogVolume fails the fallback criteria a
 
 **Sound: wind.** Client only. One `AudioStreamPlayer` on a new bus `GasWind`, one looped wind noise sample (`assets/audio/hazard/gas_wind_loop.wav`, made by a script). `volume_db` follows the density at the shown ship. `pitch_scale` follows the ship's speed. In a thin patch it is quiet; in a thick patch it is loud, so the sound also shows where the thick parts are. A low-pass filter on the bus is a later option. It works without a scan.
 
+**Kind "time"** (collapsed ancient gate, `system-sites_ancient_gate.md` §6.4): the same drag, plus `shot_slow` (0 to 1) that slows shots and missiles; no fog and no wind.
+
 **Data (`params.zone`).** `kind` "drag", `radius_m`, `drag_max`, `falloff` (Curve), `noise` {`seed`, `frequency`, `octaves`, `contrast`}, `warn_factor`, and `look`: `fog_color`, `fog_density`, `fog_length`, `ambient_color`, dust values, `wind_volume_min`, `wind_volume_max`, `wind_pitch_min`, `wind_pitch_max`, `smooth_sec`.
 
 **Client data.** The mirrored zone signal also carries `noise` and `falloff`.

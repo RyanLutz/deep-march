@@ -142,6 +142,11 @@ func setup_mesh(scale_factor: float) -> void:
 			nav_radius = 0.0   # the hole is open; group paths do not avoid the gate
 		"kit":   # hand-made parts (system-sites_kits.md)
 			nav_radius = SiteKit.build(self, look)
+			if look.has("folds"):   # collapsed ancient gate (system-sites_ancient_gate.md §6.4)
+				var fold := AncientFold.new()
+				fold.name = "Fold"
+				add_child(fold)
+				fold.setup(self, look)
 		"rift":   # picture only (system-exploration.md)
 			var rift := SpatialRift.new()
 			rift.name = "Rift"

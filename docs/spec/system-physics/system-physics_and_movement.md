@@ -105,6 +105,7 @@ forces and torque). Allowed exceptions, each a single write:
 | Y = 0 backstop | `SpaceBody.enforce_play_plane` |
 | `Ship.set_cargo` — mass only (and inertia from it); writes no position, rotation or velocity (`system-economy.md §4.7`) | `Ship.set_cargo` (not a motion write; not counted in `PhysicsOnlyCheck`) |
 | Client replicas copy the server's physics state (frozen bodies) | `SnapshotClient._drive_replicas`; `LocationManager.client_spawn` (spawn yaw) |
+| Folded shard of a collapsed ancient gate (user, 2026-12-24): a ship that touches it leaves its partner; position, heading and velocity direction are written once, the speed does not change (`system-sites_ancient_gate.md` §6.4) | `AncientFold._fold` |
 | Visual stand-ins (not ships, own World3D) in the warp streak view | `WarpStreakView._update` |
 | Station entity (S2, 2026-12-02): the static body of a station is placed once when it is built, before it enters the tree. Spin of a station part rotates a visual node only. Neither is a ship or a physics body that moves | `Station.build` (counted in `PhysicsOnlyCheck`) |
 | Station parts (2026-12-02, user): the final snap of a towed station module or wreck cluster into its socket pose, once, when it passes the tolerance test. Spawn state of derelict wreck clusters (set once before they enter the tree). Not built. See `system-stations/system-stations.md §11` | Station weld function (to be written; one reviewed `PhysicsOnlyCheck` entry) |

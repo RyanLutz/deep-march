@@ -69,7 +69,7 @@ func _ready() -> void:
 		var w := (load(_WIND) as AudioStreamWAV).duplicate() as AudioStreamWAV
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_begin = 0
-		w.loop_end = w.data.size() / 2
+		w.loop_end = int(w.get_length() * w.mix_rate)   # frames; the import compresses the data, so its size is no measure
 		_wind = AudioStreamPlayer.new()
 		_wind.name = "GasWind"   # no bus layout exists yet: the Master bus
 		_wind.stream = w

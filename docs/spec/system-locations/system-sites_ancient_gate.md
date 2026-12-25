@@ -110,11 +110,26 @@ The gate is one giant mirrored sphere (radius 300 m in the game: `outer_m` 150 �
   Closing runs `t` back, so the portal fades, the toroid turns back into the sphere (the swap point) and the heat goes to 0. The shock rings show on the forward run only.
 - **Facing (picture, user 2026-12-21):** the toroid is an effect. Each client turns it toward its own ship (yaw, at most `face_turn_dps`; held still while the ship is closer than `face_lock_m`; modulo 180°) and tilts it up by `view_tilt_deg` so the hole shows to the top-down camera. Nothing is sent over the network; two players see two different poses. The pulse rings and the portal disc turn with it.
 - **Facing (collision, server):** the hole axis is horizontal and points at the nearest ship that opens the gate (same turn rule, no tilt: ships fly at Y = 0 through the hole). So the picture can differ from the collision in tilt; the flight path is the collision's.
-- **Mirror:** the game background is a composite of two screen textures (galaxy and system sky), not an environment sky. The mirror shader samples those same textures at the screen position moved by the surface normal (a lens look), adds a rim (Fresnel) and takes the star lights for specular. Ships are not reflected.
+- **Mirror:** the game background is a composite, not an environment sky: the galaxy stars (main camera), the system sky (sun, nebula, planets) and the celestial pass (dust, drifting rocks). The mirror shader samples the galaxy and the system sky only (user, 2026-12-24: the galaxy, the nebula and the sun; no ships, no weapons) at the screen position moved by the surface normal (a lens look), adds a rim (Fresnel) and takes the star lights for specular. The galaxy has its own screen texture (`GameCamera.backdrop_textures()[1]`, user 2026-12-24): stars are also on visual layer 3, and a second pass draws only that layer, only while a node of group `ancient_mirror` exists. Ships are not reflected.
 - **Portal:** the toroid hole holds a disc that shows the destination location's system sky: a second `SystemSky` (`portal` mode: no bus, not the active sky) built for the destination of the chosen code (`GateNetwork.system_of_code`, `GateNetwork.gate_location`), sampled with the screen position. It exists only while `t` is past the swap or the gate is closing. It shows the sky only, not ships or the destination gate.
 - **Collision (server, `SiteBody`):** sphere of radius 300 m while `t` < swap; toroid (hole axis +Z of the body's yaw child, `inner_m` 75 → hole radius 150 m, `outer_m` 150 → 300 m) from the swap. The torus shape follows the collision yaw. There is no collision damage in the game yet, so the extra damage of a hit waits for it (§7).
 - **Fly-through waits for the toroid:** `request_gate_jump` is refused with `gate_opening` (toast `GATE OPENING`) until the server clock `t` is past the swap point (the hole is open). So choose a code, wait for the burst, then fly through.
 - All numbers are `GatesConfig` exports (group "Ancient gate orb"), not code.
+
+## 6.4 The ancients and the collapsed gate (user, 2026-12-24; replaces the stone ruin)
+
+**The ancients.** A vanished civilization whose technology is far beyond the present. They bent space and time. Nothing of theirs is stone, and nothing carries runes or writing: every object is one polished, homogeneous material with no seams, panels or lights, in pure curves. When two gates connect, the space between them collapses and merges. Only gates are left of them: working ones and collapsed ones.
+
+**Collapsed gate** (site id stays `ancient_ruin`, name "Collapsed Gate"). A gate sphere (radius 300 m) that stopped partway through its collapse.
+- **Shells** (kit `ancient`, parts `mirror_*`): large pieces of the sphere with clean edges, moved apart. The lower bowl is under the play plane, the rim pieces stand on it with wide gaps. The top is open, because the camera looks down into it. Material: the gate mirror (`ancient_gate_orb.gdshader`).
+- **Folded shards** (`look.folds`, `AncientFold`): shards joined in pairs through space. A ship that touches one leaves its partner with the same speed, and with the same direction relative to the shard. Pairs are fixed. A folded shard has no collision, reflects a wrong (reversed) sky that ripples, and both shards of a pair have the same faint tint. Plain shards are solid. Ships in cruise pass (they do not collide). Shots are not folded.
+- **Slow time** (`params.zone`, kind `time`): strongest in the centre, zero at `radius_m`. Ships: `drag_max` as in a gas cloud, so thrust still moves them. Shots and missiles: speed and lifetime x (1 - `shot_slow` x intensity). Beams, controls and the interface are not slowed. No fog and no wind.
+- **Frozen scene:** ships broken apart in the moment of the collapse, an explosion stopped halfway, and shots fixed in space (static kit parts).
+- **Gate code:** as the ruin before (§4). Nothing is tuned by hand (user, 2026-12-24). Frequencies are only a sound (§6.5). A found code stays with the player for the whole save (user, 2026-12-24).
+
+## 6.5 Hum (user, 2026-12-24)
+
+Aesthetic only: no information, no tuning, no control. Every ancient gate gives off a low hum when the local ship comes near (`AncientHum`, client). The sound is binaural: each tone is a few Hz apart between the left and the right ear, so headphones give a slow beat (4 Hz). Silent from 2 500 m, loudest at the gate. Each system has its own note. A collapsed gate hums the note of its system with false tones, a faster beat (7 Hz) and drop-outs. Loops: `tools/make_ancient_hum.gd`.
 
 ## 6.3 Waking and the gate menu (user, 2026-12-21)
 
@@ -137,7 +152,7 @@ Built in Step 8: glyph code (§4), blind jump list and fly-through (§5, §6), m
 - Real mystery content (values, lore text), and what the lead does for the player (a map mark? a conversation?).
 - What a ruin does when its gate is already known (user: later).
 - Placement: spread (12 000 apart today) and how far a jump goes. Charge time (3 s today).
-- The glyph system as a game design (real alien glyph art needs a font with the glyphs; placeholder is letters).
+- How a gate code looks on screen: the letters are a placeholder, and glyphs do not fit the ancients (§6.4).
 - A UI for sharing codes; whether the group should replace "same location".
 - Gate model: §6.2 (mirror sphere, toroid). Open: the extra damage of a hit (the game has no collision damage yet); the picture is tilted for the camera, so the hole you see is not exactly the flight path; the portal shows the sky only; a real reflection of ships; a ship inside the sphere when it closes.
 - In-game decoding (later). Waking is built (§6.3); a cost for waking is still open (`docs/ideas/ancient-gate-waking.md`).

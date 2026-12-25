@@ -39,45 +39,6 @@ def monolith(p, w, d, h, broken=0.0, seam=True):
                 z += L + top * .018
 
 
-def ancient_ruin():
-    """Broken ring of stone lying on the plane, seven monoliths round a split spire, all cold and dark but the glyphs."""
-    p = Part("ancient_ruin", 21)
-    n = 40
-    for i in range(n):                                    # the ring: thick blocks with a groove of light
-        if i in (6, 7, 8, 21, 22, 30):
-            continue
-        a, b = TAU * i / n + .012, TAU * (i + 1) / n - .012
-        sag = p.rng.uniform(-.7, .5) + (-3.0 if i in (5, 9, 20, 23) else 0)
-        def ring(t, r0, r1, z0, z1):
-            return [(r0 * math.cos(t), r0 * math.sin(t), z0 + sag), (r1 * math.cos(t), r1 * math.sin(t), z0 + sag),
-                    (r1 * math.cos(t), r1 * math.sin(t), z1 + sag), (r0 * math.cos(t), r0 * math.sin(t), z1 + sag)]
-        p.loft([ring(a, 37, 46, -3, 2), ring(b, 37, 46, -3, 2)], PAINT)
-        p.loft([ring(a, 37.6, 40, 2, 3.4), ring(b, 37.6, 40, 2, 3.4)], METAL)
-        p.loft([ring(a, 43, 45.4, 2, 3.4), ring(b, 43, 45.4, 2, 3.4)], METAL)
-        if i % 5 not in (3,):
-            p.loft([ring(a + .02, 41, 42, 1.9, 2.5), ring(b - .02, 41, 42, 1.9, 2.5)], LIGHT)
-    for i in range(3):                                    # blocks that broke off the ring
-        t = TAU * (7 + i * .6) / n
-        p.at((50 + i * 5) * V((math.cos(t), math.sin(t), 0)) + V((0, 0, -4 + i * 3)), (30 + i * 25, 14 * i, 40 * i)).box((0, 0, 0), (7.5 - i, 5.5, 4), PAINT, .4).at()
-    for i in range(7):                                    # monoliths lean out, two are broken
-        t = TAU * i / 7 + .2
-        c = 25 * V((math.cos(t), math.sin(t), 0))
-        p.at((c.x, c.y, -5), (p.rng.uniform(-6, 6), 11 + p.rng.uniform(-4, 5), math.degrees(t)))
-        monolith(p, 5.4, 9.5, 27, 11 if i in (2, 5) else 0)
-        p.at()
-        p.loft([[(c.x * k - c.y * s * .05, c.y * k + c.x * s * .05, z) for s, z in ((-1, -2), (1, -2), (1, -.8), (-1, -.8))] for k in (.4, 1.42)], METAL)   # spokes
-    for s in (-1, 1):                                     # the spire, split down its middle
-        p.at((s * 2.6, 0, -9), (0, s * 7, 0))
-        sl = [(0, -5.5), (s * 5.2, -3.4), (s * 6.0, 0), (s * 5.2, 3.4), (0, 5.5)]
-        p.loft([[(x * .5, y * .5, -8) for x, y in sl], [(x, y, 0) for x, y in sl], [(x * .8, y * .8, 26) for x, y in sl], [(x * .15 + s * .4, y * .2, 46 - (s > 0) * 7) for x, y in sl]], PAINT)
-        p.box((s * .1, 0, 12), (.5, 5.6, 24), LIGHT)
-        for z in (4, 12, 20):
-            p.loft([[(x * (1.05 - z * .008), y * (1.05 - z * .008), z + q) for x, y in sl] for q in (-.6, .6)], METAL)
-        p.at()
-    p.lathe([(2, .2), (5, 2.3), (8, .2)], LIGHT, 8, axis="z")
-    return p
-
-
 def rock_r(d, R, seed, amp=.16):
     q = V(d) * 1.7 + V((seed * 3.1, seed * 1.7, seed))
     return R * (1 + amp * noise.fractal(q, 1.0, 2.0, 3, noise_basis="PERLIN_ORIGINAL") * 1.5 + .035 * noise.noise(q * 5.5))
@@ -168,6 +129,6 @@ def splinters():
     return out
 
 
-PARTS = [ancient_ruin, geode_a, geode_b] + splinters()
+PARTS = [geode_a, geode_b] + splinters()
 if __name__ == "__main__":
     run("landmarks", PARTS, cols=3, gap=30, res=(1800, 1000), elev=52)

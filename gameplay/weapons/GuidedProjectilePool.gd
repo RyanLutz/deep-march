@@ -22,6 +22,7 @@ var _reported_count: int = 0   # this pool's share of ProjectileManager.guided_a
 
 # ─── Service References ────────────────────────────────────────────────────────
 var _event_bus: Node = null
+var _slow: Dictionary = {}   # zone key -> [ZoneField, shot_slow] (system-sites_ancient_gate.md §6.4)
 var _perf: Node = null
 
 # ─── Projectile Class ──────────────────────────────────────────────────────────
@@ -40,6 +41,7 @@ class GuidedProjectile:
 	var owner_id: int             # owner ship net_id
 	var owner_rid: RID            # owner body, excluded from collision rays
 	var active: bool = false
+	var step: float = 1.0         # time factor of the last tick (slow zones)
 	var lock_cone_degrees: float  # For auto_lock acquisition
 	var blast_radius: float       # Area damage radius
 
@@ -55,6 +57,7 @@ func _ready() -> void:
 	# Subscribe to spawn requests
 	if _event_bus:
 		_event_bus.request_spawn_guided.connect(_on_request_spawn_guided)
+		_event_bus.hazard_zone_changed.connect(_on_zone)
 
 	print("[GuidedProjectilePool] Ready — capacity: ", pool_capacity)
 
@@ -77,6 +80,22 @@ func _exit_tree() -> void:
 	_reported_count = 0
 
 
+func _on_zone(zone: Dictionary, active: bool) -> void:
+	var slow := float(zone.get("shot_slow", 0.0))
+	if active and slow > 0.0:
+		_slow[zone.get("key", "")] = [ZoneField.from_dict(zone), slow]
+	else:
+		_slow.erase(zone.get("key", ""))
+
+
+## Time factor at `p`: 1 outside slow zones.
+func _time_at(p: Vector3) -> float:
+	var f := 1.0
+	for z: Array in _slow.values():
+		f = minf(f, 1.0 - float(z[1]) * (z[0] as ZoneField).intensity(p))
+	return f
+
+
 # ─── Pool Update ───────────────────────────────────────────────────────────────
 func _update_pool(delta: float) -> void:
 	_active_count = 0
@@ -86,7 +105,8 @@ func _update_pool(delta: float) -> void:
 			continue
 
 		# Update fuel
-		proj.fuel -= delta
+		proj.step = _time_at(proj.position)
+		proj.fuel -= delta * proj.step
 		if proj.fuel <= 0.0:
 			_deactivate(proj)
 			continue
@@ -97,7 +117,7 @@ func _update_pool(delta: float) -> void:
 		desired_dir.y = 0.0
 
 		var current_dir := proj.velocity.normalized()
-		var max_turn_rad := deg_to_rad(proj.turn_rate) * delta
+		var max_turn_rad := deg_to_rad(proj.turn_rate) * delta * proj.step
 
 		# Slerp toward desired direction, clamped to turn rate
 		var new_dir: Vector3
@@ -115,7 +135,7 @@ func _update_pool(delta: float) -> void:
 		proj.velocity = new_dir * proj.speed
 
 		# Update position
-		proj.position += proj.velocity * delta
+		proj.position += proj.velocity * delta * proj.step
 		proj.position.y = 0.0
 		if lost_radius > 0.0 and proj.position.length_squared() > lost_radius * lost_radius:
 			_deactivate(proj)
@@ -157,7 +177,7 @@ func _process_collisions() -> void:
 			continue
 
 		# Sweep raycast from previous position to current position
-		var prev_pos := proj.position - proj.velocity * delta
+		var prev_pos := proj.position - proj.velocity * delta * proj.step
 		prev_pos.y = 0.0
 
 		# Skip zero-length rays

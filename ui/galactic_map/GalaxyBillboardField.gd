@@ -28,7 +28,7 @@ func _ready() -> void:
 	# Gameplay layer (1): the billboards are an additive, depth-pinned skybox that
 	# follows the camera, so distance never clips them and additive blend stays
 	# bright. (Routing them through the backdrop subviewport would dim them.)
-	layers = 1
+	layers = 1 | 1 << 2   # + galaxy layer (GameCamera.GALAXY_LAYER): the ancient mirrors draw it alone
 
 
 func set_galaxy_scale(scale: float) -> void:

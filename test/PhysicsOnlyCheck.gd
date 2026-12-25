@@ -14,6 +14,7 @@ const ROOTS: Array[String] = ["res://gameplay", "res://core", "res://ui"]
 ## Reviewed write counts per file. Ship motion: only the §2.1 exceptions.
 const ALLOWED: Dictionary = {
 	# Ship motion exceptions (§2.1)
+	"res://gameplay/world/AncientFold.gd": 3,         # §2.1 folded shard: ship transform and velocity (one write each); the drawn shard is placed once
 	"res://gameplay/effects/EngineStreamer.gd": 2,    # visual nodes only: ribbon identity transform, nozzle glow position
 	"res://gameplay/entities/ShipFactory.gd": 7,      # spawn state: position, y, yaw, initial velocity; placement of EngineEmpty, kit parts and their hulls
 	"res://gameplay/physics/SpaceBody.gd": 2,         # Y = 0 backstop
@@ -22,7 +23,7 @@ const ALLOWED: Dictionary = {
 	# Not ships: visuals, cameras, UI, projectiles, asteroids, debris, map data
 	"res://core/starfield/StarField.gd": 3,
 	"res://gameplay/ai/AIController.gd": 4,           # its own _spawn_position field, not the ship
-	"res://gameplay/camera/GameCamera.gd": 13,
+	"res://gameplay/camera/GameCamera.gd": 14,
 	"res://gameplay/effects/BeamRenderer.gd": 2,
 	"res://gameplay/effects/EffectsUtils.gd": 1,
 	"res://gameplay/effects/FoldCharge.gd": 4,

@@ -12,7 +12,8 @@
 | Metal part of a debris field | `wreck` kit, one loose part per body |
 | Container, cargo drop, escape pod, probes, buoy, dead satellite, mine | `props` kit, one part per body |
 | Jump gate | `gate` kit, ring assembly (§4) |
-| Ancient ruin, natural wonder | `landmarks` kit, one hand-made model |
+| Collapsed gate (`ancient_ruin`) | kit `ancient` + kit `wreck`, mirror parts `mirror_*` (`system-sites_ancient_gate.md` §6.4) |
+| Natural wonder | `landmarks` kit, one hand-made model |
 | Black market, patrol checkpoint | station module parts at fixed places (§5) |
 | Pirate outpost | pirate station modules (`system-stations.md`) |
 | Spatial rift | effect, no mesh kit (`system-exploration.md`) |

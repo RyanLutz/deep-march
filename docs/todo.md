@@ -259,7 +259,9 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 [x] [Claude] Site bodies: asteroids by size, ice pocket, very large asteroid, debris, wreck husks (by faction), derelict ships, graveyard, dead satellite
 [x] [Claude] Props: container, escape pod, probes and buoys, research probe, salvage beacon later
 [ ] [Claude] Hazards: ion storm effect and map markers (mine, radiation zone, gas cloud are built)
-[ ] [Claude] Gates: the glyph set for ancient gate codes (jump gate, ancient gate and ruin are built)
+[x] Ancient gate mirror shows the galaxy, nebula and sun; collapsed gate replaces the stone ruin: folded shards, slow time, frozen battle (built 2026-12-24: system-sites_ancient_gate.md §6.4)
+[x] Ancient gates hum when a ship comes near: binaural, aesthetic only (built 2026-12-24: system-sites_ancient_gate.md §6.5)
+[ ] [Ryan] Collapsed gate: fly it and tune slow time (`drag_max`, `shot_slow`, `radius_m`) and the fold places (`content/sites/ancient_ruin/site.tres`)
 [ ] [Claude] Traffic: more ship classes per type and faction (traders fly the civic shuttle; pirate station modules are built)
 [x] [Claude] Exploration wonders: strange planet, rogue body, natural wonder, spatial rift (background and landmark scenes)
 [ ] [Claude] UI icons: site and location pips on the maps, gate link lines, toll prompt, discovery tiers
