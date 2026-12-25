@@ -91,8 +91,8 @@ Content data only, under `content/systems/<id>/system.tres` (`SystemData`) and `
 | `hideout_1` | pirate_hideout | `pirate_outpost`, `black_market`, `minefield`, `asteroid_field`, `graveyard` |
 | `minefield_1` | deep_space | `minefield` |
 | `radiation_1` | deep_space | `radiation_zone` |
-| `strange_3` | strange_planet | `strange_planet_landmark`, `ice_pocket` |
-| `rogue_4` | rogue_body | `rogue_body_landmark`, `debris_field` |
+| `strange_3` | strange_planet | `strange_planet_landmark`, `ice_pocket`, `crystal_field`, `crystal_spire`, `crystal_labyrinth`, `leviathan_ribs`, `mote_veil` |
+| `rogue_4` | rogue_body | `rogue_body_landmark`, `debris_field`, `frozen_wreck`, `ice_shard_field` |
 | `wonder_1` | natural_wonder | `natural_wonder_landmark`, `asteroid_field` |
 | `rift_1` | spatial_rift | `spatial_rift_landmark`, `radiation_zone` |
 | `site_1` | site | no sites (generic kind) |

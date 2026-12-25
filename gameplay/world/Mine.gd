@@ -14,8 +14,6 @@ const _SPOT_SHADER := preload("res://gameplay/world/mine_spot.gdshader")
 const _RING_SHADER := preload("res://gameplay/world/mine_ring.gdshader")
 const _TICK_SEC := 0.2   # blink level, visibility and ring are refreshed this often, not per frame
 
-static var _body_mesh: ArrayMesh
-static var _body_mat: StandardMaterial3D
 static var _spot_mesh: SphereMesh
 static var _spot_mat: ShaderMaterial
 static var _rings: Dictionary = {}   # "radius|colour" -> [mesh, material]
@@ -61,7 +59,8 @@ func setup_mesh(scale_factor: float) -> void:
 		return
 	var radius := (_mesh.mesh as SphereMesh).radius
 	_mesh.mesh = _body()
-	_mesh.material_override = _body_mat
+	_mesh.material_override = SiteKit.material()
+	SiteKit.apply_look(_mesh, look)
 	_mesh.scale = Vector3.ONE * radius
 	var c := _cfg()
 	var range_m := float(c.get("visible_range_m", 0.0))
@@ -170,33 +169,9 @@ func _cfg() -> Dictionary:
 	return look.get("mine", {})
 
 
-## Dark sphere with six short spikes, from primitives; one mesh for every mine.
-static func _body() -> ArrayMesh:
-	if _body_mesh != null:
-		return _body_mesh
-	var st := SurfaceTool.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 1.0
-	sphere.height = 2.0
-	sphere.radial_segments = 12
-	sphere.rings = 6
-	st.append_from(sphere, 0, Transform3D())
-	var spike := CylinderMesh.new()
-	spike.top_radius = 0.0
-	spike.bottom_radius = 0.16
-	spike.height = 0.5
-	spike.radial_segments = 6
-	spike.rings = 1
-	for axis: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK]:
-		var up := Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT
-		var basis := Basis.looking_at(axis, up) * Basis(Vector3.RIGHT, -PI * 0.5)   # cylinder axis Y -> outward
-		st.append_from(spike, 0, Transform3D(basis, axis * 1.2))
-	_body_mesh = st.commit()
-	_body_mat = StandardMaterial3D.new()
-	_body_mat.albedo_color = Color(0.1, 0.1, 0.11)
-	_body_mat.metallic = 0.6
-	_body_mat.roughness = 0.5
-	return _body_mesh
+## The mine part of the props kit, unit radius (system-sites_kits.md); one mesh for every mine.
+static func _body() -> Mesh:
+	return SiteKit.mesh_of("props", "mine")
 
 
 static func _spot_shared() -> SphereMesh:

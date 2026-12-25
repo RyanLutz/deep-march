@@ -11,14 +11,23 @@ params = {
 "entity": {
 "count": 1,
 "hp": 1000000.0,
+"kit": "landmarks",
+"kit_look": {
+"detail_m": 5.0,
+"light": Color(0.35, 1, 0.8, 1),
+"light_strength": 2.2,
+"metal": Color(0.13, 0.14, 0.16, 1),
+"paint": Color(0.09, 0.095, 0.11, 1),
+"paint2": Color(0.2, 0.22, 0.25, 1),
+"wear": 0.35
+},
+"kit_sets": [["ancient_ruin"]],
 "label": true,
-"label_height_m": 30.0,
+"label_height_m": 52.0,
 "label_pixel_size": 0.002,
 "radius": 0.0,
-"shape": "box",
-"size": [20.0, 40.0, 20.0],
-"static": true,
-"tint": Color(0.2, 0.2, 0.22, 1)
+"shape": "kit",
+"static": true
 },
 "footprint_m": 500.0,
 "gives_gate_code": "ruin"

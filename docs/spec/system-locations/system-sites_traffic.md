@@ -65,7 +65,7 @@ The details are in `system-sites.md` §10 (S5). In short:
   `node_dwell_sec`, `resource_sites` (industry), `drop_flotsam`, `tracked` (reserved, not used). Content:
   `trade` (traders, drop `cargo_drop`), `industry` (traders, resource sites: small and dense asteroid
   cluster, very large asteroid, ice pocket; drop `cargo_drop`), `military` (patrol ships, no drop).
-  Placeholder ship: `axum-fighter-1`. Placeholder stop times: station 20 s, node 5 s (trade), 30 s (industry
+  Ships: `civic_shuttle` (trade, industry; 2026-12-24), `axum-fighter-1` (military). Placeholder stop times: station 20 s, node 5 s (trade), 30 s (industry
   at the resource), 15 s (military).
 - **Sites.** A traffic site names its type in `params.traffic_type`; ship class, variant and AI profile left
   the site params. `traffic_path` = trade, `patrol_checkpoint` = military (`waypoints` 4 on its

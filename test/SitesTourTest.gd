@@ -25,7 +25,14 @@ const _SHOTS := [
 	["10a_ancient_gate", "ancient_gate_1", "ancient_gate_structure", 1200.0, 0, ""],
 	["10b_ancient_ruin", "deep_space_1", "ancient_ruin", 150.0, 0, ""],
 	["11_strange_planet", "strange_3", "strange_planet_landmark", 150.0, 0, ""],
+	["11b_crystal_field", "strange_3", "crystal_field", 450.0, 0, ""],
+	["11c_crystal_spire", "strange_3", "crystal_spire", 350.0, 0, ""],
+	["11d_crystal_labyrinth", "strange_3", "crystal_labyrinth", 500.0, 0, ""],
+	["11e_leviathan_ribs", "strange_3", "leviathan_ribs", 600.0, 0, ""],
+	["11f_mote_veil", "strange_3", "mote_veil", 500.0, 0, ""],
 	["12_rogue_body", "rogue_4", "rogue_body_landmark", 150.0, 0, ""],
+	["12b_frozen_wreck", "rogue_4", "frozen_wreck", 150.0, 0, ""],
+	["12c_ice_shard_field", "rogue_4", "ice_shard_field", 400.0, 0, ""],
 	["13_natural_wonder", "wonder_1", "natural_wonder_landmark", 150.0, 0, ""],
 	["14_spatial_rift", "rift_1", "spatial_rift_landmark", 150.0, 0, ""],
 	["15a_research_probe", "strange_3", "research_probe", 80.0, 0, ""],
@@ -63,7 +70,10 @@ func _run() -> void:
 	print("[SitesTour] camera %s (%s)" % [_cam, _cam.get_script().resource_path if _cam.get_script() else "no script"])
 	var cur := &""
 	var scanned_here := false
+	var only := OS.get_cmdline_user_args().find("--only")   # comma list of shot name starts
 	for s in _SHOTS:
+		if only >= 0 and not Array(OS.get_cmdline_user_args()[only + 1].split(",")).any(func(p: String) -> bool: return s[0].begins_with(p)):
+			continue
 		var loc := StringName("test_hub/" + s[1])
 		if loc != cur:
 			var ok := await _warp(loc)

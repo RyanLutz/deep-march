@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GoodDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GoodDefinition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://content/goods/strange_crystal/icon.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"strange_crystal"
+display_name = "Strange Crystal"
+description = "Dark crystal with a teal light inside. Found only near strange planets."
+category = &"raw"
+volume = 1.0
+mass = 1.5
+base_price = 160
+elasticity = 1.0
+icon = ExtResource("2")

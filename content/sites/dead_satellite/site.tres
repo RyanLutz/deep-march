@@ -11,14 +11,24 @@ params = {
 "entity": {
 "count": 1,
 "hp": 150.0,
-"husk_parts_path": "res://content/ships/axum-fighter-1/parts.blend",
-"husks": [["appendage_2-donut"]],
+"kit": "props",
+"kit_look": {
+"flicker": 1.0,
+"light": Color(1, 0.55, 0.25, 1),
+"detail_m": 0.8,
+"light_strength": 0.0,
+"metal": Color(0.2, 0.21, 0.23, 1),
+"paint": Color(0.27, 0.23, 0.2, 1),
+"paint2": Color(0.4, 0.39, 0.36, 1),
+"wear": 0.8
+},
+"kit_sets": [["satellite_a"], ["satellite_b"]],
 "label": true,
-"label_height_m": 6.0,
+"label_height_m": 12.0,
 "label_pixel_size": 0.002,
+"mass": 40.0,
 "radius": 0.0,
-"shape": "husk",
-"tint": Color(0.28, 0.28, 0.3, 1)
+"shape": "kit"
 },
 "wreck": true,
 "footprint_m": 200.0

@@ -8,9 +8,29 @@ id = &"war_husk"
 display_name = "War Husk"
 entity = {
 "hp": 400.0,
-"husk_parts_path": "res://content/ships/axum-fighter-1/parts.blend",
-"husks": [["core_2-barrel", "engine_3-slots", "appendage_2-donut"], ["core_1-steak", "engine_1-spike"], ["core_3-dagger", "appendage_1-sharps"]],
-"shape": "husk",
-"tint": Color(0.3, 0.26, 0.26, 1)
+"kit": "wreck",
+"kit_faction": "owner",
+"kit_look": {
+"faction_dull": 0.55,
+"flicker": 1.0,
+"light": Color(1, 0.55, 0.25, 1),
+"light_strength": 0.6,
+"metal": Color(0.33, 0.35, 0.38, 1),
+"paint": Color(0.46, 0.36, 0.27, 1),
+"paint2": Color(0.62, 0.6, 0.55, 1),
+"wear": 0.55
+},
+"kit_roll": {
+"aft": ["stern_triple", "stern_drum", "stern_torn"],
+"drop_end": 0.35,
+"fore": ["bow_wedge", "bow_bridge", "bow_split"],
+"gap_max": 4.0,
+"mid": ["mid_hold", "mid_truss", "mid_tanks"],
+"mid_max": 1,
+"mid_min": 0,
+"tilt_deg": 12.0
+},
+"mass": 1200.0,
+"shape": "kit"
 }
 war_driven = true

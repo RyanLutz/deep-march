@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frozen_wreck"
+display_name = "Frozen Wreck"
+category = "derelict"
+params = {
+"entity": {
+"count": 1,
+"hp": 400.0,
+"kit": "wreck",
+"kit_look": {
+"flicker": 0.0,
+"frost": 1.0,
+"light": Color(1, 0.55, 0.25, 1),
+"light_strength": 0.0,
+"metal": Color(0.33, 0.35, 0.38, 1),
+"paint": Color(0.46, 0.36, 0.27, 1),
+"paint2": Color(0.62, 0.6, 0.55, 1),
+"wear": 0.55
+},
+"kit_roll": {
+"aft": ["stern_triple", "stern_drum", "stern_torn"],
+"drop_end": 0.1,
+"fore": ["bow_wedge", "bow_bridge", "bow_split"],
+"gap_max": 3.0,
+"mid": ["mid_hold", "mid_truss", "mid_tanks"],
+"mid_max": 2,
+"mid_min": 1,
+"tilt_deg": 7.0
+},
+"label": true,
+"label_height_m": 24.0,
+"label_pixel_size": 0.002,
+"mass": 2000.0,
+"radius": 0.0,
+"shape": "kit"
+},
+"wreck": true,
+"footprint_m": 300.0
+}
+discover_xp = 10

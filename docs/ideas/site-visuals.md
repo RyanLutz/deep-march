@@ -18,6 +18,6 @@ Style rule (Claude's proposal, the user went on with it; confirm): five categori
 
 Done so far:
 - Hazards: radiation zone, gas cloud, mine (`system-sites_hazard.md`, built 2026-12-18; the gas fog works only below 2000 m, high zoom open).
-- Strange planet: planet is the landmark, two looks, unique sites (`system-exploration.md`).
+- Strange planet: two looks, unique sites (`system-exploration.md`).
 - Asteroids: generated SDF meshes, richness and types (`system-asteroids.md`, draft).
 Next: rogue body, natural wonder, spatial rift (they share one cylinder today), then the pirate hideout, small sites, gates and stations.

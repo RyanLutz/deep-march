@@ -256,13 +256,15 @@ Open points: system-sites.md §12. Placeholders first, then play test the counts
 
 ## Art to build or buy (user, 2026-12-17: remember this)
 Everything in the sites build uses placeholder shapes. Each needs art, built in Blender (shipbuilding skill) or bought:
-[ ] [Claude] Site bodies: asteroids by size, ice pocket, very large asteroid, debris, wreck husks (by faction), derelict ships, graveyard, dead satellite
-[ ] [Claude] Props: container, escape pod, probes and buoys, research probe, salvage beacon later
-[ ] [Claude] Hazards: mine, radiation zone, gas and plasma cloud, ion storm (effects and map markers)
-[ ] [Claude] Gates: common jump gate ring, ancient gate structure, ancient ruin, the glyph set for ancient gate codes
-[ ] [Claude] Traffic ships by type (trade, industry, military) and pirate hideout and station art
-[ ] [Claude] Exploration wonders: strange planet, rogue body, natural wonder, spatial rift (background and landmark scenes)
+[x] [Claude] Site bodies: asteroids by size, ice pocket, very large asteroid, debris, wreck husks (by faction), derelict ships, graveyard, dead satellite
+[x] [Claude] Props: container, escape pod, probes and buoys, research probe, salvage beacon later
+[ ] [Claude] Hazards: ion storm effect and map markers (mine, radiation zone, gas cloud are built)
+[ ] [Claude] Gates: the glyph set for ancient gate codes (jump gate, ancient gate and ruin are built)
+[ ] [Claude] Traffic: more ship classes per type and faction (traders fly the civic shuttle; pirate station modules are built)
+[x] [Claude] Exploration wonders: strange planet, rogue body, natural wonder, spatial rift (background and landmark scenes)
 [ ] [Claude] UI icons: site and location pips on the maps, gate link lines, toll prompt, discovery tiers
+
+[ ] [Claude] Rogue body: vapor vent, lower star energy, slow blue dust (`system-exploration.md`)
 
 ## Next phase after the sites build (user, 2026-12-18; do in this order)
 [ ] [Ryan] 1. Play test the sites build (README: `--start test_hub`), then merge `feat/sites` to main (the user decides)
@@ -273,8 +275,8 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 
 ## Found in the sites tour (2026-12-18, docs/screens/sites_tour; `test/SitesTourTest.tscn`)
 [ ] [Claude] Hazard zones draw nothing: radiation zone, gas cloud, and mines show only as far dots; a scan changes nothing on screen (system-sites_hazard.md 'zone look')
-[ ] [Claude] The four exploration landmarks (strange planet, rogue body, natural wonder, spatial rift) share one white cylinder; no kind look
-[ ] [Claude] Pirate hideout looks the same as the hub station; trapped and plain derelicts look the same; graveyard, ice pocket, dead satellite are tiny dots
+[x] [Claude] The four exploration landmarks (strange planet, rogue body, natural wonder, spatial rift) share one white cylinder; no kind look
+[x] [Claude] Pirate hideout looks the same as the hub station; trapped and plain derelicts look the same; graveyard, ice pocket, dead satellite are tiny dots
 [ ] [Claude] Map window title is overlapped by the tab buttons (system and local map)
 [ ] [Claude] 9 `Condition "!is_inside_tree()" ... Returning: Transform3D()` errors per run in the tour log: trace the source
 [ ] [Claude] Patrol checkpoint showed no ships in the tour (camera placement may explain it); check by hand with `--start test_hub`

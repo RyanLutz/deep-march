@@ -16,7 +16,7 @@ generation_try_limit = 40
 fallback_faction = &"independent"
 core_sizes = {
 "citadel": [&"independent_core_citadel"],
-"outpost": [&"independent_core_outpost"],
+"outpost": [&"independent_core_outpost", &"pirate_core_outpost"],
 "station": [&"independent_core_hub"]
 }
 core_footprint_m = {

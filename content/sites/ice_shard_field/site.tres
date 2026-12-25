@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice_shard_field"
+display_name = "Ice Shard Field"
+always_visible = true
+category = "natural"
+params = {
+"field": {
+"asteroid_type": "ice",
+"density_max": 0.9,
+"density_min": 0.5,
+"destructible": false,
+"harvest": true,
+"radius_max": 420.0,
+"radius_min": 220.0,
+"size_weights": {
+"medium": 0.1,
+"small": 0.9
+}
+},
+"good": &"water_ice",
+"harvest_mult": 3.0,
+"repop_frac": 0.05,
+"repopulates": true
+}
+discover_xp = 0

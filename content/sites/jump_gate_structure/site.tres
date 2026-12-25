@@ -12,15 +12,29 @@ params = {
 "entity": {
 "count": 1,
 "hp": 1000000.0,
-"inner_m": 260.0,
+"kit": "gate",
+"kit_look": {
+"detail_m": 9.0,
+"light": Color(0.55, 0.85, 1, 1),
+"light_strength": 2.5,
+"metal": Color(0.26, 0.28, 0.31, 1),
+"paint": Color(0.3, 0.33, 0.37, 1),
+"paint2": Color(0.56, 0.58, 0.6, 1),
+"wear": 0.3
+},
+"kit_ring": {
+"count": 24,
+"radius_m": 280.0,
+"segments": ["gate_tower", "gate_plain", "gate_coil", "gate_emitter", "gate_plain", "gate_coil", "gate_beacon", "gate_coil", "gate_plain", "gate_emitter", "gate_coil", "gate_plain", "gate_emitter", "gate_plain", "gate_coil", "gate_emitter", "gate_plain", "gate_coil", "gate_beacon", "gate_coil", "gate_plain", "gate_emitter", "gate_coil", "gate_plain"]
+},
 "label": true,
-"label_height_m": 320.0,
+"label_height_m": 360.0,
 "label_pixel_size": 0.002,
+"inner_m": 240.0,
 "outer_m": 300.0,
 "radius": 0.0,
-"shape": "torus",
-"static": true,
-"tint": Color(0.55, 0.58, 0.62, 1)
+"shape": "kit",
+"static": true
 },
 "footprint_m": 1500.0
 }

@@ -8,9 +8,17 @@ id = &"cargo_drop"
 display_name = "Cargo Drop"
 entity = {
 "hp": 80.0,
-"shape": "box",
-"size": [5.0, 3.0, 3.0],
-"tint": Color(0.85, 0.45, 0.15, 1)
+"kit": "props",
+"kit_look": {
+"detail_m": 0.6,
+"light": Color(1, 0.6, 0.25, 1),
+"light_strength": 2.0,
+"paint": Color(0.62, 0.28, 0.09, 1),
+"paint2": Color(0.52, 0.5, 0.45, 1),
+"wear": 0.4
+},
+"kit_sets": [["cargo_cluster"]],
+"shape": "kit"
 }
 reward = {
 "goods": ["scrap_metal", "ration_packs", "circuit_boards", "steel_ingots"],

@@ -8,9 +8,9 @@ id = &"test_hub/rogue_4"
 system_id = &"test_hub"
 kind = &"rogue_body"
 display_name = "Test Rogue Body"
-system_position = Vector3(58772.97, 0, -111261.7)
+system_position = Vector3(58490.88, 0, -109805.19)
 owner_body = "3"
-owner_angle = -1.36271111159039
+owner_angle = 1.74532925199433
 owner_distance = 741.894592285156
 radius = 0.0
 sites = Array[Dictionary]([{
@@ -23,4 +23,14 @@ sites = Array[Dictionary]([{
 "owner": &"",
 "position": Vector3(8457.2, 0, 3078.2),
 "site_id": &"debris_field"
+}, {
+"heading_deg": 40.0,
+"owner": &"",
+"position": Vector3(-6000.0, 0, 2000.0),
+"site_id": &"frozen_wreck"
+}, {
+"heading_deg": 60.0,
+"owner": &"",
+"position": Vector3(-3000.0, 0, -7000.0),
+"site_id": &"ice_shard_field"
 }])

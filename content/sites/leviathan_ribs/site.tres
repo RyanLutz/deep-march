@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"leviathan_ribs"
+display_name = "Leviathan Ribs"
+category = "natural"
+params = {
+"entity": {
+"count": 1,
+"hp": 1000000.0,
+"kit": "strange",
+"kit_look": {
+"detail_m": 7.0,
+"light": Color(0.3, 1, 0.82, 1),
+"light_strength": 2.2,
+"metal": Color(0.16, 0.2, 0.23, 1),
+"paint": Color(0.42, 0.42, 0.37, 1),
+"paint2": Color(0.08, 0.42, 0.4, 1),
+"paint2_glow": 0.45,
+"wear": 0.5
+},
+"kit_sets": [[{"part": "vertebra", "at": [0.0, 0.0, -175.0], "yaw": 0.0, "scale": 0.72}, {"part": "rib_low", "at": [0.0, 0.0, -175.0], "yaw": 0.0, "scale": 0.72}, {"part": "rib_mid", "at": [0.0, 0.0, -175.0], "yaw": 0.0, "scale": 0.72}, {"part": "rib_tip", "at": [0.0, 0.0, -175.0], "yaw": 0.0, "scale": 0.72}, {"part": "rib_low", "at": [0.0, 0.0, -175.0], "yaw": 180.0, "scale": 0.72}, {"part": "rib_mid", "at": [0.0, 0.0, -175.0], "yaw": 180.0, "scale": 0.72}, {"part": "rib_tip", "at": [0.0, 0.0, -175.0], "yaw": 180.0, "scale": 0.72}, {"part": "vertebra", "at": [0.0, 0.0, -121.0], "yaw": 0.0, "scale": 0.90}, {"part": "rib_low", "at": [0.0, 0.0, -121.0], "yaw": 0.0, "scale": 0.90}, {"part": "rib_mid", "at": [0.0, 0.0, -121.0], "yaw": 0.0, "scale": 0.90}, {"part": "rib_tip", "at": [0.0, 0.0, -121.0], "yaw": 0.0, "scale": 0.90}, {"part": "rib_low", "at": [0.0, 0.0, -121.0], "yaw": 180.0, "scale": 0.90}, {"part": "rib_mid", "at": [0.0, 0.0, -121.0], "yaw": 180.0, "scale": 0.90}, {"part": "rib_tip", "at": [0.0, 0.0, -121.0], "yaw": 180.0, "scale": 0.90}, {"part": "vertebra", "at": [0.0, 0.0, -67.0], "yaw": 0.0, "scale": 1.00}, {"part": "rib_low", "at": [0.0, 0.0, -67.0], "yaw": 0.0, "scale": 1.00}, {"part": "rib_mid", "at": [0.0, 0.0, -67.0], "yaw": 0.0, "scale": 1.00}, {"part": "rib_tip", "at": [0.0, 0.0, -67.0], "yaw": 0.0, "scale": 1.00}, {"part": "rib_low", "at": [0.0, 0.0, -67.0], "yaw": 180.0, "scale": 1.00}, {"part": "rib_snap", "at": [0.0, 0.0, -67.0], "yaw": 180.0, "scale": 1.00}, {"part": "vertebra", "at": [0.0, 0.0, -13.0], "yaw": 0.0, "scale": 1.04}, {"part": "rib_low", "at": [0.0, 0.0, -13.0], "yaw": 0.0, "scale": 1.04}, {"part": "rib_mid", "at": [0.0, 0.0, -13.0], "yaw": 0.0, "scale": 1.04}, {"part": "rib_tip", "at": [0.0, 0.0, -13.0], "yaw": 0.0, "scale": 1.04}, {"part": "rib_low", "at": [0.0, 0.0, -13.0], "yaw": 180.0, "scale": 1.04}, {"part": "rib_mid", "at": [0.0, 0.0, -13.0], "yaw": 180.0, "scale": 1.04}, {"part": "rib_tip", "at": [0.0, 0.0, -13.0], "yaw": 180.0, "scale": 1.04}, {"part": "vertebra", "at": [0.0, 0.0, 41.0], "yaw": 0.0, "scale": 1.00}, {"part": "rib_low", "at": [0.0, 0.0, 41.0], "yaw": 0.0, "scale": 1.00}, {"part": "rib_mid", "at": [0.0, 0.0, 41.0], "yaw": 0.0, "scale": 1.00}, {"part": "rib_tip", "at": [0.0, 0.0, 41.0], "yaw": 0.0, "scale": 1.00}, {"part": "rib_low", "at": [0.0, 0.0, 41.0], "yaw": 180.0, "scale": 1.00}, {"part": "rib_mid", "at": [0.0, 0.0, 41.0], "yaw": 180.0, "scale": 1.00}, {"part": "rib_tip", "at": [0.0, 0.0, 41.0], "yaw": 180.0, "scale": 1.00}, {"part": "vertebra", "at": [0.0, 0.0, 95.0], "yaw": 0.0, "scale": 0.90}, {"part": "rib_low", "at": [0.0, 0.0, 95.0], "yaw": 0.0, "scale": 0.90}, {"part": "rib_snap", "at": [0.0, 0.0, 95.0], "yaw": 0.0, "scale": 0.90}, {"part": "rib_low", "at": [0.0, 0.0, 95.0], "yaw": 180.0, "scale": 0.90}, {"part": "rib_mid", "at": [0.0, 0.0, 95.0], "yaw": 180.0, "scale": 0.90}, {"part": "rib_tip", "at": [0.0, 0.0, 95.0], "yaw": 180.0, "scale": 0.90}, {"part": "vertebra", "at": [0.0, 0.0, 149.0], "yaw": 0.0, "scale": 0.76}, {"part": "rib_low", "at": [0.0, 0.0, 149.0], "yaw": 0.0, "scale": 0.76}, {"part": "rib_mid", "at": [0.0, 0.0, 149.0], "yaw": 0.0, "scale": 0.76}, {"part": "rib_tip", "at": [0.0, 0.0, 149.0], "yaw": 0.0, "scale": 0.76}, {"part": "rib_low", "at": [0.0, 0.0, 149.0], "yaw": 180.0, "scale": 0.76}, {"part": "vertebra", "at": [0.0, 0.0, 203.0], "yaw": 0.0, "scale": 0.60}, {"part": "rib_low", "at": [0.0, 0.0, 203.0], "yaw": 0.0, "scale": 0.60}, {"part": "rib_mid", "at": [0.0, 0.0, 203.0], "yaw": 0.0, "scale": 0.60}, {"part": "rib_tip", "at": [0.0, 0.0, 203.0], "yaw": 0.0, "scale": 0.60}, {"part": "rib_low", "at": [0.0, 0.0, 203.0], "yaw": 180.0, "scale": 0.60}, {"part": "rib_mid", "at": [0.0, 0.0, 203.0], "yaw": 180.0, "scale": 0.60}, {"part": "rib_tip", "at": [0.0, 0.0, 203.0], "yaw": 180.0, "scale": 0.60}, {"part": "skull", "at": [0.0, 0.0, -345.0], "yaw": 0.0, "scale": 1.00}, {"part": "horn_a", "at": [0.0, 0.0, -345.0], "yaw": 0.0, "scale": 1.00}, {"part": "horn_b", "at": [0.0, 0.0, -345.0], "yaw": 0.0, "scale": 1.00}]],
+"label": true,
+"label_height_m": 75.0,
+"label_pixel_size": 0.002,
+"radius": 0.0,
+"shape": "kit",
+"static": true
+},
+"footprint_m": 550.0
+}
+discover_xp = 40

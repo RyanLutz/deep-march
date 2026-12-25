@@ -17,6 +17,8 @@ Dead structures and ships: derelict, dead ship graveyard, derelict or dead satel
 
 ## Placeholder first (built S12, 2026-12-16)
 
+**Looks (2026-12-24):** hand-made kits replace the placeholder shapes: `system-sites_kits.md`.
+
 A derelict is a husk: hull pieces with collision, no weapons, no AI, no function. The husk takes named parts of
 an existing ship's parts file (`husk_parts_path`, today `content/ships/axum-fighter-1/parts.blend`) with their
 `-hitbox` (`-convcolonly`) collision and puts a dull grey material on them. A name label shows once the site is

@@ -26,13 +26,15 @@ Moved out: the decoy or ambush signal waits for the event design (`docs/ideas/sy
 
 ## Placeholder first (built S12, 2026-12-16)
 
+**Looks (2026-12-24):** hand-made kits replace the placeholder shapes: `system-sites_kits.md`.
+
 A prop is a small body with collision (a primitive mesh with a tint) and a name label. The label shows the site's
 `display_name` only when the player knows the site (`PlayerState.knows_site`); before, it is hidden. Common rules:
 `system-sites.md` §6.1. Values are in `params.entity` and tuned in play. Visuals are placeholders.
 
 | Site | Entity |
 |---|---|
-| `black_market` | No entity (a marker site, S6) |
+| `black_market` | Pirate storage depot and landing pad as a fixed assembly (`system-sites_kits.md`), no behaviour |
 | `research_probe`, `memorial_buoy`, `dead_probe` | Small body with a name label, no loot, no log text (built 2026-12-17, placeholder values; used by the exploration kinds, `system-exploration.md`). `discover_xp` 10 |
 
 No loot, log text or rescue yet. A prop moves only by physics (a hit pushes it). `container_prop` and `escape_pod_prop` moved to flotsam (`system-sites_flotsam.md`, built 2026-12-17) and are deleted from the site list.

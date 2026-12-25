@@ -331,6 +331,35 @@ Added to the same file for the roles (§13.7). Loads and capacities are first va
 
 Sockets and berth points are in the `.tres` files. The ship size classes `corvette` and `cruiser` are placeholders (§10.2).
 
+### 6.1.3 Pirate kit (2026-12-24)
+
+Files: `content/station_modules/pirate/<part>-<x>x<z>/`. One script makes all `.blend` and `.glb`
+files: `assets/blender/sitekit/build_pirate_station.py` (command-line Blender; `--force` overwrites).
+The `.tres` files are hand data. Look: salvaged and asymmetric. Bent scrap plate over open girders,
+round pipes with elbows and flanges, spikes and ram plates, patched hull drums, few warm lights.
+
+Each module has the sockets, functions, capacity, load, berths, hit points and production of its
+independent counterpart. Footprint and socket rules of §6.1 apply. Each module has less than 6000 triangles.
+
+| Part (object name) | Independent counterpart |
+|---|---|
+| `pirate_core_outpost` | `independent_core_outpost` |
+| `pirate_landing_pad` | `independent_landing_pad` |
+| `pirate_survey_array` | `independent_survey_array` (the dish spins) |
+| `pirate_spine_2` | `independent_spine_2` |
+| `pirate_node_cross` | `independent_node_cross` |
+| `pirate_defense_mount` | `independent_defense_mount` |
+| `pirate_storage_depot` | `independent_storage_depot` |
+| `pirate_reactor` | `independent_reactor` |
+| `pirate_habitat_hulk` (3 x 4) | `independent_habitat_drum` (no spin) |
+| `pirate_end_cap` | `independent_end_cap` |
+
+The kit covers the `outpost` role only. It is the only role with `pirate_core_outpost` in
+`core_choices`, and `core_sizes["outpost"]` names that core. A pirate station of any other role uses
+the fallback kit (§13.7). A new pirate station site with another role needs that role's functions in
+this kit first. `StationGenerationCheck` proves that a pirate outpost uses pirate modules only, and
+that other factions generate the same stations as before.
+
 ### 6.2 `StationDefinition` — `content/stations/<id>/station.tres`
 
 | Field | Type | Meaning |

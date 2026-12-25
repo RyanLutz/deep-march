@@ -14,6 +14,9 @@ core_choices = Array[Dictionary]([{
 }, {
 "module_id": &"independent_core_hub",
 "weight": 1.0
+}, {
+"module_id": &"pirate_core_outpost",
+"weight": 1.0
 }])
 required = Array[Dictionary]([{
 "function": &"landing",

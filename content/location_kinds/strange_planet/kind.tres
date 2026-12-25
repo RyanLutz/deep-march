@@ -52,6 +52,41 @@ base_count = 0.2
 max_per_location = 1
 own_stream = true
 
+[sub_resource type="Resource" id="site_crystal_field"]
+script = ExtResource("3")
+site_id = &"crystal_field"
+base_count = 0.8
+max_per_location = 1
+own_stream = true
+
+[sub_resource type="Resource" id="site_crystal_spire"]
+script = ExtResource("3")
+site_id = &"crystal_spire"
+base_count = 0.6
+max_per_location = 1
+own_stream = true
+
+[sub_resource type="Resource" id="site_crystal_labyrinth"]
+script = ExtResource("3")
+site_id = &"crystal_labyrinth"
+base_count = 0.4
+max_per_location = 1
+own_stream = true
+
+[sub_resource type="Resource" id="site_leviathan_ribs"]
+script = ExtResource("3")
+site_id = &"leviathan_ribs"
+base_count = 0.35
+max_per_location = 1
+own_stream = true
+
+[sub_resource type="Resource" id="site_mote_veil"]
+script = ExtResource("3")
+site_id = &"mote_veil"
+base_count = 0.6
+max_per_location = 1
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 always_known = true
@@ -62,6 +97,6 @@ id_format = "strange_{n}"
 name_format = "Strange World {n}"
 
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
-site_table = Array[ExtResource("3")]([SubResource("site_strange_planet_landmark"), SubResource("site_asteroid_field"), SubResource("site_ice_pocket"), SubResource("site_research_probe"), SubResource("site_memorial_buoy")])
+site_table = Array[ExtResource("3")]([SubResource("site_strange_planet_landmark"), SubResource("site_asteroid_field"), SubResource("site_ice_pocket"), SubResource("site_research_probe"), SubResource("site_memorial_buoy"), SubResource("site_crystal_field"), SubResource("site_crystal_spire"), SubResource("site_crystal_labyrinth"), SubResource("site_leviathan_ribs"), SubResource("site_mote_veil")])
 population_factor = 0.0
 exploration = true

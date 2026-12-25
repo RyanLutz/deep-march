@@ -359,6 +359,8 @@ back to the arrival when the configured one has a hostile owner (`LocationManage
 
 ### 6.1 Site entities (S12, 2026-12-16, placeholder)
 
+Looks of these bodies (2026-12-24): `system-sites_kits.md` (shape `kit`; the primitive shapes stay for tests).
+
 Natural, prop, derelict, gate and landmark sites appear in the world as real bodies, so space is not empty.
 Per-site values are in the sibling specs (`system-sites_natural.md`, `_prop.md`, `_derelict.md`, `_gate.md`).
 

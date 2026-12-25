@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crystal_labyrinth"
+display_name = "Crystal Labyrinth"
+category = "natural"
+params = {
+"entity": {
+"count": 1,
+"hp": 1000000.0,
+"kit": "strange",
+"kit_look": {
+"detail_m": 7.0,
+"light": Color(0.3, 1, 0.82, 1),
+"light_strength": 2.2,
+"metal": Color(0.16, 0.2, 0.23, 1),
+"paint": Color(0.07, 0.1, 0.13, 1),
+"paint2": Color(0.08, 0.42, 0.4, 1),
+"paint2_glow": 0.45,
+"wear": 0.15
+},
+"kit_sets": [["heart", {"part": "wall_a", "at": [125.0, 0.0, 0.0], "yaw": 90.0, "scale": 1.00}, {"part": "wall_b", "at": [108.3, 0.0, 62.5], "yaw": 60.0, "scale": 1.00}, {"part": "wall_a", "at": [0.0, 0.0, 125.0], "yaw": 0.0, "scale": 1.00}, {"part": "wall_b", "at": [-62.5, 0.0, 108.3], "yaw": -30.0, "scale": 1.00}, {"part": "wall_c", "at": [-108.3, 0.0, 62.5], "yaw": -60.0, "scale": 1.00}, {"part": "wall_a", "at": [-125.0, 0.0, 0.0], "yaw": -90.0, "scale": 1.00}, {"part": "wall_c", "at": [-62.5, 0.0, -108.3], "yaw": -330.0, "scale": 1.00}, {"part": "wall_a", "at": [-0.0, 0.0, -125.0], "yaw": -360.0, "scale": 1.00}, {"part": "wall_b", "at": [62.5, 0.0, -108.3], "yaw": -390.0, "scale": 1.00}, {"part": "wall_c", "at": [108.3, 0.0, -62.5], "yaw": -240.0, "scale": 1.00}, {"part": "wall_a", "at": [235.0, 0.0, 0.0], "yaw": -90.0, "scale": 1.00}, {"part": "wall_b", "at": [226.3, 0.0, 63.4], "yaw": 74.3, "scale": 1.00}, {"part": "wall_c", "at": [200.8, 0.0, 122.1], "yaw": 58.7, "scale": 1.00}, {"part": "wall_a", "at": [160.4, 0.0, 171.7], "yaw": 43.0, "scale": 1.00}, {"part": "wall_b", "at": [108.1, 0.0, 208.7], "yaw": 27.4, "scale": 1.00}, {"part": "wall_a", "at": [-16.0, 0.0, 234.5], "yaw": -183.9, "scale": 1.00}, {"part": "wall_b", "at": [-78.7, 0.0, 221.4], "yaw": -199.6, "scale": 1.00}, {"part": "wall_c", "at": [-135.5, 0.0, 192.0], "yaw": -215.2, "scale": 1.00}, {"part": "wall_a", "at": [-182.3, 0.0, 148.3], "yaw": -230.9, "scale": 1.00}, {"part": "wall_b", "at": [-215.5, 0.0, 93.6], "yaw": -66.5, "scale": 1.00}, {"part": "wall_c", "at": [-232.8, 0.0, 32.0], "yaw": -82.2, "scale": 1.00}, {"part": "wall_a", "at": [-232.8, 0.0, -32.0], "yaw": -277.8, "scale": 1.00}, {"part": "wall_c", "at": [-182.3, 0.0, -148.3], "yaw": -309.1, "scale": 1.00}, {"part": "wall_a", "at": [-135.5, 0.0, -192.0], "yaw": -324.8, "scale": 1.00}, {"part": "wall_b", "at": [-78.7, 0.0, -221.4], "yaw": -340.4, "scale": 1.00}, {"part": "wall_c", "at": [-16.0, 0.0, -234.5], "yaw": -176.1, "scale": 1.00}, {"part": "wall_a", "at": [47.8, 0.0, -230.1], "yaw": -371.7, "scale": 1.00}, {"part": "wall_b", "at": [108.1, 0.0, -208.7], "yaw": -387.4, "scale": 1.00}, {"part": "wall_a", "at": [200.8, 0.0, -122.1], "yaw": -418.7, "scale": 1.00}, {"part": "wall_b", "at": [226.3, 0.0, -63.4], "yaw": -254.3, "scale": 1.00}]],
+"label": true,
+"label_height_m": 60.0,
+"label_pixel_size": 0.002,
+"radius": 0.0,
+"shape": "kit",
+"static": true
+},
+"footprint_m": 500.0
+}
+discover_xp = 30

@@ -11,17 +11,16 @@ category = "natural"
 params = {
 "entity": {
 "count": 1,
-"glow": Color(0.4, 0.6, 1, 1),
-"height_m": 60.0,
 "hp": 1000000.0,
 "label": true,
-"label_height_m": 40.0,
+"label_height_m": 120.0,
 "label_pixel_size": 0.002,
+"length_m": 240.0,
 "radius": 0.0,
-"radius_m": 10.0,
-"shape": "cylinder",
+"seed": 1,
+"shape": "rift",
 "static": true,
-"tint": Color(0.8, 0.8, 1, 1)
+"width_m": 50.0
 },
 "landmark": true
 }

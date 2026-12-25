@@ -12,6 +12,12 @@ params = {
 "count": 12,
 "hidden_until_scanned": true,
 "hp": 10.0,
+"kit_look": {
+"detail_m": 0.5,
+"metal": Color(0.2, 0.2, 0.22, 1),
+"paint": Color(0.1, 0.1, 0.11, 1),
+"wear": 0.3
+},
 "label": false,
 "mine": {
 "blast_radius_m": 120.0,

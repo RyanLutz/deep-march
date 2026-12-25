@@ -56,7 +56,7 @@ Built once per galaxy seed, in memory, from the catalog (80 000 systems) and see
 
 **Checks.** `RequestRouter.gate_jump_check` refuses (`warp_request_rejected` reason) unless: the sender has a controlled ship in space with no warp active (`no_ship`, `busy`); its location is a gate kind with a gate site (`no_gate`); the gate site is visible to the player (`gate_unknown`); the ship is within `use_radius_m` (4 000 m) of the gate site (`gate_too_far`). Target: the partner system's gate location. A common gate whose toll (`GateNetwork.toll_of`) is more than the player's wallet refuses with `no_credits`: no warp, no charge, the HUD shows `WARP REJECTED: NOT ENOUGH CREDITS FOR THE TOLL`.
 
-**Ring.** `GateNetwork.ring_of(def)`: the gate site position, the hole axis (site heading; the torus faces local +Z) and the hole radius (`entity.inner_m`, 260 m).
+**Ring.** `GateNetwork.ring_of(def)`: the gate site position, the hole axis (site heading; the torus faces local +Z) and the hole radius (`entity.inner_m`, 240 m: the emitter tips of the ring).
 
 **Fly-through (the way in).** Server, each physics frame (`RequestRouter._physics_process`): for each player's controlled ship in a common gate location whose gate is visible to the player, the signed distance to the ring plane and the distance from the axis. When the sign changes and the distance from the axis is within the hole, the crossing starts the jump (`gate_jump_requested`). A ship that passes outside the hole does nothing. Only the controlled ship triggers it.
 
@@ -77,7 +77,7 @@ Cost: the toll, and the drive drains `charge_energy_rate` only while charging, s
 
 ## 8. Not built yet
 
-1. The gate scene to replace the placeholder ring.
+1. Done 2026-12-24: the ring is a kit (`system-sites_kits.md` §4).
 2. Escorts do not fly through the hole one by one: they fly to their warp slots past the ring (they cross the ring plane near the lead; the tube has collision).
 3. The local map does not draw the galaxy link; the system map does not mark the gate as a way out.
 

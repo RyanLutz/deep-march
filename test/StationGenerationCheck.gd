@@ -29,6 +29,7 @@ func _ready() -> void:
 	_check_order_and_entries()
 	_check_ring()
 	_check_spawner()
+	_check_pirate_kit()
 	_log("RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
 
@@ -320,6 +321,31 @@ func _check_spawner() -> void:
 	var plan := StationGenerator.plan_site(def.id, StarField.get_galaxy_seed(), LocationSpawner._planet_type(def), entries[0],
 			_cfg.fallback_faction, _cfg, _roles, _modules, 0)
 	_expect(dumps[0].contains("|%s|" % plan[0]["key"]), "plan key %s is the spawner key" % plan[0]["key"])
+
+
+## Pirate kit (system-stations.md §6.1.3): a pirate outpost uses only pirate modules and meets the
+## role; other factions generate the same stations as without the pirate core in the data.
+func _check_pirate_kit() -> void:
+	var role: StationRoleDefinition = ContentRegistry.station_roles[&"outpost"]
+	var plain_role: StationRoleDefinition = role.duplicate(true)
+	plain_role.core_choices = role.core_choices.filter(
+			func(c: Dictionary) -> bool: return c["module_id"] != &"pirate_core_outpost")
+	var plain_cores: Array = (_cfg.core_sizes["outpost"] as Array).filter(
+			func(id: StringName) -> bool: return id != &"pirate_core_outpost")
+	var bad := 0
+	var changed := 0
+	for s in SEEDS_PER_ROLE:
+		var gen := StationGenerator.generate_station(_rng(s), role, &"pirate", _cfg, _modules, _cfg.core_sizes["outpost"])
+		var sdef: StationDefinition = gen["definition"]
+		if sdef.faction != &"pirate" or not gen["unmet"].is_empty() or gen["radius_m"] > float(_cfg.core_footprint_m["outpost"]) \
+				or sdef.modules.any(func(m: Dictionary) -> bool: return _lookup(m["module_id"]).faction != &"pirate"):
+			bad += 1
+		var a := StationGenerator.generate_station(_rng(s), role, &"independent", _cfg, _modules, _cfg.core_sizes["outpost"])
+		var b := StationGenerator.generate_station(_rng(s), plain_role, &"independent", _cfg, _modules, plain_cores)
+		if _signature(a["definition"]) != _signature(b["definition"]):
+			changed += 1
+	_expect(bad == 0, "pirate outpost: pirate modules only, nothing unmet, inside the footprint (%d bad)" % bad)
+	_expect(changed == 0, "independent outposts do not change with the pirate core in the data")
 
 
 func _log(msg: String) -> void:

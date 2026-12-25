@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1797908962.970891,
-    "seen": 1797908964.9311051,
-    "ast_hash": "dfd4365ea336959b66e8a39a8d46acab",
+    "mtime": 1798165944.028333,
+    "seen": 1798166044.1784902,
+    "ast_hash": "df7617b6f9f45206c5c585e253aba906",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1798158277.8625479,
-    "seen": 1798158335.828597,
-    "ast_hash": "51e55c0828b6542824897f2b6d177234",
+    "mtime": 1798165944.0284889,
+    "seen": 1798166044.1785002,
+    "ast_hash": "c88264362ed343a14b5ceea39ba3811e",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1798148907.9098313,
-    "seen": 1798148909.598968,
-    "ast_hash": "58e16e7efa539295259c73f54bb9fc64",
+    "mtime": 1798165201.945891,
+    "seen": 1798166044.178564,
+    "ast_hash": "23a8a72bc4cc413aa577aa81624f5696",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -600,9 +600,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-stations/system-stations.md": {
-    "mtime": 1797608734.9479618,
-    "seen": 1797612844.881814,
-    "ast_hash": "1e7fb8269a6298d3c23c90e0b6ff41bc",
+    "mtime": 1798163282.097145,
+    "seen": 1798164706.90719,
+    "ast_hash": "0dfc3c06107a800a0e5c35b1d35d79f4",
     "semantic_hash": ""
   },
   "tools/blender/independent_station_wave2.py": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "docs/ideas/README.md": {
-    "mtime": 1797964743.8855062,
-    "seen": 1798046955.290036,
-    "ast_hash": "e167dc51b26b190d9915151a8184dd38",
+    "mtime": 1798164845.7482948,
+    "seen": 1798166044.1785011,
+    "ast_hash": "4ae388882a2e334da1f22d4179f4172f",
     "semantic_hash": ""
   },
   "docs/ideas/discovery.md": {
@@ -738,9 +738,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-economy/system-economy.md": {
-    "mtime": 1797979224.2060122,
-    "seen": 1798046955.290078,
-    "ast_hash": "560612daa65c0a3d4659c804445f3fa3",
+    "mtime": 1798165854.8089027,
+    "seen": 1798166044.178539,
+    "ast_hash": "7e35b4581c378cc1be314cf26b66d873",
     "semantic_hash": ""
   },
   "docs/ideas/on-foot-station.md": {
@@ -2988,27 +2988,27 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-exploration.md": {
-    "mtime": 1797776849.946336,
-    "seen": 1797777295.8837602,
-    "ast_hash": "5a27592afc8145c0c40c25d8b3792998",
+    "mtime": 1798165999.852723,
+    "seen": 1798166044.178543,
+    "ast_hash": "ec81f9993eac7b74f5df1f7142400003",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites.md": {
-    "mtime": 1797776849.9465115,
-    "seen": 1797777295.883762,
-    "ast_hash": "9871609ec7a01e5a7ec89bfe9ba2098a",
+    "mtime": 1798162835.3322046,
+    "seen": 1798164706.907176,
+    "ast_hash": "e6dab27ee286c2c0ca271bf7cb059ad6",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_derelict.md": {
-    "mtime": 1797608734.946027,
-    "seen": 1797612844.881801,
-    "ast_hash": "a39db21b54cfd84c7a8c6b0278850e47",
+    "mtime": 1798164582.8613517,
+    "seen": 1798164706.907177,
+    "ast_hash": "df4ab06e4bf54928242a781bebe43fef",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_gate.md": {
-    "mtime": 1797608734.9462085,
-    "seen": 1797612844.881803,
-    "ast_hash": "1acfc1e6bad0c5c19f2a29fbf3e9372e",
+    "mtime": 1798164366.3876836,
+    "seen": 1798164706.907178,
+    "ast_hash": "a63ab763a3c28b68d4fe0d89fbea4737",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_hazard.md": {
@@ -3024,21 +3024,21 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_prop.md": {
-    "mtime": 1797608734.9464245,
-    "seen": 1797612844.881804,
-    "ast_hash": "19ebdb1e629c9e712c53a86db0a57970",
+    "mtime": 1798164582.8614657,
+    "seen": 1798164706.90718,
+    "ast_hash": "737921fb2fac598ef9a3c03eaeda8604",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_traffic.md": {
-    "mtime": 1797608734.9465108,
-    "seen": 1797612844.881805,
-    "ast_hash": "b85febdb24b1417c6701fce062e1d527",
+    "mtime": 1798164582.8615928,
+    "seen": 1798164706.907181,
+    "ast_hash": "ebc17ba9dd4a631f0907157f61d64761",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-start_systems.md": {
-    "mtime": 1797776849.9468963,
-    "seen": 1797777295.883769,
-    "ast_hash": "91c97d356e6be0fbf0d242d4b35a6359",
+    "mtime": 1798165944.0272353,
+    "seen": 1798166044.178551,
+    "ast_hash": "48a31537a09c7302ae4404de908f4209",
     "semantic_hash": ""
   },
   "docs/ideas/faction-pirate-corsair-sheet.jpg": {
@@ -3096,9 +3096,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-saving/system-saving.md": {
-    "mtime": 1797982492.8385274,
-    "seen": 1798046955.290093,
-    "ast_hash": "ef9c3e6a1455b5207f843565678f34d5",
+    "mtime": 1798161784.2660797,
+    "seen": 1798162620.4667242,
+    "ast_hash": "957d518efeb10fde4b62f7eb70a2dac4",
     "semantic_hash": ""
   },
   "README.md": {
@@ -3198,9 +3198,9 @@
     "semantic_hash": ""
   },
   "docs/ideas/site-visuals.md": {
-    "mtime": 1797629380.838503,
-    "seen": 1797777295.883731,
-    "ast_hash": "0fcb624d4b04d0f52323f389ee02f781",
+    "mtime": 1798165944.0278578,
+    "seen": 1798166044.178517,
+    "ast_hash": "720ada8bfe9014d3b40c1aaa57bc9bfe",
     "semantic_hash": ""
   },
   "docs/spec/system-ship_viewer/system-ship_viewer.md": {
@@ -3348,9 +3348,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-loadout/system-loadout.md": {
-    "mtime": 1798158277.835999,
-    "seen": 1798158335.828637,
-    "ast_hash": "ecc7ef4fec56f7e1745b642f2e52f959",
+    "mtime": 1798162618.7630455,
+    "seen": 1798162620.466711,
+    "ast_hash": "126f0aead0fc08b2ee9992311444b45c",
     "semantic_hash": ""
   },
   "content/goods/circuit_boards/icon.png": {
@@ -3408,9 +3408,9 @@
     "semantic_hash": ""
   },
   "assets/blender/shipgen/factions/civilian.md": {
-    "mtime": 1798123422.4683578,
-    "seen": 1798123426.691095,
-    "ast_hash": "2f5a6d65bc04bc97e5481f1920eda284",
+    "mtime": 1798165073.8511746,
+    "seen": 1798166044.178484,
+    "ast_hash": "a55326b687c0eb314e4fd9009ab05838",
     "semantic_hash": ""
   },
   "content/modules/shield_heavy/icon.png": {
@@ -3429,6 +3429,66 @@
     "mtime": 1798158277.8357098,
     "seen": 1798158335.828553,
     "ast_hash": "da601268e0570a6d7b1c1e69fa000cf6",
+    "semantic_hash": ""
+  },
+  "assets/blender/sitekit/build_gate.py": {
+    "mtime": 1798163051.047293,
+    "seen": 1798164706.9071062,
+    "ast_hash": "d9ce5d0f3d536382c49ae161de047431",
+    "semantic_hash": ""
+  },
+  "assets/blender/sitekit/build_landmarks.py": {
+    "mtime": 1798163140.6547277,
+    "seen": 1798164706.907107,
+    "ast_hash": "4100661155193e23e980901a93fb99d2",
+    "semantic_hash": ""
+  },
+  "assets/blender/sitekit/build_pirate_station.py": {
+    "mtime": 1798163242.5475285,
+    "seen": 1798164706.907107,
+    "ast_hash": "43e16248cac23149e511e5323de5657e",
+    "semantic_hash": ""
+  },
+  "assets/blender/sitekit/build_props.py": {
+    "mtime": 1798163051.045088,
+    "seen": 1798164706.907108,
+    "ast_hash": "af5c001b67bfc9f952b80d257dc94d56",
+    "semantic_hash": ""
+  },
+  "assets/blender/sitekit/build_wreck.py": {
+    "mtime": 1798162961.19978,
+    "seen": 1798164706.907108,
+    "ast_hash": "e9c0a1eae457fbb1079cbdb30e0e33f5",
+    "semantic_hash": ""
+  },
+  "assets/blender/sitekit/sitekit.py": {
+    "mtime": 1798163746.4166389,
+    "seen": 1798164706.907109,
+    "ast_hash": "740de797606be638191d92c912eeb525",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-locations/system-sites_kits.md": {
+    "mtime": 1798165944.0269902,
+    "seen": 1798166044.178549,
+    "ast_hash": "4796064ceb41a559e17fc140d0205d07",
+    "semantic_hash": ""
+  },
+  "assets/blender/sitekit/build_strange.py": {
+    "mtime": 1798165854.8035002,
+    "seen": 1798166044.178467,
+    "ast_hash": "2c36cfed9aef4aa732f4b2158277ac21",
+    "semantic_hash": ""
+  },
+  "docs/ideas/faction-civic-transit-union.md": {
+    "mtime": 1798165073.8544314,
+    "seen": 1798166044.178506,
+    "ast_hash": "33115783fed01109d1182706ffd9bbc6",
+    "semantic_hash": ""
+  },
+  "content/goods/strange_crystal/icon.png": {
+    "mtime": 1798165812.9959269,
+    "seen": 1798166044.178705,
+    "ast_hash": "d72ebeb8166ce300f88cb50cca0b2561",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

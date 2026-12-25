@@ -184,7 +184,7 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 			var ang := rng.randf() * TAU
 			var at := p + Vector3(cos(ang), 0.0, sin(ang)) * sqrt(rng.randf()) * radius
 			var look := ent.duplicate(true)
-			for drop in ["count", "radius", "size_weights", "husks"]:
+			for drop in ["count", "radius", "size_weights", "husks", "rock"]:
 				look.erase(drop)
 			look["site_key"] = key
 			look["name"] = sd.display_name
@@ -205,6 +205,20 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 					look[f] = prm[f]
 			if not husks.is_empty():
 				look["parts"] = husks[k % husks.size()]
+			var kit_owner := String(s.get("owner", ""))
+			kit_parts(look, k, hash([galaxy_seed, String(def.id), i, k, "kit"]), kit_owner if kit_owner != "" else String(def.faction))
+			var rock: Dictionary = ent.get("rock", {})   # a share of the bodies is a generated rock (system-sites_kits.md)
+			var rock_rng := RandomNumberGenerator.new()
+			rock_rng.seed = hash([key, k, "/rock"])
+			var is_rock := not rock.is_empty() and rock_rng.randf() < float(rock.get("share", 0.0))
+			if is_rock:
+				if loc_rich < 0.0:
+					loc_rich = location_richness(def)
+				for f in ["kit", "parts", "kit_look", "kit_seed"]:
+					look.erase(f)
+				look.merge({"shape": "sphere", "asteroid_type": "rock", "obj_index": k,
+						"richness": clampf(loc_rich + rock_rng.randfn(0.0, AsteroidMeshBuilder.config().spread), 0.0, 1.0)}, true)
+				look["good"] = rock.get("good", look.get("good", ""))
 			if bool(prm.get("wreck", false)):   # derelict §Technology, §Traps: own seed, same on every visit
 				_wreck_look(look, hash([galaxy_seed, String(def.id), i, k, "wreck"]), String(WreckRoll.config().site_wreck_faction))
 				var fw: Dictionary = prm.get("force_wreck", {})   # authored test site: fixed rolls (start_systems 9b)
@@ -215,6 +229,8 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 					else:
 						look.erase("trap")
 			var tier := String(ent.get("tier", "")) if ent.has("tier") else _pick(rng, ent.get("size_weights", {}))
+			if is_rock:
+				tier = String(rock.get("tier", "small"))
 			var yaw := rng.randf() * TAU
 			if radius <= 0.0:   # one object at the site faces the site heading (gate rings)
 				yaw = deg_to_rad(float(s.get("heading_deg", 0.0)))
@@ -425,7 +441,28 @@ static func _war_husk_look(look: Dictionary, fd: FlotsamDefinition, def: Locatio
 	var husks: Array = fd.entity.get("husks", [])
 	if not husks.is_empty():
 		look["parts"] = husks[rng.randi() % husks.size()]
+	if fd.entity.has("kit_roll"):   # the same wreck on every visit
+		look["kit_roll"] = fd.entity["kit_roll"]
+	kit_parts(look, k, seed_v, faction)
 	_wreck_look(look, seed_v, faction)
+
+
+## Final part list of a kit body (system-sites_kits.md): `kit_sets` (set k) or `kit_roll` (from `kit_seed`).
+## `kit_faction` "owner" becomes the owner's id. The replicated look holds the result only.
+static func kit_parts(look: Dictionary, k: int, kit_seed: int, owner_faction: String) -> void:
+	if String(look.get("kit_faction", "")) == "owner":
+		look["kit_faction"] = owner_faction
+	if look.has("kit_sets"):
+		var sets: Array = look["kit_sets"]
+		look["parts"] = sets[posmod(k, sets.size())]
+		look.erase("kit_sets")
+	if look.has("kit_roll"):
+		var data: Dictionary = look["kit_roll"]
+		look["parts"] = SiteKit.roll(data, kit_seed)
+		look["kit_seed"] = kit_seed & 0x7fffffff
+		look["gap_max"] = data.get("gap_max", 0.0)
+		look["tilt_deg"] = data.get("tilt_deg", 0.0)
+		look.erase("kit_roll")
 
 
 ## Fills `look` with the roll of one wreck (tech id, trap) from `roll_seed`.
@@ -444,6 +481,8 @@ static func _flotsam_look(fd: FlotsamDefinition, rng: RandomNumberGenerator) -> 
 	look["flotsam_id"] = String(fd.id)
 	look["hidden_until_scanned"] = fd.hidden_until_scanned
 	look["loot"] = _roll_reward(rng, fd.reward)
+	if not fd.war_driven:   # a war husk gets its parts from its own seed (_war_husk_look)
+		kit_parts(look, rng.randi(), rng.randi(), "")
 	return look
 
 

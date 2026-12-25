@@ -139,16 +139,20 @@ script = ExtResource("prof")
 type_name = "rogue_body"
 shader_kind = 0
 surface_mode = 0
-color_low = Color(0.08, 0.08, 0.09, 1.0)
-color_high = Color(0.22, 0.21, 0.22, 1.0)
-color_accent = Color(0.15, 0.14, 0.16, 1.0)
-color_polar = Color(0.45, 0.47, 0.52, 1.0)
+color_low = Color(0.025, 0.027, 0.034, 1.0)
+color_high = Color(0.09, 0.09, 0.105, 1.0)
+color_accent = Color(0.06, 0.065, 0.085, 1.0)
+color_polar = Color(0.2, 0.25, 0.34, 1.0)
 has_water = false
-polar_extent = 0.3
+polar_extent = 0.42
 has_cities = false
 noise_scale = 3.6
 spin_speed = 0.004
-has_atmosphere = false
+has_atmosphere = true
+atmo_day_color = Color(0.45, 0.68, 1.0, 1.0)
+atmo_twilight_color = Color(0.35, 0.5, 0.85, 1.0)
+atmo_density = 0.18
+atmo_height = 0.02
 
 [resource]
 script = ExtResource("lib")

@@ -9,6 +9,7 @@ Whole locations that exist to be found: natural wonder, strange planet, rogue bo
 
 ## Decided
 
+- **Same planet rules (user, 2026-12-24).** A strange planet and a rogue body follow the same rules as any other planet, also for the location angle: the planet can be outside the camera view. The location is what is special.
 - **A body spawns its location (rule 12).** A strange planet and a rogue body are bodies that the system generator places. The body's planet type names its location kind. A location never spawns a body.
 - **A natural wonder and a spatial rift are placed by chance** in a system. They are not tied to a body.
 - **Contents.** One landmark site, a few natural sites, no population-driven sites.
@@ -54,24 +55,33 @@ The landmark is the first weight of each table (`base_count` 1, at most 1), so i
 
 ## Strange planet: look and sites (user, 2026-12-18)
 
-Status: specified, not built.
+Status: planet look 1 and the unique sites are built (2026-12-24); planet look 2 (machine world) is not built.
 
-- **The planet is the landmark.** The strange planet body, drawn in the sky from its `strange_planet` profile (`data/planet_visuals.tres`), is what the player came to see. The landmark site (`strange_planet_landmark`) keeps only its data (`discover_xp`, map label, discovery event) and **has no 3D mesh**: the cylinder goes.
+- **What is special (user, 2026-12-24).** The background planet follows the same rules as any other planet, only with a strange look. The special part is what spawns in the location: other asteroids and unique sites. The location has no central object: `strange_planet_landmark` keeps only its data (`discover_xp`, map label, discovery event).
 - **Two looks, chosen by the planet seed.** (1) Crystal and vein world: the current profile (dark body, teal glowing veins that pulse, teal and violet atmosphere). (2) Machine world: a new surface mode `machine` in the planet shader (`PlanetVisualProfile.surface_mode` 3): dark shiny metal panels laid out as rectangular blocks, teal seams glowing in the gaps, a strong specular highlight and rim light from the star (there is nothing to reflect in black space, so the shine comes from the star light and the shader). Both keep one location kind and one site table.
-- **Unique sites** (only in the strange planet kind's site table; wonder look rules of `docs/ideas/site-visuals.md`): **crystal field** (a cluster of dark crystal shards with teal glints, built on the asteroid cluster machinery, holds a good found only here), **mote veil** (a patch of drifting teal motes, no collision, no damage; inside it the dust turns teal and twinkles and the light shifts slightly, through the same driven dust and camera blend as the hazards, `system-sites_hazard.md`), **crystal spire** (one very large crystal formation with a faint glow; a navigation point and scan target, no gameplay effect).
+- **Unique sites** (only in the strange planet kind's site table, own streams; kit `strange`, `system-sites_kits.md`; dark crystal with teal light):
+  - **Crystal field** (`crystal_field`): 45 loose crystal clusters in a 450 m circle. A destroyed cluster drops `strange_crystal`, a good found only here; trade hubs buy it.
+  - **Crystal spire** (`crystal_spire`): one formation about 300 m wide, always on the map. A navigation point.
+  - **Crystal labyrinth** (`crystal_labyrinth`): two rings of crystal wall (radius 125 m and 235 m) with gaps round a bright heart. An obstacle to fly through; the heart gives nothing yet.
+  - **Leviathan ribs** (`leviathan_ribs`): the ribs and horned skull of a dead giant, about 600 m long. A lane inside the ribs is open.
+  - **Mote veil** (`mote_veil`): a patch of violet haze and twinkling teal motes, radius 1600 m. A hazard zone of kind `drag` with `drag_max` 0, so it has no effect on ships.
 - **Strange asteroids** in strange systems: `system-asteroids.md` (Types).
 - **Strange system:** a system with a planet of type `strange_planet`.
 
 ## Rogue body: look and sites (Claude's design, user said "go with it", 2026-12-18)
 
-Status: specified, not built. Mood: cold, dark and silent (not strange, not dangerous).
+Status: built 2026-12-24 (planet look, light angle, ice shard field, frozen wreck, no landmark mesh); vapor vent, star energy and slow blue dust are not built. Mood: cold, dark and silent (not strange, not dangerous).
 
-- **The planet is the landmark.** As for the strange planet: the body in the sky, drawn from its `rogue_body` profile, is what the player came to see. `rogue_body_landmark` keeps only its data (`discover_xp`, map label, discovery event) and has no 3D mesh; the cylinder goes.
+- **What is special.** As for the strange planet: a normal background planet with its own look; the sites make the location special. `rogue_body_landmark` keeps only its data (`discover_xp`, map label, discovery event) and has no 3D mesh; the cylinder goes.
 - **Planet look** (`data/planet_visuals.tres`, profile `rogue_body`, data only): almost black rock, a faint ice-blue shine on the limb (thin cold atmosphere shell, very low density, no glow), larger pale polar caps (`polar_extent` up from 0.3). No emissive features: glow belongs to the strange planet and the wonders.
 - **Light.** The kind sets `override_light_elevation` with `light_min_elevation_deg` 0 (`system-locations.md` §4.5): the star light runs along the play plane, so ships and rocks are dark silhouettes with a thin bright edge. Star light energy is lowered for this kind (data). No new code.
 - **Unique sites** (only in this kind's site table, small counts, own stream): **ice shard field** (a cluster of the `ice` asteroid type of `system-asteroids.md`, soft blue-white shine, good `water_ice`), **frozen wreck** (a derelict husk with a frost look: pale rim and specular, no lights; site `derelict_ship` with a `frost` look value), **vapor vent** (a slow plume of cold vapor `GPUParticles3D` drifting in the dark; no collision, no damage, no gameplay effect). Dust in the location is faint blue-white and slow.
 - **Sound.** None added. Silence is part of the mood.
 - **Data.** Planet profile values, the kind's lighting override and star energy, the three site `.tres` files and their entries in the kind's site table.
+
+## Spatial rift: look (Claude's design, 2026-12-24)
+
+A tear in space, standing upright at the landmark, about 240 m long and 50 m wide. A jagged bright edge (violet to white) round a dark window that shows warped, shifted stars. Slow drifting shards and dust move into it. It is the strongest glow of its location. Class `SpatialRift` (`gameplay/world/SpatialRift.gd`), child of the landmark `SiteBody` (`shape` `rift`). It is a picture only: no collision, no damage. Values are in the site's `params.entity`.
 
 ## Not built yet
 

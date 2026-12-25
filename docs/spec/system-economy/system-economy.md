@@ -98,6 +98,7 @@ First goods and first values (to tune in play):
 | `missile_warheads` | Missile Warheads | made | 0.5 | 2.0 | 200 | 1.2 |
 | `ration_packs` | Ration Packs | consumer | 0.3 | 0.3 | 30 | 0.6 |
 | `scrap_metal` | Scrap Metal | other | 1.0 | 2.5 | 12 | 1.0 |
+| `strange_crystal` | Strange Crystal | raw | 1.0 | 1.5 | 160 | 1.0 |
 
 Bulky cheap goods (ore, ice, scrap) fill a hold fast. Dense valuable goods (boards, kits) pay more per vu.
 
@@ -138,7 +139,7 @@ First role targets (to tune):
 | `outpost` | ration_packs 40, medical_kits 20, iron_ore 60, water_ice 60 |
 | `garrison` | missile_warheads 60, ration_packs 80, medical_kits 40, steel_ingots 80 |
 | `shipyard` | steel_ingots 150, circuit_boards 80, scrap_metal 100, ration_packs 50 |
-| `trade_hub` | all 8 goods 100 (missile_warheads 50) |
+| `trade_hub` | all goods 100 (missile_warheads 50, strange_crystal 10) |
 
 ### 4.3 `EconomyConfig` — `data/economy_config.tres` (new)
 

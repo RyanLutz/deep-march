@@ -11,17 +11,25 @@ category = "natural"
 params = {
 "entity": {
 "count": 1,
-"glow": Color(0.4, 0.6, 1, 1),
-"height_m": 60.0,
 "hp": 1000000.0,
+"kit": "landmarks",
+"kit_look": {
+"detail_m": 14.0,
+"light": Color(1, 0.42, 0.85, 1),
+"light_strength": 1.8,
+"metal": Color(0.3, 0.27, 0.27, 1),
+"paint": Color(0.2, 0.175, 0.16, 1),
+"paint2": Color(0.45, 0.3, 0.85, 1),
+"paint2_glow": 0.55,
+"wear": 0.3
+},
+"kit_sets": [["geode_a", "geode_b", "geode_s0", "geode_s1", "geode_s2", "geode_s3", "geode_s4", "geode_s5", "geode_s6", "geode_s7", "geode_s8"]],
 "label": true,
-"label_height_m": 40.0,
+"label_height_m": 130.0,
 "label_pixel_size": 0.002,
 "radius": 0.0,
-"radius_m": 10.0,
-"shape": "cylinder",
-"static": true,
-"tint": Color(0.8, 0.8, 1, 1)
+"shape": "kit",
+"static": true
 },
 "landmark": true
 }
