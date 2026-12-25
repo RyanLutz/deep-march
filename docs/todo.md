@@ -1,5 +1,16 @@
 Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, interview, judging a look); `[Claude]` = Claude can do it alone. Items marked before 2026-12-20 were sorted by keyword: move any that are wrong.
 
+## Play test when Ryan is home from vacation (user, 2026-12-25; start the game with `--start test_hub`)
+[ ] [Ryan] Ancient gate (Test Ancient Gate): the mirror shows the galaxy, nebula and sun; brightness of the stars in it
+[ ] [Ryan] Collapsed gate (Test Deep Space): fly between the shells, go through the three folded shard pairs (blue, violet, orange) in both directions, watch the camera on each jump; tune the fold places in `content/sites/ancient_ruin/site.tres`
+[ ] [Ryan] Folded shards with two players in a hosted session: both see the same jump
+[ ] [Ryan] Gate hum with headphones at both gates: loudness, pitch, harshness (`NEAR_DB`, `RANGE_M` in `gameplay/world/AncientHum.gd`)
+[ ] [Ryan] Gas cloud wind: it now plays its full 4 s loop, so it can sound different
+[ ] [Ryan] Strange planet (Test Strange World): fly the gaps of the crystal labyrinth and the lane in the leviathan ribs, destroy crystal clusters and sell Strange Crystal, look at the mote veil (faint)
+[ ] [Ryan] Rogue body (Test Rogue Body): the ice shard field looks sparse
+[ ] [Ryan] Wrecks, props, natural wonder, spatial rift, jump gate (hole radius now 240 m) and pirate hideout: look and collision
+[ ] [Ryan] Docking at the pirate hideout: four station and docking tests reached their time limit and are not verified
+
 ## Asteroid fields and backdrop (2026-12-20, built; spec `docs/spec/system-asteroids/system-asteroid_fields.md`)
 [ ] [Ryan] Test the asteroid fields in play: density and rock size feel, activation radius (1000 m), shots passing through rocks over 1000 m away, local map showing only rocks with bodies
 [ ] [Ryan] Test the backdrop: generated rock mesh, system rock colour across several systems, frame cost
@@ -11,6 +22,16 @@ Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, intervie
 [ ] [Claude] Add metric `AsteroidField.rocks`; check the remote client path in a headless run
 [ ] [Claude] Check the backdrop rotation and zoom direction
 [ ] [Claude] Large asteroid spawn overlap with field rocks; PhysicsOnlyCheck StarField.gd count (old failure)
+
+## Mining MVP (2026-12-25; spec `docs/spec/system-mining/system-mining.md`)
+[ ] [Ryan] Review the mining spec, mainly the items marked proposed
+[x] [Claude] M1 goods, recipe change, config, body type and grade, refine roll (2026-12-25, test/MiningDataCheck.tscn)
+[ ] [Claude] M2: rocks of the `asteroids` spawn table (sol_start/planet_2) have no ore; make them sites or stamp them
+[ ] [Claude] M2 mining beam, body units, scan marks, asteroid looks
+[ ] [Claude] M3 REFINE tab, goods storage, market rows
+[ ] [Claude] M4 buy the Atlas, new game start
+[ ] [Claude] M5 mine, ore transport and unload orders
+[ ] [Claude] M6 test/MiningLiveTest.tscn with full mining gear
 
 ## Weapons System
 [ ] [Ryan] Weapon builder and test tool: build, test and tune weapons and weapon effects (user, 2026-12-02)
@@ -265,7 +286,6 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 [ ] [Claude] Hazards: ion storm effect and map markers (mine, radiation zone, gas cloud are built)
 [x] Ancient gate mirror shows the galaxy, nebula and sun; collapsed gate replaces the stone ruin: folded shards, frozen battle scenery (built 2026-12-24: system-sites_ancient_gate.md §6.4)
 [x] Ancient gates hum when a ship comes near: binaural, aesthetic only (built 2026-12-24: system-sites_ancient_gate.md §6.5)
-[ ] [Ryan] Collapsed gate: fly it and tune the fold places (`content/sites/ancient_ruin/site.tres`)
 [ ] [Claude] Traffic: more ship classes per type and faction (traders fly the civic shuttle; pirate station modules are built)
 [x] [Claude] Exploration wonders: strange planet, rogue body, natural wonder, spatial rift (background and landmark scenes)
 [ ] [Claude] UI icons: site and location pips on the maps, gate link lines, toll prompt, discovery tiers
