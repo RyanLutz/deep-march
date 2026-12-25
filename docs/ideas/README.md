@@ -4,6 +4,7 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 
 | Idea | Status | Summary |
 |---|---|---|
+| [Civic Transit Union](faction-civic-transit-union.md) | raw | Civilian, neutral; transit and trade, maintains the gates, police and patrols, sleek luxury look |
 | [Sol faction](faction-sol.md) | decided | Sun cult, tough slow ships, heat weapons |
 | [Null faction](faction-null.md) | raw | Rogue AI, nanite swarms, zombie ships, nanite clouds |
 | [Pirate presence](pirate-presence.md) | decided | Pirates warp into unsecured systems, with a cap |

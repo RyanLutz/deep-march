@@ -76,3 +76,9 @@ Script: `assets/blender/shipgen/pirate_thrusters.py` (branch feat/blender-ships)
 glow (the game draws the engine glow).
 
 User picks: A02, B03, C03, D01. The seeds are in `pirate_thrusters.json`.
+
+## Names (user, 2026-12-24)
+
+- Pirate classes use ship names.
+- The pirate faction has many themed clans (sub-factions). The clans sometimes fight each other. One clan is Viking themed, with Viking ship names.
+- Some overlap with the civilian class names is acceptable, but separate names are preferred.

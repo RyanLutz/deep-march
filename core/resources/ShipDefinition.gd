@@ -75,6 +75,18 @@ func get_variant(variant_id: String) -> Dictionary:
 	return data
 
 
+## position -> part id of a kit variant (a position is one kit slot, named by its first category). Empty when it is no kit.
+func kit_parts(variant_id: String) -> Dictionary:
+	var kit_id: String = variants.get(variant_id, {}).get("kit_id", variant_id)
+	var slots: Array = kit.get("slots", [])
+	var ids := kit_id.trim_prefix(_KIT_PREFIX).split("-")
+	var out := {}
+	if kit_id.begins_with(_KIT_PREFIX) and ids.size() == slots.size():
+		for i in slots.size():
+			out[slots[i]["parts"].keys()[0]] = ids[i]
+	return out
+
+
 ## The kit variant id the seed picks: the same seed gives the same ship.
 func kit_variant_id(seed_value: int) -> String:
 	var rng := RandomNumberGenerator.new()

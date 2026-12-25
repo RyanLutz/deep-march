@@ -320,3 +320,56 @@ One frigate class (`content/ships/accord_frigate`; the name is a placeholder). F
 - **Accord joint.** Every spine end, prow aft face and engine front face has one standard section (`JOINT_SECTION`), reached with 45 degree slopes.
 - **Accord turrets** are part of their part: model, facing, arc and raise travel with it. A turret is never scaled; the seat is a barbette of its width. A part without a recipe entry gets E03 on small seats and B03 on medium seats.
 - **Not checked:** turrets of parts that never met on a hand-picked ship can overlap; a Sol halo can hang free past a short engine.
+
+### Civic Transit Union classes (user, 2026-12-24)
+
+Rules: a class is a hull size with its own set of part slots. Every class has a hull and an engine; the other slots differ per class (pairs at the fore sides, pairs at the aft sides, sponsons, an interchangeable bridge on top, an upper and a lower hull, a dorsal module). The shape letter is one role on every part of the class. Mount count, size and type follow the role. Plan by Claude; the user reviews the look.
+
+Runabout (`civic_shuttle`) keeps cab, hull, engine, wings and nacelles.
+
+**Roadster** (`civic_roadster`, fighter, small core, 12 to 14 m). A patrol, B interceptor, C enforcer.
+
+| Slot (kit order) | Place | A | B | C |
+|---|---|---|---|---|
+| `hull` | fuselage with its own nose and canopy | coupe, wrap visor; no mount | needle nose, slim fastback; 1 medium fixed spinal gun in the nose | broad ram nose, targa bar; no mount |
+| `engine` | aft centre | twin round | one big oval | four in a row |
+| `flank_l/r` | fore sides, beside the cockpit | intake cheeks; 1 small gimbal each | long thin strakes; none | heavy gun cheeks; 1 medium fixed each |
+| `tail_l/r` | aft sides | swept wings with raised tips; none | booster booms that pass the engine; none | short thick wings; 1 small fixed each |
+| `spine` | top, behind the canopy | police light bar; 1 small full turret | dorsal intake and fin; none | gun hump; 1 medium partial turret (120) |
+
+**Grand Tourer** (`civic_grand_tourer`, corvette, medium core, 26 to 30 m). A patrol, B courier, C service. A two-layer ship with a split bow.
+
+| Slot | Place | A | B | C |
+|---|---|---|---|---|
+| `hull` | lower hull: keel, short bow, engine seat | knife keel | smooth boat keel | broad flat work barge |
+| `deck` | upper hull on the lower one: canopy, roof, secondary colour | low canopy, raised gun ring aft; 1 medium full turret | long glazed fastback; 1 small full turret aft | short bridge fore, open work deck with a crane arm; 1 small full turret |
+| `engine` | aft centre | two angular | one wide slot | three, the middle one larger |
+| `prong_l/r` | fore sides, reach past the bow | gun prongs; 1 medium fixed each | slim aero prongs; 1 small gimbal each | claw forks that hold a gate part; none |
+| `quarter_l/r` | aft sides | finned armed quarters; 1 small partial turret each | long smooth cargo nacelles; none | utility pods with a dish and a tank; none |
+
+**Sovereign** (`civic_sovereign`, frigate, large core, 40 to 46 m). A cruise, B luxury, C heavy escort. A superyacht with stacked decks.
+
+| Slot | Place | A | B | C |
+|---|---|---|---|---|
+| `hull` | main hull with its bow | yacht bow, one long window line; 1 medium full turret on the foredeck | round glass bow of at most 14 panes; none | armoured wedge bow; 2 medium fixed |
+| `bridge` | on top, forward; interchangeable | low wing bridge, wider than the deck; none | glass bubble; none | raised armoured bridge; 1 small full turret |
+| `promenade` | upper hull behind the bridge | two stepped decks; 1 small full turret aft | open sun deck with a pool well and a curved lounge; none | gun deck; 1 large full turret |
+| `engine` | aft centre | two large | four small in a curved stern | one large, two small, belted |
+| `gallery_l/r` | sponsons amidships | launch boats on davits; none | broad glazed wing suites; 1 small gimbal each | gun sponsons; 1 medium partial turret each |
+| `fantail_l/r` | aft sides | swept vanes; 1 small partial turret each | tall sail-like fins; none | drive blocks with armour; 1 small partial turret each |
+
+**Atlas** (`civic_atlas`, frigate, large core, 36 to 42 m). A freighter, B tug, C express. A road train: a cab, a spine and loads.
+
+| Slot | Place | A | B | C |
+|---|---|---|---|---|
+| `hull` | thin spine with four load seats and a roof seat | box beam | short thick beam | slim tube with a waist |
+| `cab` | fore; a tractor unit, wider than the spine | B-29 glass nose, at most 14 panes; none | flat wheelhouse with a push bumper; 1 small gimbal | long bullet; none |
+| `engine` | aft centre | two large | four in a square | one long bell and two jets |
+| `forehold_l/r` | fore load pair | square containers; none | folded tow arms with grapples; 1 medium fixed (cutter) each | slim tanks; none |
+| `afthold_l/r` | aft load pair | long containers; 1 small partial turret each, facing aft | big swivel drive pods; none | slim tanks with fins; 1 small partial turret each, facing aft |
+| `rig` | on top, amidships | gantry crane over the loads; 1 medium full turret | winch house and mast; 1 small full turret | crew deck; 1 medium partial turret facing aft |
+
+- **Mount ids.** `<slot category>_<fixed, gimbal, partial or full>` plus `_<n>` when a part has two. The same id is used on every shape and tier, so a part swap keeps the weapon when the new part has that mount. The type belongs to the id, the size to the part.
+- **Tiers.** Tier 1 is the plain shape. Tier 2 adds one feature of the role (windows, a fin, a hatch). Tier 3 adds one more, and its main gun mount is one size larger. The limit is the core size: small core medium, other cores large. A tier 3 turret keeps a low profile.
+- **Default weapons.** `default_loadout` names a weapon for every mount id of the class; mounts a ship does not have are dropped (`ShipFactory.resolve_loadout`).
+- **Check.** `test/KitClassCheck.tscn` (`-- --class <id>`).

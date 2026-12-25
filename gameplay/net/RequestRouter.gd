@@ -261,7 +261,7 @@ func _ship_setting(rec: PlayerRecord, args: Array) -> void:
 		_reject(rec.peer_id, &"request_ship_setting", "no controlled ship in space")
 		return
 	var def := ContentRegistry.get_ship(ship.class_id)
-	var loadout := ShipFactory.resolve_loadout(def, rec.loadout)
+	var loadout := ShipFactory.resolve_loadout(def, rec.loadout, ship.variant_id)
 	var kind := String(args[0]).get_slice(":", 0)
 	var at := String(args[0]).get_slice(":", 1)
 	var weapons := {}   # hardpoint id -> HardpointComponent with a weapon
@@ -295,7 +295,7 @@ func _ship_setting(rec: PlayerRecord, args: Array) -> void:
 		rec.loadout["fire_groups"][at] = groups
 		var component: HardpointComponent = weapons[at]
 		component.fire_groups.assign(groups.map(func(g: int) -> int: return g - 1))
-	loadout = ShipFactory.resolve_loadout(def, rec.loadout)
+	loadout = ShipFactory.resolve_loadout(def, rec.loadout, ship.variant_id)
 	var groups_of := {}
 	for hp_id: String in weapons:
 		groups_of[hp_id] = (weapons[hp_id] as HardpointComponent).fire_groups.map(func(g: int) -> int: return g + 1)

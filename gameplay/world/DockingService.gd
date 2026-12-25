@@ -421,7 +421,7 @@ func _fit(prec: PlayerRecord, rec: Dictionary, key: String, info: Dictionary) ->
 		return "not_fittable"
 	var place: String = info["place"]
 	var item_id: String = info["item_id"]
-	var loadout := ShipFactory.resolve_loadout(def, rec.get("loadout", {}))
+	var loadout := ShipFactory.resolve_loadout(def, rec.get("loadout", {}), rec.get("variant_id", ""))
 	var fit_id := item_id
 	var is_part := place.begins_with("part:")
 	var position := place.get_slice(":", 1)
@@ -1002,7 +1002,7 @@ func _docked_info(rec: Dictionary, st: Station) -> Dictionary:
 			ships.append({"ship_id": int(o["net_id"]), "class_id": o["class_id"], "variant_id": o["variant_id"],
 				"controlled": _is_controlled(peer, int(o["net_id"])), "faction": o.get("faction", ""),
 				"cargo": (o.get("cargo", {}) as Dictionary).duplicate(), "hold": _hold_of(o),
-				"loadout": ShipFactory.resolve_loadout(def, o.get("loadout", {})) if def != null else {}})
+				"loadout": ShipFactory.resolve_loadout(def, o.get("loadout", {}), o["variant_id"]) if def != null else {}})
 	var prec: PlayerRecord = Session.records.get(peer)
 	return {"controlled": _is_controlled(peer, int(rec["net_id"])), "station_key": rec["station_key"],
 		"station_name": _station_name(st), "role": String(st.role) if st != null and st.role != &"" else "",

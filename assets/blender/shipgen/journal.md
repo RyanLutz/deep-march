@@ -1070,3 +1070,5 @@ Hull D (user: C and D windows too similar, give D a different role): cargo haule
 Hull D (user: C and D windows too similar, give D a different role): cargo hauler. Wide hold (x 2.6), no side windows. D01 one door a side, D02 four hatches, D03 adds roof doors.
 
 Civic shuttle part stats by role (civic_stats.py): kind per shape, tiers +15% hp, +5% mass, role stats +25%. Highest part power 46 of 60. Ids not renamed; the parts list shows the kind.
+
+2026-12-25: civic Roadster, Grand Tourer, Sovereign and Atlas built by four agents from the slot plan in system-shipgen.md, reviewed in 3 to 5 rounds. What helped: top view first, one shell per part, shared seat rings, mesh_audit.py after each build. What failed: tube prongs, tubes pushed through a flat stern, straight lofted hulls.

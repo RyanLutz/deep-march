@@ -73,6 +73,8 @@ A player buys parts, cores, weapons and modules at stations, keeps spare ones in
 
 The civic shuttle numbers come from `assets/blender/shipgen/civic_stats.py`. Change them there, then run it.
 
+**Default of a kit variant** (2026-12-24): the parts of a kit variant count as fitted. `ShipFactory.resolve_loadout(def, override, variant_id)` takes them first, so the ship keeps the default weapons and modules of its own mounts and slots.
+
 **Core** (`content/cores/<id>/core.tres`): item fields plus `fit_power` (output). `ShipDefinition` gets `core_size`; a ship takes cores up to that size. The `powerplant` module slot goes away.
 
 **Passive stats:** `stats` is added to the ship stats, the same way as `part_stats`. Order: base, fitted parts, core, modules. Additive only in the first version.
