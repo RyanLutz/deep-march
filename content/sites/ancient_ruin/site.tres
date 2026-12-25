@@ -34,18 +34,7 @@ params = {
 "static": true
 },
 "footprint_m": 650.0,
-"gives_gate_code": "ruin",
-"zone": {
-"drag_max": 8.0,
-"kind": "time",
-"look": {
-"ambient_color": Color(0.62, 0.7, 0.95, 1),
-"smooth_sec": 0.6,
-"tint": Color(0.8, 0.88, 1, 1)
-},
-"radius_m": 260.0,
-"shot_slow": 0.97
-}
+"gives_gate_code": "ruin"
 }
 discover_xp = 50
 owner_required = false

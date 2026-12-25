@@ -1,13 +1,12 @@
 extends Node
 
 ## Collapsed ancient gate (system-sites_ancient_gate.md §6.4). Headless: every folded shard sends a ship to its partner
-## with the same speed and a clear exit; cruise passes; ships slow down and shots are late in the time zone.
+## with the same speed and a clear exit; cruise passes.
 ## Godot --headless --path . res://test/AncientFoldCheck.tscn
 
 var _fail := 0
 var _factory: ShipFactory
 var _inst: LocationInstance
-var _hits: Array = []
 
 
 func _ready() -> void:
@@ -31,7 +30,7 @@ func _ready() -> void:
 			var dir := Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 8.0)
 			var s := await _ship(from - dir * 40.0)
 			s.linear_velocity = dir * 150.0
-			var before := 150.0   # one tick of slow time at the exit can take about 10 %
+			var before := 150.0
 			for f in 20:
 				before = s.linear_velocity.length()
 				await get_tree().physics_frame
@@ -43,7 +42,7 @@ func _ready() -> void:
 			var straight := s.linear_velocity.normalized().dot(dir.rotated(Vector3.UP, turn))
 			var q := PhysicsTestMotionParameters3D.new()
 			q.from = s.global_transform
-			if not s.has_meta(&"fold_ms") or near > 60.0 or absf(speed - before) > before * 0.12 or straight < 0.95 \
+			if not s.has_meta(&"fold_ms") or near > 60.0 or absf(speed - before) > 5.0 or straight < 0.95 \
 					or PhysicsServer3D.body_test_motion(s.get_rid(), q):
 				bad += 1
 				print("[AncientFoldCheck]   end %d dir %d: folded %s, %.0f m from partner, speed %.0f, straight %.2f" % [i, k, s.has_meta(&"fold_ms"), near, speed, straight])
@@ -59,33 +58,8 @@ func _ready() -> void:
 	_expect(not c.has_meta(&"fold_ms"), "a ship in cruise is not folded")
 	c.queue_free()
 
-	var a := await _ship(body.to_global(Vector3(-150, 0, 40)))
-	var b := await _ship(Vector3(4000, 0, 0))
-	a.linear_velocity = Vector3(0, 0, -60)
-	b.linear_velocity = Vector3(0, 0, -60)
-	for f in 20:
-		await get_tree().physics_frame
-	_expect(a.linear_velocity.length() < b.linear_velocity.length() * 0.6 and a.linear_velocity.length() > 0.5,
-			"slow time: ship at %.0f m/s inside, %.0f m/s outside" % [a.linear_velocity.length(), b.linear_velocity.length()])
-	_inst.bus.projectile_impact.connect(func(_p: Vector3, _w: String, _o: int, t: Node) -> void: _hits.append([t, Engine.get_physics_frames()]))
-	var t0 := Engine.get_physics_frames()
-	for s: Ship in [a, b]:
-		s.freeze = true
-		_inst.bus.request_spawn_dumb.emit(s.global_position + Vector3(0, 0, 70), Vector3(0, 0, -300), 5.0, "autocannon-small", 0)
-	for f in 90:
-		await get_tree().physics_frame
-	var fa := _frames(a, t0)
-	var fb := _frames(b, t0)
-	_expect(fa > fb * 1.3 and fb > 0, "slow time: shot needs %d frames inside, %d outside" % [fa, fb])
 	print("[AncientFoldCheck] RESULT %s (%d failed)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(_fail)
-
-
-func _frames(s: Node, t0: int) -> int:
-	for h: Array in _hits:
-		if h[0] == s:
-			return h[1] - t0
-	return -1
 
 
 func _ship(at: Vector3) -> Ship:

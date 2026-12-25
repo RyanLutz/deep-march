@@ -7,8 +7,6 @@ class_name HazardZone
 ## intensity falls from 1 at the centre to 0 at the edge along `falloff`. `kind` "drag": gas cloud,
 ## writes `Ship.ambient_drag` = `drag_max x density(ship)` (1/s) each tick, which the ship applies as a
 ## force. Server only. Built by LocationSpawner.run from a `hazard_zone` entry; the zone does not move.
-## `kind` "time" (collapsed ancient gate): the same drag, and `shot_slow` slows shots (the projectile pools read the
-## announcement); no fog, no wind.
 ## It announces itself on the instance bus (`hazard_zone_changed`) for the client look and sound.
 
 var kind: String = "radiation"
@@ -50,7 +48,6 @@ func announcement() -> Dictionary:
 	d["kind"] = kind
 	d["noise"] = entry.get("noise", {})
 	d["look"] = entry.get("look", {})
-	d["shot_slow"] = float(entry.get("shot_slow", 0.0))
 	return d
 
 
@@ -62,7 +59,7 @@ func _physics_process(delta: float) -> void:
 	for s: Node3D in EntityRegistry.of(self).query(&"ship"):
 		if not is_instance_valid(s) or s.is_queued_for_deletion():
 			continue
-		if kind == "drag" or kind == "time":
+		if kind == "drag":
 			var dens := field.density(s.global_position)
 			if dens > 0.0:
 				s.set(&"ambient_drag", maxf(float(s.get(&"ambient_drag")), drag_max * dens))

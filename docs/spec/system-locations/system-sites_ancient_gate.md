@@ -123,8 +123,8 @@ The gate is one giant mirrored sphere (radius 300 m in the game: `outer_m` 150 �
 **Collapsed gate** (site id stays `ancient_ruin`, name "Collapsed Gate"). A gate sphere (radius 300 m) that stopped partway through its collapse.
 - **Shells** (kit `ancient`, parts `mirror_*`): large pieces of the sphere with clean edges, moved apart. The lower bowl is under the play plane, the rim pieces stand on it with wide gaps. The top is open, because the camera looks down into it. Material: the gate mirror (`ancient_gate_orb.gdshader`).
 - **Folded shards** (`look.folds`, `AncientFold`): shards joined in pairs through space. A ship that touches one leaves its partner with the same speed, and with the same direction relative to the shard. Pairs are fixed. A folded shard has no collision, reflects a wrong (reversed) sky that ripples, and both shards of a pair have the same faint tint. Plain shards are solid. Ships in cruise pass (they do not collide). Shots are not folded.
-- **Slow time** (`params.zone`, kind `time`): strongest in the centre, zero at `radius_m`. Ships: `drag_max` as in a gas cloud, so thrust still moves them. Shots and missiles: speed and lifetime x (1 - `shot_slow` x intensity). Beams, controls and the interface are not slowed. No fog and no wind.
-- **Frozen scene:** ships broken apart in the moment of the collapse, an explosion stopped halfway, and shots fixed in space (static kit parts).
+- **No slow time** (user, 2026-12-25): it does not make sense in multiplayer. Ships and shots move normally everywhere in the site.
+- **Frozen scene** (scenery only, no effect on play): ships broken apart in the moment of the collapse, an explosion stopped halfway, and shots fixed in space (static kit parts).
 - **Gate code:** as the ruin before (§4). Nothing is tuned by hand (user, 2026-12-24). Frequencies are only a sound (§6.5). A found code stays with the player for the whole save (user, 2026-12-24).
 
 ## 6.5 Hum (user, 2026-12-24)

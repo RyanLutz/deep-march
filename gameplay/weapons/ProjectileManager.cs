@@ -37,12 +37,7 @@ public partial class ProjectileManager : Node3D
 		public ulong OwnerEntityId;   // owner ship net_id (EntityRegistry)
 		public Rid OwnerRid;          // owner body, excluded from collision rays
 		public bool Active;
-		public float Step;            // time factor of the last tick (slow zones)
 	}
-
-	// Slow zones (system-sites_ancient_gate.md §6.4): zone key -> centre, radius, slow. The factor is linear,
-	// 1 at the edge to 1 - slow in the centre, as ZoneField with its default falloff.
-	private readonly Dictionary<string, (Vector3 Center, float Radius, float Slow)> _slowZones = new();
 
 	private DumbProjectile[] _dumbPool;
 	private float _convergeSlope = 0.035f;   // tan of the pitch a drawn shot falls at (weapons spec §5)
@@ -108,9 +103,6 @@ public partial class ProjectileManager : Node3D
 			new Callable(this, MethodName.OnRequestSpawnDumb));
 		_eventBus.Connect("request_fire_hitscan",
 			new Callable(this, MethodName.OnRequestFireHitscan));
-
-		_eventBus.Connect("hazard_zone_changed",
-			new Callable(this, MethodName.OnHazardZoneChanged));
 
 		_setup_projectile_visuals();
 
@@ -224,28 +216,6 @@ public partial class ProjectileManager : Node3D
 
 	// ── Dumb pool update ────────────────────────────────────────────────
 
-	private void OnHazardZoneChanged(Godot.Collections.Dictionary zone, bool active)
-	{
-		string key = zone.ContainsKey("key") ? zone["key"].AsString() : "";
-		float slow = zone.ContainsKey("shot_slow") ? (float)zone["shot_slow"].AsDouble() : 0f;
-		if (active && slow > 0f)
-			_slowZones[key] = (zone["center"].AsVector3(), (float)zone["radius_m"].AsDouble(), slow);
-		else
-			_slowZones.Remove(key);
-	}
-
-	private float TimeAt(Vector3 p)
-	{
-		float f = 1f;
-		foreach (var z in _slowZones.Values)
-		{
-			float d = new Vector2(p.X - z.Center.X, p.Z - z.Center.Z).Length();
-			if (d < z.Radius)
-				f = Mathf.Min(f, 1f - z.Slow * (1f - d / z.Radius));
-		}
-		return f;
-	}
-
 	private void UpdateDumbPool(float delta)
 	{
 		int activeCount = 0;
@@ -256,15 +226,14 @@ public partial class ProjectileManager : Node3D
 			if (!proj.Active)
 				continue;
 
-			proj.Step = _slowZones.Count == 0 ? 1f : TimeAt(proj.Position);
-			proj.Lifetime -= delta * proj.Step;
+			proj.Lifetime -= delta;
 			if (proj.Lifetime <= 0f)
 			{
 				proj.Active = false;
 				continue;
 			}
 
-			proj.Position += proj.Velocity * delta * proj.Step;
+			proj.Position += proj.Velocity * delta;
 			proj.Position = new Vector3(proj.Position.X, 0f, proj.Position.Z);
 			if (LostRadius > 0f && proj.Position.LengthSquared() > LostRadius * LostRadius)
 			{
@@ -292,7 +261,7 @@ public partial class ProjectileManager : Node3D
 				continue;
 
 			// Sweep raycast: from where the projectile was to where it is now
-			var prevPos = proj.Position - proj.Velocity * (float)GetPhysicsProcessDeltaTime() * proj.Step;
+			var prevPos = proj.Position - proj.Velocity * (float)GetPhysicsProcessDeltaTime();
 			prevPos = new Vector3(prevPos.X, 0f, prevPos.Z);
 
 			// Skip zero-length rays (stationary projectile, shouldn't happen)
@@ -433,7 +402,6 @@ public partial class ProjectileManager : Node3D
 			proj.OwnerEntityId = (ulong)ownerId;
 			proj.OwnerRid = ResolveOwnerRid(ownerId);
 			proj.Active = true;
-			proj.Step = 1f;
 			_activeDumbCount++;
 			return;
 		}
