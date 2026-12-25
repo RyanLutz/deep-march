@@ -23,6 +23,7 @@ const _SHOTS := [
 	["08_gas_cloud", "planet_2", "gas_cloud", 1200.0, 0, ""],
 	["09_common_gate_ring", "jump_gate_1", "jump_gate_structure", 1200.0, 0, ""],
 	["10a_ancient_gate", "ancient_gate_1", "ancient_gate_structure", 1200.0, 0, ""],
+	["10d_ancient_mystery", "ancient_gate_1", "ancient_mystery", 150.0, 0, ""],
 	["10b_collapsed_gate", "deep_space_1", "ancient_ruin", 700.0, 0, ""],
 	["10c_collapsed_gate_near", "deep_space_1", "ancient_ruin", 260.0, 0, ""],
 	["11_strange_planet", "strange_3", "strange_planet_landmark", 150.0, 0, ""],

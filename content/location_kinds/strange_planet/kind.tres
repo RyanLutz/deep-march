@@ -29,8 +29,8 @@ max_per_location = 1
 [sub_resource type="Resource" id="site_asteroid_field"]
 script = ExtResource("3")
 site_id = &"asteroid_field"
-base_count = 0.5
-max_per_location = 1
+base_count = 1.8
+max_per_location = 4
 
 [sub_resource type="Resource" id="site_ice_pocket"]
 script = ExtResource("3")

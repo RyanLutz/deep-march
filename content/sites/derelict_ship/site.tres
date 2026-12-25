@@ -8,6 +8,7 @@ id = &"derelict_ship"
 display_name = "Derelict Ship"
 category = "derelict"
 params = {
+"companions": {"debris_field": 2},
 "entity": {
 "count": 1,
 "hp": 400.0,

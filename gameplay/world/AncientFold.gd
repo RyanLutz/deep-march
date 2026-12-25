@@ -21,7 +21,8 @@ func setup(body: SiteBody, look: Dictionary) -> void:
 	_reach = float(look.get("fold_radius_m", _reach))
 	_exit = float(look.get("fold_exit_m", _exit))
 	add_to_group(GameCamera.MIRROR_GROUP)
-	AncientHum.add_to(body, true)
+	if look.get("hum", true):
+		AncientHum.add_to(body, true)
 	var draw := DisplayServer.get_name() != "headless"
 	if draw:
 		var plain := _mirror()

@@ -9,6 +9,21 @@ route = "trade"
 ships = Array[Dictionary]([{
 "ship_class": "civic_shuttle",
 "variant": "civic_shuttle_a"
+}, {
+"ship_class": "civic_atlas",
+"variant": "civic_atlas_a"
+}, {
+"ship_class": "civic_shuttle",
+"variant": "civic_shuttle_a"
+}, {
+"ship_class": "civic_grand_tourer",
+"variant": "civic_grand_tourer_a"
+}, {
+"ship_class": "civic_shuttle",
+"variant": "civic_shuttle_a"
+}, {
+"ship_class": "civic_sovereign",
+"variant": "civic_sovereign_a"
 }])
 ai_profile = "trader"
 station_dwell_sec = 20.0

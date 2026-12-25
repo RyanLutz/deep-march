@@ -96,12 +96,10 @@ static func traffic_of(def: LocationDefinition) -> Array:
 		var curve: Curve = prm.get("ships_curve")
 		if tt == null or faction == &"" or curve == null:
 			continue
-		var ship := {}
-		for c: Dictionary in tt.ships:
-			if String(c.get("kind", "")) in ["", String(def.kind)] and String(c.get("owner", "")) in ["", String(faction)]:
-				ship = c
-				break
+		var ships := traffic_mix(tt, def.kind, faction)
 		var p: Vector3 = s.get("position", Vector3.ZERO)
+		if prm.get("around_station", false) and not stations.is_empty():   # local traffic: a loop you can see from the station
+			p = stations[out.filter(func(e: Dictionary) -> bool: return e.traffic_type == "local").size() % stations.size()]   # hub first
 		var routes: Array = []
 		var st := func(v: Vector3) -> Array: return [v.x, v.z, tt.station_dwell_sec]
 		var nd := func(v: Vector3) -> Array: return [v.x, v.z, tt.node_dwell_sec]
@@ -132,16 +130,25 @@ static func traffic_of(def: LocationDefinition) -> Array:
 					loop.append(nd.call(p + Vector3(cos(a), 0.0, sin(a)) * rad))
 				if not loop.is_empty():
 					routes.append(loop)
-		if ship.is_empty() or routes.is_empty():
+		if ships.is_empty() or routes.is_empty():
 			continue
 		out.append({
 			"type": "traffic", "traffic_type": String(tt.id), "center": [p.x, p.z], "routes": routes,
 			"count": curve.sample(def.local_population),
 			"radius": float(prm.get("spawn_radius_m", 0.0)),
-			"ship_class": ship.get("ship_class", ""), "variant": ship.get("variant", ""),
+			"ships": ships, "first": absi(hash([def.id, out.size()])) % ships.size(),
 			"ai_profile": tt.ai_profile, "faction": faction, "drop": String(tt.drop_flotsam),
 		})
 	return out
+
+
+## The ship mix of a traffic type at one place: the entries that match `kind` and `owner` (empty = any). Entries
+## that name this owner replace the general ones. Repeat an entry to make it more common.
+static func traffic_mix(tt: TrafficType, kind: StringName, faction: StringName) -> Array:
+	var fit := tt.ships.filter(func(c: Dictionary) -> bool:
+		return String(c.get("kind", "")) in ["", String(kind)] and String(c.get("owner", "")) in ["", String(faction)])
+	var own := fit.filter(func(c: Dictionary) -> bool: return String(c.get("owner", "")) != "")
+	return own if not own.is_empty() else fit
 
 
 ## One `site_objects` entry per site with `params.entity` (system-sites.md §6.1, S12), after the traffic
@@ -595,8 +602,10 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 					# Spawn mid-leg (never on a station node), heading for the next node.
 					var at := _xz(route[j]).lerp(_xz(route[(j + 1) % route.size()]), 0.5)
 					var ang := rng.randf() * TAU
-					var ship := factory.spawn_ship(String(entry.get("ship_class", "")),
-						String(entry.get("variant", "")),
+					var mix: Array = entry.get("ships", [])
+					var pick: Dictionary = mix[(int(entry.get("first", 0)) + k) % mix.size()]
+					var ship := factory.spawn_ship(String(pick.get("ship_class", "")),
+						String(pick.get("variant", "")),
 						at + Vector3(cos(ang), 0.0, sin(ang)) * rng.randf() * radius,
 						String(entry.get("faction", "")), false, {},
 						String(entry.get("ai_profile", "default")), parent)

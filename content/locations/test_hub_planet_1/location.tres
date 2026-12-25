@@ -41,6 +41,11 @@ sites = Array[Dictionary]([{
 "position": Vector3(-10336.6, 0, -3762.2),
 "site_id": &"mining_lane"
 }, {
+"heading_deg": 200.0,
+"owner": &"",
+"position": Vector3(6000, 0, -6000),
+"site_id": &"local_traffic"
+}, {
 "heading_deg": 260.0,
 "owner": &"",
 "position": Vector3(-1910.1, 0, -10832.9),

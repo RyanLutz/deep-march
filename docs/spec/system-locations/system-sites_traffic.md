@@ -65,7 +65,7 @@ The details are in `system-sites.md` §10 (S5). In short:
   `node_dwell_sec`, `resource_sites` (industry), `drop_flotsam`, `tracked` (reserved, not used). Content:
   `trade` (traders, drop `cargo_drop`), `industry` (traders, resource sites: small and dense asteroid
   cluster, very large asteroid, ice pocket; drop `cargo_drop`), `military` (patrol ships, no drop).
-  Ships: `civic_shuttle` (trade, industry; 2026-12-24), `axum-fighter-1` (military). Placeholder stop times: station 20 s, node 5 s (trade), 30 s (industry
+  Ships are a mix (user, 2026-12-25: use the Civic Transit Union ships). Ship k of a site takes the next entry of the mix, from a start that the location id picks. Entries that name the owner replace the general ones. Trade: Runabout (3 of 6), Atlas, Grand Tourer, Sovereign. Industry: Grand Tourer (2 of 3), Runabout (the Atlas got stuck at mining lane nodes). Military: Roadster (2 of 3) and Grand Tourer where the Civic Transit Union owns the site, else `axum-fighter-1`. Placeholder stop times: station 20 s, node 5 s (trade), 30 s (industry
   at the resource), 15 s (military).
 - **Sites.** A traffic site names its type in `params.traffic_type`; ship class, variant and AI profile left
   the site params. `traffic_path` = trade, `patrol_checkpoint` = military (`waypoints` 4 on its

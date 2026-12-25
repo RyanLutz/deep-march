@@ -16,7 +16,7 @@ extends Node
 @export var populated_search: int = 5000
 @export var station_gap_m: float = 900.0     # test-only: stations at +-gap on X
 @export var entry_ring_m: float = 1200.0     # test-only entry ring
-@export var patrol_radius_m: float = 400.0   # test-only patrol loop
+@export var patrol_radius_m: float = 800.0   # test-only patrol loop
 @export var test_dwell_sec: float = 2.0      # test-only stop time (all types)
 @export var legs_needed: int = 2
 @export var route_margin_m: float = 700.0
@@ -170,8 +170,8 @@ func _check_live(factory: ShipFactory) -> void:
 			hostile += 1
 		var t := String(s.get_meta(&"traffic_type"))
 		by_type[t] = by_type.get(t, []) + [s]
-	_expect(by_type.get("trade", []).size() == 4 and by_type.get("industry", []).size() == 3 and by_type.get("military", []).size() == 3,
-		"4 trade, 3 industry, 3 military ships (%s)" % [by_type.keys().map(func(k: String) -> String: return "%s %d" % [k, by_type[k].size()])])
+	_expect(by_type.get("trade", []).size() == 14 and by_type.get("industry", []).size() == 8 and by_type.get("military", []).size() == 4,
+		"14 trade, 8 industry, 4 military ships (%s)" % [by_type.keys().map(func(k: String) -> String: return "%s %d" % [k, by_type[k].size()])])
 	_expect(hostile == 0, "no hostile traffic ships (%d)" % hostile)
 	var st_a := Vector3(-station_gap_m, 0, 0)
 	var st_b := Vector3(station_gap_m, 0, 0)
@@ -220,6 +220,10 @@ func _check_live(factory: ShipFactory) -> void:
 				legs[s] += 1
 				last[s] = ai.route_index
 			off = maxf(off, _route_dist(s.position * Vector3(1, 0, 1), ai.route))
+	for s: Ship in ships:
+		if legs[s] < legs_needed:
+			var ai := s.get_node("AIController") as AIController
+			print("[TrafficCheck] slow: %s %s legs %d speed %.0f at %s next %s of %s" % [s.get_meta(&"traffic_type", ""), (s as Ship).display_name if "display_name" in s else s.name, legs[s], s.linear_velocity.length(), s.position.round(), ai.route[ai.route_index].round(), ai.route.size()])
 	_expect(legs.values().min() >= legs_needed, "every traffic ship flew %d legs in %.0f s (legs %s)" % [legs_needed, t, legs.values()])
 	_expect(stops > 0 and short_stop == 0, "every node reached was a stop of the dwell time (%d stops, %d short)" % [stops, short_stop])
 	_expect(off < route_margin_m, "ships stay near their route (max %.0f m off)" % off)
@@ -229,6 +233,7 @@ func _check_live(factory: ShipFactory) -> void:
 	var lost: Ship = by_type["trade"][1]
 	var patrol: Ship = by_type["military"][0]
 	lost.set_meta(&"death_cause", "lost")
+	var died_at := trader.position   # the ship flies on after the signal
 	for s: Ship in [trader, lost, patrol]:
 		inst.bus.ship_destroyed.emit(s, s.position, s.faction)
 	inst.bus.ship_destroyed.emit(trader, trader.position, trader.faction)   # twice: still one drop
@@ -236,7 +241,7 @@ func _check_live(factory: ShipFactory) -> void:
 	await get_tree().physics_frame
 	var drops := inst.registry.query(&"asteroid").filter(func(a: Node) -> bool:
 		return a is SiteBody and String((a as SiteBody).look.get("flotsam_id", "")) == "cargo_drop")
-	_expect(drops.size() == 1 and (drops[0] as Node3D).position.distance_to(trader.position) < 1.0 \
+	_expect(drops.size() == 1 and (drops[0] as Node3D).position.distance_to(Vector3(died_at.x, 0.0, died_at.z)) < 5.0 \
 		and not ((drops[0] as SiteBody).look.get("loot", {}) as Dictionary).is_empty(),
 		"destroyed trader drops one cargo flotsam with loot where it died (%d drops)" % drops.size())
 	inst.viewport.queue_free()

@@ -9,6 +9,18 @@ route = "patrol"
 ships = Array[Dictionary]([{
 "ship_class": "axum-fighter-1",
 "variant": "axum_fighter_patrol"
+}, {
+"ship_class": "civic_roadster",
+"variant": "civic_roadster_a",
+"owner": "civic_transit_union"
+}, {
+"ship_class": "civic_roadster",
+"variant": "civic_roadster_a",
+"owner": "civic_transit_union"
+}, {
+"ship_class": "civic_grand_tourer",
+"variant": "civic_grand_tourer_a",
+"owner": "civic_transit_union"
 }])
 ai_profile = "patrol"
 station_dwell_sec = 15.0

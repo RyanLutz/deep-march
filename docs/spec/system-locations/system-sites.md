@@ -576,3 +576,10 @@ New `PerformanceMonitor` metric: `Sites.generate` (per location, not per site).
 | 16 | Host view of hidden stations: the host's player draws the shared server world, so a hidden station's model is in it (maps hide it). Hide the model, or accept it | S4 |
 | 15 | Common jump gates built S9 (`system-sites_gate.md`): 1 000 pairs, partner 1 700–4 000 galaxy units away (beyond the base jump range, 1 500), 2 s charge; gate systems populated by force. Gates do not fix all dead ends (143 of 6 023 served). Open: fuel or credit cost, gates for dead ends | `jump-gates.md` |
 | 17 | Visibility of site entities (S12 placeholder, §6.1): every body is replicated and drawn whether discovered or not; discovery controls only the map marker, name label and `discover_xp`. Keep, or replicate an undiscovered body only within a sensor range, or hide it fully until found | Settled 2026-12-16: a body in plain view is a contact; name, kind and marker follow discovery (`system-discovery.md`). Not built beyond S12 |
+
+## Never empty and busy (user, 2026-12-25)
+
+- Every generated location has at least one field site (asteroid or debris field). On average it has 2 to 3. Belts have many more (asteroid fields: 7, up to 9).
+- A wreck site (`derelict_ship`, `graveyard`, `frozen_wreck`) brings debris fields near it: `params.companions` {site id: count}.
+- Populated places have much traffic: longer ship curves for trade lanes, mining lanes and checkpoints, and `local_traffic` (ships that cruise a loop; around a station where one exists, `params.around_station`).
+- Data: `data/sites_config.tres` (`min_field_sites`, `field_sites`, `filler_site`, `companion_range_m`) and the site tables. Values are first guesses.

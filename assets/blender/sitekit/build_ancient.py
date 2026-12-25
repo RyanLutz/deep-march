@@ -92,11 +92,26 @@ def shot():
     return p
 
 
+def relic():
+    """The ancient mystery: a perfect sphere in a perfect ring that does not touch it."""
+    p = Part("mirror_relic", 1)
+    n, m, a = 96, 16, math.tau
+    ball = [[sph(360 * i / 48, -90 + 180 * j / 24, 15) for j in range(25)] for i in range(49)]
+    ring = [V(((30 + 2.2 * math.cos(a * j / m)) * math.cos(a * i / n), (30 + 2.2 * math.cos(a * j / m)) * math.sin(a * i / n), 2.2 * math.sin(a * j / m)))
+            for i in range(n) for j in range(m)]
+    p.solid([V(q) for row in ball for q in row], [(i * 25 + j, (i + 1) * 25 + j, (i + 1) * 25 + j + 1, i * 25 + j + 1) for i in range(48) for j in range(1, 23)]
+            + [(i * 25 + 1, i * 25, (i + 1) * 25 + 1) for i in range(48)] + [(i * 25 + 23, (i + 1) * 25 + 23, i * 25 + 24) for i in range(48)], PAINT2)
+    p.solid(ring, [(i * m + j, ((i + 1) % n) * m + j, ((i + 1) % n) * m + (j + 1) % m, i * m + (j + 1) % m) for i in range(n) for j in range(m)], PAINT2)
+    for f in p.bm.faces:
+        f.smooth = True
+    return p
+
+
 PARTS = [piece("mirror_bowl_0", 10, 122, -84, -16, (10, 14, -8), (3, -2, 0), 8), piece("mirror_bowl_1", 134, 226, -84, -20, (-22, 4, -20), (-2, 5, 0), -6),
          piece("mirror_bowl_2", 240, 356, -84, -14, (6, -20, -14), (-5, -2, 0), 5),
          piece("mirror_rim_0", 20, 62, -9, 10, (14, 10, 0), (0, 0, 0), 5), piece("mirror_rim_1", 84, 112, -8, 11, (0, 26, -3), (4, 0, 0), -4),
          piece("mirror_rim_2", 140, 188, -10, 8, (-24, 6, 2), (0, 5, 0), 6), piece("mirror_rim_3", 214, 246, -9, 11, (-10, -18, 0), (-5, 3, 0), -5),
          piece("mirror_rim_4", 278, 330, -9, 9, (12, -22, -2), (-3, -4, 0), 4),
-         shard("mirror_shard_a", 3, 27, 1.15), shard("mirror_shard_b", 6, 25, .95), shard("mirror_shard_c", 9, 30, 1.25), burst, shot]
+         shard("mirror_shard_a", 3, 27, 1.15), shard("mirror_shard_b", 6, 25, .95), shard("mirror_shard_c", 9, 30, 1.25), burst, shot, relic]
 if __name__ == "__main__":
     run("ancient", PARTS, cols=4, gap=30, res=(1800, 1200), elev=50)

@@ -1,5 +1,11 @@
 Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, interview, judging a look); `[Claude]` = Claude can do it alone. Items marked before 2026-12-20 were sorted by keyword: move any that are wrong.
 
+## Busy world (user, 2026-12-25)
+[x] [Claude] No empty location, 2 to 3 fields on average, crowded belts, debris at wrecks, much more traffic (system-sites.md, Never empty and busy)
+[x] [Claude] Traffic uses the Civic Transit Union ship classes; the ancient mystery is a mirror relic
+[ ] [Ryan] Play test density and frame rate in a belt and at a populated planet; tune counts
+[ ] [Claude] Rogue body vent, dim star and blue dust; strange planet machine-world look; map icons (user agreed 2026-12-25); ion storm after its event design
+
 ## Play test when Ryan is home from vacation (user, 2026-12-25; start the game with `--start test_hub`)
 [ ] [Ryan] Ancient gate (Test Ancient Gate): the mirror shows the galaxy, nebula and sun; brightness of the stars in it
 [ ] [Ryan] Collapsed gate (Test Deep Space): fly between the shells, go through the three folded shard pairs (blue, violet, orange) in both directions, watch the camera on each jump; tune the fold places in `content/sites/ancient_ruin/site.tres`
