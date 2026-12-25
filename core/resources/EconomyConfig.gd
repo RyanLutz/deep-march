@@ -30,3 +30,42 @@ class_name EconomyConfig
 @export var repair_value_fraction: float = 0.25
 ## Most units in one trade request (bounds the price loop).
 @export var max_trade_units: int = 1000
+# ─── Trade depth (system-trade.md) ─────────────────────────────────────────────
+## Seeded per-system factor on each good's resting stock: 1 - this .. 1 + this.
+@export var system_rest_spread: float = 0.3
+## Chance per market and tick (and when a market is made) that a shortage starts.
+@export var shortage_chance: float = 0.25
+@export var shortage_factor: float = 2.0
+@export var shortage_ticks: int = 3
+@export var shortage_units: int = 30
+@export var contract_count: int = 3
+@export var contract_units: int = 20
+## Profit of a contract as a share of the cargo value, inside a system.
+@export var contract_reward_rate: float = 0.35
+## Factor on that share for another system.
+@export var contract_far_factor: float = 3.0
+@export var contract_minutes: float = 30.0
+## Pirates: a check every this many seconds, per player ship with valuable cargo.
+@export var ambush_check_s: float = 20.0
+@export var ambush_chance: float = 0.08
+@export var ambush_min_value: int = 1500
+@export var ambush_ref_value: float = 5000.0
+@export var ambush_value_per_extra: int = 5000
+@export var ambush_max_ships: int = 3
+@export var ambush_cooldown_s: float = 300.0
+## Inside the detection range of the default AI profile (800 m).
+@export var ambush_distance: float = 600.0
+@export var ambush_ship_class: String = "axum-fighter-1"
+@export var ambush_variant: String = "axum_fighter_patrol"
+## Share of each cargo stack a destroyed player ship drops.
+@export var drop_share: float = 0.5
+@export var drop_max_bodies: int = 4
+@export var pickup_range: float = 50.0
+@export var scan_range: float = 500.0
+@export var scan_seconds: float = 4.0
+@export var scan_cooldown_s: float = 180.0
+@export var smuggle_fine_rate: float = 0.5
+## Role targets of a pirate station (the black market); same form as a role's `economy`.
+@export var black_market_economy: Array[Dictionary] = [
+	{"good": &"combat_stims", "target": 40, "rest": 1.6}, {"good": &"black_arms", "target": 30, "rest": 0.4},
+	{"good": &"scrap_metal", "target": 100, "rest": 1.5}, {"good": &"medical_kits", "target": 40, "rest": 0.4}]

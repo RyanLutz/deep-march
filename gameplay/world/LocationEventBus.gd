@@ -92,6 +92,7 @@ signal trade_requested(peer_id: int, station_key: String, good: StringName, unit
 signal repair_requested(peer_id: int, station_key: String, ship_ids: Array)       # [I] RequestRouter → DockingService
 signal outfit_requested(peer_id: int, station_key: String, request: StringName, args: Array) # [I] RequestRouter → DockingService
 signal repair_quote_requested(peer_id: int, station_key: String)                  # [I] RequestRouter → DockingService
+signal contract_requested(peer_id: int, station_key: String, contract_id: String) # [I] RequestRouter → DockingService
 signal station_economy_changed(station_key: String, role: StringName, lines: Array) # [I] Station → EconomyService (server)
 signal request_dock_goal(ship_id: int, goal: Dictionary)                          # [I] DockingService → AIPilot ({} = no goal)
 signal peer_ships_removed(peer_id: int)                                           # [I] Session (end of disconnect grace) → DockingService

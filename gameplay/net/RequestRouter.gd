@@ -13,7 +13,7 @@ const FLEET: Array[StringName] = [&"request_tactical_set_stance", &"request_tact
 	&"request_tactical_add_to_escort", &"request_tactical_remove_from_escort"]
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
 const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote",
-	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit"]
+	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit", &"request_contract"]
 
 
 func _ready() -> void:
@@ -153,6 +153,8 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 	var kind := &"market" if sig == &"request_market" else (&"trade" if sig == &"request_trade" else &"repair")   # a quote is a repair kind
 	if sig == &"request_fit":
 		kind = &"fit"
+	elif sig == &"request_contract":
+		kind = &"contract"
 	elif sig in [&"request_outfit_buy", &"request_outfit_sell", &"request_item_move"]:
 		kind = &"outfit"
 	if not _economy_args_ok(sig, args):   # client data: check shape before any use
@@ -180,6 +182,7 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 			&"request_repair_quote": bus.repair_quote_requested.emit(rec.peer_id, key)
 			&"request_trade": bus.trade_requested.emit(rec.peer_id, key, StringName(args[1]), int(args[2]), StringName(args[3]))
 			&"request_repair": bus.repair_requested.emit(rec.peer_id, key, ids)
+			&"request_contract": bus.contract_requested.emit(rec.peer_id, key, String(args[1]))
 			_: bus.outfit_requested.emit(rec.peer_id, key, sig, args.slice(1))
 
 
@@ -206,6 +209,8 @@ static func _economy_args_ok(sig: StringName, args: Array) -> bool:
 			return args.size() == 4 and args[1] is int and str_like.call(args[2]) and args[3] is int
 		&"request_item_move":
 			return args.size() == 5 and args[1] is int and args[2] is int and str_like.call(args[3]) and args[4] is int
+		&"request_contract":
+			return args.size() == 2 and str_like.call(args[1])
 		&"request_fit":
 			return args.size() == 4 and args[1] is int and str_like.call(args[2]) and str_like.call(args[3])
 	return false

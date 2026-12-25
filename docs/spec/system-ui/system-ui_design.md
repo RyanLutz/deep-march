@@ -143,6 +143,8 @@ Label Strong) and `apply_font_data()` (Data, Data Small).
 | `Button` | `UITokens.style_button(button, active, tactical)` | Every button and toggle |
 | `Bar` | `ui/components/StatBar`, `HeatBar` | A value from 0 to 100 % (labelled; thin heat) |
 | `Segment` | `ui/components/SegBar` | A value in ten steps (shields) |
+| `RowCard` (not in Figma yet) | `ui/components/RowCard` | A list row: picture, title, detail line, stats and buttons on the right |
+| `Scrollbar` (not in Figma yet) | `UITokens.style_scroll(scroll)` | Every scroll area of a window: a thin `BORDER` bar |
 | `Divider` | no shared code: `HSeparator` colored `BORDER` | Split sections in a panel |
 | `Marker` | no shared code: drawn in `ShipPips`, `Radar`, `SystemMapView` | Dot or ring on a map or on screen |
 | `KeyCap` | no shared code: built in `StationBuilder` | A key name in a hint |
@@ -381,9 +383,8 @@ The hovered module's name follows the cursor (`STATION_HOVER_*`). Module outline
 `assets/shaders/station_outline.gdshader` (instance uniform per mesh). **Module window:** full screen,
 opaque (`SURFACE_OPAQUE`), margin `SPACE_LG`: header (module name, station name, `CREDITS`, `HOLD`), tab
 bar (`INFO` + the module's service functions, `style_button` with `active`), content, footer (`BACK  ESC`,
-`UNDOCK`). The `MARKET` tab is `ui/station/MarketTab.gd`: header row, one `style_button` row per good
-(selected row `active`), amount row (`1`, `10`, `MAX`, `style_field`, `BUY`, `SELL`), an estimate line and
-a result line. `REPAIR` is `ui/station/RepairTab.gd`. Tokens: `STATION_*`, `STATION_SERVICE_NAMES`,
+`UNDOCK`). The `MARKET` tab is `ui/station/MarketTab.gd` (system-economy.md §10), with four views: GOODS
+(table left, detail panel of the selected good right), ITEMS, CONTRACTS and PRICES (rows are `RowCard`s). `REPAIR` is `ui/station/RepairTab.gd`. Tokens: `STATION_*`, `STATION_SERVICE_NAMES`,
 `ECON_*`, `ECONOMY_REASON_TEXT`.
 
 ## Toasts (user 2026-12-08)

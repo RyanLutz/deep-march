@@ -4,7 +4,7 @@ extends Node
 ## EconomyService node with two markets and a wallet, 24 ticks, a fixed hold.
 ## Godot --headless --path . res://test/EconomyArbitrageCheck.tscn
 
-const TICKS := 24
+const TICKS := 48
 const ACCOUNT := "org:trader"
 
 var _fail: int = 0
@@ -24,6 +24,7 @@ func _ready() -> void:
 
 ## One run of TICKS ticks with a hold of `hold_units` vu of ore. Returns {first, last, bound, profits}.
 func _run(hold_units: int) -> Dictionary:
+	ContentRegistry.get_economy_config().shortage_chance = 0.0   # this check measures the base prices; shortages pay above the bound
 	var eco := EconomyService.new()
 	add_child(eco)
 	await get_tree().process_frame

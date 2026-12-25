@@ -42,6 +42,7 @@ graphify update .
 - `test/KitShipTest.tscn` — spawns the kit-built Zenith and prints parts, hulls, hardpoints, engine points; with `-- --out <folder>` (windowed) saves top, angle and rear pictures
 - `test/FleetTabCheck.tscn` — windowed: Main, dock, FLEET tab, buy and fit through the loadout screen; pictures with `-- --shots <dir>`
 - `test/ShipMenuCheck.tscn` — windowed: Main, in-flight ship menu (I), module off / on, fire groups; pictures with `-- --shots <dir>`
+- `test/TradeLifeCheck.tscn` — headless check of trade depth (shortage, contracts, pirates, drops and pickup, patrol scan, black market)
 - `test/OutfitCheck.tscn` — headless check of the outfitting requests (buy, fit, swap, remove, sell, refusals, new stats after rebuild)
 - `test/FitCheck.tscn` — headless check of the loadout fit rules (slot category, size, power budget, part swap) and stat sums
 - `test/KitClassCheck.tscn` — headless check of the kit classes with a core (`-- --class <id>` for one): every part fits, touches its parent, has the mounts its data names, starts armed, and the hungriest mix stays within the core power

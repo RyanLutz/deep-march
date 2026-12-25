@@ -208,7 +208,12 @@ func economy_lines() -> Array[Dictionary]:
 ## changes (the S4 damage hook calls it; module_working is a stub until then).
 func announce_economy() -> void:
 	if station_key != "" and is_inside_tree():
-		LocationEventBus.of(self).station_economy_changed.emit(station_key, role, economy_lines())
+		LocationEventBus.of(self).station_economy_changed.emit(station_key, market_role(), economy_lines())
+
+
+## A pirate station trades as a black market, whatever its build role (system-trade.md §7).
+func market_role() -> StringName:
+	return &"black_market" if definition != null and definition.faction == &"pirate" else role
 
 
 ## Service functions of the working modules: the union of their functions, kept only when listed in
@@ -221,6 +226,8 @@ func services(shown: Array[StringName]) -> Array[StringName]:
 		for f in (layout.modules[i]["def"] as StationModuleDefinition).functions:
 			if shown.has(f) and not out.has(f):
 				out.append(f)
+	if market_role() == &"black_market" and shown.has(&"market") and not out.has(&"market"):
+		out.append(&"market")
 	out.sort()
 	return out
 

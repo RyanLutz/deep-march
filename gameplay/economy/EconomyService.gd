@@ -16,6 +16,7 @@ var markets: Dictionary = {}
 var _cfg: EconomyConfig
 var _perf: Node
 var _timer: Timer
+var _ticks: int = 0
 var _net_at_last_tick: int = 0
 
 
@@ -73,13 +74,17 @@ func debit(key: String, amount: int, reason: StringName) -> bool:
 
 # ─── Markets (§4.6) ──────────────────────────────────────────────────────────
 
+static func role_economy(role: StringName) -> Array:
+	if role == &"black_market":
+		return ContentRegistry.get_economy_config().black_market_economy
+	var r: StationRoleDefinition = ContentRegistry.station_roles.get(String(role))
+	return r.economy if r != null else []
+
+
 ## Role targets {good id: int} of a role, goods that exist only.
 static func role_targets(role: StringName) -> Dictionary:
 	var out: Dictionary = {}
-	var r: StationRoleDefinition = ContentRegistry.station_roles.get(String(role))
-	if r == null:
-		return out
-	for e: Dictionary in r.economy:
+	for e: Dictionary in role_economy(role):
 		if ContentRegistry.goods.has(String(e.get("good", ""))):
 			out[String(e["good"])] = int(e.get("target", 0))
 	return out
@@ -100,12 +105,13 @@ static func seed_stock(market: Dictionary, key: String, cfg: EconomyConfig) -> v
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(key + g)
 		var lim := limits(market, g, cfg)
-		var s := roundi(int(lim["ref"]) * lerpf(cfg.initial_stock_min, cfg.initial_stock_max, rng.randf()))
+		var s := roundi(int(lim["ref"]) * float((market.get("rest", {}) as Dictionary).get(g, 1.0)) * lerpf(cfg.initial_stock_min, cfg.initial_stock_max, rng.randf()))
 		market["stock"][g] = clampi(s, 0, int(lim["cap"]))
 
 
 static func make_market(key: String, role: StringName, lines: Array, cfg: EconomyConfig) -> Dictionary:
-	var m := {"role": role, "targets": role_targets(role), "lines": lines.duplicate(true), "stock": {}}
+	var m := {"role": role, "targets": role_targets(role), "lines": lines.duplicate(true), "stock": {},
+		"rest": TradeLife.rests(role, key, cfg)}
 	seed_stock(m, key, cfg)
 	return m
 
@@ -116,10 +122,12 @@ func set_station(key: String, role: StringName, lines: Array) -> void:
 		return
 	if not markets.has(key):
 		markets[key] = make_market(key, role, lines, _cfg)
+		TradeLife.shortage(markets[key], key, _ticks, _cfg)
 		return
 	var m: Dictionary = markets[key]
 	m["role"] = role
 	m["targets"] = role_targets(role)
+	m["rest"] = TradeLife.rests(role, key, _cfg)
 	m["lines"] = lines.duplicate(true)
 	seed_stock(m, key, _cfg)
 
@@ -133,7 +141,7 @@ func add_bus(bus: LocationEventBus) -> void:
 		for c in root.get_children():
 			if c is Station and (c as Station).station_key != "":
 				var st := c as Station
-				set_station(st.station_key, st.role, st.economy_lines())
+				set_station(st.station_key, st.market_role(), st.economy_lines())
 
 
 # ─── Tick (§7) ───────────────────────────────────────────────────────────────
@@ -144,8 +152,10 @@ func tick() -> void:
 	_perf.begin("Economy.tick")
 	var keys: Array = markets.keys()
 	keys.sort()
+	_ticks += 1
 	for key: String in keys:
 		tick_market(markets[key], _cfg)
+		TradeLife.shortage(markets[key], key, _ticks, _cfg)
 	_perf.end("Economy.tick")
 	var net := 0
 	for r in ledger:
@@ -178,7 +188,8 @@ static func tick_market(market: Dictionary, cfg: EconomyConfig) -> void:
 			stock[String(g)] = int(stock.get(String(g), 0)) + n * int(outputs[g])
 	for g in market["targets"]:
 		var s := int(stock.get(String(g), 0))
-		stock[String(g)] = s + roundi((int(market["targets"][g]) - s) * cfg.background_trade_fraction)
+		var rest := float((market.get("rest", {}) as Dictionary).get(g, 1.0))
+		stock[String(g)] = s + roundi((int(market["targets"][g]) * rest - s) * cfg.background_trade_fraction)
 	for g in stock:
 		stock[g] = clampi(int(stock[g]), 0, int(cap.get(String(g), int(stock[g]))))
 	market["stock"] = stock
@@ -202,6 +213,13 @@ func execute_trade(key: String, account: String, cargo: Dictionary, hold_capacit
 		if side == &"buy":
 			debit(account, int(res["total"]), &"trade_buy")
 		else:
+			var short: Dictionary = m.get("short", {})
+			if short.get("good", "") == good_id:   # a shortage pays more for the units still wanted
+				var covered := mini(n, int(short["units"]))
+				res["total"] = int(res["total"]) + roundi(int(res["total"]) * (_cfg.shortage_factor - 1.0) * covered / n)
+				short["units"] = int(short["units"]) - covered
+				if int(short["units"]) <= 0:
+					m.erase("short")
 			credit(account, int(res["total"]), &"trade_sell")
 	return res
 
@@ -223,7 +241,39 @@ func rows(key: String) -> Array:
 		out.append({"good": g, "stock": stock, "capacity": int(lim["cap"]), "supply": int(f["supply"]),
 			"demand": int(f["demand"]), "buy_price": Pricing.unit_price(good, stock, int(lim["ref"]), &"buy", _cfg),
 			"sell_price": Pricing.unit_price(good, stock, int(lim["ref"]), &"sell", _cfg)})
+		var short: Dictionary = m.get("short", {})
+		if short.get("good", "") == g:
+			out[-1]["short"] = int(short["units"])
+			out[-1]["sell_price"] = roundi(int(out[-1]["sell_price"]) * _cfg.shortage_factor)
 	return out
+
+
+# ─── Trade board: price memory and contracts (system-trade.md) ──────────────
+
+## Offers of a station for this player, without the ones already accepted.
+func contracts(prec: PlayerRecord, key: String) -> Array:
+	if not markets.has(key):
+		return []
+	var period := int(Time.get_ticks_msec() / (_cfg.contract_minutes * 60000.0))
+	var taken: Array = prec.contracts.map(func(c: Dictionary) -> String: return c["id"])
+	return TradeLife.offers(markets[key], key, period, TradeLife.destinations(key), _cfg).filter(
+		func(c: Dictionary) -> bool: return not c["id"] in taken and not c["id"] in prec.done_contracts)
+
+
+## Remembers the prices seen here and sends the board: offers, accepted contracts, price memory.
+func send_board(prec: PlayerRecord, key: String) -> void:
+	var def := LocationDirectory.get_definition(StringName(key.get_slice("#", 0)))
+	prec.price_memory[key] = {"name": def.display_name if def != null else key, "at": Time.get_ticks_msec(), "rows": rows(key)}
+	var now := Time.get_ticks_msec()
+	var seen: Array = []
+	for k: String in prec.price_memory:
+		var m: Dictionary = prec.price_memory[k]
+		seen.append({"key": k, "name": m["name"], "age_s": (now - int(m["at"])) / 1000, "rows": m["rows"]})
+	var mine: Array = prec.contracts.map(func(c: Dictionary) -> Dictionary:
+		var d := c.duplicate()
+		d["seconds_left"] = maxi(0, (int(c["deadline"]) - now) / 1000)
+		return d)
+	_to_owner(prec.peer_id, &"trade_board", [key, contracts(prec, key), mine, seen], 256 + 400 * seen.size())
 
 
 # ─── Owner events (§9.2) ─────────────────────────────────────────────────────

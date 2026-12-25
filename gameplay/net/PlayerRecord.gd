@@ -17,6 +17,12 @@ var loadout: Dictionary = {}
 ## Spare parts, modules, weapons and cores (system-loadout.md §8): station key → {item id: count}.
 ## In memory until PlayerRecord is saved (system-saving.md §3).
 var storage: Dictionary = {}
+## station key -> {"name", "at" (msec), "rows"}: the prices seen at the last visit (system-trade.md §3).
+var price_memory: Dictionary = {}
+## Accepted delivery contracts (system-trade.md §5), each with "ship_id" and "deadline" (msec).
+var contracts: Array = []
+## Ids of contracts that ended, so a period does not offer them again.
+var done_contracts: Array = []
 
 var controlled_id: int = 0
 var owned: Dictionary = {}                 # net_id → true

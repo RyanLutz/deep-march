@@ -12,7 +12,7 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Friendly](friendly.md) | decided | What counts as a friendly station or location |
 | [Discovery](discovery.md) | raw | Locations and objects must be discovered |
 | [Start systems](multiplayer-start-systems.md) | in spec (search built S8) | Security level, start system found by criteria (single and multiplayer), hard start |
-| [Economy](economy.md) | in spec | Credits, cargo (volume + mass), 8 goods, role prices, repair; tick and AI trade are raw |
+| [Economy](economy.md) | in spec (trade depth: draft) | Credits, cargo (volume + mass), 8 goods, role prices, repair; tick and AI trade are raw |
 | [Interactive station map](station-map.md) | raw | Top-down station view on landing, click a module to open its window, people give contracts or crew |
 | [On-foot station gameplay](on-foot-station.md) | raw | Walk the station as a person, fight in a hostile takeover; not core now |
 | [Follow camera and Tactical lock](camera-follow-and-lock.md) | raw | Pilot follow-behind camera that turns only under thrust; Tactical free camera, double-click lock, orbit |

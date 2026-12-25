@@ -1,6 +1,6 @@
 # Economy
 
-Status: in spec (credits, cargo, goods, prices, market tick, repair: `docs/spec/system-economy/system-economy.md`, 2026-12-11). Raw: the economy job that moves goods between stations, AI trade. Not built.
+Status: in spec (credits, cargo, goods, prices, market tick, repair: `docs/spec/system-economy/system-economy.md`, 2026-12-11). Trade depth is in spec (draft): `docs/spec/system-economy/system-trade.md`. Raw: the economy job that moves goods between stations, AI trade.
 
 ## Decided (user, 2026-12-11)
 
@@ -38,3 +38,11 @@ Effects on the decisions above (agent suggestions, not decided):
 - Static stock between ticks (earlier suggestion) leaves an infinite trade loop. Price should follow stock from the first version: each buy lowers stock and raises the price, each sale does the reverse, and the tick moves stock back toward a role target.
 - Spread and fees are a percentage. Repair cost scales with damage and ship value. Quest rewards are the main faucet and need a cap.
 - Station stock and prices cannot live in the location instance (an instance sleeps and is freed). They need server state keyed by station key.
+
+## Make trade exciting (user asked 2026-12-24; the suggestion is Claude's, the user wants it saved and built)
+
+- Each route is a choice between profit and risk (Claude).
+- A station has a shortage for a limited time and pays more (Claude).
+- Pirates hunt ships that carry valuable cargo (Claude).
+- Stations need clearer price differences first (Claude, from a test: the trade hub showed almost no supply or demand).
+

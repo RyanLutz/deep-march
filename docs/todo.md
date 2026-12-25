@@ -180,6 +180,10 @@ User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/sp
 [ ] [Ryan] Codex of seen variants: design interview
 
 ## Economy
+[x] [Claude] Trade depth T1 to T5 (system-trade.md), built 2026-12-24
+[ ] [Claude] Figma: add the RowCard and Scrollbar atoms and the new MARKET views (system-ui_design.md)
+[ ] [Ryan] Play and tune trade: prices, pirate chance, shortage pay, contract reward
+[ ] [Claude] Trade: show remembered prices on the system map; show system names in contracts, not ids
 User 2026-12-11. Idea: docs/ideas/economy.md.
 [x] Economy spec written 2026-12-11 (docs/spec/system-economy/system-economy.md)
 [x] Economy E1 (2026-12-12): data and pure core (goods, config, role targets, module lines, Pricing, Trade, Repair) + checks

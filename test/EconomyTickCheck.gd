@@ -71,8 +71,8 @@ func _ready() -> void:
 	for g: String in a["stock"]:
 		var lim := EconomyService.limits(a, g, _cfg)
 		inside = inside and int(a["stock"][g]) >= 0 and int(a["stock"][g]) <= int(lim["cap"]) \
-				and absf(int(a["stock"][g]) - int(lim["ref"]) * 1.0) <= int(lim["ref"]) * 0.5 + 1.0
-	_expect(inside, "initial stock is reference x 0.5 .. 1.5 and within capacity")
+				and absf(int(a["stock"][g]) - int(lim["ref"]) * float(a["rest"].get(g, 1.0))) <= int(lim["ref"]) * float(a["rest"].get(g, 1.0)) * 0.5 + 1.0
+	_expect(inside, "initial stock is the resting stock x 0.5 .. 1.5 and within capacity")
 	for _i in 5:
 		EconomyService.tick_market(a, _cfg)
 		EconomyService.tick_market(b, _cfg)

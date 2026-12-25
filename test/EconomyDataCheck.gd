@@ -8,7 +8,7 @@ var _fail: int = 0
 
 
 func _ready() -> void:
-	_expect(ContentRegistry.goods.size() == 9, "9 goods loaded (%d)" % ContentRegistry.goods.size())
+	_expect(ContentRegistry.goods.size() == 11, "11 goods loaded (%d)" % ContentRegistry.goods.size())
 	for id in GOODS:
 		var g := ContentRegistry.get_good(StringName(id))
 		_expect(g != null and g.id == StringName(id) and g.volume > 0.0 and g.mass > 0.0 and g.base_price > 0 and g.elasticity > 0.0, "good %s valid" % id)

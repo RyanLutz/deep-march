@@ -208,7 +208,6 @@ const ECON_COLS := ["GOOD", "STOCK", "SUPPLY", "DEMAND", "BUY", "SELL", "HELD"]
 const ECON_COL_WIDTHS := [150.0, 60.0, 60.0, 60.0, 60.0, 60.0, 60.0]   # UI px
 const ECON_ROW_HEIGHT     := 36.0
 const ECON_ICON_PX        := 32.0   # good picture in a market row
-const ECON_FIELD_WIDTH    := 90.0
 const ECON_BUTTON_BUY     := "BUY"
 const ECON_BUTTON_SELL    := "SELL"
 const ECON_BUTTON_MAX     := "MAX"
@@ -247,6 +246,40 @@ const MARKET_TEXT_GOODS  := "GOODS"
 const MARKET_TEXT_ITEMS  := "ITEMS"
 const MARKET_TEXT_ITEM_ROW := "%s  x%d"
 const MARKET_TEXT_SELL_ITEM := "SELL %d CR"
+const MARKET_TEXT_CONTRACTS := "CONTRACTS"
+const MARKET_TEXT_PRICES := "PRICES"
+const ECON_TEXT_SHORT    := "  ▲ SHORT %d"
+const CONTRACT_BUTTON_ACCEPT := "ACCEPT"
+const CONTRACT_TEXT_TITLE := "%d %s"
+const CONTRACT_TEXT_DEST := "TO %s"
+const CONTRACT_TEXT_ACTIVE := "ON BOARD"
+const CONTRACT_TEXT_OPEN := "AVAILABLE"
+const CONTRACT_STATS := ["REWARD", "DEPOSIT", "SPACE", "TIME LEFT"]
+const CONTRACT_TEXT_MIN := "%d MIN"
+const ECON_TEXT_CR       := "%d CR"
+const ECON_TEXT_VU       := "%s VU"
+const ECON_TEXT_EACH     := "%s VU EACH"
+const ECON_TEXT_VS_BASE  := "%+d%%"
+const ECON_TEXT_STOCK    := "STOCK"
+const ECON_TEXT_OF       := "%d / %d"
+const ECON_TEXT_BEST_SALE := "BEST SALE SEEN: %d CR AT %s (%+d PER UNIT)"
+const ECON_TEXT_NO_SALE  := "NO SALE SEEN AT ANOTHER STATION"
+const ECON_PRICE_NEAR    := 0.05    # share of the base price that still counts as normal
+const ECON_DETAIL_W      := 300.0   # detail panel of the selected good, UI px
+const ECON_DETAIL_ICON_PX := 72.0
+const ECON_CARD_ICON_PX  := 40.0
+const ECON_STAT_W        := 84.0
+const ECON_PRICE_GRID_COLS := 3
+const PRICE_TEXT_ROUTES  := "BEST ROUTES SEEN"
+const PRICE_TEXT_STATIONS := "STATIONS SEEN"
+const PRICE_TEXT_ROUTE   := "BUY %d AT %s  ·  SELL %d AT %s"
+const PRICE_TEXT_PROFIT  := "PER UNIT"
+const PRICE_TEXT_NO_ROUTE := "NO PROFIT SEEN YET. DOCK AT MORE STATIONS TO COMPARE PRICES."
+const PRICE_TEXT_LEGEND  := "BUY / SELL"
+const CONTRACT_TEXT_NONE := "NO OFFERS"
+const CONTRACT_TEXT_TAKEN := "CONTRACT ACCEPTED"
+const CONTRACT_TEXT_DONE := "DELIVERY PAID"
+const PRICE_TEXT_AGE     := "%d MIN AGO"
 const FLEET_TEXT_BACK    := "BACK TO FLEET"
 const FLEET_TEXT_CANCEL  := "BACK TO PARTS"
 const FLEET_TEXT_WEAPONS := "WEAPONS"
@@ -272,7 +305,7 @@ const SHIP_TEXT_ON        := "ON"
 const SHIP_TEXT_OFF       := "OFF"
 const SHIP_TEXT_PASSIVE   := "NO POWER"
 const FLEET_REASON_TEXT := {
-	"not_stored": "NOT IN STORAGE", "not_for_sale": "NOT FOR SALE", "not_fittable": "THIS SHIP CANNOT BE FITTED",
+	"not_stored": "NOT IN STORAGE", "no_contract": "OFFER IS GONE", "contract_failed": "CONTRACT FAILED: DEPOSIT LOST", "not_for_sale": "NOT FOR SALE", "not_fittable": "THIS SHIP CANNOT BE FITTED",
 	"wrong_part": "WRONG PART", "wrong_category": "WRONG CATEGORY", "too_large": "TOO LARGE",
 	"not_enough_power": "NOT ENOUGH POWER", "cargo_full": "TOO MUCH CARGO", "unknown_place": "NO SUCH SLOT",
 	"unknown_item": "UNKNOWN ITEM", "no_core": "NO CORE",
@@ -454,6 +487,18 @@ func style_button(b: Button, active: bool = false, tactical: bool = false) -> vo
 	b.add_theme_color_override("font_hover_color", accent if active else TEXT_PRIMARY)
 	b.add_theme_color_override("font_disabled_color", accent if active else TEXT_MUTED)
 	apply_font_label_weight(b, SIZE_LABEL, WEIGHT_STRONG)
+
+
+## Thin scrollbar with no track arrows.
+func style_scroll(scroll: ScrollContainer) -> void:
+	scroll.add_theme_constant_override("scrollbar_h_separation", SPACE_SM)
+	var bar := scroll.get_v_scroll_bar()
+	for entry: Array in [["scroll", FILL_SUBTLE], ["grabber", BORDER], ["grabber_highlight", TEXT_MUTED], ["grabber_pressed", TEXT_MUTED]]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = entry[1]
+		sb.content_margin_left = SPACE_2XS
+		sb.content_margin_right = SPACE_2XS
+		bar.add_theme_stylebox_override(entry[0], sb)
 
 
 func style_field(edit: LineEdit) -> void:

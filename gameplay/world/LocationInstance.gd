@@ -83,6 +83,9 @@ static func install_services(root: Node, reg: EntityRegistry, lost_radius: float
 		var docking := DockingService.new()   # server only, like the DamageResolver
 		docking.name = "DockingService"
 		nodes.append(docking)
+		var encounters := TradeEncounters.new()   # system-trade.md §6, §7
+		encounters.name = "TradeEncounters"
+		nodes.append(encounters)
 	else:
 		dr.free()
 	for n: Node in nodes:

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GoodDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GoodDefinition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://content/goods/combat_stims/icon.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"combat_stims"
+display_name = "Combat Stims"
+description = "Banned reflex drugs. Patrols take them."
+category = &"other"
+volume = 0.2
+mass = 0.3
+base_price = 220
+elasticity = 1.2
+icon = ExtResource("2")
+illegal = true
