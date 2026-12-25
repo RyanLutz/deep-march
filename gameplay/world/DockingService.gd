@@ -332,7 +332,9 @@ func _on_outfit_requested(peer_id: int, key: String, request: StringName, args: 
 			&"request_outfit_buy":
 				why = _outfit_buy(prec, key, String(args[0]), int(args[1]))
 			&"request_outfit_sell":
-				why = _outfit_sell(prec, key, String(args[0]), int(args[1]))
+				why = _outfit_sell(prec, key, int(args[0]), String(args[1]), int(args[2]))
+			&"request_item_move":
+				why = _item_move(prec, key, int(args[0]), int(args[1]), String(args[2]), int(args[3]))
 			_:
 				info = {"ship_id": int(args[0]), "place": String(args[1]), "item_id": String(args[2])}
 				why = "not_fittable" if int(args[0]) != prec.controlled_id else _fit(prec, rec, key, info)
@@ -343,9 +345,9 @@ func _on_outfit_requested(peer_id: int, key: String, request: StringName, args: 
 	Session.to_peer(peer_id, Session.client_emit, [&"storage_changed", [key, items.duplicate()]], true, 24 + 24 * items.size())
 	Session.economy.send_wallet(peer_id)
 	_msg(peer_id, int(rec["net_id"]), &"docked", _docked_info(rec, _station(key)))   # FLEET tab refresh
+	Session.economy.send_cargo(peer_id, int(rec["net_id"]), rec.get("cargo", {}), _hold_of(rec))
 	if kind == &"fit":
 		Session.to_peer(peer_id, Session.client_emit, [&"loadout_changed", [null, info["place"], info["item_id"]]], true, 48)
-		Session.economy.send_cargo(peer_id, int(rec["net_id"]), rec.get("cargo", {}), _hold_of(rec))
 
 
 func _outfit_buy(prec: PlayerRecord, key: String, item_id: String, n: int) -> String:
@@ -360,13 +362,53 @@ func _outfit_buy(prec: PlayerRecord, key: String, item_id: String, n: int) -> St
 	return ""
 
 
-func _outfit_sell(prec: PlayerRecord, key: String, item_id: String, n: int) -> String:
-	if n < 1 or n > prec.stored(key, item_id):
+## The stored ship of this peer, or {}.
+func _own_rec(prec: PlayerRecord, key: String, ship_id: int) -> Dictionary:
+	var rec := _stored_rec(key, ship_id)
+	return rec if not rec.is_empty() and int(rec["owner_peer"]) == prec.peer_id else {}
+
+
+## How many of an item are at `source` (0 = storage, else an own docked ship).
+func _count_at(prec: PlayerRecord, key: String, source: int, item_id: String) -> int:
+	if source == 0:
+		return prec.stored(key, item_id)
+	return int(_own_rec(prec, key, source).get("cargo", {}).get(item_id, 0))
+
+
+## Adds `n` (negative removes) of an item at `source`. The caller checks count and space.
+func _add_at(prec: PlayerRecord, key: String, source: int, item_id: String, n: int) -> void:
+	if source == 0:
+		prec.store(key, item_id, n)
+		return
+	var rec := _own_rec(prec, key, source)
+	var cargo: Dictionary = rec.get("cargo", {}).duplicate()
+	cargo[item_id] = int(cargo.get(item_id, 0)) + n
+	if cargo[item_id] <= 0:
+		cargo.erase(item_id)
+	rec["cargo"] = cargo
+
+
+func _item_move(prec: PlayerRecord, key: String, from: int, to: int, item_id: String, n: int) -> String:
+	if from == to or (from != 0 and _own_rec(prec, key, from).is_empty()) or (to != 0 and _own_rec(prec, key, to).is_empty()):
+		return "bad_request"
+	if ContentRegistry.goods.has(item_id) or n < 1 or n > _count_at(prec, key, from, item_id):
+		return "not_stored"
+	if to != 0:
+		var rec := _own_rec(prec, key, to)
+		if Cargo.volume(rec.get("cargo", {}), ContentRegistry.goods) + Fit.volume(item_id) * n > _hold_of(rec) + Pricing.EPS:
+			return "hold_full"
+	_add_at(prec, key, from, item_id, -n)
+	_add_at(prec, key, to, item_id, n)
+	return ""
+
+
+func _outfit_sell(prec: PlayerRecord, key: String, source: int, item_id: String, n: int) -> String:
+	if ContentRegistry.goods.has(item_id) or n < 1 or n > _count_at(prec, key, source, item_id):
 		return "not_stored"
 	var unit := roundi(Fit.price(item_id) * ContentRegistry.get_economy_config().outfit_sell_fraction)
 	if unit <= 0:
 		return "not_for_sale"
-	prec.store(key, item_id, -n)
+	_add_at(prec, key, source, item_id, -n)
 	Session.economy.credit(EconomyService.account_of(prec.peer_id), unit * n, &"outfit_sell")
 	return ""
 
@@ -388,8 +430,15 @@ func _fit(prec: PlayerRecord, rec: Dictionary, key: String, info: Dictionary) ->
 		if not item_id.begins_with(prefix):
 			return "wrong_part"
 		fit_id = item_id.trim_prefix(prefix)
-	if not item_id.is_empty() and prec.stored(key, item_id) < 1:
-		return "not_stored"
+	# The item comes from storage first, then from the hold of this ship.
+	var from_hold := not item_id.is_empty() and prec.stored(key, item_id) < 1
+	var cargo: Dictionary = rec.get("cargo", {}).duplicate()
+	if from_hold:
+		if int(cargo.get(item_id, 0)) < 1:
+			return "not_stored"
+		cargo[item_id] = int(cargo[item_id]) - 1
+		if cargo[item_id] <= 0:
+			cargo.erase(item_id)
 	var res := Fit.check(def, loadout, place, fit_id)
 	if not res["ok"]:
 		return res["reason"]
@@ -397,10 +446,12 @@ func _fit(prec: PlayerRecord, rec: Dictionary, key: String, info: Dictionary) ->
 	next["fitted"] = true
 	var old_stats := _stats_of(rec)
 	var stats := _factory.stats_of(rec["class_id"], rec["variant_id"], next)
-	if Cargo.volume(rec.get("cargo", {}), ContentRegistry.goods) > float(stats.get("cargo_volume", 0.0)):
+	if Cargo.volume(cargo, ContentRegistry.goods) > float(stats.get("cargo_volume", 0.0)):
 		return "cargo_full"
 
-	if not item_id.is_empty():
+	if from_hold:
+		rec["cargo"] = cargo
+	elif not item_id.is_empty():
 		prec.store(key, item_id, -1)
 	var removed: Dictionary = res["removed"]
 	for from: String in removed:
@@ -445,13 +496,32 @@ func _on_trade_requested(peer_id: int, key: String, good: StringName, units: int
 		eco.send_result(peer_id, &"trade", false, why, info)
 		return
 	var cap := _hold_of(rec)
-	var res := eco.execute_trade(key, EconomyService.account_of(peer_id), rec.get("cargo", {}), cap,
-			String(good), side, units)
+	var sell := side == &"sell"
+	var ships := _peer_recs(key, peer_id)
+	ships.erase(rec)
+	ships.push_front(rec)   # the flown ship sells first
+	var hold: Dictionary = rec.get("cargo", {})
+	if sell:
+		var total := 0
+		for r: Dictionary in ships:
+			total += int(r.get("cargo", {}).get(String(good), 0))
+		hold = hold.duplicate()
+		hold[String(good)] = total
+	var res := eco.execute_trade(key, EconomyService.account_of(peer_id), hold, cap, String(good), side, units)
 	info["total"] = int(res["total"])
 	eco.send_result(peer_id, &"trade", bool(res["ok"]), String(res["reason"]), info)
 	if not res["ok"]:
 		return
-	rec["cargo"] = res["cargo"]
+	if sell:
+		var left := units
+		for r: Dictionary in ships:
+			var n := mini(left, int(r.get("cargo", {}).get(String(good), 0)))
+			if n > 0:
+				_add_at(prec, key, int(r["net_id"]), String(good), -n)
+				left -= n
+	else:
+		rec["cargo"] = res["cargo"]
+	_msg(peer_id, int(rec["net_id"]), &"docked", _docked_info(rec, _station(key)))
 	eco.send_wallet(peer_id)
 	eco.send_cargo(peer_id, int(rec["net_id"]), rec["cargo"], cap)
 	eco.send_market(peer_id, key)
@@ -931,6 +1001,7 @@ func _docked_info(rec: Dictionary, st: Station) -> Dictionary:
 			var def := ContentRegistry.get_ship(o["class_id"])
 			ships.append({"ship_id": int(o["net_id"]), "class_id": o["class_id"], "variant_id": o["variant_id"],
 				"controlled": _is_controlled(peer, int(o["net_id"])), "faction": o.get("faction", ""),
+				"cargo": (o.get("cargo", {}) as Dictionary).duplicate(), "hold": _hold_of(o),
 				"loadout": ShipFactory.resolve_loadout(def, o.get("loadout", {})) if def != null else {}})
 	var prec: PlayerRecord = Session.records.get(peer)
 	return {"controlled": _is_controlled(peer, int(rec["net_id"])), "station_key": rec["station_key"],

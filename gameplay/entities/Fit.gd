@@ -44,6 +44,45 @@ static func price(item_id: String) -> int:
 	return 0
 
 
+## Display name of an item id, upper case.
+static func item_name(item_id: String) -> String:
+	if item_id.count("/") == 2:
+		var bits := item_id.split("/")
+		var def := ContentRegistry.get_ship(bits[0])
+		return part_name(def, bits[1], bits[2]) if def != null else item_id.to_upper()
+	var item := _item(item_id)
+	return String(item.display_name).to_upper() if item != null else item_id.to_upper()
+
+
+## Hold space of one item (system-loadout.md §5).
+static func volume(item_id: String) -> float:
+	if item_id.count("/") == 2:
+		return ContentRegistry.get_economy_config().part_volume
+	var item := _item(item_id)
+	return float(item.volume) if item != null else 0.0
+
+
+static func mass(item_id: String) -> float:
+	if item_id.count("/") == 2:
+		var bits := item_id.split("/")
+		var def := ContentRegistry.get_ship(bits[0])
+		var total := 0.0
+		for slot: Dictionary in (def.kit.get("slots", []) if def != null else []):
+			if slot["parts"].keys()[0] == bits[1]:
+				for category: String in slot["parts"]:
+					total += float(def.part_stats.get(String(slot["parts"][category]) % bits[2], {}).get("mass", 0.0))
+		return total
+	var item := _item(item_id)
+	return float(item.mass) if item != null else 0.0
+
+
+static func _item(item_id: String) -> Resource:
+	for found: Resource in [ContentRegistry.modules.get(item_id), ContentRegistry.weapons.get(item_id), ContentRegistry.cores.get(item_id)]:
+		if found != null:
+			return found
+	return null
+
+
 ## "HULL LIMOUSINE B02": position, kind of the part (when it has one), part id.
 static func part_name(def: ShipDefinition, position: String, part_id: String) -> String:
 	var nodes: Dictionary = parts(def, {"parts": {position: part_id}}).get(position, {})

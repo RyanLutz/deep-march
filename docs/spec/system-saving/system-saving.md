@@ -30,7 +30,7 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 | Derelict site population count (same site record as natural sites) | `system-sites_derelict.md` | Built in memory (`SiteStateStore` row kind `site`, per_tick 0; no disk) |
 | War husk list: ship class, owner, cargo left (no positions) | `system-sites_derelict.md` | Decided; only the count (flotsam row `war_husk`) is kept, the record is not built |
 | Flotsam count and last tick per location and type | `system-sites_flotsam.md` §4 | Store built (`SiteStateStore` row kind `flotsam`); flotsam not built |
-| Ship loadouts per ship, station item storage per player | `system-loadout.md` §11 | Decided; not built |
+| Ship loadouts and hold items per ship, station item storage per player | `system-loadout.md` §11 | Decided; not built |
 | Station stock and prices | `system-economy.md` | Open: check the economy spec |
 | Built or captured stations, claims (RTS, station construction) | `docs/ideas/station-construction.md` | Idea only |
 | Chosen start system and difficulty | `system-start_systems.md` | Not saved |

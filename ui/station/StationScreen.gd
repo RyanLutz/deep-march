@@ -592,6 +592,7 @@ func _refresh() -> void:
 	_market.set_context(String(_info.get("station_key", "")), waiting)
 	_repair.set_context(String(_info.get("station_key", "")), waiting)
 	_fleet_tab.set_info(_info)
+	_market.set_info(_info)
 	_undock.disabled = waiting
 	_w_undock.disabled = waiting
 	_hint.text = UITokens.DOCK_TEXT_UNDOCK_WAIT if waiting else UITokens.DOCK_TEXT_UNDOCK
@@ -656,7 +657,8 @@ static func _goods_text(goods: Dictionary) -> String:
 	var parts: Array[String] = []
 	for g in goods:
 		var gd: GoodDefinition = ContentRegistry.get_good(StringName(g))
-		parts.append("%d %s" % [int(goods[g]), (gd.display_name if gd != null else String(g)).to_upper()])
+		var item_name: String = gd.display_name if gd != null else Fit.item_name(String(g))
+		parts.append("%d %s" % [int(goods[g]), item_name.to_upper()])
 	return ", ".join(parts)
 
 

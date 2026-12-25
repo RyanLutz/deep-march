@@ -61,7 +61,7 @@ Agent decisions (confirm or change; each is flagged in `decisions_log.md`):
 | # | Decision | Why |
 |---|---|---|
 | A1 | The role price modifier of the idea file is dropped. Price follows stock against a reference stock that comes from demand (§5.1). Production and demand come from the working modules and recipes (§4.2), not from role tables. | Real supply and demand; a damaged module changes the price. **User confirmed 2026-12-12.** |
-| A2 | Cargo is **per ship** (confirmed 2026-12-12). Only the controlled, docked ship trades in this iteration. | A fleet trade UI is a later step. Escorts start with empty holds. |
+| A2 | Cargo is **per ship** (confirmed 2026-12-12). Only the controlled, docked ship trades in this iteration. **Changed 2026-12-24 (user), built:** the Sell list combines the inventories (goods and items) of all the player's ships docked at the station, and station item storage; `system-loadout.md` decision 1. | A fleet trade UI is a later step. Escorts start with empty holds. |
 | A3 | Stations have **infinite credits** and infinite appetite up to their stock capacity. | Station wallets are a later economy step. Confirmed 2026-12-12 for now. |
 | A4 | A wallet belongs to the `PlayerRecord`. It is lost when the peer's grace ends. | There is no account or save yet. Confirmed 2026-12-12. |
 | A5 | Cargo is lost when its ship is destroyed. Cargo pods that drop and can be picked up come later, with wreck salvage and the player death and insurance work (one pickup entity for all three). | Confirmed 2026-12-12. |

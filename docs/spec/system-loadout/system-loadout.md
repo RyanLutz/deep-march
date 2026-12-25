@@ -1,16 +1,16 @@
 # Loadout, inventory and outfitting
 
-**Status: phases L1 to L3 built (user approved, L3 on 2026-12-24). L4, L5, the SHIPYARD tab is not built. The in-flight menu is built (2026-12-24). Open points in §12.**
+**Status: phases L1 to L3 built (user approved, L3 on 2026-12-24). L4, L5, the SHIPYARD tab is not built. The in-flight menu is built (2026-12-24). Open points in §12. Changed 2026-12-24 (decision 1): ship holds keep items too (built 2026-12-24).**
 
 ## 1. Overview
 
-A player buys parts, cores, weapons and modules at stations, keeps spare ones in station storage, and fits them to ships. Adding a weapon or module is adding a content folder; only a new kind of active ability needs code.
+A player buys parts, cores, weapons and modules at stations, keeps spare ones in station storage or in ship holds, and fits them to ships. Adding a weapon or module is adding a content folder; only a new kind of active ability needs code.
 
 ## 2. Decisions (user, 2026-12-22)
 
 | # | Decision |
 |---|---|
-| 1 | Spare items are kept in **station storage**, per station and per player. |
+| 1 | Spare items are kept in **station storage** (per station and per player) **and in the cargo hold of a ship** (user, 2026-12-24). The **Sell** list combines the inventories of all the player's ships docked at the station, and station storage (storage in this list proposed by Claude). |
 | 2 | A fit is limited by **slot, size and power**. Mass changes handling. |
 | 3 | Refit at **stations**; also for a **smaller ship docked in a larger ship**. |
 | 4 | Modules give **stat changes and active abilities**. |
@@ -26,7 +26,7 @@ A player buys parts, cores, weapons and modules at stations, keeps spare ones in
 
 | Term | Meaning |
 |---|---|
-| Item | A part, core, weapon or module. Goods are not items; they stay in the cargo hold (`system-economy.md`). |
+| Item | A part, core, weapon or module. Goods are not items. Goods stay in the cargo hold (`system-economy.md`). |
 | Part | A visible piece of one ship class in one position (hull, engine, wing and so on). |
 | Core | The generator. Fits every ship up to the ship's core size. |
 | Kind | The role direction of a part. |
@@ -35,6 +35,7 @@ A player buys parts, cores, weapons and modules at stations, keeps spare ones in
 | Module slot | `{id, categories, size}`, given by a fitted part. `ShipDefinition.module_slots` (exists) goes away. |
 | Loadout | The parts, core, weapons and modules fitted to one ship. |
 | Storage | A count per item id, per station key, per player. |
+| Hold inventory | A count per item id in the cargo hold of one ship. |
 | Fit power | A fixed budget, given by the core, used only when fitting. It is not the capacitor (`power_capacity`, `power_regen`). |
 
 ## 4. Current state (read from code, 2026-12-22)
@@ -52,7 +53,8 @@ A player buys parts, cores, weapons and modules at stations, keeps spare ones in
 |---|---|---|
 | `size` | String | `small` / `medium` / `large`. Weapons take it from the field, not only the folder name. |
 | `power_draw` | float | Fit power used. |
-| `mass` | float | Added to ship mass. |
+| `mass` | float | Added to ship mass, fitted or in a hold. |
+| `volume` | float | Hold space used when the item is in a hold (proposed by Claude). |
 | `price` | int | Credits at an outfitter. |
 | `ability` | Dictionary | Modules only. Empty = passive. |
 | `assets.icon` | String | Picture made with the `item-art` skill. |
@@ -86,26 +88,27 @@ The civic shuttle numbers come from `assets/blender/shipgen/civic_stats.py`. Cha
 3. Item size is not larger than the slot size; a core is not larger than `core_size`.
 4. Total `power_draw` of parts, modules and weapons after the change ≤ the core's `fit_power`.
 
-A part swap that removes slots or hardpoints returns the items in them in `removed`; they go to storage. A ship always has a core and one part in each position.
+A part swap that removes slots or hardpoints returns the items in them in `removed`; they go to station storage. A ship always has a core and one part in each position.
 
 A fit that fails changes nothing.
 
 ## 7. Where refit is possible
 
-- Docked at a station with a working `outfitting` service: buy, sell, store, fit.
-- Docked in a larger ship (carrier): fit from the carrier's own storage. No buying. Carrier docking does not exist yet; this is the last phase.
+- Docked at a station with a working `outfitting` service: buy, sell, store, fit, and move items between storage and holds.
+- Docked in a larger ship (carrier): fit from the carrier's own hold. No buying. Carrier docking does not exist yet; this is the last phase.
 
 ## 8. Server and signals
 
-The server owns storage, loadouts and credits.
+The server owns storage, hold inventories, loadouts and credits.
 
 | Request | Effect |
 |---|---|
 | `request_outfit_buy(station_key, item_id, n)` | Credits down, storage up. |
-| `request_outfit_sell(station_key, item_id, n)` | Storage down, credits up. |
-| `request_fit(station_key, ship_id, place, item_id)` | Item moves storage → ship; the old item moves to storage. Empty id = remove. `place` as in §6. |
+| `request_outfit_sell(station_key, source, item_id, n)` | `source` is storage or an own docked ship. Items leave it, credits up. |
+| `request_item_move(station_key, from, to, item_id, n)` | Moves items between storage and holds. Refused (`hold_full`) without space. |
+| `request_fit(station_key, ship_id, place, item_id)` | Item moves to the fitted place; the old item moves to storage. The source is storage, then the hold of `ship_id` (proposed by Claude). Empty id = remove. `place` as in §6. |
 
-Owner events: `storage_changed(station_key, items)`, `loadout_changed(ship, place, item_id)` (`ship` is null: a docked ship has no node), `economy_result` kinds `outfit` and `fit`.
+Owner events: `storage_changed(station_key, items)`, `cargo_changed` (`system-economy.md`), `loadout_changed(ship, place, item_id)` (`ship` is null: a docked ship has no node), `economy_result` kinds `outfit` and `fit`.
 
 A refit applies when the ship is built again on undock, so no live stat change is needed.
 
@@ -133,7 +136,7 @@ Three columns: weapons on the left, preview in the centre, parts on the right.
 - Click on a module slot (empty or filled): swap the module.
 - Click on the part name, or on a swap button: change the part. A part change clears its modules (they go to station storage, decision 1).
 
-The list for a module, part or weapon swap shows stored items first, then items for sale that can be bought and fitted in one step, with the stat changes.
+The list for a module, part or weapon swap shows owned items (storage and hold) first, then items for sale that can be bought and fitted in one step, with the stat changes.
 
 Built 2026-12-24 (L3):
 - The `outfitting` service tab of a module window is the FLEET tab.
@@ -141,6 +144,13 @@ Built 2026-12-24 (L3):
 - Item lists replace the parts column. The lists use `Fit.check`; a part, weapon or core that the power budget refuses is listed with the reason.
 - LOADOUT is off for ships without a kit and core. A ship that the player does not fly shows its loadout but cannot be changed.
 - Ship pictures are drawn from the fitted parts (`ui/station/ShipPreview.gd`); there are no ship icon files.
+
+Built 2026-12-24 (hold inventory):
+- Items are entries in the ship's cargo dictionary, so warp, loss, mass and hold space work as for goods.
+- Volumes (proposed by Claude): module, weapon, core 2; part 5 (`EconomyConfig.part_volume`).
+- FLEET tab: **HOLD** button on each ship moves one item between that hold and station storage.
+- MARKET tab: **ITEMS** view sells owned items (storage first). The goods **SELL** draws on all own docked ships, the flown ship first. **BUY** still loads the flown ship.
+- Fitting takes the item from storage first, then from the hold of the fitted ship.
 
 **Module selection view** (user, 2026-12-23), in 2 sections:
 - Top: the fitted module: what it is, its description and its effects.
@@ -166,7 +176,7 @@ Built 2026-12-24 (in-flight menu, `ui/pilot/ShipMenu.gd`):
 
 ## 11. Saved state
 
-Ship loadouts and station storage: register row in `system-saving.md` §3.
+Ship loadouts, station storage and hold inventories: register row in `system-saving.md` §3.
 
 ## 12. Open
 
@@ -178,4 +188,5 @@ Ship loadouts and station storage: register row in `system-saving.md` §3.
 - Which ability comes first.
 - Do all stations sell all items, or does the station role decide?
 - Outline colour meaning (`docs/ideas/item-art.md`).
+- Items in a destroyed ship are lost, the same as cargo (proposed by Claude, `system-economy.md` A5).
 - What happens to stored items when a station is destroyed.

@@ -57,6 +57,27 @@ func _run() -> void:
 	_expect(tab.pick_items(false).is_empty(), "no owned hull yet")
 	tab.open_pick("")
 	await _shot("4_fitted")
+	# hold view: move the old shield to the hold, then sell it on the market ITEMS view
+	tab._close()
+	tab.open_hold(prec.controlled_id)
+	await _shot("5_hold")
+	var key := prec.docked_at
+	GameEventBus.request_item_move.emit(key, 0, prec.controlled_id, "shield_standard", 1)
+	await get_tree().create_timer(1.0).timeout
+	_expect(prec.stored(key, "shield_standard") == 0, "move to hold: '%s'" % tab.status_text())
+	await _shot("6_moved")
+	screen.open_service(&"market")
+	var market := get_tree().root.find_children("*", "MarketTab", true, false)[0] as MarketTab
+	market.show_items(false)
+	await get_tree().create_timer(1.0).timeout
+	await _shot("8_goods")
+	market.show_items(true)
+	await get_tree().create_timer(1.0).timeout
+	_expect(market.owned_items().has("shield_standard"), "market items list the hold item: %s" % [market.owned_items()])
+	await _shot("7_items")
+	market.sell_item("shield_standard")
+	await get_tree().create_timer(1.0).timeout
+	_expect(not market.owned_items().has("shield_standard"), "sold from the hold")
 	print("[FleetTabCheck] RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
 

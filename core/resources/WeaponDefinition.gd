@@ -14,6 +14,8 @@ class_name WeaponDefinition
 @export_enum("small", "medium", "large") var size: String = "small"
 @export var power_draw: float = 0.0
 @export var mass: float = 0.0
+## Hold space when the item is in a ship hold.
+@export var volume: float = 2.0
 @export var price: int = 0
 @export var stats: Dictionary = {}
 

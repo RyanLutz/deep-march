@@ -9,6 +9,7 @@ var _key: String = ""
 var _ships: Array = []
 var _storage: Dictionary = {}
 var _open_id: int = 0          # ship of the loadout screen, 0 = fleet list
+var _hold_id: int = 0          # ship of the hold view, 0 = fleet list
 var _pick: String = ""         # place of the open picker, "" = parts list
 var _sale_tab: bool = false
 var _buying: Dictionary = {}   # {place, item_id}: fit after the buy result
@@ -71,6 +72,7 @@ func set_info(info: Dictionary) -> void:
 	if key != _key:
 		_key = key
 		_open_id = 0
+		_hold_id = 0
 		_pick = ""
 		_buying = {}
 		_result = ""
@@ -97,6 +99,12 @@ func open_loadout(ship_id: int) -> void:
 	_rebuild()
 
 
+func open_hold(ship_id: int) -> void:
+	_hold_id = ship_id
+	_result = ""
+	_rebuild()
+
+
 func open_pick(place: String) -> void:
 	_open_pick(place)
 
@@ -109,7 +117,7 @@ func pick_items(sale: bool) -> Array[String]:
 		return out
 	var def := ContentRegistry.get_ship(ship["class_id"])
 	for id: String in _candidates(def, ship["loadout"]):
-		var owned := int(_storage.get(id, 0)) > 0
+		var owned := _owned(id) > 0
 		if (sale and Fit.price(id) <= 0) or (not sale and not owned):
 			continue
 		var why: String = Fit.check(def, ship["loadout"], _pick, _fit_id(id))["reason"]
@@ -129,7 +137,10 @@ func _rebuild() -> void:
 	_list.visible = ship.is_empty()
 	_screen.visible = not ship.is_empty()
 	if ship.is_empty():
-		_build_list()
+		if _entry(_hold_id).is_empty():
+			_build_list()
+		else:
+			_build_hold(_entry(_hold_id))
 		return
 	var def := ContentRegistry.get_ship(ship["class_id"])
 	var loadout: Dictionary = ship["loadout"]
@@ -171,6 +182,38 @@ func _build_list() -> void:
 		var b := _button(UITokens.FLEET_TEXT_LOADOUT, open_loadout.bind(int(ship["ship_id"])))
 		b.disabled = def.kit.is_empty() or not def.default_loadout.has("core")
 		row.add_child(b)
+		row.add_child(_button(UITokens.FLEET_TEXT_HOLD, open_hold.bind(int(ship["ship_id"]))))
+
+
+## Items of one docked ship and of station storage, with a move button each (system-loadout.md §8).
+func _build_hold(ship: Dictionary) -> void:
+	_clear(_rows)
+	var id := int(ship["ship_id"])
+	_rows.add_child(_button(UITokens.FLEET_TEXT_BACK, open_hold.bind(0)))
+	var cargo: Dictionary = ship.get("cargo", {})
+	var def := ContentRegistry.get_ship(ship["class_id"])
+	_rows.add_child(_label(UITokens.FLEET_TEXT_HOLD_HEAD % [def.display_name.to_upper(),
+			str(Cargo.volume(cargo, ContentRegistry.goods)), str(ship.get("hold", 0.0))], UITokens.TEXT_MUTED))
+	_item_rows(cargo, UITokens.FLEET_TEXT_TO_STORAGE, id, 0)
+	_rows.add_child(_label(UITokens.FLEET_TEXT_STORAGE, UITokens.TEXT_MUTED))
+	_item_rows(_storage, UITokens.FLEET_TEXT_TO_HOLD, 0, id)
+	_rows.add_child(_label(_result, UITokens.TEXT_PRIMARY))
+
+
+func _item_rows(items: Dictionary, action: String, from: int, to: int) -> void:
+	var n := 0
+	for item: String in items:
+		if ContentRegistry.goods.has(item):
+			continue
+		n += 1
+		var row := HBoxContainer.new()
+		_rows.add_child(row)
+		var text := _label(UITokens.MARKET_TEXT_ITEM_ROW % [Fit.item_name(item), int(items[item])], UITokens.TEXT_PRIMARY)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		row.add_child(_button(action, func() -> void: GameEventBus.request_item_move.emit(_key, from, to, item, 1)))
+	if n == 0:
+		_rows.add_child(_label(UITokens.FLEET_TEXT_NO_ITEMS, UITokens.TEXT_MUTED))
 
 
 func _build_weapons(def: ShipDefinition, loadout: Dictionary) -> void:
@@ -257,7 +300,7 @@ func _build_picker(def: ShipDefinition, loadout: Dictionary) -> void:
 			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			pic.custom_minimum_size = Vector2.ONE * UITokens.FLEET_SLOT_PX
 			row.add_child(pic)
-		var text := _label(_name_of(id) + ("  x%d" % int(_storage.get(id, 0)) if not _sale_tab else ""), UITokens.TEXT_PRIMARY)
+		var text := _label(_name_of(id) + ("  x%d" % _owned(id) if not _sale_tab else ""), UITokens.TEXT_PRIMARY)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
 		var change := _change(def, loadout, res["loadout"]) if res["ok"] else _reason(res["reason"])
@@ -380,14 +423,24 @@ func _change(def: ShipDefinition, old: Dictionary, next: Dictionary) -> String:
 # ─── Actions ─────────────────────────────────────────────────────────────────
 
 func _ship() -> Dictionary:
+	return _entry(_open_id)
+
+
+func _entry(ship_id: int) -> Dictionary:
 	for ship: Dictionary in _ships:
-		if int(ship["ship_id"]) == _open_id:
+		if int(ship["ship_id"]) == ship_id:
 			return ship
 	return {}
 
 
+## Items the open ship can fit: station storage plus its own hold.
+func _owned(id: String) -> int:
+	return int(_storage.get(id, 0)) + int(_ship().get("cargo", {}).get(id, 0))
+
+
 func _close() -> void:
 	_open_id = 0
+	_hold_id = 0
 	_pick = ""
 	_rebuild()
 

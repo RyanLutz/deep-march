@@ -24,7 +24,8 @@ func _ready() -> void:
 	sdef.id = &"outfit"
 	sdef.faction = &"independent"
 	sdef.modules.assign([{"module_id": &"independent_core_hub", "cell": Vector3i.ZERO, "rotation": 0, "stage": 0},
-			{"module_id": &"independent_dock_capital", "cell": Vector3i(0, 0, -5), "rotation": 0, "stage": 0}])
+			{"module_id": &"independent_dock_capital", "cell": Vector3i(0, 0, -5), "rotation": 0, "stage": 0},
+			{"module_id": &"independent_market_hub", "cell": Vector3i(0, 0, 3), "rotation": 0, "stage": 0}])
 	var st := Station.build(self, sdef, Vector3(3000, 0, 0), "Outfit")
 	st.station_key = KEY
 
@@ -35,10 +36,11 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	var shield_before := ship.shield_hp
 	prec.owned[ship.net_id] = true
+	ship.owner_peer = prec.peer_id
 	prec.controlled_id = ship.net_id
 	var rec := ShipTransfer.capture(ship, ship)
 	rec.erase("node")
-	rec.merge({"station_key": KEY, "berth": 0, "leader_id": ship.net_id, "seq": 1, "n": 1})
+	rec.merge({"owner_peer": prec.peer_id, "station_key": KEY, "berth": 0, "leader_id": ship.net_id, "seq": 1, "n": 1})
 	svc._stored[KEY] = [rec]
 	prec.docked_at = KEY
 	ship.queue_free()
@@ -62,8 +64,34 @@ func _ready() -> void:
 			"undock: the ship has the new shield (%.0f, was %.0f)" % [rebuilt.shield_max, shield_before])
 	_fit(rec, "module:hull_shield", "", "")
 	_expect(prec.stored(KEY, "shield_heavy") == 1 and not prec.loadout["modules"].has("hull_shield"), "remove: the slot is empty, the item is stored")
-	GameEventBus.request_outfit_sell.emit(KEY, "shield_heavy", 1)
+	GameEventBus.request_outfit_sell.emit(KEY, 0, "shield_heavy", 1)
 	_expect(_last() == "" and Session.economy.balance(account) == 1100 and prec.stored(KEY, "shield_heavy") == 0, "sell: half the price back")
+
+	# hold items and the combined sell (a second own ship docked here)
+	var other := rec.duplicate(true)
+	other["net_id"] = int(rec["net_id"]) + 1
+	other["cargo"] = {"iron_ore": 5}
+	svc._stored[KEY].append(other)
+	rec["cargo"] = {"iron_ore": 3}
+	var id := int(rec["net_id"])
+	prec.store(KEY, "shield_standard", 1)
+	var in_storage := prec.stored(KEY, "shield_standard")
+	_move(0, id, "shield_standard", 1, "")
+	_expect(int(rec["cargo"].get("shield_standard", 0)) == 1 and prec.stored(KEY, "shield_standard") == in_storage - 1, "move: storage to hold")
+	_expect(is_equal_approx(Cargo.volume(rec["cargo"], ContentRegistry.goods), 5.0), "hold: the item takes space")
+	_move(0, id, "iron_ore", 1, "not_stored")
+	_move(id, 999, "shield_standard", 1, "bad_request")
+	rec["cargo"]["iron_ore"] = 37
+	_move(0, id, "shield_standard", 1, "hold_full")
+	rec["cargo"]["iron_ore"] = 3
+	prec.store(KEY, "shield_standard", -prec.stored(KEY, "shield_standard"))
+	_fit(rec, "module:hull_shield", "shield_standard", "")
+	_expect(not rec["cargo"].has("shield_standard"), "fit: the item came from the hold")
+	Session.economy.set_station(KEY, st.role, st.economy_lines())
+	Session.economy.markets[KEY]["targets"]["iron_ore"] = 100   # this station has no recipe that trades ore
+	GameEventBus.request_trade.emit(KEY, &"iron_ore", 6, &"sell")
+	_expect(_last() == "" and int(rec["cargo"].get("iron_ore", 0)) == 0 and int(other["cargo"].get("iron_ore", 0)) == 2,
+			"sell: both holds, the flown ship first ('%s', %s, %s)" % [_last(), rec["cargo"], other["cargo"]])
 
 	print("[OutfitCheck] RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
@@ -72,6 +100,11 @@ func _ready() -> void:
 func _buy(item: String, reason: String) -> void:
 	GameEventBus.request_outfit_buy.emit(KEY, item, 1)
 	_expect(_last() == reason, "buy %s: '%s' (got '%s')" % [item, reason, _last()])
+
+
+func _move(from: int, to: int, item: String, n: int, reason: String) -> void:
+	GameEventBus.request_item_move.emit(KEY, from, to, item, n)
+	_expect(_last() == reason, "move %s %d->%d: '%s' (got '%s')" % [item, from, to, reason, _last()])
 
 
 func _fit(rec: Dictionary, place: String, item: String, reason: String) -> void:

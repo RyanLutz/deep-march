@@ -21,7 +21,14 @@ var _amount: int = 1
 var _max_mode: bool = false
 var _pending: bool = false
 var _result: String = ""
+var _ships: Array = []
+var _storage: Dictionary = {}
+var _show_items: bool = false
 
+var _goods_box: VBoxContainer
+var _items_box: ScrollContainer
+var _item_rows: VBoxContainer
+var _tabs: Array[Button] = []
 var _table: VBoxContainer
 var _field: LineEdit
 var _buy: Button
@@ -33,6 +40,25 @@ var _status: Label
 func _ready() -> void:
 	add_theme_constant_override("separation", UITokens.SPACE_SM)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var tabs := HBoxContainer.new()
+	add_child(tabs)
+	for i in 2:
+		var t := Button.new()
+		t.text = [UITokens.MARKET_TEXT_GOODS, UITokens.MARKET_TEXT_ITEMS][i]
+		t.pressed.connect(show_items.bind(i == 1))
+		tabs.add_child(t)
+		_tabs.append(t)
+	_goods_box = VBoxContainer.new()
+	_goods_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_goods_box.add_theme_constant_override("separation", UITokens.SPACE_SM)
+	add_child(_goods_box)
+	_items_box = ScrollContainer.new()
+	_items_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_items_box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(_items_box)
+	_item_rows = VBoxContainer.new()
+	_item_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_items_box.add_child(_item_rows)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 0)
 	var pad := Control.new()
@@ -40,14 +66,19 @@ func _ready() -> void:
 	head.add_child(pad)
 	for i in UITokens.ECON_COLS.size():
 		head.add_child(_cell(UITokens.ECON_COLS[i], i, UITokens.TEXT_MUTED))
-	add_child(head)
+	_goods_box.add_child(head)
 	_table = VBoxContainer.new()
 	_table.add_theme_constant_override("separation", UITokens.SPACE_2XS)
-	add_child(_table)
+	var scroll := ScrollContainer.new()   # the rows scroll, so BACK / UNDOCK stay on screen
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_goods_box.add_child(scroll)
+	_table.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_table)
 
 	var act := HBoxContainer.new()
 	act.add_theme_constant_override("separation", UITokens.SPACE_SM)
-	add_child(act)
+	_goods_box.add_child(act)
 	var lab := _label(UITokens.ECON_TEXT_AMOUNT, UITokens.TEXT_MUTED)
 	act.add_child(lab)
 	for n in [1, 10]:
@@ -81,7 +112,7 @@ func _ready() -> void:
 	act.add_child(_sell)
 
 	_line = _label("", UITokens.TEXT_SECONDARY)
-	add_child(_line)
+	_goods_box.add_child(_line)
 	_status = _label("", UITokens.TEXT_PRIMARY)
 	add_child(_status)
 
@@ -90,6 +121,7 @@ func _ready() -> void:
 	GameEventBus.cargo_changed.connect(_on_cargo)
 	GameEventBus.economy_result.connect(_on_result)
 	_field.text = "1"
+	show_items(_show_items)
 	_rebuild()
 
 
@@ -122,6 +154,67 @@ func set_context(key: String, waiting: bool) -> void:
 	_waiting = waiting
 	if is_node_ready():
 		_rebuild()
+
+
+## The docked info: items and goods of all own docked ships, and station storage.
+func set_info(info: Dictionary) -> void:
+	_ships = (info.get("ships", []) as Array).duplicate(true)
+	_storage = (info.get("storage", {}) as Dictionary).duplicate()
+	if is_node_ready():
+		_rebuild()
+
+
+func show_items(on: bool) -> void:
+	_show_items = on
+	_goods_box.visible = not on
+	_items_box.visible = on
+	for i in _tabs.size():
+		UITokens.style_button(_tabs[i], (i == 1) == on)
+
+
+## {item id: count} over station storage and the holds of all own docked ships.
+func owned_items() -> Dictionary:
+	var out := _storage.duplicate()
+	for ship: Dictionary in _ships:
+		var cargo: Dictionary = ship.get("cargo", {})
+		for id: String in cargo:
+			if not ContentRegistry.goods.has(id):
+				out[id] = int(out.get(id, 0)) + int(cargo[id])
+	return out
+
+
+## Sells one, from storage first, then from a hold.
+func sell_item(item_id: String) -> void:
+	var source := 0
+	if int(_storage.get(item_id, 0)) < 1:
+		for ship: Dictionary in _ships:
+			if int(ship.get("cargo", {}).get(item_id, 0)) > 0:
+				source = int(ship["ship_id"])
+				break
+	GameEventBus.request_outfit_sell.emit(_key, source, item_id, 1)
+
+
+func _rebuild_items() -> void:
+	for c in _item_rows.get_children():
+		_item_rows.remove_child(c)
+		c.queue_free()
+	var items := owned_items()
+	var fraction := ContentRegistry.get_economy_config().outfit_sell_fraction
+	for id: String in items:
+		var row := HBoxContainer.new()
+		_item_rows.add_child(row)
+		var text := _label(UITokens.MARKET_TEXT_ITEM_ROW % [Fit.item_name(id), int(items[id])], UITokens.TEXT_PRIMARY)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		var unit := roundi(Fit.price(id) * fraction)
+		var b := Button.new()
+		b.text = UITokens.MARKET_TEXT_SELL_ITEM % unit
+		UITokens.style_button(b)
+		b.disabled = unit <= 0 or _waiting
+		b.pressed.connect(sell_item.bind(id), CONNECT_DEFERRED)
+		row.add_child(b)
+	if items.is_empty():
+		_item_rows.add_child(_label(UITokens.FLEET_TEXT_NO_ITEMS, UITokens.TEXT_MUTED))
 
 
 # ─── Read-only getters (tests) ───────────────────────────────────────────────
@@ -190,8 +283,14 @@ func _row() -> Dictionary:
 	return {}
 
 
+## Units of a good in the holds of all own docked ships (what SELL can use).
 func _held(good: String) -> int:
-	return int(_cargo.get(good, 0))
+	if _ships.is_empty():
+		return int(_cargo.get(good, 0))
+	var n := 0
+	for ship: Dictionary in _ships:
+		n += int(ship.get("cargo", {}).get(good, 0))
+	return n
 
 
 ## {"max": int, "reason": String}: the largest amount and the reason text for the limit that binds.
@@ -319,6 +418,8 @@ func _on_cargo(_ship_id: int, cargo: Dictionary, used: float, capacity: float) -
 
 
 func _on_result(kind: StringName, ok: bool, reason: String, info: Dictionary) -> void:
+	if kind == &"outfit" and _show_items:
+		_status.text = "" if ok else String(UITokens.ECONOMY_REASON_TEXT.get(reason, reason.replace("_", " ").to_upper()))
 	if kind != &"trade":
 		return
 	_pending = false
@@ -342,6 +443,7 @@ func _rebuild() -> void:
 		_table.add_child(_make_row(r))
 	if _rows.is_empty():
 		_table.add_child(_label(UITokens.ECON_TEXT_NO_ROWS, UITokens.TEXT_MUTED))
+	_rebuild_items()
 	_update()
 
 

@@ -77,7 +77,8 @@ signal request_repair(station_key: String, ship_ids: Array)                     
 signal request_ship_setting(place: String, value: Variant)                         # [G→I]
 signal ship_setup_received(info: Dictionary)                                      # [G owner]
 signal request_outfit_buy(station_key: String, item_id: String, n: int)           # [G→I] system-loadout.md §8
-signal request_outfit_sell(station_key: String, item_id: String, n: int)          # [G→I]
+signal request_outfit_sell(station_key: String, source: int, item_id: String, n: int) # [G→I] source 0 = storage, else own docked ship
+signal request_item_move(station_key: String, from: int, to: int, item_id: String, n: int) # [G→I] 0 = storage
 signal request_fit(station_key: String, ship_id: int, place: String, item_id: String) # [G→I]
 signal storage_changed(station_key: String, items: Dictionary)                    # [G owner] {item id: count}
 signal request_repair_quote(station_key: String)                                  # [G→I] docked player asks which stored ships need repair

@@ -4598,3 +4598,5 @@ The shape letter of a civic shuttle part is its `kind` (role); the parts list an
 
 ## 2026-12-24 — Base price for civic shuttle parts
 Each part entry has a base `price` (tier factor 1 / 1.8 / 3), so stations with outfitting sell the parts. Economy rules may adjust it later. Spec updated: yes (system-loadout.md §8).
+- 2026-12-24 Inventory (user): spare items are kept in the cargo hold of each ship, not in station storage; the Sell list combines all own ships docked at the station. Spec updated: yes
+- 2026-12-24 Inventory (user): station storage stays; ship holds keep items too (corrects the entry above). Spec updated: yes

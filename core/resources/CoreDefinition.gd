@@ -8,6 +8,8 @@ class_name CoreDefinition
 ## Fit power it gives (the budget for parts, modules and weapons). Not the capacitor.
 @export var fit_power: float = 0.0
 @export var mass: float = 0.0
+## Hold space when the item is in a ship hold.
+@export var volume: float = 2.0
 @export var price: int = 0
 @export var stats: Dictionary = {}
 @export var assets: Dictionary = {}

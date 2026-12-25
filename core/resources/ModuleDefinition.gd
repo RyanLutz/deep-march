@@ -11,6 +11,8 @@ class_name ModuleDefinition
 ## Fit power it uses.
 @export var power_draw: float = 0.0
 @export var mass: float = 0.0
+## Hold space when the item is in a ship hold.
+@export var volume: float = 2.0
 @export var price: int = 0
 ## Active ability, empty = passive (not built yet).
 @export var ability: Dictionary = {}

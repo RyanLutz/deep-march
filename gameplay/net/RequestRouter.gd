@@ -13,7 +13,7 @@ const FLEET: Array[StringName] = [&"request_tactical_set_stance", &"request_tact
 	&"request_tactical_add_to_escort", &"request_tactical_remove_from_escort"]
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
 const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote",
-	&"request_outfit_buy", &"request_outfit_sell", &"request_fit"]
+	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit"]
 
 
 func _ready() -> void:
@@ -153,7 +153,7 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 	var kind := &"market" if sig == &"request_market" else (&"trade" if sig == &"request_trade" else &"repair")   # a quote is a repair kind
 	if sig == &"request_fit":
 		kind = &"fit"
-	elif sig in [&"request_outfit_buy", &"request_outfit_sell"]:
+	elif sig in [&"request_outfit_buy", &"request_outfit_sell", &"request_item_move"]:
 		kind = &"outfit"
 	if not _economy_args_ok(sig, args):   # client data: check shape before any use
 		Session.economy.send_result(rec.peer_id, kind, false, "bad_request")
@@ -200,8 +200,12 @@ static func _economy_args_ok(sig: StringName, args: Array) -> bool:
 				if not id is int:
 					return false
 			return true
-		&"request_outfit_buy", &"request_outfit_sell":
+		&"request_outfit_buy":
 			return args.size() == 3 and str_like.call(args[1]) and args[2] is int
+		&"request_outfit_sell":
+			return args.size() == 4 and args[1] is int and str_like.call(args[2]) and args[3] is int
+		&"request_item_move":
+			return args.size() == 5 and args[1] is int and args[2] is int and str_like.call(args[3]) and args[4] is int
 		&"request_fit":
 			return args.size() == 4 and args[1] is int and str_like.call(args[2]) and str_like.call(args[3])
 	return false

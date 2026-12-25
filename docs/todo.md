@@ -288,4 +288,5 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 [x] Phase L1: part data, cores, fit rules, module stats at spawn (test/FitCheck.tscn)
 [x] Phase L2: loadout per ship, station storage, server requests
 [x] Phase L3: dock FLEET tab and loadout screen (test/FleetTabCheck.tscn)
+[x] Add item inventory to ship holds, beside station storage; Sell list combines docked ships (system-loadout.md decision 1)
 [x] [Claude] In-flight ship menu: module on/off and fire groups (system-loadout.md §9)
