@@ -24,6 +24,34 @@ static func parts(def: ShipDefinition, loadout: Dictionary) -> Dictionary:
 	return out
 
 
+## Credits to buy one item (module, weapon, core, or part "<class>/<position>/<id>"); 0 = not for sale.
+static func price(item_id: String) -> int:
+	if item_id.count("/") == 2:
+		var bits := item_id.split("/")
+		var def := ContentRegistry.get_ship(bits[0])
+		if def == null:
+			return 0
+		for slot: Dictionary in def.kit.get("slots", []):
+			if slot["parts"].keys()[0] == bits[1] and slot["ids"].has(bits[2]):
+				var total := 0
+				for category: String in slot["parts"]:
+					total += int(def.part_stats.get(String(slot["parts"][category]) % bits[2], {}).get("price", 0))
+				return total
+		return 0
+	for found: Resource in [ContentRegistry.modules.get(item_id), ContentRegistry.weapons.get(item_id), ContentRegistry.cores.get(item_id)]:
+		if found != null:
+			return int(found.price)
+	return 0
+
+
+## "HULL LIMOUSINE B02": position, kind of the part (when it has one), part id.
+static func part_name(def: ShipDefinition, position: String, part_id: String) -> String:
+	var nodes: Dictionary = parts(def, {"parts": {position: part_id}}).get(position, {})
+	var kind := String(def.part_stats.get(nodes.values()[0], {}).get("kind", "")) if not nodes.is_empty() else ""
+	var out := [position.replace("_l", ""), kind, part_id] if kind != "" else [position.replace("_l", ""), part_id]
+	return " ".join(out).to_upper()
+
+
 static func _entries(def: ShipDefinition, loadout: Dictionary) -> Array:
 	var out: Array = []
 	for nodes: Dictionary in parts(def, loadout).values():
@@ -68,6 +96,9 @@ static func check(def: ShipDefinition, loadout: Dictionary, place: String, item_
 	var at := place.get_slice(":", 1)
 	var next := loadout.duplicate(true)
 	var removed := {}
+
+	if kind == "module" and next.has("off"):   # a new module starts switched on
+		next["off"].erase(at)
 
 	match kind:
 		"core":

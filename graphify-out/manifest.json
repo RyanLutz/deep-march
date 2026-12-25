@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   ".vscode/settings.json": {
-    "mtime": 1797135028.603933,
-    "seen": 1797388418.0850902,
-    "ast_hash": "da8cb47c526c39c3b1192fa76863b693",
+    "mtime": 1798064312.902855,
+    "seen": 1798065037.0274282,
+    "ast_hash": "a938919dd5b147fde305af00619220b6",
     "semantic_hash": ""
   },
   "addons/godot_dotnet_mcp/plugin/runtime/mcp_protocol_facts.json": {
@@ -108,15 +108,15 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797650330.5824263,
-    "seen": 1797777295.8837,
-    "ast_hash": "e726d8d4ae5e811a16ce8d8b3cca6bb7",
+    "mtime": 1798148904.9792082,
+    "seen": 1798148909.598891,
+    "ast_hash": "f6035a45d857f058156ca93f6994d52b",
     "semantic_hash": ""
   },
   "addons/godot_ai/README.md": {
-    "mtime": 1795530114.6715438,
-    "seen": 1797388418.0851278,
-    "ast_hash": "2513ab4df7843e16e1afcea4bd779d11",
+    "mtime": 1797813979.3526814,
+    "seen": 1797882814.3669078,
+    "ast_hash": "a1bf771614870a0493f97f844df78d29",
     "semantic_hash": ""
   },
   "addons/godot_dotnet_mcp/README.md": {
@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "docs/agent_brief.md": {
-    "mtime": 1797617976.5492961,
-    "seen": 1797777295.88371,
-    "ast_hash": "bdc9bd550a53b0e820d440fe6f164317",
+    "mtime": 1797908962.970891,
+    "seen": 1797908964.9311051,
+    "ast_hash": "dfd4365ea336959b66e8a39a8d46acab",
     "semantic_hash": ""
   },
   "docs/architecture-overhaul-prompt.md": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "docs/decisions_log.md": {
-    "mtime": 1797777293.5723834,
-    "seen": 1797777295.8837109,
-    "ast_hash": "f17214d28b4ea805f7facb5e89f27a27",
+    "mtime": 1798158277.8625479,
+    "seen": 1798158335.828597,
+    "ast_hash": "51e55c0828b6542824897f2b6d177234",
     "semantic_hash": ""
   },
   "docs/development_guide.md": {
@@ -348,15 +348,15 @@
     "semantic_hash": ""
   },
   "docs/spec/system-physics/system-physics_and_movement.md": {
-    "mtime": 1797664642.4598064,
-    "seen": 1797777295.8837729,
-    "ast_hash": "e3e64386154c38968f7f35f57cd52027",
+    "mtime": 1797912360.8862743,
+    "seen": 1798046955.290093,
+    "ast_hash": "1f1022daa40622824e0cf8f5de8802c2",
     "semantic_hash": ""
   },
   "docs/spec/system-ship/system-ship.md": {
-    "mtime": 1797608337.0318382,
-    "seen": 1797612844.881811,
-    "ast_hash": "3834729d6c37c08f4de1f0cc18aaf020",
+    "mtime": 1798002870.2169237,
+    "seen": 1798046955.290095,
+    "ast_hash": "2ddcf97b0ee9594860f149d60b14cad7",
     "semantic_hash": ""
   },
   "docs/spec/system-solar_system/system-solar_system.md": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "docs/todo.md": {
-    "mtime": 1797629380.8392332,
-    "seen": 1797777295.8837829,
-    "ast_hash": "b0e17f777c769cbe3a0fd870aaf819b0",
+    "mtime": 1798148907.9098313,
+    "seen": 1798148909.598968,
+    "ast_hash": "58e16e7efa539295259c73f54bb9fc64",
     "semantic_hash": ""
   },
   "godot-ai-LICENSE.txt": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-locations.md": {
-    "mtime": 1797742451.9365335,
-    "seen": 1797777295.883761,
-    "ast_hash": "a3f6e468cf424c53feacba1a8c5b3856",
+    "mtime": 1797778068.8367631,
+    "seen": 1797800102.34964,
+    "ast_hash": "7dbd9ba0cca64719da18e8f19c72dd35",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-warp_transition.md": {
@@ -630,9 +630,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-local_map/system-local_map.md": {
-    "mtime": 1797608734.9450507,
-    "seen": 1797612844.881797,
-    "ast_hash": "b59e4b45f3f8b11ff59028a38b28bcf1",
+    "mtime": 1797913918.17296,
+    "seen": 1798046955.290081,
+    "ast_hash": "3c0b0622eb27142844d4ffb4e576fa10",
     "semantic_hash": ""
   },
   "tools/blender/split_station_parts.py": {
@@ -684,9 +684,9 @@
     "semantic_hash": ""
   },
   "docs/ideas/README.md": {
-    "mtime": 1797629380.8387244,
-    "seen": 1797777295.883713,
-    "ast_hash": "20489eab583eef5c217228d6ec24d3e7",
+    "mtime": 1797964743.8855062,
+    "seen": 1798046955.290036,
+    "ast_hash": "e167dc51b26b190d9915151a8184dd38",
     "semantic_hash": ""
   },
   "docs/ideas/discovery.md": {
@@ -738,9 +738,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-economy/system-economy.md": {
-    "mtime": 1797608734.9445658,
-    "seen": 1797612844.8817952,
-    "ast_hash": "5a3409223114c7d1de39098bf3f5a26a",
+    "mtime": 1797979224.2060122,
+    "seen": 1798046955.290078,
+    "ast_hash": "560612daa65c0a3d4659c804445f3fa3",
     "semantic_hash": ""
   },
   "docs/ideas/on-foot-station.md": {
@@ -834,9 +834,9 @@
     "semantic_hash": ""
   },
   "assets/blender/shipgen/journal.md": {
-    "mtime": 1797608336.9812925,
-    "seen": 1797612844.8817532,
-    "ast_hash": "20714dc55378ccef8901ea5f42450c6f",
+    "mtime": 1798156798.3613017,
+    "seen": 1798158335.8285928,
+    "ast_hash": "3415e864f13560d725684e2fa34fc0d9",
     "semantic_hash": ""
   },
   "docs/ideas/weapon-height-and-cant.md": {
@@ -2982,9 +2982,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-discovery.md": {
-    "mtime": 1797608734.9453552,
-    "seen": 1797612844.8817978,
-    "ast_hash": "cb8d64e945191f094858327ef26bedfc",
+    "mtime": 1797913918.1728292,
+    "seen": 1798046955.290082,
+    "ast_hash": "0147a649557be563009ab261275d193f",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-exploration.md": {
@@ -3054,9 +3054,9 @@
     "semantic_hash": ""
   },
   "docs/ideas/ancient-gate-waking.md": {
-    "mtime": 1797608734.9406974,
-    "seen": 1797612844.88176,
-    "ast_hash": "dee617050d2f501a9a7d73365e8b5517",
+    "mtime": 1797907699.4281163,
+    "seen": 1797908964.93111,
+    "ast_hash": "b922e59d38d6cd733141145c24f8e9bf",
     "semantic_hash": ""
   },
   "docs/ideas/fuel-and-heat.md": {
@@ -3084,9 +3084,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_ancient_gate.md": {
-    "mtime": 1797608734.945846,
-    "seen": 1797612844.881801,
-    "ast_hash": "6f9db942fa30aa58d8f66450abecc1b2",
+    "mtime": 1797910145.9249432,
+    "seen": 1798046955.290085,
+    "ast_hash": "bb043ded8a0b97f6e4d329a0f9884b4c",
     "semantic_hash": ""
   },
   "docs/spec/system-locations/system-sites_flotsam.md": {
@@ -3096,15 +3096,15 @@
     "semantic_hash": ""
   },
   "docs/spec/system-saving/system-saving.md": {
-    "mtime": 1797608734.9474015,
-    "seen": 1797612844.88181,
-    "ast_hash": "c2900bb5bb7905111105cc3e97ce5d3b",
+    "mtime": 1797982492.8385274,
+    "seen": 1798046955.290093,
+    "ast_hash": "ef9c3e6a1455b5207f843565678f34d5",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797617976.5491068,
-    "seen": 1797777295.883701,
-    "ast_hash": "1744768d4deacdcfa50582baca99d93b",
+    "mtime": 1797912629.014748,
+    "seen": 1798046955.290025,
+    "ast_hash": "1ecbc89f374f858191be2eb0b1d28004",
     "semantic_hash": ""
   },
   "assets/blender/shipgen/kit_template.py": {
@@ -3189,12 +3189,6 @@
     "mtime": 1797608336.98071,
     "seen": 1797612844.881752,
     "ast_hash": "07b926f1260ea9df5251876f96dcc092",
-    "semantic_hash": ""
-  },
-  "docs/godot_4_8_migration.md": {
-    "mtime": 1797617976.550018,
-    "seen": 1797777295.883713,
-    "ast_hash": "a35277ed4b181dbf35cb28eae33028f6",
     "semantic_hash": ""
   },
   "docs/ideas/godot-native-replacements.md": {
@@ -3306,9 +3300,9 @@
     "semantic_hash": ""
   },
   "docs/spec/system-asteroids/system-asteroids.md": {
-    "mtime": 1797776849.946047,
-    "seen": 1797777295.883755,
-    "ast_hash": "ebec353c7027ace96e02ddb7510a4c78",
+    "mtime": 1797778084.4292336,
+    "seen": 1797800102.3496351,
+    "ast_hash": "4bbdd69f3adcd3904441bbcbed727eae",
     "semantic_hash": ""
   },
   "assets/audio/hazard/gas_wind_loop.wav": {
@@ -3327,6 +3321,114 @@
     "mtime": 1797624706.6559649,
     "seen": 1797777295.8839839,
     "ast_hash": "66ec52eb9f75bf84472580f74ddd3ae8",
+    "semantic_hash": ""
+  },
+  ".claude/skills/item-art/make_icon.py": {
+    "mtime": 1797977699.010759,
+    "seen": 1798046955.289966,
+    "ast_hash": "4734281626feeeed7a194e18c486c38d",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/civic_kit_from_parts.py": {
+    "mtime": 1798065034.9592674,
+    "seen": 1798065037.027442,
+    "ast_hash": "0b9d8704ca5ae81eef207ae7a485d493",
+    "semantic_hash": ""
+  },
+  ".claude/skills/item-art/SKILL.md": {
+    "mtime": 1797977699.013603,
+    "seen": 1798046955.29002,
+    "ast_hash": "99541ebcd862c688449932cc03c787df",
+    "semantic_hash": ""
+  },
+  "docs/ideas/item-art.md": {
+    "mtime": 1797968291.6407402,
+    "seen": 1798046955.290045,
+    "ast_hash": "f14486d5173df69dc6a81828423aa129",
+    "semantic_hash": ""
+  },
+  "docs/spec/system-loadout/system-loadout.md": {
+    "mtime": 1798158277.835999,
+    "seen": 1798158335.828637,
+    "ast_hash": "ecc7ef4fec56f7e1745b642f2e52f959",
+    "semantic_hash": ""
+  },
+  "content/goods/circuit_boards/icon.png": {
+    "mtime": 1797977727.7988315,
+    "seen": 1798046955.290237,
+    "ast_hash": "536e2b676fa9653425dcb859dd1b274a",
+    "semantic_hash": ""
+  },
+  "content/goods/iron_ore/icon.png": {
+    "mtime": 1797977755.4316537,
+    "seen": 1798046955.290238,
+    "ast_hash": "9ebfd934565ec86b991a8ef180dc71cc",
+    "semantic_hash": ""
+  },
+  "content/goods/medical_kits/icon.png": {
+    "mtime": 1797977782.8071532,
+    "seen": 1798046955.2902389,
+    "ast_hash": "f21baeab58a485d02de67da30aeed5fb",
+    "semantic_hash": ""
+  },
+  "content/goods/missile_warheads/icon.png": {
+    "mtime": 1797977810.1607366,
+    "seen": 1798046955.2902389,
+    "ast_hash": "9f58f80db6c971504392946962732858",
+    "semantic_hash": ""
+  },
+  "content/goods/ration_packs/icon.png": {
+    "mtime": 1797977837.6068625,
+    "seen": 1798046955.29024,
+    "ast_hash": "1b3f29d5d2e6fa8dc7ff70ef7d56a5c7",
+    "semantic_hash": ""
+  },
+  "content/goods/scrap_metal/icon.png": {
+    "mtime": 1797977865.019718,
+    "seen": 1798046955.29024,
+    "ast_hash": "517c79f73cdd768b243eb0ade1b3fc03",
+    "semantic_hash": ""
+  },
+  "content/goods/steel_ingots/icon.png": {
+    "mtime": 1797977892.6598115,
+    "seen": 1798046955.290241,
+    "ast_hash": "75c3bbdce14c5919d9046961ecceccf8",
+    "semantic_hash": ""
+  },
+  "content/goods/water_ice/icon.png": {
+    "mtime": 1797977920.1063857,
+    "seen": 1798046955.290241,
+    "ast_hash": "e29b3ab3ab85986295871c3124ffffe9",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/civic_variants.py": {
+    "mtime": 1798156661.819953,
+    "seen": 1798156695.053268,
+    "ast_hash": "8c726cdffbb09e306829a0754f8ff9d2",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/factions/civilian.md": {
+    "mtime": 1798123422.4683578,
+    "seen": 1798123426.691095,
+    "ast_hash": "2f5a6d65bc04bc97e5481f1920eda284",
+    "semantic_hash": ""
+  },
+  "content/modules/shield_heavy/icon.png": {
+    "mtime": 1798119696.8661017,
+    "seen": 1798119959.798184,
+    "ast_hash": "95cbf5ace730ee46a6e07faf1081fcc5",
+    "semantic_hash": ""
+  },
+  "content/modules/shield_standard/icon.png": {
+    "mtime": 1798119696.863226,
+    "seen": 1798119959.7981849,
+    "ast_hash": "d1a387d232b5517c3286c148cde1489d",
+    "semantic_hash": ""
+  },
+  "assets/blender/shipgen/civic_stats.py": {
+    "mtime": 1798158277.8357098,
+    "seen": 1798158335.828553,
+    "ast_hash": "da601268e0570a6d7b1c1e69fa000cf6",
     "semantic_hash": ""
   },
   ".opencode/package-lock.json": {

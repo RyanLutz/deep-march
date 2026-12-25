@@ -190,7 +190,7 @@ const STATION_INFO_PERSONNEL := "PERSONNEL  NONE YET"
 const STATION_SERVICE_NAMES := {
 	"repair": "REPAIR", "refuel": "REFUEL", "market": "MARKET", "storage": "STORAGE",
 	"construction": "SHIPYARD", "ore_processing": "ORE PROCESSING", "manufacturing": "MANUFACTURING",
-	"survey": "SURVEY",
+	"survey": "SURVEY", "outfitting": "FLEET",
 }
 ## Dock refusal / end reason (system-docking.md §7.1, §8.1, §8.3) -> header text.
 const DOCK_REASON_TEXT := {
@@ -230,6 +230,42 @@ const ECONOMY_REASON_TEXT := {
 	"hold_full": "HOLD FULL", "no_credits": "NO CREDITS", "no_cargo": "NOTHING TO SELL",
 	"station_full": "STATION FULL", "no_service": "SERVICE NOT WORKING", "busy": "SHIP IS UNDOCKING",
 	"not_stored": "SHIP NOT STORED HERE",
+}
+# ─── Fleet tab and loadout screen (system-loadout.md §9) ─────────────────────
+const FLEET_SIDE_W     := 220.0   # weapons column, UI px
+const FLEET_PARTS_W    := 270.0   # parts and picker column, UI px
+const FLEET_THUMB_PX   := 64.0    # ship picture in a fleet row
+const FLEET_SLOT_PX    := 40.0    # module slot button
+const FLEET_TEXT_LOADOUT := "LOADOUT"
+const FLEET_TEXT_BACK    := "BACK TO FLEET"
+const FLEET_TEXT_CANCEL  := "BACK TO PARTS"
+const FLEET_TEXT_WEAPONS := "WEAPONS"
+const FLEET_TEXT_PARTS   := "PARTS"
+const FLEET_TEXT_OWNED   := "OWNED"
+const FLEET_TEXT_SALE    := "FOR SALE"
+const FLEET_TEXT_EMPTY   := "EMPTY"
+const FLEET_TEXT_NONE    := "NOTHING FITS"
+const FLEET_TEXT_SWAP    := "SWAP"
+const FLEET_TEXT_FIT     := "FIT"
+const FLEET_TEXT_BUY     := "BUY + FIT %d CR"
+const FLEET_TEXT_REMOVE  := "REMOVE"
+const FLEET_TEXT_NOT_FLOWN := "ONLY THE SHIP THAT YOU FLY CAN BE FITTED"
+const FLEET_TEXT_POWER   := "POWER %s / %s"
+const FLEET_TEXT_ROW     := "%s · HULL %d · MASS %d · CARGO %d · SPEED %d"
+const SHIP_MENU_KEY       := KEY_I
+const SHIP_MENU_SIZE      := Vector2(640.0, 320.0)   # UI px
+const SHIP_MENU_WEAPONS_W := 150.0
+const SHIP_MENU_PARTS_W   := 210.0
+const SHIP_TEXT_TITLE     := "SHIP  ·  I / ESC TO CLOSE"
+const SHIP_TEXT_MODULES   := "MODULES"
+const SHIP_TEXT_ON        := "ON"
+const SHIP_TEXT_OFF       := "OFF"
+const SHIP_TEXT_PASSIVE   := "NO POWER"
+const FLEET_REASON_TEXT := {
+	"not_stored": "NOT IN STORAGE", "not_for_sale": "NOT FOR SALE", "not_fittable": "THIS SHIP CANNOT BE FITTED",
+	"wrong_part": "WRONG PART", "wrong_category": "WRONG CATEGORY", "too_large": "TOO LARGE",
+	"not_enough_power": "NOT ENOUGH POWER", "cargo_full": "TOO MUCH CARGO", "unknown_place": "NO SUCH SLOT",
+	"unknown_item": "UNKNOWN ITEM", "no_core": "NO CORE",
 }
 const ECON_REPAIR_COLS := ["SHIP", "HULL", "COST"]
 const ECON_REPAIR_COL_WIDTHS := [220.0, 80.0, 100.0]   # UI px

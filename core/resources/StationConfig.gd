@@ -51,7 +51,7 @@ class_name StationConfig
 ## Ordered ship size classes, small to large (system-docking.md §3.2).
 @export var ship_size_order: Array[StringName] = [&"drone", &"shuttle", &"fighter", &"corvette", &"frigate", &"cruiser", &"capital"]
 ## Module functions that the services screen shows. Other functions are not services.
-@export var service_functions: Array[StringName] = [&"landing", &"repair", &"refuel", &"market", &"storage", &"construction", &"ore_processing", &"manufacturing", &"survey"]
+@export var service_functions: Array[StringName] = [&"landing", &"repair", &"refuel", &"market", &"storage", &"construction", &"ore_processing", &"manufacturing", &"survey", &"outfitting"]
 ## A dock request is refused when the leader is farther than this from the station edge (nav_radius).
 @export var dock_request_range_m: float = 10000.0
 ## The dock prompt shows within this distance of the station edge (system-docking.md §12.5).

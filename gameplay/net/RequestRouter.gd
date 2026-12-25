@@ -12,7 +12,8 @@ const ORDERS: Array[StringName] = [&"request_tactical_move", &"request_tactical_
 const FLEET: Array[StringName] = [&"request_tactical_set_stance", &"request_tactical_set_escort_stance",
 	&"request_tactical_add_to_escort", &"request_tactical_remove_from_escort"]
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
-const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote"]
+const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote",
+	&"request_outfit_buy", &"request_outfit_sell", &"request_fit"]
 
 
 func _ready() -> void:
@@ -23,6 +24,7 @@ func _ready() -> void:
 	sigs.append(&"request_undock")
 	sigs.append_array(ECONOMY)
 	sigs.append(&"request_warp")
+	sigs.append(&"request_ship_setting")
 	sigs.append(&"request_warp_retarget")
 	sigs.append(&"request_cruise")
 	sigs.append(&"request_cruise_toggle")
@@ -68,6 +70,9 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		return
 	if sig in ECONOMY:
 		_economy_request(rec, sig, args)
+		return
+	if sig == &"request_ship_setting":
+		_ship_setting(rec, args)
 		return
 	if sig == &"request_cruise":
 		_cruise(rec, args)
@@ -146,6 +151,10 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 ## answers (as undock_requested).
 func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 	var kind := &"market" if sig == &"request_market" else (&"trade" if sig == &"request_trade" else &"repair")   # a quote is a repair kind
+	if sig == &"request_fit":
+		kind = &"fit"
+	elif sig in [&"request_outfit_buy", &"request_outfit_sell"]:
+		kind = &"outfit"
 	if not _economy_args_ok(sig, args):   # client data: check shape before any use
 		Session.economy.send_result(rec.peer_id, kind, false, "bad_request")
 		_reject(rec.peer_id, sig, "bad arguments")
@@ -170,7 +179,8 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 			&"request_market": bus.market_requested.emit(rec.peer_id, key)
 			&"request_repair_quote": bus.repair_quote_requested.emit(rec.peer_id, key)
 			&"request_trade": bus.trade_requested.emit(rec.peer_id, key, StringName(args[1]), int(args[2]), StringName(args[3]))
-			_: bus.repair_requested.emit(rec.peer_id, key, ids)
+			&"request_repair": bus.repair_requested.emit(rec.peer_id, key, ids)
+			_: bus.outfit_requested.emit(rec.peer_id, key, sig, args.slice(1))
 
 
 ## Argument shape of an economy request (system-economy.md §9.1). Values are checked later by the rules.
@@ -190,6 +200,10 @@ static func _economy_args_ok(sig: StringName, args: Array) -> bool:
 				if not id is int:
 					return false
 			return true
+		&"request_outfit_buy", &"request_outfit_sell":
+			return args.size() == 3 and str_like.call(args[1]) and args[2] is int
+		&"request_fit":
+			return args.size() == 4 and args[1] is int and str_like.call(args[2]) and str_like.call(args[3])
 	return false
 
 
@@ -230,6 +244,60 @@ func _dock(rec: PlayerRecord, ids: Array, key: String) -> void:
 				mine.append(int(id))
 		if not mine.is_empty():
 			bus.dock_requested.emit(rec.peer_id, mine, key)
+
+
+## In-flight ship menu (system-loadout.md §9): module on / off and weapon fire groups of the sender's
+## controlled ship. Always answers with the current setup.
+func _ship_setting(rec: PlayerRecord, args: Array) -> void:
+	var ship := rec.controlled_ship() as Ship
+	if args.size() != 2 or not (args[0] is String or args[0] is StringName):
+		_reject(rec.peer_id, &"request_ship_setting", "bad arguments")
+		return
+	if ship == null or rec.docked_at != "":
+		_reject(rec.peer_id, &"request_ship_setting", "no controlled ship in space")
+		return
+	var def := ContentRegistry.get_ship(ship.class_id)
+	var loadout := ShipFactory.resolve_loadout(def, rec.loadout)
+	var kind := String(args[0]).get_slice(":", 0)
+	var at := String(args[0]).get_slice(":", 1)
+	var weapons := {}   # hardpoint id -> HardpointComponent with a weapon
+	for hp: HardpointComponent in ship.get_hardpoints():
+		if loadout.get("weapons", {}).has(hp.hardpoint_id):
+			weapons[hp.hardpoint_id] = hp
+	if kind == "module" and args[1] is bool:
+		var module := ContentRegistry.get_module(loadout.get("modules", {}).get(at, ""))
+		if module == null or module.power_draw <= 0.0:
+			_reject(rec.peer_id, &"request_ship_setting", "no switchable module in %s" % at)
+			return
+		var off: Array = loadout.get("off", []).duplicate()
+		off.erase(at)
+		if not args[1]:
+			off.append(at)
+		rec.loadout["off"] = off
+		var factory := ShipFactory.new()
+		add_child(factory)
+		ship.apply_stats(factory.stats_of(ship.class_id, ship.variant_id, rec.loadout))
+		factory.queue_free()
+	elif kind == "weapon" and args[1] is Array:
+		var groups: Array = []
+		for g in args[1]:
+			if g is int and g >= 1 and g <= 3 and not groups.has(g):
+				groups.append(g)
+		if not weapons.has(at) or groups.size() != (args[1] as Array).size():
+			_reject(rec.peer_id, &"request_ship_setting", "bad fire groups")
+			return
+		if not rec.loadout.has("fire_groups"):
+			rec.loadout["fire_groups"] = {}
+		rec.loadout["fire_groups"][at] = groups
+		var component: HardpointComponent = weapons[at]
+		component.fire_groups.assign(groups.map(func(g: int) -> int: return g - 1))
+	loadout = ShipFactory.resolve_loadout(def, rec.loadout)
+	var groups_of := {}
+	for hp_id: String in weapons:
+		groups_of[hp_id] = (weapons[hp_id] as HardpointComponent).fire_groups.map(func(g: int) -> int: return g + 1)
+	Session.to_peer(rec.peer_id, Session.client_emit, [&"ship_setup_received", [{
+		"class_id": ship.class_id, "variant_id": ship.variant_id, "faction": ship.faction,
+		"loadout": loadout, "fire_groups": groups_of, "shield_max": ship.shield_max}]], true, 256)
 
 
 ## Manual cruise (system-cruise.md): the sender's controlled ship, in space, no warp charge or warp.

@@ -160,6 +160,21 @@ func initialize_stats(stats: Dictionary) -> void:
 	shield_regen_power_draw = stats.get("shield_regen_power_draw", 0.0)
 
 
+## New stats on a live ship (in-flight ship menu): hull, shield and power keep their values.
+func apply_stats(stats: Dictionary) -> void:
+	var kept := [hull_hp, shield_hp, power_current]
+	initialize_stats(stats)
+	hull_hp = minf(kept[0], hull_max)
+	shield_hp = minf(kept[1], shield_max)
+	power_current = minf(kept[2], power_capacity)
+	if cruise:   # keep the cruise scale on the new values
+		_pre_cruise = [thruster_force, max_speed, max_torque]
+		var cfg := SiteGenerator.config()
+		thruster_force *= cfg.cruise_thrust_scale
+		max_speed *= cfg.cruise_speed_scale
+		max_torque *= cfg.cruise_torque_scale
+
+
 ## Sets the hold and applies its mass (system-economy.md §4.7). Mass and inertia only: no
 ## position, rotation or velocity is written.
 func set_cargo(c: Dictionary) -> void:

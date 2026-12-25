@@ -286,4 +286,6 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 ## Loadout and outfitting (2026-12-22; spec `docs/spec/system-loadout/system-loadout.md`, draft)
 [ ] [Ryan] Review the draft and answer its open points (§12)
 [x] Phase L1: part data, cores, fit rules, module stats at spawn (test/FitCheck.tscn)
-[ ] Phase L2: loadout per ship, station storage, server requests
+[x] Phase L2: loadout per ship, station storage, server requests
+[x] Phase L3: dock FLEET tab and loadout screen (test/FleetTabCheck.tscn)
+[x] [Claude] In-flight ship menu: module on/off and fire groups (system-loadout.md §9)

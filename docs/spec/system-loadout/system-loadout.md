@@ -1,6 +1,6 @@
 # Loadout, inventory and outfitting
 
-**Status: phase L1 built (user approved, 2026-12-23). L2 to L5 not built. Open points in §12.**
+**Status: phases L1 to L3 built (user approved, L3 on 2026-12-24). L4, L5, the SHIPYARD tab is not built. The in-flight menu is built (2026-12-24). Open points in §12.**
 
 ## 1. Overview
 
@@ -59,6 +59,18 @@ A player buys parts, cores, weapons and modules at stations, keeps spare ones in
 
 **Part entry** (per ship class, one for each part node): the `part_stats` entry. Stat keys (with `mass`) stay as before, plus `tier`, `kind`, `power_draw`, `price`, `module_slots: [{id, categories, size}]` and `hardpoints: {hardpoint id: size}`. A **position** is one kit slot, named by its first category (`wing_l` is the wing pair). A part id is the kit id (`A01`). The loadout is `{parts: {position: id}, core, modules: {slot id: module id}, weapons, fire_groups}`.
 
+**Kinds** (user, 2026-12-24: the variants are role based). `kind` is the role name of a part. All tiers of a shape have the same kind. The parts list shows it: `HULL LIMOUSINE B02`. Civic shuttle kinds (names proposed by Claude):
+
+| Position | A | B | C | D |
+|---|---|---|---|---|
+| hull | standard | limousine (smooth ride) | yacht (power, sensor) | cargo (hold, heavy) |
+| cab | standard | survey (sensor) | sport (light, fast) | touring (comfort, cargo) |
+| engine | standard | cruiser (low power) | sprint (thrust, speed) | agile (turn) |
+| wing | standard | cargo (pods) | sport (turn, light) | utility (module slots) |
+| nacelle | standard | efficient (low power) | heavy (thrust) | agile (turn) |
+
+The civic shuttle numbers come from `assets/blender/shipgen/civic_stats.py`. Change them there, then run it.
+
 **Core** (`content/cores/<id>/core.tres`): item fields plus `fit_power` (output). `ShipDefinition` gets `core_size`; a ship takes cores up to that size. The `powerplant` module slot goes away.
 
 **Passive stats:** `stats` is added to the ship stats, the same way as `part_stats`. Order: base, fitted parts, core, modules. Additive only in the first version.
@@ -91,11 +103,19 @@ The server owns storage, loadouts and credits.
 |---|---|
 | `request_outfit_buy(station_key, item_id, n)` | Credits down, storage up. |
 | `request_outfit_sell(station_key, item_id, n)` | Storage down, credits up. |
-| `request_fit(ship_id, slot_id, item_id)` | Item moves storage → ship; the old item moves to storage. Empty id = remove. |
+| `request_fit(station_key, ship_id, place, item_id)` | Item moves storage → ship; the old item moves to storage. Empty id = remove. `place` as in §6. |
 
-Owner events: `storage_changed(station_key, items)`, `loadout_changed(ship, slot_id, item_id)` (exists), `economy_result` kinds `outfit` and `fit`.
+Owner events: `storage_changed(station_key, items)`, `loadout_changed(ship, place, item_id)` (`ship` is null: a docked ship has no node), `economy_result` kinds `outfit` and `fit`.
 
 A refit applies when the ship is built again on undock, so no live stat change is needed.
+
+Built 2026-12-23:
+- Only the controlled ship can be fitted: the loadout is one per player. A loadout per ship comes with ship trading.
+- Every module, weapon, core and part with a price above 0 is for sale at every station with `outfitting`. Selling pays `outfit_sell_fraction` of the price (`EconomyConfig`).
+- A part item id is `<ship class>/<position>/<part id>`. Civic shuttle parts have a base price (user, 2026-12-24); economy rules may change the price later.
+- A fit that would leave less cargo space than the cargo uses is refused (`cargo_full`).
+- A fit result has `{ship_id, place, item_id, loadout}`.
+- `outfitting` is a function of the market hub, the hangar bay and the capital dock.
 
 ## 9. UI (user, 2026-12-23)
 
@@ -115,11 +135,24 @@ Three columns: weapons on the left, preview in the centre, parts on the right.
 
 The list for a module, part or weapon swap shows stored items first, then items for sale that can be bought and fitted in one step, with the stat changes.
 
+Built 2026-12-24 (L3):
+- The `outfitting` service tab of a module window is the FLEET tab.
+- The docked info carries `ships` (`ship_id`, `class_id`, `variant_id`, `faction`, `controlled`, resolved `loadout`) and `storage`. The server sends it again after each outfitting request.
+- Item lists replace the parts column. The lists use `Fit.check`; a part, weapon or core that the power budget refuses is listed with the reason.
+- LOADOUT is off for ships without a kit and core. A ship that the player does not fly shows its loadout but cannot be changed.
+- Ship pictures are drawn from the fitted parts (`ui/station/ShipPreview.gd`); there are no ship icon files.
+
 **Module selection view** (user, 2026-12-23), in 2 sections:
 - Top: the fitted module: what it is, its description and its effects.
 - Bottom: 2 tabs. Left **OWNED**: owned modules that fit the slot. Right **FOR SALE**: modules that fit the slot and can be bought.
 
 **In-flight ship menu:** similar to the loadout screen, but with no swaps (parts, modules, weapons and their state). The one action: the player can switch each module that uses power on and off. A module that is off uses no power and gives no effect. The player can also change the fire group of each weapon.
+
+Built 2026-12-24 (in-flight menu, `ui/pilot/ShipMenu.gd`):
+- Key I opens it, I or Esc closes it (key proposed by Claude). The ship keeps flying.
+- `request_ship_setting(place, value)` applies to the controlled ship in space; `ship_setup_received` answers.
+- Off modules are listed in `loadout.off`. An off module keeps its mass. Hull, shield and power keep their values.
+- A newly fitted module starts on. Settings last for the session, the same as the loadout.
 
 ## 10. Phases
 

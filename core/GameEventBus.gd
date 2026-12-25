@@ -73,6 +73,13 @@ signal toast_cleared(id: StringName)                                            
 signal request_market(station_key: String)                                        # [G→I] docked player asks for the market rows
 signal request_trade(station_key: String, good: StringName, units: int, side: StringName) # [G→I] side = &"buy" | &"sell"
 signal request_repair(station_key: String, ship_ids: Array)                       # [G→I]
+## place "" = read only; "module:<slot>" with a bool; "weapon:<hardpoint>" with an Array of groups 1..3.
+signal request_ship_setting(place: String, value: Variant)                         # [G→I]
+signal ship_setup_received(info: Dictionary)                                      # [G owner]
+signal request_outfit_buy(station_key: String, item_id: String, n: int)           # [G→I] system-loadout.md §8
+signal request_outfit_sell(station_key: String, item_id: String, n: int)          # [G→I]
+signal request_fit(station_key: String, ship_id: int, place: String, item_id: String) # [G→I]
+signal storage_changed(station_key: String, items: Dictionary)                    # [G owner] {item id: count}
 signal request_repair_quote(station_key: String)                                  # [G→I] docked player asks which stored ships need repair
 signal repair_quote(station_key: String, ships: Array)                            # [G owner] ships: {id, name, hull, hull_max, cost}
 signal wallet_changed(balance: int)                                               # [G owner] server EconomyService → owner; on join and every change

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Heavy Shield"
+category = "shield"
+size = "medium"
+stats = {"shield_max": 100, "shield_regen_rate": 8, "shield_regen_delay": 5, "shield_regen_power_draw": 10}
+power_draw = 12.0
+mass = 90.0
+price = 1800
+assets = {"icon": "icon.png"}
+assets = {"icon": "icon.png"}

@@ -4586,3 +4586,15 @@ User: large and natural objects are always visible; the maps need pan; the right
 
 ## 2026-12-23 — Godot path and 4.8 migration notes
 Godot 4.8 now lives at `/Applications/Godot.app`; 4.7 is removed. `CLAUDE.md` and `README.md` use the new path. `docs/godot_4_8_migration.md` is deleted: the upgrade is done and its findings are in git history (last version in commit before this one). Spec updated: n/a
+
+## 2026-12-23 — Civic shuttle part variants and tiers
+User: 3 new shapes of each part, and tiers with the same shape and more decoration; smooth shading with sharp edges. Added shapes B, C, D and tiers 1-3 (part id = shape letter + tier number) for hull, cab, engine, wing and nacelle: `assets/blender/shipgen/civic_variants.py`. Tier count 3 is a Claude default; part stats are copies of A01. A01 hand parts are unchanged; new hulls have no default weapon. Spec updated: no
+- 2026-12-23 Loadout L2 (user: "do the server stuff"): outfit buy/sell/fit requests, station storage, `outfitting` station function on market hub, hangar bay and capital dock, second shield module for proof. Claude defaults: every priced item sells everywhere, sell pays 50 %, only the controlled ship fits, `request_fit` takes the station key. Spec updated: yes
+- 2026-12-24 Loadout phase L3 (user approved): FLEET tab is the outfitting service tab; docked info carries ships and storage; ship pictures are drawn from the fitted parts. Spec updated: yes
+- 2026-12-24 In-flight ship menu built (user): key I, powered modules on/off, weapon fire groups; request_ship_setting / ship_setup_received. Spec updated: yes
+
+## 2026-12-24 — Civic shuttle part roles and stats
+The shape letter of a civic shuttle part is its `kind` (role); the parts list and the ship menu show it. Ids unchanged. Numbers: `assets/blender/shipgen/civic_stats.py`. No part has a price yet. Spec updated: yes (system-loadout.md §5).
+
+## 2026-12-24 — Base price for civic shuttle parts
+Each part entry has a base `price` (tier factor 1 / 1.8 / 3), so stations with outfitting sell the parts. Economy rules may adjust it later. Spec updated: yes (system-loadout.md §8).

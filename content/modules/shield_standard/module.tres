@@ -12,3 +12,4 @@ power_draw = 8.0
 mass = 50.0
 price = 2000
 assets = {"icon": "icon.png"}
+assets = {"icon": "icon.png"}

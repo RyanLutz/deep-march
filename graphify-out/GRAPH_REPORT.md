@@ -1,18 +1,18 @@
-# Graph Report - deep-march  (2026-12-20)
+# Graph Report - deep-march  (2026-12-24)
 
 ## Corpus Check
-- 219 files · ~416,883 words
+- 226 files · ~430,155 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 1964 file(s) not represented in the graph (top: .uid 678, .gd 651, .tres 191)
-- WARNING: 1964 of 2519 files seen (78%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 2041 file(s) not represented in the graph (top: .uid 704, .gd 672, .import 199)
+- WARNING: 2041 of 2613 files seen (78%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 3318 nodes · 3911 edges · 326 communities (214 shown, 112 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 203 edges (avg confidence: 0.88)
+- 3440 nodes · 4102 edges · 342 communities (220 shown, 122 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 222 edges (avg confidence: 0.88)
 - Token cost: 168,663 input · 20,233 output
 
 ## Graph Freshness
-- Built from commit: `0f2dd717`
+- Built from commit: `2aba11cc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -49,7 +49,7 @@
 - Ship Viewer — Feature Spec
 - All Space — Project Skill
 - All Space — Project Skill
-- PerformanceMonitor System Specification
+- json
 - godot
 - Ship System Specification
 - SYSTEMS.md
@@ -104,14 +104,14 @@
 - independent_station_wave2.py
 - Tier 2 → Tier 3 Spec Breakdown Plan
 - All Space — Development Guide
-- Phase 2 — ServiceLocator → Godot Autoloads
+- cab_B
 - ideas/README.md
 - 2026-05-02 — Star System Phase 5: LOD Crossfade + Performance Validation
-- ProjectileManager.cs
+- numpy
 - Docking (first iteration)
 - Building Ship Parts in Blender
 - System Spec — Nebulae and Regions
-- json
+- Mesh
 - Stations System
 - ProjectileManager
 - 3. Data
@@ -146,13 +146,13 @@
 - accord_engines.py
 - 5. Key Behaviors
 - Player death and respawn
-- math
+- Phase 2 — ServiceLocator → Godot Autoloads
 - Effects System
 - Economy (first iteration: credits, cargo, markets, repair)
 - Fleet Command & Tactical Mode
 - Weapons & Projectiles System
 - Ship System
-- Spec Deviations
+- PerformanceMonitor System Specification
 - Spec Deviations
 - Sol "Zenith" class — build journal
 - 1. Global Compliance Issues
@@ -163,23 +163,22 @@
 - System Spec — Galaxy Map
 - GameEventBus — Signal Contract
 - Cross-Cutting Issues
-- halos_melt.py
+- Variance 2 — Sol glow decorations (2026-12-10)
 - 1. System Overview
 - AI Behavior — System Specification
 - System Spec — Parametric Ship and Station Generator
-- numpy
 - Camera System
 - System Spec — Solar System
 - UI, Tools, and Tests — System Review
-- bake_nose.py
+- numpy
 - Weapons — Heat, Power & Framerate Independence
 - World Configuration
 - Branch feat/blender-ships
 - System Review: AI, Fleet Command, Camera
-- engine_shell
+- zenith.py
 - AI Pilot — System Specification
 - halos
-- zenith.py
+- contours
 - shapes
 - partkit.py
 - nose_shell
@@ -196,9 +195,9 @@
 - code:block3 (core/           GameEventBus, GameBootstrap, PerformanceMoni)
 - code:block4 ([DEVIATION REQUIRED])
 - Mandatory Protocols
-- caps_rear.py
-- os
-- accord_prows.py
+- math
+- kit_engines.py
+- engine_shell
 - Asteroids: generated meshes, richness and types
 - Sites System
 - Ancient Gates
@@ -210,17 +209,17 @@
 - Step 19 Pilot HUD — implemented
 - random_thrusters
 - Shipbuilding (general method, any faction)
+- bake_nose.py
 - kit_template.py
-- math
 - Weapon height and cant
-- 5. Hardpoints
-- kit_engines_rear.py
-- 3. Resource Definitions
-- glow
+- os
+- Ray halos
+- pod
+- .V
 - Start systems
 - Location contents
-- 6. Weapon Archetypes
-- .V
+- thrusters_rear.py
+- civic_variants.py
 - Pirates
 - Flotsam
 - Follow camera (Pilot) and free camera with lock (Tactical)
@@ -228,10 +227,11 @@
 - Parameters
 - GameEventBus Signal Catalog
 - Architecture Overhaul — Godot Anti-Pattern Fixes
-- kit_engines.py
-- Godot 4.7.2 to 4.8 migration (2026-12-18)
+- mathutils
+- Civilian faction style (civic shuttle)
 - Pirate faction: Corsair kit
 - Turrets
+- Step 7 — Infill (2026-12-10)
 - Built (S8)
 - Deep March (All Space)
 - Iron Accord
@@ -324,17 +324,32 @@
 - Off-screen fleet battles
 - Traffic layers
 - Jump gates and ancient gates
-- 5. Key Behaviors
+- Step 1 — Core (2026-12-10)
 - Asteroid fields: density, grid placement, bodies on demand
-- Pirate faction style
+- Step 2 — Nose, first form (2026-12-10)
 - Sol faction style
 - Engine streamer shaped like the nozzle
 - Site visuals
-- Key Design Decisions
+- halos_melt.py
 - Resource density and asteroids
-- API
-- Spawning & Patrol Region
-- State Machine
+- Loadout, inventory and outfitting
+- Pirate faction style
+- Spec Deviations
+- Step 4 — Nose becomes a shell around the core (2026-12-10)
+- Item art
+- Item art
+- caps_rear.py
+- Variance 1 — Nose profile (2026-12-10)
+- kit_engines_rear.py
+- ProjectileManager.cs
+- loft
+- random
+- 5. Key Behaviors
+- decorate
+- ProjectileManager.OnRequestFireHitscan
+- plate
+- glow_shapes
+- hull_C
 - Projectile trails excluded from phase — deferred
 - Proposed ship_spawned signal for explosion_id cache
 - All Space — Top-Down 3D Space Simulation Vision
@@ -343,7 +358,7 @@
 ## God Nodes (most connected - your core abstractions)
 1. `ProjectileManager` - 63 edges
 2. `All Space — Decisions Log` - 61 edges
-3. `Branch feat/blender-ships` - 34 edges
+3. `Branch feat/blender-ships` - 35 edges
 4. `Sol "Zenith" class — build journal` - 29 edges
 5. `System Spec — Parametric Ship and Station Generator` - 29 edges
 6. `GameEventBus — Signal Contract` - 24 edges
@@ -353,16 +368,16 @@
 10. `AI & Patrol Behavior System Specification` - 20 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Usage Rules` --references--> `end()`  [INFERRED]
-  docs/spec/core_spec.md → assets/blender/shipgen/zenith.py
-- `Mesh generation` --references--> `ProjectileManager`  [INFERRED]
-  docs/spec/system-asteroids/system-asteroids.md → gameplay/weapons/ProjectileManager.cs
-- `6. Boundary (N-02, revised 2026-11-24)` --references--> `ProjectileManager`  [INFERRED]
-  docs/spec/system-locations/system-locations.md → gameplay/weapons/ProjectileManager.cs
-- `5.3 Remote clients (P6)` --references--> `ProjectileManager`  [INFERRED]
-  docs/spec/system-netcode/system-netcode.md → gameplay/weapons/ProjectileManager.cs
-- `3. Entity Hierarchy` --references--> `ProjectileManager`  [INFERRED]
-  docs/spec/system-physics/system-physics_and_movement.md → gameplay/weapons/ProjectileManager.cs
+- `Background` --references--> `ProjectileManager`  [INFERRED]
+  docs/architecture-overhaul-prompt.md → gameplay/weapons/ProjectileManager.cs
+- `What to do` --references--> `ProjectileManager`  [INFERRED]
+  docs/architecture-overhaul-prompt.md → gameplay/weapons/ProjectileManager.cs
+- `3.3 Autoload audit` --references--> `ProjectileManager`  [INFERRED]
+  docs/plan/revision_plan.md → gameplay/weapons/ProjectileManager.cs
+- `P4 — Instance isolation` --references--> `ProjectileManager`  [INFERRED]
+  docs/plan/revision_plan.md → gameplay/weapons/ProjectileManager.cs
+- `9. Assumptions` --references--> `ProjectileManager`  [INFERRED]
+  docs/spec/.archive/feature_spec-combat_vfx.md → gameplay/weapons/ProjectileManager.cs
 
 ## Import Cycles
 - None detected.
@@ -374,11 +389,11 @@
 - **Red livery graphic elements on hull texture** — content_ships_axum_fighter_1_model_fighter_base_color_vertical_stripe, content_ships_axum_fighter_1_model_fighter_base_color_circular_element, content_ships_axum_fighter_1_model_fighter_base_color_crescent_element, content_ships_axum_fighter_1_model_fighter_base_color_symmetrical_angled_pairs, content_ships_axum_fighter_1_model_fighter_base_color_bright_red_markings [INFERRED 0.84]
 - **GameBootstrap autoload cluster — core services through VFX (AGENTS)** — agents_autoload_servicelocator, agents_autoload_gameeventbus, agents_autoload_contentregistry, agents_autoload_projectilemanager, agents_autoload_vfxmanager [INFERRED 1.00]
 
-## Communities (326 total, 112 thin omitted)
+## Communities (342 total, 122 thin omitted)
 
 ### Community 0 - "System Spec — Local Map"
-Cohesion: 0.18
-Nodes (10): 1. Purpose, 2. Decisions (user, 2026-12-04), 3. Window, 4. View, 5. Selection and orders, 6. Performance and style, 7. Not in this version, 8. Check (+2 more)
+Cohesion: 0.17
+Nodes (11): 1. Purpose, 2. Decisions (user, 2026-12-04), 3. Window, 4. View, 5. Selection and orders, 6. Performance and style, 7. Not in this version, 8. Check (+3 more)
 
 ### Community 1 - "phase_plan-combat_vfx.md — Step 17 execution plan"
 Cohesion: 0.67
@@ -437,8 +452,8 @@ Cohesion: 0.07
 Nodes (26): Angular Inertia by Ship Mass, Assisted Steering (Target Torque), Assumptions (Revisit During Balancing), Asteroids, Core Properties / Data Model, Debris, Debris and Asteroids, Dependencies (+18 more)
 
 ### Community 25 - "AI & Patrol Behavior System Specification"
-Cohesion: 0.11
-Nodes (18): AI & Patrol Behavior System Specification, Aim Prediction, Applying Nav Inputs, Architecture, Assumptions (Revisit During Balancing), Behavior Profile (JSON), Dependencies, Detection System (+10 more)
+Cohesion: 0.08
+Nodes (24): AI & Patrol Behavior System Specification, Aim Prediction, Applying Nav Inputs, Architecture, Assumptions (Revisit During Balancing), Behavior Profile (JSON), Dependencies, Detection System (+16 more)
 
 ### Community 26 - "Chunk Streamer System Specification"
 Cohesion: 0.08
@@ -461,12 +476,12 @@ Cohesion: 0.11
 Nodes (18): Architecture Rules, Build Order, CLAUDE.md Template, Content Architecture, Deep March — Project Skill, For More Detail, Hard Constraints — Never Violate, Key Design Decisions (+10 more)
 
 ### Community 31 - "All Space — Project Skill"
-Cohesion: 0.17
-Nodes (11): Architecture Rules, Build Order, CLAUDE.md Template, Deep March — Project Skill, For More Detail, Hard Constraints — Never Violate, Project Structure, Project Summary (+3 more)
+Cohesion: 0.11
+Nodes (18): Architecture Rules, Build Order, CLAUDE.md Template, Content Architecture, Deep March — Project Skill, For More Detail, Hard Constraints — Never Violate, Key Design Decisions (+10 more)
 
-### Community 32 - "PerformanceMonitor System Specification"
-Cohesion: 0.17
-Nodes (11): Architecture, Canonical Metric Names, Files, Godot Custom Monitors, Implementation, In-Game Debug Overlay, Integration Contract, Overview (+3 more)
+### Community 32 - "json"
+Cohesion: 0.18
+Nodes (7): append(), build(), build_accord(), build_sol(), core(), old_part_stats(), write_class_data()
 
 ### Community 33 - "godot"
 Cohesion: 0.20
@@ -477,7 +492,7 @@ Cohesion: 0.17
 Nodes (11): 12. ContentRegistry, 13. PlayerState, 14. Ship Classes, 15. Performance Instrumentation, 16. Files, 17. Dependencies, 18. Assumptions, 19. Success Criteria (+3 more)
 
 ### Community 35 - "SYSTEMS.md"
-Cohesion: 0.32
+Cohesion: 0.24
 Nodes (3): How to update, Lookup table, Systems catalog
 
 ### Community 36 - "Sky Dome LOD 0 Refactor"
@@ -561,8 +576,8 @@ Cohesion: 0.07
 Nodes (28): 0. Architecture Decisions, 1. Pre-Conditions, 2. Session Breakdown, 3. Complete File Inventory, 4. Signal Contract Changes, 5. Data Schema Quick Reference, 6. Test & Verification Plan, 7. Success Criteria Checklist (+20 more)
 
 ### Community 69 - "Combat VFX System"
-Cohesion: 0.13
-Nodes (14): 10. Assumptions, 11. Success Criteria, 1. Overview, 2. Architecture, 4. Effect Categories, 6. Signals, 7. Performance Instrumentation, 8. Files (+6 more)
+Cohesion: 0.09
+Nodes (22): 10. Assumptions, 11. Success Criteria, 1. Overview, 2. Architecture, 3. Resource Definitions, 4. Effect Categories, 6. Signals, 7. Performance Instrumentation (+14 more)
 
 ### Community 70 - "Locations System"
 Cohesion: 0.07
@@ -617,8 +632,8 @@ Cohesion: 0.20
 Nodes (9): 1. Overview, 2. `ShipCommand`, 3. Flow, 4. Other Input, 5. Data, 6. Performance Instrumentation, 7. Files, 8. Success Criteria (+1 more)
 
 ### Community 84 - "independent_station_wave2.py"
-Cohesion: 0.06
-Nodes (22): build(), circ(), core_citadel(), core_outpost(), factory(), finish(), fuel_depot(), landing_pad() (+14 more)
+Cohesion: 0.11
+Nodes (17): build(), circ(), core_citadel(), core_outpost(), factory(), finish(), fuel_depot(), landing_pad() (+9 more)
 
 ### Community 85 - "Tier 2 → Tier 3 Spec Breakdown Plan"
 Cohesion: 0.22
@@ -628,9 +643,9 @@ Nodes (8): File Structure, How Tier 2 Specs Will Be Cleaned, Next Steps, Recomme
 Cohesion: 0.20
 Nodes (9): All Space — Development Guide, Ordered build steps 1–17 with spec references, development_guide.md — build order & session workflow, How to Use This Document, Model Decision Rule (quick reference), Next Steps — SolarSystem (step 26 in project build order), Next Steps — StarField System (step 25 in project build order), Session Checklist (+1 more)
 
-### Community 87 - "Phase 2 — ServiceLocator → Godot Autoloads"
-Cohesion: 0.33
-Nodes (6): Acceptance criteria, Background, Goal, Phase 2 — ServiceLocator → Godot Autoloads, Spec updates needed, What to do
+### Community 87 - "cab_B"
+Cohesion: 0.16
+Nodes (8): cab_B(), cab_C(), nose(), pull(), side_bays(), winglets(), add(), move()
 
 ### Community 88 - "ideas/README.md"
 Cohesion: 0.17
@@ -639,6 +654,10 @@ Nodes (8): Discovery, Friendly, Pirate presence, Ideas, Open question (user), St
 ### Community 89 - "2026-05-02 — Star System Phase 5: LOD Crossfade + Performance Validation"
 Cohesion: 0.25
 Nodes (8): 2026-05-02 — Star System Phase 5: LOD Crossfade + Performance Validation, All four overlay metrics confirmed, Crossfade state machine (StarRegistry._update_lod), Crossfade weight routing, Frustum-cull stub, mix() in all four shaders, Performance optimisation, `StarRecord` additions
+
+### Community 90 - "numpy"
+Cohesion: 0.14
+Nodes (14): cut(), cut_core(), cut_ports(), main(), make(), params(), plain_material(), port_cutter() (+6 more)
 
 ### Community 91 - "Docking (first iteration)"
 Cohesion: 0.18
@@ -652,17 +671,17 @@ Nodes (8): Axum (user, 2026-12-05), Building Ship Parts in Blender, Engine point
 Cohesion: 0.18
 Nodes (10): 1. Purpose, 2. Decisions (user, 2026-12-07), 3. Region data, 4. Galaxy map, 5. System background, 6. Warp, 7. System foreground (later), 8. Reference (+2 more)
 
-### Community 94 - "json"
-Cohesion: 0.18
-Nodes (7): append(), build(), build_accord(), build_sol(), core(), old_part_stats(), write_class_data()
+### Community 94 - "Mesh"
+Cohesion: 0.10
+Nodes (5): Mesh, ring(), ring(), rot(), rr()
 
 ### Community 95 - "Stations System"
 Cohesion: 0.04
 Nodes (46): 10.1 Docking, first iteration (not built), 10.2 Ship size classes, 10. Docks and yards, 11. Physics-only rule, 12. Moving parts (looks only), 13.1 Replication, 13.2 Signals (scope per `core_spec §5.1`), 13.3 PerformanceMonitor metrics (add to `core_spec §7` when built) (+38 more)
 
 ### Community 96 - "ProjectileManager"
-Cohesion: 0.12
-Nodes (6): DumbProjectile, HitscanRequest, ProjectileManager, WeaponCacheEntry, Code Quality / Maintainability, Weapons & Projectiles Spec
+Cohesion: 0.14
+Nodes (4): ProjectileManager, WeaponCacheEntry, Code Quality / Maintainability, Weapons & Projectiles Spec
 
 ### Community 97 - "3. Data"
 Cohesion: 0.29
@@ -769,7 +788,7 @@ Cohesion: 0.40
 Nodes (4): 1. Purpose, 2. Decisions (user, 2026-12-09), 3. Open points, System Spec — Ship Identification
 
 ### Community 127 - "accord_engines.py"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (7): nozzle(), parts(), parts(), at(), body(), collar(), parts()
 
 ### Community 128 - "5. Key Behaviors"
@@ -780,9 +799,9 @@ Nodes (14): adapter(), build_kit(), build_part(), empty(), mesh_object(), mounts
 Cohesion: 0.40
 Nodes (4): Claude notes, Escorts after the owner dies, Player death and respawn, Respawn
 
-### Community 130 - "math"
-Cohesion: 0.12
-Nodes (18): cut(), cut_core(), cut_ports(), glow_shapes(), line(), tapered(), main(), make() (+10 more)
+### Community 130 - "Phase 2 — ServiceLocator → Godot Autoloads"
+Cohesion: 0.33
+Nodes (6): Acceptance criteria, Background, Goal, Phase 2 — ServiceLocator → Godot Autoloads, Spec updates needed, What to do
 
 ### Community 131 - "Effects System"
 Cohesion: 0.08
@@ -797,24 +816,24 @@ Cohesion: 0.05
 Nodes (41): 10. Assumptions, 11. Success Criteria, 1. Overview, 2. Architecture, 3. Resource Definitions, 4. Data Model, 5.10 Group Move (F4, user decisions 2026-11-27), 5.1 Mode Transition (Tab Key) (+33 more)
 
 ### Community 134 - "Weapons & Projectiles System"
-Cohesion: 0.08
-Nodes (24): 10. Damage Resolution Pipeline, 11. Damage Type Matrix, 12. Signals, 13. Performance Instrumentation, 14. Files, 15. Dependencies, 16. Assumptions, 17. Success Criteria (+16 more)
+Cohesion: 0.05
+Nodes (41): 10. Damage Resolution Pipeline, 11. Damage Type Matrix, 12. Signals, 13. Performance Instrumentation, 14. Files, 15. Dependencies, 16. Assumptions, 17. Success Criteria (+33 more)
 
 ### Community 135 - "Ship System"
 Cohesion: 0.06
 Nodes (32): 10. ContentRegistry, 11. PlayerState, 12. Signals, 13. Ship Classes, 14. Performance Instrumentation, 15. Files, 16. Dependencies, 17. Assumptions (+24 more)
 
-### Community 136 - "Spec Deviations"
-Cohesion: 0.06
-Nodes (32): 1. ContentRegistry Directory Handle Leak, 1. PerformanceMonitor Custom Monitor Registration Location, 2. PerformanceMonitor API Extension, 2. PerformanceOverlay Missing Display Names, 3. GameEventBus Undocumented Signals, 3. PerformanceOverlay Not Instantiated at Runtime, 4. GameBootstrap Missing Null Guard for Custom Monitors, 4. GameEventBus `star_exclusion_entered` vs `exclusion_zone_entered` (+24 more)
+### Community 136 - "PerformanceMonitor System Specification"
+Cohesion: 0.12
+Nodes (15): API, Architecture, Canonical Metric Names, Counters (set each frame), Files, Godot Custom Monitors, Implementation, In-Game Debug Overlay (+7 more)
 
 ### Community 137 - "Spec Deviations"
 Cohesion: 0.07
 Nodes (29): 10. WarpDrive Attached to All Ships, 11. `_dominant_part_category` Heuristic Simplified, 12. Color Scheme Key Mapping Deviation, 13. `arrival_distance` / `brake_safety_margin` Absent from Ship JSON, 1. NavigationController.gd — File Missing, 2. Fire Group Indexing — Data/Code Mismatch (Bug), 3. `max_angular_accel` — Not Derived, 4. `velocity` / `yaw_rate` Getter Naming (+21 more)
 
 ### Community 138 - "Sol "Zenith" class — build journal"
-Cohesion: 0.04
-Nodes (47): Bigger halos, Closer to the engine, Colour and variance, Correction: flat infill face, Correction: flatter glow, softer rim, Correction: nose radius, Correction: thicker shell, Correction: what length and pointedness mean (+39 more)
+Cohesion: 0.09
+Nodes (22): Decoration system: dot + circle + lines, Engine, first proof, Engine shape finished, Faction rules (Sol), Flatter low end, peaked high end, Forked arms fade out, Forked engines, Longer arm fade (+14 more)
 
 ### Community 139 - "1. Global Compliance Issues"
 Cohesion: 0.06
@@ -829,8 +848,8 @@ Cohesion: 0.40
 Nodes (5): Agent suggestions (not decided), Decided (user, 2026-12-11), Economy, Raw (not decided), Research (agent, 2026-12-11)
 
 ### Community 142 - "halos_rear.py"
-Cohesion: 0.14
-Nodes (11): barbette(), _bounds(), cone(), _dome(), dress(), _pipe(), _plate_rivets(), ring() (+3 more)
+Cohesion: 0.17
+Nodes (10): barbette(), _bounds(), cone(), _dome(), dress(), _pipe(), _plate_rivets(), ring() (+2 more)
 
 ### Community 143 - "on-foot-station.md"
 Cohesion: 0.25
@@ -848,9 +867,9 @@ Nodes (25): AI Signals, Audit Log, Bus Scope (added 2026-11-24 — revision plan
 Cohesion: 0.10
 Nodes (19): 1. ECS-Style Instance ID Tracking (Severity: **HIGH**), 2. Hardcoded Stance Enum (Severity: **HIGH**), 3. `Vector2` for World-Space (Severity: **CRITICAL**), 4. Direct Cross-System References (Severity: **CRITICAL**), 5. Hardcoded Tunables (Severity: MEDIUM), 6. `instance_from_id()` Node Resolution (Severity: **HIGH**), 7. Missing `is_instance_valid()` on Cached System References (Severity: LOW), 8. Magic Number `-1` for Stance Clear (Severity: MEDIUM) (+11 more)
 
-### Community 147 - "halos_melt.py"
-Cohesion: 0.23
-Nodes (6): build(), melted(), outline(), test(), thin(), Halo melt test (2026-12-14)
+### Community 147 - "Variance 2 — Sol glow decorations (2026-12-10)"
+Cohesion: 0.22
+Nodes (8): Correction: flatter glow, softer rim, Fewer polygons, Hard edges and the game look, Simpler shell, Style 1: the band, Style 2: ring, Variance 2 — Sol glow decorations (2026-12-10), render_game()
 
 ### Community 148 - "1. System Overview"
 Cohesion: 0.08
@@ -864,10 +883,6 @@ Nodes (22): 10. Spawning and Patrol Regions, 11. Signals Emitted, 12. Signals Co
 Cohesion: 0.07
 Nodes (29): 10. Open points, 11. Research summary (2026-12-09), 1. Purpose, 2. Decisions (user, 2026-12-09), 3. Three layers, 4. How to build a template, 5. Kernel operations (no 3D booleans), 6. Geometry nodes concepts to use (+21 more)
 
-### Community 151 - "numpy"
-Cohesion: 0.14
-Nodes (16): normal_map(), rays(), baked_material(), glow_distance(), image(), relief(), smooth_min(), blur() (+8 more)
-
 ### Community 152 - "Camera System"
 Cohesion: 0.08
 Nodes (24): 10. Success Criteria, 1. Overview, 2. Architecture, 3. Tunables, 4. Key Behaviors, 5. Signals, 6. Performance Instrumentation, 7. Files (+16 more)
@@ -880,9 +895,9 @@ Nodes (15): 1. Overview, 2. Generation, 3.1 Bake, 3.2 Shading model, 3.2a Close-
 Cohesion: 0.10
 Nodes (20): Architectural / Cross-System, Code Quality & Maintainability, Dead Code Analysis, Dead Variables / Nodes (in living files), Dev Tools, Entire Files, File Inventory, Missing Implementations (+12 more)
 
-### Community 155 - "bake_nose.py"
-Cohesion: 0.24
-Nodes (4): bake(), _glow_source(), _image_material(), unroll()
+### Community 155 - "numpy"
+Cohesion: 0.14
+Nodes (16): normal_map(), rays(), baked_material(), glow_distance(), image(), relief(), smooth_min(), blur() (+8 more)
 
 ### Community 156 - "Weapons — Heat, Power & Framerate Independence"
 Cohesion: 0.12
@@ -894,35 +909,31 @@ Nodes (20): AI Spawn Points, Asteroid Fields, Asteroid Stats, Chunk Streaming, C
 
 ### Community 158 - "Branch feat/blender-ships"
 Cohesion: 0.05
-Nodes (39): Accord kit built (2026-12-14), Baked nose detail, Bar thrusters: no bulge (2026-12-11), Branch feat/blender-ships, Core: what shows, and sun rays (2026-12-11), Engine weapon face, First kit ship in Godot (2026-12-12), First Luminary (2026-12-14) (+31 more)
+Nodes (41): 2026-12-23 Civic shuttle variants, Accord kit built (2026-12-14), Baked nose detail, Bar thrusters: no bulge (2026-12-11), Branch feat/blender-ships, Core: what shows, and sun rays (2026-12-11), Engine weapon face, First kit ship in Godot (2026-12-12) (+33 more)
 
 ### Community 159 - "System Review: AI, Fleet Command, Camera"
 Cohesion: 0.11
 Nodes (18): AI System (`AIController.gd`), AIController, Architectural Smells, Camera System (`GameCamera.gd` / `.tscn`), Code Quality, Dead Code Analysis, Error Handling, File Inventory (+10 more)
 
-### Community 160 - "engine_shell"
-Cohesion: 0.10
-Nodes (13): Notch pocket becomes a long swoop, arm_field(), arm_outline(), arm_ring(), arm_tips(), engine_shell(), engine_width(), filled_ring() (+5 more)
+### Community 160 - "zenith.py"
+Cohesion: 0.13
+Nodes (8): build(), dot_max(), engine_block(), flare(), halo_points(), paint(), render(), resample()
 
 ### Community 161 - "AI Pilot — System Specification"
 Cohesion: 0.12
 Nodes (16): 10. Performance Instrumentation, 11. Files, 12. Dependencies, 13. Success Criteria, 1. Overview, 2. Scene Tree, 3. Unified Ship Input Interface, 4.1 Group move (F4, 2026-11-27) (+8 more)
 
 ### Community 162 - "halos"
-Cohesion: 0.16
-Nodes (12): Kit: halos built as parts (user 2026-12-11), halo_arch(), halo_legs(), halo_tips(), halo_y(), halos(), end(), foot() (+4 more)
-
-### Community 163 - "zenith.py"
 Cohesion: 0.17
-Nodes (6): build(), engine_block(), flare(), halo_points(), paint(), render()
+Nodes (11): halo_arch(), halo_legs(), halo_tips(), halo_y(), halos(), end(), foot(), PerformanceMonitor Integration Contract (+3 more)
 
 ### Community 164 - "shapes"
-Cohesion: 0.27
-Nodes (8): circle_y(), dot_max(), meridian(), along(), distance_to(), point(), point_shape(), shapes()
+Cohesion: 0.20
+Nodes (13): circle_y(), glow(), field(), inside(), stand(), surface(), meridian(), along() (+5 more)
 
 ### Community 165 - "partkit.py"
-Cohesion: 0.17
-Nodes (23): Detail rules (user, 2026-12-15: "a good aesthetic rule for this faction"), band(), box(), C(), cyl(), flange(), loft(), pipe() (+15 more)
+Cohesion: 0.14
+Nodes (25): parts(), Detail rules (user, 2026-12-15: "a good aesthetic rule for this faction"), band(), box(), C(), cyl(), flange(), loft() (+17 more)
 
 ### Community 166 - "nose_shell"
 Cohesion: 0.21
@@ -948,29 +959,29 @@ Nodes (10): Canonical Metric Names, Dependencies, Files, Godot Custom Monitors, 
 Cohesion: 0.04
 Nodes (45): Arrival Banner (both modes), Atoms, Attack Vectors, Buttons and fields, Constraints, Dependencies, Design Tokens, Dock panel (`ui/pilot/DockPanel.gd`, system-docking.md §12) (+37 more)
 
-### Community 181 - "caps_rear.py"
-Cohesion: 0.31
-Nodes (6): add(), cap(), main(), outline(), reach(), size()
+### Community 181 - "math"
+Cohesion: 0.19
+Nodes (8): write_normal_map(), add(), direction(), halo(), main(), material(), params(), tips()
 
-### Community 182 - "os"
-Cohesion: 0.11
-Nodes (4): clearance(), engine_surface(), fitted_halo(), run()
+### Community 182 - "kit_engines.py"
+Cohesion: 0.15
+Nodes (8): Engine motifs (user 2026-12-12), attach(), hardpoint_size(), motif_uv(), run(), clearance(), engine_surface(), fitted_halo()
 
-### Community 184 - "accord_prows.py"
-Cohesion: 0.13
-Nodes (10): main(), material(), turret_mesh(), material(), sheet(), params(), run(), build() (+2 more)
+### Community 184 - "engine_shell"
+Cohesion: 0.10
+Nodes (12): arm_field(), arm_outline(), arm_ring(), arm_tips(), engine_shell(), engine_width(), filled_ring(), lobe_cuts() (+4 more)
 
 ### Community 185 - "Asteroids: generated meshes, richness and types"
 Cohesion: 0.11
-Nodes (17): Asteroids: generated meshes, richness and types, Build checks (`test/AsteroidMeshCheck.tscn`, headless), Built so far (2026-12-18), Data (`data/asteroid_gen.tres`), Decisions (user, 2026-12-18), Look: one shader, Measured (compare, 2026-12-18, this machine, 1280x720, display capped at 120 Hz so GPU time is the measure), Mesh generation (+9 more)
+Nodes (18): Asteroids: generated meshes, richness and types, Build checks (`test/AsteroidMeshCheck.tscn`, headless), Built so far (2026-12-18), Data (`data/asteroid_gen.tres`), Decisions (user, 2026-12-18), Look: one shader, Measured (compare, 2026-12-18, this machine, 1280x720, display capped at 120 Hz so GPU time is the measure), Mesh generation (+10 more)
 
 ### Community 186 - "Sites System"
 Cohesion: 0.10
 Nodes (20): 10. Spawns around a location, 11. Changes to other specs (same commit as the code), 12. Open points, 1. Overview, 2. Vocabulary, 3. Rules, 4.1 `SiteDefinition` (`core/resources/SiteDefinition.gd`, `content/sites/<id>/site.tres`), 4.2 `LocationKind` additions (+12 more)
 
 ### Community 187 - "Ancient Gates"
-Cohesion: 0.15
-Nodes (12): 1. Scope, 2.1 Decisions (user, 2026-12-17), 2. Decided (user, 2026-12-15), 3. Galaxy pass (built S9), 4. Sites and codes, 5.1 Mystery sites (Step 8), 5.2 Sharing codes (Step 8), 5. Use (server authoritative; rebuilt in Step 8) (+4 more)
+Cohesion: 0.14
+Nodes (14): 1. Scope, 2.1 Decisions (user, 2026-12-17), 2. Decided (user, 2026-12-15), 3. Galaxy pass (built S9), 4. Sites and codes, 5.1 Mystery sites (Step 8), 5.2 Sharing codes (Step 8), 5. Use (server authoritative; rebuilt in Step 8) (+6 more)
 
 ### Community 194 - "random_thrusters"
 Cohesion: 0.29
@@ -980,33 +991,29 @@ Nodes (4): _arm(), _ends(), random_thrusters(), thrusters_fit()
 Cohesion: 0.33
 Nodes (5): Part contract (details in `partkit.py`), Running scripts, Shipbuilding (general method, any faction), The method, Working with the user
 
-### Community 196 - "kit_template.py"
-Cohesion: 0.17
-Nodes (7): parts(), hull(), params(), prow(), run(), collar(), mount()
+### Community 196 - "bake_nose.py"
+Cohesion: 0.24
+Nodes (4): bake(), _glow_source(), _image_material(), unroll()
 
-### Community 197 - "math"
-Cohesion: 0.23
-Nodes (7): add(), direction(), halo(), main(), material(), params(), tips()
+### Community 197 - "kit_template.py"
+Cohesion: 0.16
+Nodes (9): hull(), params(), prow(), run(), collar(), material(), sheet(), params() (+1 more)
 
 ### Community 198 - "Weapon height and cant"
 Cohesion: 0.40
 Nodes (4): Open (Claude, not decided), Weapon height and cant, What the user wants, Why
 
-### Community 199 - "5. Hardpoints"
-Cohesion: 0.18
-Nodes (11): 5. Hardpoints, Built-in Turrets (decided 2026-12-14, built), Fire Groups, Fixed Cant (decided 2026-12-12, built), Hardpoint Damage States, Hardpoint Types and Fire Arcs, Heat Ownership, Muzzle Height (decided 2026-12-12, built for dumb projectiles) (+3 more)
+### Community 200 - "Ray halos"
+Cohesion: 0.29
+Nodes (7): Bigger halos, Closer to the engine, Halo extremes, New halo numbers, One leg or two, Ray halos, Weapon solid (user edit)
 
-### Community 200 - "kit_engines_rear.py"
-Cohesion: 0.22
-Nodes (6): bake(), check(), main(), sheet(), directions(), hull()
+### Community 201 - "pod"
+Cohesion: 0.20
+Nodes (6): block(), nacelle_B(), pod(), rnd(), wing_B(), wing_D()
 
-### Community 201 - "3. Resource Definitions"
-Cohesion: 0.25
-Nodes (8): 3. Resource Definitions, Additions to Weapon and Ship Resources, BeamEffectResource, EffectResource, ExplosionEffectResource, ExplosionLayerResource, ParticleBurstEffectResource, ShieldRippleEffectResource
-
-### Community 202 - "glow"
-Cohesion: 0.21
-Nodes (8): contours(), glow(), field(), inside(), stand(), surface(), nose_normal(), resample()
+### Community 202 - ".V"
+Cohesion: 0.16
+Nodes (15): between(), to(), engine(), main(), path_of(), pod(), at(), body_y() (+7 more)
 
 ### Community 203 - "Start systems"
 Cohesion: 0.40
@@ -1016,13 +1023,9 @@ Nodes (5): Hard start (user, 2026-12-15, idea only, not to be built yet), Open q
 Cohesion: 0.13
 Nodes (15): Discovery (user, 2026-12-15, decided), Location contents, Location kinds, More sites (user wants all of Claude's list), Natural and wreck sites, Pirates in the first spec (user, 2026-12-15, decided), Population, Props (+7 more)
 
-### Community 205 - "6. Weapon Archetypes"
-Cohesion: 0.33
-Nodes (6): 6. Weapon Archetypes, Ballistic, Energy — Continuous Beam, Energy — Rapid Pulse, Missile — Dumb Rocket, Missile — Guided
-
-### Community 206 - ".V"
-Cohesion: 0.10
-Nodes (25): between(), to(), circle(), fitted(), layouts(), main(), ring(), stations() (+17 more)
+### Community 205 - "thrusters_rear.py"
+Cohesion: 0.19
+Nodes (10): circle(), fitted(), layouts(), main(), ring(), stations(), three(), thruster() (+2 more)
 
 ### Community 207 - "Pirates"
 Cohesion: 0.33
@@ -1052,13 +1055,13 @@ Nodes (10): AI State Values, Block A — `core/GameEventBus.gd` (global + client
 Cohesion: 0.07
 Nodes (29): Acceptance criteria, Acceptance criteria, Acceptance criteria, Acceptance criteria, Acceptance criteria (if approved), Architecture Overhaul — Godot Anti-Pattern Fixes, Context, Design decision required before starting (+21 more)
 
-### Community 214 - "kit_engines.py"
-Cohesion: 0.31
-Nodes (5): Engine motifs (user 2026-12-12), attach(), hardpoint_size(), motif_uv(), run()
+### Community 214 - "mathutils"
+Cohesion: 0.19
+Nodes (7): main(), material(), turret_mesh(), empty(), islands(), link(), part()
 
-### Community 215 - "Godot 4.7.2 to 4.8 migration (2026-12-18)"
-Cohesion: 0.25
-Nodes (7): Add-ons, Applies to us, Does not apply (grepped, no use), Done, Follow-up (2026-12-18), Godot 4.7.2 to 4.8 migration (2026-12-18), Results (4.7.2 baseline vs 4.8, 54 headless checks plus windowed runs)
+### Community 215 - "Civilian faction style (civic shuttle)"
+Cohesion: 0.50
+Nodes (3): 2026-12-23 (user), Civilian faction style (civic shuttle), Rules from the user (2026-12-23)
 
 ### Community 216 - "Pirate faction: Corsair kit"
 Cohesion: 0.29
@@ -1067,6 +1070,10 @@ Nodes (7): Aesthetic, Concept prompts, Pirate faction: Corsair kit, Questions an
 ### Community 217 - "Turrets"
 Cohesion: 0.29
 Nodes (6): Claude's answer to the user's questions (not decided), Claude's proposal (not decided), Now (as built, for reference), Open questions (Claude's), Turrets, User's idea
+
+### Community 218 - "Step 7 — Infill (2026-12-10)"
+Cohesion: 0.67
+Nodes (3): Correction: flat infill face, Infill removed, Step 7 — Infill (2026-12-10)
 
 ### Community 219 - "Built (S8)"
 Cohesion: 0.14
@@ -1085,8 +1092,8 @@ Cohesion: 0.12
 Nodes (15): As built (S7, 2026-12-15), Boundary, Cruise, Decided, End of cruise, Escorts cruise (built 2026-12-17), HUD, Interrupt hook (+7 more)
 
 ### Community 223 - "Discovery of Locations and Sites"
-Cohesion: 0.17
-Nodes (11): Build 10 (2026-12-17, placeholder values), Decided, Decisions (user, 2026-12-16), Discovery of Locations and Sites, Finding a location, Finding a site: three tiers (both approach and scan), Multiplayer sharing, Not built yet (+3 more)
+Cohesion: 0.15
+Nodes (12): Build 10 (2026-12-17, placeholder values), Decided, Decisions (user, 2026-12-16), Discovery of Locations and Sites, Finding a location, Finding a site: three tiers (both approach and scan), Large natural objects (user 2026-12-21), Multiplayer sharing (+4 more)
 
 ### Community 225 - "Exploration Locations"
 Cohesion: 0.20
@@ -1142,7 +1149,7 @@ Nodes (6): Damage visuals (user 2026-12-13, tried as a preview, not built), Link
 
 ### Community 262 - "todo.md"
 Cohesion: 0.07
-Nodes (25): Sol faction, Art to build or buy (user, 2026-12-17: remember this), Cleanup, Data Structure, Discovery, Economy, Fleet Command, Found in the Godot 4.8 check (2026-12-18) (+17 more)
+Nodes (27): Sol faction, Art to build or buy (user, 2026-12-17: remember this), Asteroid fields and backdrop (2026-12-20, built; spec `docs/spec/system-asteroids/system-asteroid_fields.md`), Cleanup, Data Structure, Discovery, Economy, Fleet Command (+19 more)
 
 ### Community 264 - "Godot .NET MCP"
 Cohesion: 0.06
@@ -1188,17 +1195,9 @@ Nodes (4): Claude's suggestions (not decided), Open, Traffic layers, User's idea
 Cohesion: 0.50
 Nodes (4): Ancient gate codes as coordinates (user, 2026-12-17), Gate toll (user, 2026-12-17), Jump gates and ancient gates, Questions (Claude)
 
-### Community 311 - "5. Key Behaviors"
-Cohesion: 0.29
-Nodes (7): 5. Key Behaviors, Beam Rendering, Explosion Sequencing, Impact Spawn, Muzzle Flash, Pool Construction, Projectile Trails
-
 ### Community 312 - "Asteroid fields: density, grid placement, bodies on demand"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (14): 10. Performance, 11. Build checks (`test/AsteroidFieldCheck.tscn`, headless), 12. Open, 1. Why, 2. Decisions (user, 2026-12-20), 3. Site data, 4. Generation (pure, same on every peer), 5. Bodies on demand (server) (+6 more)
-
-### Community 313 - "Pirate faction style"
-Cohesion: 0.33
-Nodes (5): Known faults (2026-12-16), Look (user, 2026-12-15), Open (2026-12-16), Part vocabulary, Pirate faction style
 
 ### Community 314 - "Sol faction style"
 Cohesion: 0.33
@@ -1212,36 +1211,76 @@ Nodes (14): Cost notes, Engine streamer shaped like the nozzle, Links, Open ques
 Cohesion: 0.40
 Nodes (4): Decisions and proposals (2026-12-18), Open (Claude's questions, to ask in an interview), Site visuals, User's idea
 
-### Community 317 - "Key Design Decisions"
-Cohesion: 0.29
-Nodes (7): Content Architecture, Key Design Decisions, Mouse-to-World, NavigationController, Physics, Unified Ship Input Interface, Weapons
+### Community 317 - "halos_melt.py"
+Cohesion: 0.23
+Nodes (6): build(), melted(), outline(), test(), thin(), Halo melt test (2026-12-14)
 
 ### Community 318 - "Resource density and asteroids"
 Cohesion: 0.33
 Nodes (5): Claude's notes (suggestions, not decided), Links, Open, Resource density and asteroids, What the user wants
 
-### Community 319 - "API"
+### Community 319 - "Loadout, inventory and outfitting"
+Cohesion: 0.14
+Nodes (13): 10. Phases, 11. Saved state, 12. Open, 1. Overview, 2. Decisions (user, 2026-12-22), 3. Vocabulary, 4. Current state (read from code, 2026-12-22), 5. Data (+5 more)
+
+### Community 320 - "Pirate faction style"
+Cohesion: 0.33
+Nodes (5): Known faults (2026-12-16), Look (user, 2026-12-15), Open (2026-12-16), Part vocabulary, Pirate faction style
+
+### Community 321 - "Spec Deviations"
+Cohesion: 0.06
+Nodes (32): 1. ContentRegistry Directory Handle Leak, 1. PerformanceMonitor Custom Monitor Registration Location, 2. PerformanceMonitor API Extension, 2. PerformanceOverlay Missing Display Names, 3. GameEventBus Undocumented Signals, 3. PerformanceOverlay Not Instantiated at Runtime, 4. GameBootstrap Missing Null Guard for Custom Monitors, 4. GameEventBus `star_exclusion_entered` vs `exclusion_zone_entered` (+24 more)
+
+### Community 323 - "Item art"
+Cohesion: 0.33
+Nodes (5): Check, Item art, Make a picture, Needs, Write the subject
+
+### Community 324 - "Item art"
 Cohesion: 0.50
-Nodes (4): API, Counters (set each frame), Query (for overlay or other systems), Timing (wrap critical loops)
+Nodes (3): Claude notes, Item art, User (2026-12-22)
 
-### Community 320 - "Spawning & Patrol Region"
-Cohesion: 0.67
-Nodes (3): Future: Patrol Region Nodes (Post-MVP), MVP Approach, Spawning & Patrol Region
+### Community 325 - "caps_rear.py"
+Cohesion: 0.31
+Nodes (6): add(), cap(), main(), outline(), reach(), size()
 
-### Community 321 - "State Machine"
-Cohesion: 0.67
-Nodes (3): State Machine, States, Transition Table
+### Community 327 - "kit_engines_rear.py"
+Cohesion: 0.22
+Nodes (6): bake(), check(), main(), sheet(), directions(), hull()
+
+### Community 330 - "loft"
+Cohesion: 0.20
+Nodes (8): engine(), engine_B(), engine_C(), engine_D(), loft(), nacelle_C(), section(), shell()
+
+### Community 331 - "random"
+Cohesion: 0.43
+Nodes (3): build(), mirror(), parts()
+
+### Community 332 - "5. Key Behaviors"
+Cohesion: 0.29
+Nodes (7): 5. Key Behaviors, Beam Rendering, Explosion Sequencing, Impact Spawn, Muzzle Flash, Pool Construction, Projectile Trails
+
+### Community 335 - "plate"
+Cohesion: 0.33
+Nodes (3): nacelle_D(), plate(), wing_C()
+
+### Community 336 - "glow_shapes"
+Cohesion: 0.40
+Nodes (4): glow_shapes(), line(), tapered(), reach()
+
+### Community 337 - "hull_C"
+Cohesion: 0.19
+Nodes (8): cab_D(), coach(), finish(), hull_B(), hull_C(), hull_D(), recess(), side_windows()
 
 ## Knowledge Gaps
 - **118 isolated node(s):** `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources`, `code:block1 (godot-mono --headless --check-only --quit res://path/to/File)`, `code:block2 (graphify update .)` (+113 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2414 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **112 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2487 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **122 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ProjectileManager` connect `ProjectileManager` to `Weapons & Projectiles System Specification`, `Effects System`, `Weapons & Projectiles System`, `todo.md`, `Spec Deviations`, `Physics & Movement System`, `Combat VFX System Specification`, `System Spec — Parametric Ship and Station Generator`, `Physics & Movement System Specification`, `All Space — Master System Review Summary`, `Weapons & VFX Systems — Code Review Report`, `5. Key Behaviors`, `Asteroids: generated meshes, richness and types`, `All Space — Revision Plan: Instanced Locations + Integrated Server`, `Combat VFX System`, `Locations System`, `5. Hardpoints`, `Netcode — Integrated Server and Hosted Sessions`, `Instance Isolation`, `Phase 2 — ServiceLocator → Godot Autoloads`, `ProjectileManager._create_projectile_mesh`, `ProjectileManager.cs`?**
-  _High betweenness centrality (0.197) - this node is a cross-community bridge._
+- **Why does `ProjectileManager` connect `ProjectileManager` to `Phase 2 — ServiceLocator → Godot Autoloads`, `Weapons & Projectiles System Specification`, `Effects System`, `Weapons & Projectiles System`, `todo.md`, `Physics & Movement System`, `Combat VFX System Specification`, `System Spec — Parametric Ship and Station Generator`, `ProjectileManager._create_projectile_mesh`, `Physics & Movement System Specification`, `All Space — Master System Review Summary`, `Weapons & VFX Systems — Code Review Report`, `Asteroids: generated meshes, richness and types`, `All Space — Revision Plan: Instanced Locations + Integrated Server`, `Spec Deviations`, `Combat VFX System`, `Locations System`, `ProjectileManager.cs`, `Netcode — Integrated Server and Hosted Sessions`, `5. Key Behaviors`, `ProjectileManager.OnRequestFireHitscan`, `Instance Isolation`?**
+  _High betweenness centrality (0.187) - this node is a cross-community bridge._
 - **Are the 33 inferred relationships involving `ProjectileManager` (e.g. with `Background` and `What to do`) actually correct?**
   _`ProjectileManager` has 33 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `All Space — Agent Instructions`, `Autoloads (registered in project.godot / GameBootstrap.gd)`, `Authoritative Sources` to the rest of the system?**
@@ -1249,8 +1288,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Weapons & Projectiles System Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
 - **Why does `end()` connect `halos` to `PerformanceMonitor System Specification`, `Spec Deviations`, `All Space — Core Specification`?**
-  _High betweenness centrality (0.119) - this node is a cross-community bridge._
+  _High betweenness centrality (0.115) - this node is a cross-community bridge._
 - **Should `UI Design Specification` be split into smaller, more focused modules?**
   _Cohesion score 0.043478260869565216 - nodes in this community are weakly interconnected._
-- **Why does `PerformanceMonitor — System Specification` connect `PerformanceMonitor — System Specification` to `halos`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+- **Should `AI Flight Refactor — Feature Specification` be split into smaller, more focused modules?**
+  _Cohesion score 0.047619047619047616 - nodes in this community are weakly interconnected._

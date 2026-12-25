@@ -14,6 +14,9 @@ var ship_variant: String = ""
 var faction: String = ""
 ## Same schema as ShipDefinition.default_loadout. Empty → ShipFactory default.
 var loadout: Dictionary = {}
+## Spare parts, modules, weapons and cores (system-loadout.md §8): station key → {item id: count}.
+## In memory until PlayerRecord is saved (system-saving.md §3).
+var storage: Dictionary = {}
 
 var controlled_id: int = 0
 var owned: Dictionary = {}                 # net_id → true
@@ -87,6 +90,19 @@ func setup(peer: int, cfg: Dictionary) -> void:
 	escort.stance_changed.connect(func(s: int) -> void:
 		stance.on_escort_stance_changed(s)
 		Session.to_peer(peer_id, Session.client_emit, [&"escort_stance_changed", [s]], true, 1))
+
+
+func stored(station_key: String, item_id: String) -> int:
+	return int(storage.get(station_key, {}).get(item_id, 0))
+
+
+## Adds `n` (negative removes) of an item to the storage at a station.
+func store(station_key: String, item_id: String, n: int) -> void:
+	var items: Dictionary = storage.get(station_key, {})
+	items[item_id] = stored(station_key, item_id) + n
+	if items[item_id] <= 0:
+		items.erase(item_id)
+	storage[station_key] = items
 
 
 func owns(ship_id: int) -> bool:

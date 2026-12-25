@@ -12,6 +12,28 @@ func _ready() -> void:
 	_perf = PerformanceMonitor
 
 
+## The loadout a ship is built with: the class default with `override` on top. An override marked
+## "fitted" (a refit, system-loadout.md §8) is complete and replaces the default.
+static func resolve_loadout(def: ShipDefinition, override: Dictionary) -> Dictionary:
+	if override.get("fitted", false):
+		return override.duplicate(true)
+	var loadout: Dictionary = def.default_loadout.duplicate(true)
+	for key in ["weapons", "fire_groups", "parts"]:   # merged per entry
+		if override.has(key):
+			if not loadout.has(key):
+				loadout[key] = {}
+			loadout[key].merge(override[key], true)
+	for key in ["core", "modules", "off"]:   # replaced whole, so a removed module stays removed
+		if override.has(key):
+			loadout[key] = override[key]
+	if loadout.has("core"):   # weapons for mounts this ship does not have weigh nothing
+		var mounts := Fit.hardpoints(def, loadout)
+		for hp_id: String in loadout.get("weapons", {}).keys():
+			if not mounts.has(hp_id):
+				loadout["weapons"].erase(hp_id)
+	return loadout
+
+
 # ─── Public API ─────────────────────────────────────────────────────────────
 
 func spawn_ship(
@@ -46,15 +68,7 @@ func spawn_ship(
 	_perf.begin("ShipFactory.assemble")
 
 	# 1. Resolve loadout, then stats
-	var loadout: Dictionary = class_data.default_loadout.duplicate(true)
-	for key in ["weapons", "fire_groups", "parts"]:   # merged per entry
-		if weapon_loadout_override.has(key):
-			if not loadout.has(key):
-				loadout[key] = {}
-			loadout[key].merge(weapon_loadout_override[key], true)
-	for key in ["core", "modules"]:   # replaced whole, so a removed module stays removed
-		if weapon_loadout_override.has(key):
-			loadout[key] = weapon_loadout_override[key]
+	var loadout := resolve_loadout(class_data, weapon_loadout_override)
 	var resolved_stats := _resolve_stats(class_data, variant_id, loadout)
 
 	# 2. Instantiate base scene
@@ -94,7 +108,7 @@ func spawn_ship(
 	var ship_script: Ship = ship as Ship
 
 	# 6. Shield mesh — only for ships with shields
-	if resolved_stats.get("shield_max", 0.0) > 0.0:
+	if _resolve_stats(class_data, variant_id, loadout.merged({"off": []}, true)).get("shield_max", 0.0) > 0.0:
 		var class_effects: Dictionary = class_data.effects
 		_create_shield_mesh(ship_script, ship_visual,
 				class_effects.get("shield_hit", ""),
@@ -162,7 +176,7 @@ func spawn_ship(
 ## Visual-only hull (parts + faction colours; no body, weapons, stats or registry entry), for
 ## client stand-ins such as the warp streak view (system-warp_transition.md §2.2).
 ## `keep_hulls` keeps the collision hulls as meta `hulls` ([{shape, xform}]) for the Ship Viewer (system-ship_viewer.md §4).
-func build_visual(class_id: String, variant_id: String, faction: String, keep_hulls: bool = false) -> Node3D:
+func build_visual(class_id: String, variant_id: String, faction: String, keep_hulls: bool = false, loadout: Dictionary = {}) -> Node3D:
 	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
 	if class_data == null or class_data.get_variant(variant_id).is_empty():
 		return null
@@ -170,10 +184,14 @@ func build_visual(class_id: String, variant_id: String, faction: String, keep_hu
 	var visual := Node3D.new()
 	visual.name = "ShipVisual"
 	root.add_child(visual)
-	var parts_path: String = _parts_path(class_data, class_data.get_variant(variant_id))
+	var variant_data: Dictionary = class_data.get_variant(variant_id).duplicate(true)
+	var fitted := Fit.parts(class_data, loadout)
+	for position: String in loadout.get("parts", {}):
+		variant_data["parts"].merge(fitted.get(position, {}), true)
+	var parts_path: String = _parts_path(class_data, variant_data)
 	if not parts_path.is_empty() and ResourceLoader.exists(parts_path):
 		var tmp := RigidBody3D.new()   # receives the -colonly collision shapes; dropped
-		_assemble_parts(tmp, visual, class_data.get_variant(variant_id), parts_path)
+		_assemble_parts(tmp, visual, variant_data, parts_path)
 		if keep_hulls:
 			var hulls: Array = []
 			for c in tmp.get_children():
@@ -239,11 +257,11 @@ func _attach_ai_components(ship: RigidBody3D, profile_id: String, is_player: boo
 
 ## Top speed of a class variant: max_speed, or the speed where full thrust equals drag
 ## (warp arrival exit speed cap, system-warp_transition.md §5). INF when unknown.
-func top_speed(class_id: String, variant_id: String) -> float:
+func top_speed(class_id: String, variant_id: String, loadout: Dictionary = {}) -> float:
 	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
 	if class_data == null or class_data.get_variant(variant_id).is_empty():
 		return INF
-	var st := _resolve_stats(class_data, variant_id)
+	var st := _resolve_stats(class_data, variant_id, resolve_loadout(class_data, loadout))
 	var top := float(st.get("max_speed", 300.0))
 	var drag := float(st.get("linear_drag", 0.05))
 	if drag > 0.0:
@@ -252,11 +270,11 @@ func top_speed(class_id: String, variant_id: String) -> float:
 
 
 ## Resolved stats of a class variant (base stats plus part deltas), {} when unknown.
-func stats_of(class_id: String, variant_id: String) -> Dictionary:
+func stats_of(class_id: String, variant_id: String, loadout: Dictionary = {}) -> Dictionary:
 	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
 	if class_data == null or not class_data.variants.has(variant_id):
 		return {}
-	return _resolve_stats(class_data, variant_id)
+	return _resolve_stats(class_data, variant_id, resolve_loadout(class_data, loadout))
 
 
 ## Base stats plus fitted parts, core, modules and weapon mass (system-loadout.md §5). Additive only.
@@ -285,7 +303,8 @@ func _resolve_stats(class_data: ShipDefinition, variant_id: String, loadout: Dic
 	for slot_id: String in modules:
 		var module: ModuleDefinition = _content_registry.get_module(modules[slot_id]) if slots.has(slot_id) else null
 		if module != null:
-			_add_stats(stats, module.stats)
+			if not loadout.get("off", []).has(slot_id):   # switched off in flight: mass only
+				_add_stats(stats, module.stats)
 			_add_stats(stats, {"mass": module.mass})
 	for weapon_id: String in loadout.get("weapons", {}).values():
 		var weapon: WeaponDefinition = _content_registry.get_weapon(weapon_id)

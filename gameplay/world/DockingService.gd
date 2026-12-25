@@ -58,6 +58,7 @@ func _ready() -> void:
 	_bus.market_requested.connect(_on_market_requested)
 	_bus.trade_requested.connect(_on_trade_requested)
 	_bus.repair_requested.connect(_on_repair_requested)
+	_bus.outfit_requested.connect(_on_outfit_requested)
 	_bus.repair_quote_requested.connect(_on_repair_quote_requested)
 	_bus.request_tactical_stop.connect(_on_stop)
 	_bus.request_tactical_move.connect(func(ids: Array, _dest: Vector3, _mode: String) -> void: _on_stop(ids))
@@ -309,7 +310,112 @@ func _service_reason(key: String, function: StringName, recs: Array) -> String:
 
 
 func _hold_of(rec: Dictionary) -> float:
-	return float(_factory.stats_of(rec["class_id"], rec["variant_id"]).get("cargo_volume", 0.0))
+	return float(_stats_of(rec).get("cargo_volume", 0.0))
+
+
+func _stats_of(rec: Dictionary) -> Dictionary:
+	return _factory.stats_of(rec["class_id"], rec["variant_id"], rec.get("loadout", {}))
+
+
+# ─── Outfitting requests (system-loadout.md §8) ──────────────────────────────
+
+func _on_outfit_requested(peer_id: int, key: String, request: StringName, args: Array) -> void:
+	var prec: PlayerRecord = Session.records.get(peer_id)
+	var rec := _stored_rec(key, prec.controlled_id) if prec != null else {}
+	if rec.is_empty():
+		return
+	var kind := &"fit" if request == &"request_fit" else &"outfit"
+	var info := {}
+	var why := _service_reason(key, &"outfitting", [rec])
+	if why == "":
+		match request:
+			&"request_outfit_buy":
+				why = _outfit_buy(prec, key, String(args[0]), int(args[1]))
+			&"request_outfit_sell":
+				why = _outfit_sell(prec, key, String(args[0]), int(args[1]))
+			_:
+				info = {"ship_id": int(args[0]), "place": String(args[1]), "item_id": String(args[2])}
+				why = "not_fittable" if int(args[0]) != prec.controlled_id else _fit(prec, rec, key, info)
+	Session.economy.send_result(peer_id, kind, why == "", why, info)
+	if why != "":
+		return
+	var items: Dictionary = prec.storage.get(key, {})
+	Session.to_peer(peer_id, Session.client_emit, [&"storage_changed", [key, items.duplicate()]], true, 24 + 24 * items.size())
+	Session.economy.send_wallet(peer_id)
+	_msg(peer_id, int(rec["net_id"]), &"docked", _docked_info(rec, _station(key)))   # FLEET tab refresh
+	if kind == &"fit":
+		Session.to_peer(peer_id, Session.client_emit, [&"loadout_changed", [null, info["place"], info["item_id"]]], true, 48)
+		Session.economy.send_cargo(peer_id, int(rec["net_id"]), rec.get("cargo", {}), _hold_of(rec))
+
+
+func _outfit_buy(prec: PlayerRecord, key: String, item_id: String, n: int) -> String:
+	if n < 1 or n > ContentRegistry.get_economy_config().max_trade_units:
+		return "bad_amount"
+	var price := Fit.price(item_id)
+	if price <= 0:
+		return "not_for_sale"
+	if not Session.economy.debit(EconomyService.account_of(prec.peer_id), price * n, &"outfit_buy"):
+		return "no_credits"
+	prec.store(key, item_id, n)
+	return ""
+
+
+func _outfit_sell(prec: PlayerRecord, key: String, item_id: String, n: int) -> String:
+	if n < 1 or n > prec.stored(key, item_id):
+		return "not_stored"
+	var unit := roundi(Fit.price(item_id) * ContentRegistry.get_economy_config().outfit_sell_fraction)
+	if unit <= 0:
+		return "not_for_sale"
+	prec.store(key, item_id, -n)
+	Session.economy.credit(EconomyService.account_of(prec.peer_id), unit * n, &"outfit_sell")
+	return ""
+
+
+## Moves one item between storage and the stored ship; "" or the refusal reason. All or nothing.
+## Adds the new loadout to `info`. Hull damage stays; shield and power are full (the ship is docked).
+func _fit(prec: PlayerRecord, rec: Dictionary, key: String, info: Dictionary) -> String:
+	var def := ContentRegistry.get_ship(rec["class_id"])
+	if def == null or def.kit.is_empty() or not def.default_loadout.has("core"):
+		return "not_fittable"
+	var place: String = info["place"]
+	var item_id: String = info["item_id"]
+	var loadout := ShipFactory.resolve_loadout(def, rec.get("loadout", {}))
+	var fit_id := item_id
+	var is_part := place.begins_with("part:")
+	var position := place.get_slice(":", 1)
+	if is_part:
+		var prefix := "%s/%s/" % [rec["class_id"], position]
+		if not item_id.begins_with(prefix):
+			return "wrong_part"
+		fit_id = item_id.trim_prefix(prefix)
+	if not item_id.is_empty() and prec.stored(key, item_id) < 1:
+		return "not_stored"
+	var res := Fit.check(def, loadout, place, fit_id)
+	if not res["ok"]:
+		return res["reason"]
+	var next: Dictionary = res["loadout"]
+	next["fitted"] = true
+	var old_stats := _stats_of(rec)
+	var stats := _factory.stats_of(rec["class_id"], rec["variant_id"], next)
+	if Cargo.volume(rec.get("cargo", {}), ContentRegistry.goods) > float(stats.get("cargo_volume", 0.0)):
+		return "cargo_full"
+
+	if not item_id.is_empty():
+		prec.store(key, item_id, -1)
+	var removed: Dictionary = res["removed"]
+	for from: String in removed:
+		prec.store(key, removed[from], 1)
+	if is_part:   # the old part itself
+		var slot_ids: Array = def.kit["slots"].filter(func(s: Dictionary) -> bool: return s["parts"].keys()[0] == position)[0]["ids"]
+		prec.store(key, "%s/%s/%s" % [rec["class_id"], position, loadout.get("parts", {}).get(position, slot_ids[0])], 1)
+	var lost := float(old_stats.get("hp", 0.0)) - float(rec["hull"])
+	rec["hull"] = maxf(float(stats.get("hp", 0.0)) - lost, 1.0)
+	rec["shield"] = float(stats.get("shield_max", 0.0))
+	rec["power"] = float(stats.get("power_capacity", 0.0))
+	rec["loadout"] = next
+	prec.loadout = next
+	info["loadout"] = next.duplicate(true)
+	return ""
 
 
 func _on_market_requested(peer_id: int, key: String) -> void:
@@ -410,7 +516,7 @@ func _repair_inputs(recs: Array) -> Array:
 	var ships: Array = []
 	for r: Dictionary in recs:
 		var def := ContentRegistry.get_ship(r["class_id"])
-		ships.append({"hull": r["hull"], "hull_max": float(_factory.stats_of(r["class_id"], r["variant_id"]).get("hp", 0.0)),
+		ships.append({"hull": r["hull"], "hull_max": float(_stats_of(r).get("hp", 0.0)),
 			"base_value": def.base_value if def != null else 0})
 	return ships
 
@@ -732,7 +838,7 @@ func _spawn_undocked(rec: Dictionary, st: Station) -> void:
 	var b: Dictionary = st.landing_berths()[int(rec["berth"])]
 	var out: Vector3 = b["out"]
 	var yaw := atan2(-out.x, -out.z)
-	var speed := minf(_cfg.undock_exit_speed, _factory.top_speed(rec["class_id"], rec["variant_id"]))
+	var speed := minf(_cfg.undock_exit_speed, _factory.top_speed(rec["class_id"], rec["variant_id"], rec.get("loadout", {})))
 	var ship := ShipTransfer.rebuild(_factory, rec, get_parent(), b["hold"], yaw, out * speed)
 	(_stored[key] as Array).erase(rec)
 	_marked.erase(rec)
@@ -819,14 +925,19 @@ func _route_info(e: Dictionary, st: Station, b: Dictionary) -> Dictionary:
 
 func _docked_info(rec: Dictionary, st: Station) -> Dictionary:
 	var peer := int(rec["owner_peer"])
-	var fleet := 0
+	var ships: Array = []
 	for o: Dictionary in _stored.get(rec["station_key"], []):
 		if int(o["owner_peer"]) == peer:
-			fleet += 1
+			var def := ContentRegistry.get_ship(o["class_id"])
+			ships.append({"ship_id": int(o["net_id"]), "class_id": o["class_id"], "variant_id": o["variant_id"],
+				"controlled": _is_controlled(peer, int(o["net_id"])), "faction": o.get("faction", ""),
+				"loadout": ShipFactory.resolve_loadout(def, o.get("loadout", {})) if def != null else {}})
+	var prec: PlayerRecord = Session.records.get(peer)
 	return {"controlled": _is_controlled(peer, int(rec["net_id"])), "station_key": rec["station_key"],
 		"station_name": _station_name(st), "role": String(st.role) if st != null and st.role != &"" else "",
 		"services": st.services(_cfg.service_functions) if st != null else [],
-		"fleet_docked": fleet, "waiting": rec.get("waiting", false)}
+		"fleet_docked": ships.size(), "ships": ships, "waiting": rec.get("waiting", false),
+		"storage": prec.storage.get(rec["station_key"], {}).duplicate() if prec != null else {}}
 
 
 static func _station_name(st: Station) -> String:

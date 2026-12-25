@@ -40,6 +40,9 @@ graphify update .
 - `test/LocationSeedCheck.tscn` — headless check that authored locations do not change seeded generation
 - `test/TrafficCheck.tscn` — headless check of traffic sites and spawns (determinism, counts by population, path flight by thrust, no hostile traffic); wrap it in PhysicsMotionCheck for the physics-only rule
 - `test/KitShipTest.tscn` — spawns the kit-built Zenith and prints parts, hulls, hardpoints, engine points; with `-- --out <folder>` (windowed) saves top, angle and rear pictures
+- `test/FleetTabCheck.tscn` — windowed: Main, dock, FLEET tab, buy and fit through the loadout screen; pictures with `-- --shots <dir>`
+- `test/ShipMenuCheck.tscn` — windowed: Main, in-flight ship menu (I), module off / on, fire groups; pictures with `-- --shots <dir>`
+- `test/OutfitCheck.tscn` — headless check of the outfitting requests (buy, fit, swap, remove, sell, refusals, new stats after rebuild)
 - `test/FitCheck.tscn` — headless check of the loadout fit rules (slot category, size, power budget, part swap) and stat sums
 - `test/FixedCantCheck.tscn` — headless check that a fixed hardpoint cants up to ±2° toward the aim point
 - `test/TurretCheck.tscn` — headless check that a built-in turret aims within its arc, its hardpoints share the yaw, and other hardpoints still aim alone

@@ -46,6 +46,7 @@ var _content: VBoxContainer
 var _w_undock: Button
 var _market: MarketTab
 var _repair: RepairTab
+var _fleet_tab: FleetTab
 
 var _balance: int = -1
 var _hold_used: float = -1.0
@@ -203,6 +204,8 @@ func _build_window(root: Control) -> void:
 	_content.add_child(_market)
 	_repair = RepairTab.new()
 	_content.add_child(_repair)
+	_fleet_tab = FleetTab.new()
+	_content.add_child(_fleet_tab)
 
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", UITokens.SPACE_LG)
@@ -588,6 +591,7 @@ func _refresh() -> void:
 	var waiting: bool = _info.get("waiting", false)
 	_market.set_context(String(_info.get("station_key", "")), waiting)
 	_repair.set_context(String(_info.get("station_key", "")), waiting)
+	_fleet_tab.set_info(_info)
 	_undock.disabled = waiting
 	_w_undock.disabled = waiting
 	_hint.text = UITokens.DOCK_TEXT_UNDOCK_WAIT if waiting else UITokens.DOCK_TEXT_UNDOCK
@@ -613,12 +617,13 @@ func _build_tabs() -> void:
 
 func _build_content() -> void:
 	for c in _content.get_children():
-		if c != _market and c != _repair:
+		if c != _market and c != _repair and c != _fleet_tab:
 			_content.remove_child(c)
 			c.queue_free()
 	_market.visible = _tab == &"market"
 	_repair.visible = _tab == &"repair"
-	if _tab == &"market" or _tab == &"repair":
+	_fleet_tab.visible = _tab == &"outfitting"
+	if _tab in [&"market", &"repair", &"outfitting"]:
 		return
 	if _tab == &"info":
 		for line in info_lines(_def(_module), _station.module_working(_module)):

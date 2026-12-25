@@ -1,7 +1,8 @@
 """Builds content/ships/civic_shuttle/kit.blend from the user's hand-built A01 parts in parts.blend.
 Run:  Blender -b --python civic_kit_from_parts.py
 parts.blend: nose to -Y, one mesh for both wings and one for both engines. The kit needs +Y forward and _L / _R parts.
-The turret is kept from the current kit.blend."""
+The turret is kept from the current kit.blend.
+Then run civic_variants.py: this script drops the shape and tier variants."""
 import os
 import bpy, bmesh
 from mathutils import Matrix, Vector

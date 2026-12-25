@@ -1025,3 +1025,48 @@ User: ships must be kitbashed in Godot at system generation, not prebuilt in Ble
 2026-12-16 — Ship Viewer built in Godot (`scenes/tools/ShipViewer.tscn`, spec `system-ship_viewer.md`): star light, stars sky, kit pickers, seed, sheet of 4, overlays. Blender never assembles ships; this is the preview step.
 
 2026-12-16 — Collision moved into ShipFactory (outline of the part from above, extruded to its height). Blender hulls are ignored; `kit_hulls.py` and the hull step of `build_parts.py` are no longer used. Skill has no collision step.
+
+## 2026-12-23 Civic shuttle variants
+`civic_variants.py`: B/C/D shapes and tiers 1-3 for all 5 parts, written into `content/ships/civic_shuttle/kit.blend` and `ship.tres`. FitCheck passed; Ship Viewer mixes assemble.
+
+Cab C01-C03 rebuilt as one mesh (extrude, bmesh): same outline, wider window, green runs from the hull joint (x ±1.4) to the tip. Other parts still use added shapes; hulls B, C, D do not match the joint colour yet.
+
+Cab C: curved crowned nose top (flat at the hull joint), window longer (y 5.0 to 7.5), recessed, follows the curve.
+
+Cab C winglets (user): none on tier 1, one pair on tier 2, larger pair on tier 3.
+
+Cab C (user): no window trim, masts or other small detail. Tiers differ only in the winglets.
+
+Cab B rebuilt like cab C (user: take the cab C directions as given): one mesh, curved top, two recessed windows, green to the tip, winglets only per tier.
+
+Cab B (user): round nose, windows wrap over the front, thin pillar, wider panes. No winglets on B: side equipment housings on tiers 2 and 3 (tier 3 longer, with a work light).
+
+Cab B (user): green area and windows run over the front of the nose and a little underneath. The lower nose is pulled back (tuck 0.22). A first try with tilted rings dented the lower sides.
+
+Cab B: user liked the previous version better. Reverted the over-and-under nose to the round nose with 8 stations.
+
+Cab B (user): removed the side bulge; width never grows past the hull joint width.
+
+Cab B (user): B02 gets a radar dome on the chin; B03 side boxes replaced by round lobes (separate shells, user accepts that).
+
+Cab D rebuilt as one mesh with the B/C rules. Tiers (Claude pick): D02 radar dome under the window, D03 dome and round side lobes.
+
+Cab D (user: B-29 / yacht / Bentley): round bullet nose with glass panes. Tiers (Claude pick): D02 long side windows, D03 also a skylight.
+
+Cab D (user: too many polygons): 23 panes of mixed size in place of 61, one station less at the front.
+
+Cab D tiers (user): tier 1 top and front windows, tier 2 adds side windows, tier 3 adds a sun roof.
+
+Cab D (user): the top window is on D03 only, the full width of the green top, and it meets the front glass.
+
+Cab D03 (user): two pillars run front to back through the moon roof.
+
+Hull B rebuilt as one mesh (limousine): joint section of cab D at both ends, one window line at the cab D side window height. B01 two windows a side, B02 four, B03 adds a moon roof with two pillars behind the turret. Proposal for hull C: glass lounge on the roof; hull D: narrow waist, round rear hips (not narrower than x 2.0, wing and nacelle roots reach inside).
+
+Hull C (yacht, glass lounge: C01 lounge glass, C02 adds hull windows, C03 adds lounge skylight) and hull D (narrow waist, round hips: D01 waist windows, D02 all windows, D03 moon roof) rebuilt as one mesh. No added shapes on any hull now. zsh note: write ${L}0$t, not $L0$t.
+
+Hull D (user: C and D windows too similar, give D a different role): cargo hauler. Wide hold (x 2.6), no side windows. D01 one door a side, D02 four hatches, D03 adds roof doors.
+
+Hull D (user: C and D windows too similar, give D a different role): cargo hauler. Wide hold (x 2.6), no side windows. D01 one door a side, D02 four hatches, D03 adds roof doors.
+
+Civic shuttle part stats by role (civic_stats.py): kind per shape, tiers +15% hp, +5% mass, role stats +25%. Highest part power 46 of 60. Ids not renamed; the parts list shows the kind.

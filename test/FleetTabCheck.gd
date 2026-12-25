@@ -1,0 +1,73 @@
+extends Node
+
+## FLEET tab and loadout screen (system-loadout.md §9) on Main: dock at the start hub, open the
+## tab, fit a module through the screen's own buttons. Windowed for pictures: -- --shots <dir>
+## Godot --path . res://test/FleetTabCheck.tscn --resolution 1920x1080
+
+const _MAIN := preload("res://Main.tscn")
+
+var _fail := 0
+var _shots := ""
+var _docked := false
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	var i := args.find("--shots")
+	if i >= 0 and i + 1 < args.size():
+		_shots = args[i + 1]
+		DirAccess.make_dir_recursive_absolute(_shots)
+	SiteGenerator.set_start_mode("authored")
+	add_child(_MAIN.instantiate())
+	GameEventBus.dock_state_changed.connect(func(_id: int, state: StringName, info: Dictionary) -> void:
+		if info.get("controlled", false):
+			_docked = state == &"docked")
+	_run()
+
+
+func _run() -> void:
+	await get_tree().create_timer(3.0).timeout
+	var ship := PlayerState.get_active_ship()
+	GameEventBus.request_dock.emit(DockPanel.nearest_station_key(ship.global_position,
+			EntityRegistry.of(ship).query(&"station")))
+	while not _docked:
+		await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(1.0).timeout
+	var screen := get_tree().root.find_children("*", "StationScreen", true, false)[0] as StationScreen
+	screen.open_service(&"outfitting")
+	var tab := get_tree().root.find_children("*", "FleetTab", true, false)[0] as FleetTab
+	await _shot("1_fleet")
+	_expect(screen.current_tab() == &"outfitting" and tab.ship_count() >= 1, "fleet tab lists %d ships" % tab.ship_count())
+	var prec := Session.local_record()
+	tab.open_loadout(prec.controlled_id)
+	await _shot("2_loadout")
+	(get_tree().root.find_children("*", "ShipPreview", true, false)[-1] as ShipPreview).highlight("wing_l")
+	await _shot("2b_hover")
+	Session.economy.wallets[EconomyService.account_of(prec.peer_id)] = 5000
+	tab.open_pick("module:hull_shield")
+	_expect(tab.pick_items(true).has("shield_heavy"), "for sale lists the heavy shield")
+	tab._set_sale(true)
+	await _shot("3_picker")
+	tab._buy("shield_heavy")
+	await get_tree().create_timer(1.0).timeout
+	_expect(prec.loadout.get("modules", {}).get("hull_shield") == "shield_heavy", "buy + fit: '%s'" % tab.status_text())
+	tab.open_pick("module:hull_shield")
+	_expect(tab.pick_items(false).has("shield_standard"), "owned lists the old shield")
+	tab.open_pick("part:hull")
+	_expect(tab.pick_items(false).is_empty(), "no owned hull yet")
+	tab.open_pick("")
+	await _shot("4_fitted")
+	print("[FleetTabCheck] RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])
+	get_tree().quit(1 if _fail > 0 else 0)
+
+
+func _shot(name: String) -> void:
+	await get_tree().create_timer(0.5).timeout
+	if _shots != "":
+		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_shots, name])
+
+
+func _expect(ok: bool, what: String) -> void:
+	if not ok:
+		_fail += 1
+	print("[FleetTabCheck] %s: %s" % ["ok  " if ok else "FAIL", what])

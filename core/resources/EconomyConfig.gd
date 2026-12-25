@@ -5,6 +5,8 @@ class_name EconomyConfig
 
 ## Wallet of a new PlayerRecord.
 @export var starting_credits: int = 2000
+## Share of the price paid back for a sold module, weapon, core or part (system-loadout.md §8).
+@export var outfit_sell_fraction: float = 0.5
 ## Seconds between economy ticks.
 @export var tick_sec: float = 600.0
 ## Price change per unit of stock shortfall, before the good's elasticity.
