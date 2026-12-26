@@ -33,3 +33,4 @@ glow_color = Color(0.72, 1, 0.6, 1)
 glow_strength = 2.5
 engine_color = Color(0.6, 1, 0.78, 1)
 culture = "independent"
+stances = {"pirate": "hostile"}

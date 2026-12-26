@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="Doctrine" load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://gameplay/ai/commander/Doctrine.gd" id="doc"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/Tactic.gd" id="tac"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/TacticPhase.gd" id="pha"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/PhaseEnd.gd" id="end"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/orders/OrderMove.gd" id="move"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/orders/OrderAttack.gd" id="attack"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionHostileContact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionOwnLosses.gd" id="losses"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionDistanceToTarget.gd" id="dist"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionTimeInPhase.gd" id="time"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionTargetDestroyed.gd" id="dead"]
+
+[sub_resource type="Resource" id="contact"]
+script = ExtResource("contact")
+
+[sub_resource type="Resource" id="no_contact"]
+script = ExtResource("contact")
+invert = true
+
+[sub_resource type="Resource" id="losses"]
+script = ExtResource("losses")
+fraction = 0.6
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("attack")
+
+[sub_resource type="Resource" id="move_in"]
+script = ExtResource("move")
+distance_m = 450.0
+
+[sub_resource type="Resource" id="move_flank"]
+script = ExtResource("move")
+bearing_deg = 75.0
+distance_m = 450.0
+
+[sub_resource type="Resource" id="close"]
+script = ExtResource("dist")
+within_m = 600.0
+
+[sub_resource type="Resource" id="late"]
+script = ExtResource("time")
+seconds = 25.0
+
+[sub_resource type="Resource" id="dead"]
+script = ExtResource("dead")
+
+[sub_resource type="Resource" id="end_close"]
+script = ExtResource("end")
+condition = SubResource("close")
+next = &"strike"
+
+[sub_resource type="Resource" id="end_late"]
+script = ExtResource("end")
+condition = SubResource("late")
+next = &"strike"
+
+[sub_resource type="Resource" id="end_dead"]
+script = ExtResource("end")
+condition = SubResource("dead")
+
+[sub_resource type="Resource" id="end_lost"]
+script = ExtResource("end")
+condition = SubResource("no_contact")
+
+[sub_resource type="Resource" id="approach"]
+script = ExtResource("pha")
+id = &"approach"
+orders = {&"screen": SubResource("move_flank"), &"*": SubResource("move_in")}
+ends = [SubResource("end_dead"), SubResource("end_lost"), SubResource("end_close"), SubResource("end_late")]
+
+[sub_resource type="Resource" id="strike"]
+script = ExtResource("pha")
+id = &"strike"
+orders = {&"*": SubResource("attack")}
+ends = [SubResource("end_dead"), SubResource("end_lost")]
+
+[sub_resource type="Resource" id="flank"]
+script = ExtResource("tac")
+id = &"flank"
+weight = 10.0
+start = [SubResource("contact")]
+phases = [SubResource("approach"), SubResource("strike")]
+
+[sub_resource type="Resource" id="attack_all"]
+script = ExtResource("tac")
+id = &"rush"
+start = [SubResource("contact")]
+phases = [SubResource("strike")]
+
+[resource]
+script = ExtResource("doc")
+tactics = [SubResource("flank"), SubResource("attack_all")]
+retreat = SubResource("losses")
+target_priorities = Array[String](["armed", "nearest"])

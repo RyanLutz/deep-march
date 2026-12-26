@@ -1,0 +1,167 @@
+# AI Commander and Director — System Specification
+*Tier 2 — System Authority. Status: C1 to C5 built 2026-12-26 (`test/CommanderCheck.tscn`). §12 gives the rules as built.*
+
+Related: `system-ai_behavior.md` (one ship), `system-ai_pilot.md` (flight), `system-fleet_command.md` (orders),
+`../system-locations/system-pirates.md`, `docs/ideas/pirate-presence.md`, `docs/ideas/faction-pirate.md`.
+
+## 1. Purpose
+
+AI factions act as groups. A **commander** coordinates one group in a location. A **director** decides where the
+groups of a faction are and what they do across systems. Both are generic: faction behavior is data only.
+
+## 2. User decisions (2026-12-26)
+
+1. The first build has the fight commander and the raid director.
+2. The system controls all AI factions (pirates, police, traders, military).
+3. A commander knows only what the ships of its group detect.
+4. The test faction is the Civic Transit Union. Pirate doctrines come later, one faction at a time.
+
+## 3. Rules
+
+- No faction id, ship class id or tactic id appears in system code.
+- The commander gives orders through the same instance-bus order signals that the player's fleet uses. It never
+  writes a ship's position, rotation or velocity.
+- Server only. Clients see only the ships.
+- A ship of a player fleet is never in an AI group.
+
+## 4. Levels
+
+| Level | Scope | Decides | Where it runs |
+|---|---|---|---|
+| Director | one per faction | which groups exist, their route and task | server, global |
+| Commander | one per group in a location | tactic, role orders, targets, retreat | inside the location instance |
+| Ship | one ship | flight and fire | `AIController`, `AIPilot` |
+
+A ship in a group obeys its commander's order. With no order it behaves as `system-ai_behavior.md` says.
+
+## 5. Data
+
+| Item | Location | Contents |
+|---|---|---|
+| Faction relations | `data/factions/<id>.tres` | stance to each other faction: hostile, neutral, friendly; a default |
+| Doctrine | `content/doctrines/<id>/doctrine.tres` | tactics with weights and start conditions, retreat limit, target priorities, raid rules |
+| Tactic | resource in or beside the doctrine | phases; per phase one order for each role, and end conditions |
+| Faction | `data/factions/<id>.tres` | the doctrine ids that its group types use |
+
+- **Order:** one small script each. First set: move, attack, form up, hold, withdraw.
+- **Condition:** one small script each. First set: hostile contact, strength ratio, own losses, distance to
+  target, target destroyed, time in phase.
+- **Role:** a tag such as screen, striker, anchor or escorted. It comes from ship data (class or kit part), never
+  from a class name in a tactic. A ship with no matching tag takes the doctrine's default role.
+- **Ability** (grapple, jammer and similar): a tag from a fitted module. Not in the first build.
+
+A phase ends when one of its conditions is true and names the next phase. A tactic with no matching role ships is
+not eligible. The commander selects the eligible tactic with the highest weight.
+
+## 6. Commander
+
+- Created for each group when its ships enter a location; removed when the group has no ships there.
+- Shared contacts: the union of the contacts of the group's ships. A lost contact is kept for a doctrine time,
+  at its last known position.
+- Thinks at a data interval (start value 1 s). Groups are staggered over frames.
+- Target choice uses the doctrine priorities (for example nearest, weakest, armed, carrying cargo).
+- Retreat: when the retreat condition is true, the group flies to the location edge or its anchor and leaves. A
+  ship that leaves does so by thrust.
+- A hostile is decided by faction relations. This replaces the `player` and `enemies` detection groups for ships
+  in groups.
+
+## 7. Director
+
+- Keeps **group records**: faction, group type, ship list (class and variant), system, location, task, strength.
+  A record has no ships until a player is in its location.
+- Tasks: patrol a route, escort traffic, raid, return. Task choice is data in the doctrine.
+- Thinks on a slow data interval (start value 60 s).
+- Raids follow `pirate-presence.md`: from controlled systems into unsecured neighbors, with a cap per region.
+- Losses in a location are written back to the record.
+- Groups in different records do not fight while no player is present (`docs/ideas/offscreen-fleet-battles.md`
+  is not part of this system).
+- Saved state: `system-saving.md` §3, row "AI group records".
+
+## 8. Signals
+
+On `LocationEventBus`. Orders reuse the existing `request_tactical_*`, `request_group_move` and
+`request_formation_destination` signals.
+
+| Signal | Emitted by | Meaning |
+|---|---|---|
+| `contact_changed(ship_id, target_id, seen)` | `AIController` | a ship gained or lost a hostile contact |
+| `group_withdrew(group_id, ship_ids)` | commander | the ships left the location |
+
+## 9. Performance
+
+Metrics `AI.commander` and `AI.director`. Commander time grows with groups, not ships squared. The existing
+StressTest budget applies.
+
+## 10. Build phases
+
+| Phase | Contents | Done when |
+|---|---|---|
+| C1 | faction relations; AI hostility uses them | a headless check: hostile factions engage, neutral ones do not |
+| C2 | group, commander, shared contacts, orders | a CTU patrol group attacks one target together |
+| C3 | tactics, phases, conditions, retreat | CTU patrol and convoy doctrines: flank, escort, withdraw |
+| C4 | director: records, routes, raids, cap | a raid group travels from a source system and arrives |
+| C5 | tuning and performance | StressTest budget holds |
+
+Test checks: every doctrine loads; unknown roles, orders or conditions fail; system code holds no faction id.
+Until pirate ships exist, hostile test groups use the placeholder raider (`axum-fighter-1`).
+
+## 11. Open
+
+- Raid caps, group sizes and intervals: values are tuned in play.
+- What makes a system unsecured beyond §12 (`lawlessness` is 0 everywhere today, `system-sites.md` §12 point 14).
+- Which factions raid: no faction has a `raid` doctrine yet, so the game starts no raids.
+- Ungrouped ships keep their old targets: the placeholder raider does not shoot back at a CTU group.
+- Saving group records (`system-saving.md` §3).
+- Whether the player's escorts can use tactics later.
+
+## 12. As built (2026-12-26)
+
+**Data.**
+- `FactionData`: `default_stance` ("hostile", "neutral", "friendly"), `stances` (faction id → stance),
+  `doctrines` (group type → doctrine id). A group type is a traffic type id or `raid`. A faction's own
+  data gives its stance to others; a faction is friendly to itself. `pirate` is hostile by default;
+  the other factions are hostile to `pirate`.
+- `ShipDefinition.roles`: role tags of the class. Civic Transit Union: roadster `screen`, grand tourer
+  `striker`, shuttle, Atlas and Sovereign `escorted`. Kit parts give no role yet.
+- Doctrine, tactic, phase, order and condition are Resources (`gameplay/ai/commander/`); one `.tres`
+  holds a doctrine and its tactics. `ContentRegistry` loads them and reports faults at start.
+- Orders: move (distance and bearing from the target), attack, form up (on a role), hold, withdraw.
+  Conditions (each can be inverted): hostile contact, strength ratio, own losses, distance to target,
+  target destroyed, time in phase. Target priorities: nearest, weakest, armed, cargo.
+
+**Rules.**
+- A role key `*` in a phase means every ship that no other key names. A tactic is eligible when every
+  named role of its first phase has a ship. A phase end with an empty next phase ends the tactic; the
+  ships get a stop order and fly their route again.
+- A group is one traffic entry of a location (`LocationSpawner`) whose faction has a doctrine for that
+  traffic type, or one raid record. Ships of other factions in the entry, spawn-table ships and player
+  ships are in no group and behave as before.
+- A group ship: it does not use its detection volume. Every `ai_group_scan_sec` (0.5 s, staggered) it
+  takes the ships inside `detection_range` (volumes that see all ships cost too much physics time).
+  Hostiles come from faction relations; under a move order it starts no fight of its own; its leash starts where an engagement starts.
+- A group that is hostile to a player's faction is also in the `enemies` group, so escorts hunt it.
+- A phase with no target sends no move or attack order.
+- Withdraw: the ships fly away from the contacts toward the location edge. A ship leaves the location
+  `leave_distance_m` (doctrine, 6000 m) from where it started to withdraw, or at the edge. It does not
+  fly the whole 100 km. Leaving is not a loss. The retreat condition is permanent.
+
+**Director.**
+- `RaidDirector` is a node of `LocationManager` (server). Values: `data/director_config.tres`. Raid
+  content (ships, chance, duration, AI profile) is in the doctrine.
+- It plans only for the systems where a player is. Target: a location of such a system. Unsecured = not
+  controlled by the raiding faction and either unpopulated or `lawlessness` ≥ `unsecured_lawlessness`.
+  Controlled = the faction is the system owner or owns a location. Source = the nearest controlled
+  system in jump range (the nearest `source_candidates` are checked). Cap = raid groups per target system.
+- Record tasks: travel (`raid_travel_s`) → raid (`raid_duration_s`) → return → removed. The ships appear
+  at an entry point of the location only while a player is there, and fly the station sites as a route.
+  Destroyed ships leave the record; survivors of a freed instance stay in it.
+- Patrol and escort groups come from traffic entries, so the director keeps no record for them. §7
+  "patrol a route, escort traffic" is met this way.
+
+**CTU doctrines.** `ctu_patrol` (traffic type `military`): flank (screen from 75°, the rest straight
+in), then all attack; retreat at 60 % losses. `ctu_convoy` (`trade`): escorted ships withdraw, the
+others form up on them, then attack a hostile inside 600 m; retreat when the seen hostiles have more
+than twice the group's strength.
+
+**C5.** Not tuned in play. A commander thinks once per second; groups are staggered. See decisions_log
+for the StressTest result.

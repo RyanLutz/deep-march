@@ -57,10 +57,16 @@ static func order(rec: PlayerRecord, bus: LocationEventBus, ids: Array) -> void:
 	var lead_ship := reg.get_entity(leader) as Ship
 	var lead_pilot := lead_ship.get_node_or_null("AIPilot") as AIPilot if lead_ship != null else null
 	var cruise := lead_pilot != null and lead_pilot.planned_length() >= SiteGenerator.config().cruise_auto_distance_m
+	send(bus, ship_ids, offsets, members, cruise)
+
+
+## Emits request_group_move for ships that already have their move order (ship_ids[0] = leader).
+## The speed is that of the slowest of `members`. Also used by the AI Commander.
+static func send(bus: LocationEventBus, ship_ids: Array, offsets: Array, members: Array, cruise: bool) -> void:
 	var slowest := INF
 	var count := 0
 	for id in members:
-		var s := reg.get_entity(int(id)) as Ship
+		var s := bus.registry.get_entity(int(id)) as Ship
 		var p := s.get_node_or_null("AIPilot") as AIPilot if s else null
 		if p != null:
 			slowest = minf(slowest, p.cruise_speed(cruise))

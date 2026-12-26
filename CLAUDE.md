@@ -47,6 +47,7 @@ graphify update .
 - `test/FitCheck.tscn` — headless check of the loadout fit rules (slot category, size, power budget, part swap) and stat sums
 - `test/KitClassCheck.tscn` — headless check of the kit classes with a core (`-- --class <id>` for one): every part fits, touches its parent, has the mounts its data names, starts armed, and the hungriest mix stays within the core power
 - `test/FixedCantCheck.tscn` — headless check that a fixed hardpoint cants up to ±2° toward the aim point
+- `test/CommanderCheck.tscn` — headless check of the AI commander and raid director (relations, patrol attacks together, flank, escort, withdraw, raid from a source system; no faction, class or tactic id in system code)
 - `test/TurretCheck.tscn` — headless check that a built-in turret aims within its arc, its hardpoints share the yaw, and other hardpoints still aim alone
 - `test/TurretImportCheck.tscn` — headless check that turrets from a real parts.blend (`test/turret_parts/`, made by its `make_parts.py`) import under their hull parts, share meshes, carry weapons and aim
 - `test/MuzzleHeightCheck.tscn` — windowed check that a shot from a muzzle 1.6 m up is drawn there and falls to the plane

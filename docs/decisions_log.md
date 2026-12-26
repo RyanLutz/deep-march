@@ -4648,3 +4648,9 @@ User: build the largest ship of each pirate clan and judge it in the Ship Viewer
 - Added `autocannon-medium` and `autocannon-large` weapons (first drafts, so guns read on large ships).
 - Ship Viewer now shows the default weapon models (`ShipFactory.build_visual(..., show_weapons)`).
 - Spec updated: yes (system-shipgen.md "Turrets and gun mounts", system-ship_viewer.md)
+## 2026-12-26 — AI commander and director
+User: first build has the fight commander and the raid director; it controls all AI factions; a commander knows only what its ships detect; test with the Civic Transit Union, pirate doctrines later one at a time. Claude proposal in the draft spec: generic orders and conditions in code, tactics and doctrines as data. Spec updated: yes (draft `system-ai/system-ai_commander.md`, not approved).
+
+## 2026-12-26 — AI commander and director built (C1 to C5)
+Claude choices where the draft spec was silent: stances and doctrine ids are fields of `FactionData`; roles are class tags only (no kit-part roles); role key `*` = all other ships; a group is one traffic entry, or one raid record; the director keeps records for raids only (patrol and convoy groups come from traffic); a withdrawing ship leaves 6000 m from its start point instead of flying 100 km to the edge; unsecured = unpopulated or lawlessness at least 0.5; raids target only systems with a player; no faction has raid data yet (the CTU raid exists only in the test). Ungrouped ships are unchanged, so the placeholder raider does not shoot back at a CTU group. Spec updated: yes (`system-ai_commander.md` §12)
+C5 measurement (headless, server only, 250 AI ships + 750 asteroids): ungrouped ships as on HEAD (60 Hz). With all ships in 25 commander groups, detection volumes raised the physics step to 26 ms (24 Hz); group ships now scan by distance every 0.5 s instead (`ai_group_scan_sec`): 60 Hz, `AI.commander` at most 0.07 ms per frame. `StressTest -- --grouped` repeats it.

@@ -33,3 +33,4 @@ glow_color = Color(1, 0.69, 0.25, 1)
 glow_strength = 3.0
 engine_color = Color(1, 0.6, 0.25, 1)
 culture = "frontier"
+default_stance = "hostile"

@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="Doctrine" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://gameplay/ai/commander/Doctrine.gd" id="doc"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/Tactic.gd" id="tac"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/TacticPhase.gd" id="pha"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/PhaseEnd.gd" id="end"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/orders/OrderAttack.gd" id="attack"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/orders/OrderFormUp.gd" id="form"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/orders/OrderWithdraw.gd" id="withdraw"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionHostileContact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionStrengthRatio.gd" id="ratio"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionDistanceToTarget.gd" id="dist"]
+
+[sub_resource type="Resource" id="contact"]
+script = ExtResource("contact")
+
+[sub_resource type="Resource" id="no_contact"]
+script = ExtResource("contact")
+invert = true
+
+[sub_resource type="Resource" id="outgunned"]
+script = ExtResource("ratio")
+ratio = 0.5
+invert = true
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("attack")
+
+[sub_resource type="Resource" id="guard"]
+script = ExtResource("form")
+on_role = &"escorted"
+
+[sub_resource type="Resource" id="flee"]
+script = ExtResource("withdraw")
+
+[sub_resource type="Resource" id="close"]
+script = ExtResource("dist")
+within_m = 600.0
+
+[sub_resource type="Resource" id="end_close"]
+script = ExtResource("end")
+condition = SubResource("close")
+next = &"defend"
+
+[sub_resource type="Resource" id="end_lost"]
+script = ExtResource("end")
+condition = SubResource("no_contact")
+
+[sub_resource type="Resource" id="close_up"]
+script = ExtResource("pha")
+id = &"close_up"
+orders = {&"escorted": SubResource("flee"), &"*": SubResource("guard")}
+ends = [SubResource("end_lost"), SubResource("end_close")]
+
+[sub_resource type="Resource" id="defend"]
+script = ExtResource("pha")
+id = &"defend"
+orders = {&"escorted": SubResource("flee"), &"*": SubResource("attack")}
+ends = [SubResource("end_lost")]
+
+[sub_resource type="Resource" id="run"]
+script = ExtResource("pha")
+id = &"run"
+orders = {&"*": SubResource("flee")}
+
+[sub_resource type="Resource" id="escort"]
+script = ExtResource("tac")
+id = &"escort"
+weight = 10.0
+start = [SubResource("contact")]
+phases = [SubResource("close_up"), SubResource("defend")]
+
+[sub_resource type="Resource" id="scatter"]
+script = ExtResource("tac")
+id = &"scatter"
+start = [SubResource("contact")]
+phases = [SubResource("run")]
+
+[resource]
+script = ExtResource("doc")
+tactics = [SubResource("escort"), SubResource("scatter")]
+retreat = SubResource("outgunned")
+target_priorities = Array[String](["nearest"])

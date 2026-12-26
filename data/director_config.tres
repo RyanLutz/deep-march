@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DirectorConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/DirectorConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+think_s = 60.0
+raid_cap_per_system = 1
+raid_travel_s = 90.0
+unsecured_lawlessness = 0.5
+source_candidates = 8
+arrival_spacing_m = 120.0

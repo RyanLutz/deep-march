@@ -71,10 +71,15 @@ func slot_count() -> int:
 ## Leader-frame offset of slot i (+X right, +Z behind). Past the slot count: the slot
 ## i mod n, moved back by (i div n) extra rows (group moves, F4).
 func slot_offset(i: int) -> Vector3:
-	if _slots.is_empty():
+	return offset_in(_slots, i)
+
+
+## slot_offset for any slot list (the AI Commander reads a formation too).
+static func offset_in(slots: Array, i: int) -> Vector3:
+	if slots.is_empty():
 		return Vector3(0.0, 0.0, float(i + 1) * _BALANCE.group_extra_row_depth)
-	var o: Array = _slots[i % _slots.size()].get("offset", [0.0, 0.0, 0.0])
-	return Vector3(o[0], 0.0, float(o[2]) + floorf(float(i) / float(_slots.size())) * _BALANCE.group_extra_row_depth)
+	var o: Array = slots[i % slots.size()].get("offset", [0.0, 0.0, 0.0])
+	return Vector3(o[0], 0.0, float(o[2]) + floorf(float(i) / float(slots.size())) * _BALANCE.group_extra_row_depth)
 
 
 ## Formation heading: the ship's yaw while it moves at `min_speed` or more, else the old heading

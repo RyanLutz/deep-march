@@ -4,6 +4,8 @@ extends Node3D
 ## every process (RPC node paths must match):
 ##   server:  `--headless res://test/StressTest.tscn -- --server` (dedicated), or `-- --host`
 ##   client:  `res://test/StressTest.tscn -- --join 127.0.0.1 --bot [--quit-after-sec N]`
+## `--grouped`: the AI ships are in commander groups of `group_size` (system-ai_commander.md C5) and the
+## report has `AI.commander`.
 ## The server fills location A (the starting arrival) to `ships` AI ships (two sides
 ## ordered to attack each other) and `entities` physics entities (asteroids), centred on
 ## the entry point where joining players appear. Test-only: AI hull x hull_boost and
@@ -19,6 +21,7 @@ const _HST := preload("res://test/HostedSessionTest.gd")
 @export var hull_boost := 50.0
 @export var report_sec := 5.0
 @export var reengage_sec := 2.0
+@export var group_size := 10
 
 var _inst: LocationInstance
 var _lm: LocationManager
@@ -43,7 +46,7 @@ var _win_start := 0
 const METRICS := ["AIController.state_updates", "Physics.thruster_allocation", "Weapons.update",
 	"ProjectileManager.dumb_update", "ProjectileManager.collision_checks",
 	"ProjectileManager.guided_update", "HitDetection.component_resolve", "Net.snapshot_build",
-	"Net.apply_commands", "Net.snapshot_apply"]
+	"Net.apply_commands", "Net.snapshot_apply", "AI.commander"]
 
 
 func _enter_tree() -> void:   # before the Main child boots: sol_start stays the authored test start
@@ -128,6 +131,11 @@ func _setup_server() -> void:
 	print("[SRV] filled %s: ships=%d asteroids=%d in %d ms" % [_inst.definition.id,
 		_inst.registry.query(&"ship").size(), _inst.registry.query(&"asteroid").size(), Time.get_ticks_msec() - t])
 	_t0 = _now()
+	if OS.get_cmdline_user_args().has("--grouped"):
+		var doctrine := ContentRegistry.get_doctrine(&"ctu_patrol")
+		for side in 2:
+			for k in range(0, (_sides[side] as Array).size(), group_size):
+				Commander.create(_inst, "militia" if side == 0 else "pirate", doctrine, _sides[side].slice(k, k + group_size))
 
 
 func _spawn_ai(side: int, center: Vector3) -> void:

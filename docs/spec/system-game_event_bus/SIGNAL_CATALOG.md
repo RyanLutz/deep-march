@@ -187,6 +187,8 @@ signal ship_damaged(victim: Node, attacker: Node, amount: float)                
 signal ai_state_changed(ship_id: int, old_state: String, new_state: String)       # [I]
 signal ai_target_acquired(ship_id: int, target_id: int)                           # [I]
 signal ai_target_lost(ship_id: int)                                               # [I]
+signal contact_changed(ship_id: int, target_id: int, seen: bool)                  # [I] AIController of a group ship → Commander
+signal group_withdrew(group_id: int, ship_ids: Array)                             # [I] Commander: these ships left the location
 
 # ─── Tactical orders (emitted here by RequestRouter after the ownership check, P5) ─
 signal request_tactical_move(ship_ids: Array, destination: Vector3, queue_mode: String)

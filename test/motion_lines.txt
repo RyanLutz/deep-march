@@ -23,6 +23,7 @@ A6	gameplay/world/Station.gd	station.position = Vector3(center.x - core_centre.x
 # not a physical object
 -	gameplay/ai/AIController.gd	_spawn_position = ship.global_position if ship != null else Vector3.ZERO
 -	gameplay/ai/AIController.gd	_spawn_position.y = 0.0
+-	gameplay/ai/AIController.gd	_spawn_position = (get_parent() as Node3D).global_position * Vector3(1, 0, 1)
 -	gameplay/ai/AIController.gd	_spawn_position = Vector3(ship.global_position.x, 0.0, ship.global_position.z)
 -	gameplay/ai/AIController.gd	_spawn_position = Vector3(ship.global_position.x, 0.0, ship.global_position.z)
 -	gameplay/camera/GameCamera.gd	_galaxy_camera.global_transform = global_transform

@@ -33,6 +33,7 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 | Ship loadouts and hold items per ship, station item storage per player | `system-loadout.md` §11 | Decided; not built |
 | Goods storage per station per player (`PlayerRecord.goods_storage`) | `system-mining.md` §11 | Decided; save not built |
 | Station stock and prices | `system-economy.md` | Open: check the economy spec |
+| AI group records (faction, ships, system, task, losses) | `system-ai_commander.md` §7 | Records built in memory (raid groups only); save not built |
 | Built or captured stations, claims (RTS, station construction) | `docs/ideas/station-construction.md` | Idea only |
 | Chosen start system and difficulty | `system-start_systems.md` | Not saved |
 | Galaxy seed | `core_spec.md`, `world_config.tres` | Data, not saved state |

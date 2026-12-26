@@ -162,6 +162,11 @@ without restructuring the existing transition table:
 Adding a new state means adding its transitions to the table and writing its goal
 production. No existing state logic changes.
 
+### 4.a Group ships (`system-ai_commander.md`, built 2026-12-26)
+
+A ship in an AI group takes its hostiles from faction relations, not from `detection_groups`, and obeys
+its commander's order (`system-ai_commander.md` §12). The rules below are for ships in no group.
+
 ### 4.0 No engagement while docking (`system-docking.md` §11.1)
 
 While the pilot has a dock goal, `_pick_target()` returns no target and a PURSUE / ENGAGE state goes

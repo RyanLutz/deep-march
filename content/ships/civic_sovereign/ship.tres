@@ -8,6 +8,7 @@ ship_class = "civic_sovereign"
 display_name = "Sovereign"
 class_type = "frigate"
 size_class = &"frigate"
+roles = Array[StringName]([&"escorted"])
 base_value = 42000
 description = "Civic Transit Union superyacht frigate built from the kit (hull, bridge, promenade, engine, galleries, fantails). Each part has a role; numbers from assets/blender/shipgen/civic_sovereign.py."
 base_stats = {"cargo_volume": 150, "hp": 200, "mass": 1800, "max_speed": 220, "linear_drag": 0.6, "angular_drag": 3, "steering_brake": 0.5, "alignment_drag_base": 0.3, "thruster_force": 260000, "torque_thrust_ratio": 0.28, "gyration_radius": 1.6, "max_torque": 16000, "power_capacity": 380, "power_regen": 60}
