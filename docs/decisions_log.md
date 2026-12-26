@@ -4636,3 +4636,9 @@ Claude choices: a hauler unloads beside the station without docking (the Atlas i
 
 ## 2026-12-26 — Pirate capital ships, first look builds
 User: build the largest ship of each pirate clan and judge it in the Ship Viewer; the models may leave the class pictures; Maelstrom has no windows or cabins, only round red lenses and thin red lines; keep detail but place it with order; never model parked ships on docks (real ships will dock, mechanic not built). One A01 part per slot. Claude choices: five faction data files (hostile), bluer Draugr and Maelstrom colors against the warm star light, a three-quarter view in the Ship Viewer. Spec updated: yes (`system-shipgen.md`, `system-ship_viewer.md`).
+## 2026-12-18 — Flat vertex style for all new ship kits (moved from feat/blender-ships 2026-12-26)
+
+- User: go back to a simple look for ships. Vertex colours only, no normal maps, no UV unwrapping. The Sol ships will be reworked later.
+- The user later replaced flat shading with smooth shading and marked sharp edges (2026-12-24).
+- Also moved: Ship Viewer star light selector (white by default), idea `ai-part-pipeline.md`.
+- Spec updated: yes (system-shipgen.md "Flat vertex style")

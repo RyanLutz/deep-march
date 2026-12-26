@@ -109,7 +109,7 @@ func _setup_environment() -> void:
 
 func _setup_light() -> void:
 	var cfg: LocationsConfig = LOCATIONS_CONFIG
-	_star.light_color = cfg.star_light_colors.get("yellow_dwarf", Color.WHITE).lerp(Color.WHITE, cfg.light_color_white_mix)
+	_star.light_color = Color.WHITE        # neutral to judge paint; the panel has the game's star colours
 	_star.light_energy = cfg.light_energy_scale
 	_star.shadow_enabled = false
 	_light_yaw = default_light_yaw
@@ -194,6 +194,16 @@ func _build_ui() -> void:
 
 	box.add_child(HSeparator.new())
 	_add_label(box, "Star light")
+	var star_box := OptionButton.new()
+	star_box.add_item("white")
+	for key in LOCATIONS_CONFIG.star_light_colors:
+		star_box.add_item(String(key))
+	star_box.item_selected.connect(func(i: int) -> void:
+		var name := star_box.get_item_text(i)
+		var cfg: LocationsConfig = LOCATIONS_CONFIG
+		_star.light_color = Color.WHITE if name == "white" else \
+			(cfg.star_light_colors[name] as Color).lerp(Color.WHITE, cfg.light_color_white_mix))
+	box.add_child(star_box)
 	_add_slider(box, "Yaw", 0.0, 360.0, _light_yaw, func(v: float) -> void:
 		_light_yaw = v
 		_aim_light())
