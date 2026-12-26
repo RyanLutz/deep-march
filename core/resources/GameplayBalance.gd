@@ -69,6 +69,10 @@ class_name GameplayBalance
 ## Tactical: a left press becomes a drag-select past this many pixels (UI units; R1b B-32).
 @export var tactical_drag_threshold_px: float = 8.0
 
+@export_group("AI Commander")
+## Seconds between the contact scans of a ship in an AI group (system-ai_commander.md §12).
+@export var ai_group_scan_sec: float = 0.5
+
 # ─── Fleet / Group Move (F4, system-fleet_command.md §5.10, system-ai_pilot.md §4.1) ─
 @export_group("Fleet / Group Move")
 ## Leader speed = this × the lowest cruise speed in the group (margin for followers to close gaps).

@@ -16,3 +16,23 @@ class_name FactionData
 @export var engine_color: Color = Color(0.5, 0.75, 1.0)
 @export var culture: String = ""
 @export var name_vocabulary: Dictionary = {}
+
+@export_group("AI")
+## Stance to a faction that `stances` does not name: "hostile", "neutral" or "friendly".
+@export_enum("hostile", "neutral", "friendly") var default_stance: String = "neutral"
+## Faction id → stance (system-ai_commander.md §5).
+@export var stances: Dictionary = {}
+## Group type (a traffic type id, or "raid") → doctrine id (content/doctrines).
+@export var doctrines: Dictionary = {}
+
+
+func stance_to(other: String) -> String:
+	if other == id:
+		return "friendly"
+	return String(stances.get(other, default_stance))
+
+
+## Does faction `a` treat faction `b` as an enemy? An unknown faction `a` is neutral.
+static func hostile(a: String, b: String) -> bool:
+	var f := ContentRegistry.get_faction(a)
+	return f != null and f.stance_to(b) == "hostile"

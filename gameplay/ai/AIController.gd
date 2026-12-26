@@ -57,6 +57,11 @@ const _BALANCE = preload("res://core/resources/default_balance.tres")
 ## layer 1, and AI detection volumes look only at it (system-ai_behavior.md §9, P7).
 const PLAYER_DETECT_LAYER := 1 << 8
 
+## AI group of this ship (system-ai_commander.md), 0 = none. A group ship takes hostiles from the faction
+## relations (not profile.detection_groups) and reports contacts to its Commander.
+var group_id: int = 0
+var _scan_t := 0.0   # group ship: time to the next contact scan
+
 ## Live non-player AI controllers. Feeds the canonical AIController.active_count metric.
 static var _active_ai_count: int = 0
 
@@ -120,11 +125,46 @@ func has_tactical_order() -> bool:
 	return (_pilot != null and _pilot.has_tactical_order()) or _current_state == State.TACTICAL_ATTACK
 
 
+func join_group(id: int) -> void:
+	group_id = id
+	_contacts.clear()
+	_attackers.clear()
+	var detection := get_parent().get_node_or_null("DetectionVolume") as Area3D
+	if detection:   # a group ship scans instead: volumes that overlap every ship cost the physics step
+		detection.monitoring = false
+		detection.collision_mask = 0
+	# Spread the scans of a group over different frames.
+	_scan_t = fmod(EntityRegistry.id_of(get_parent()) * 0.037, _BALANCE.ai_group_scan_sec)
+
+
+## Group ship: the ships inside detection_range (same radius as the DetectionVolume of other ships).
+func _scan_contacts() -> void:
+	var me := get_parent() as Node3D
+	var near := EntityRegistry.of(self).query_radius(&"ship", me.global_position, profile.detection_range)
+	for i in range(_contacts.size() - 1, -1, -1):
+		if not is_instance_valid(_contacts[i]):
+			_contacts.remove_at(i)
+		elif not _contacts[i] in near:
+			_on_detection_volume_body_exited(_contacts[i])
+	for s: Node3D in near:
+		_on_detection_volume_body_entered(s)   # adds a new hostile only
+
+
+## A group ship under a move order does not start a fight on its own: the order comes first.
+func _ordered() -> bool:
+	return group_id != 0 and _pilot != null and _pilot.has_tactical_order()
+
+
 # ─── Physics Process ───────────────────────────────────────────────────────
 
 func _physics_process(delta: float) -> void:
 	if _pilot == null:
 		return
+	if group_id != 0:
+		_scan_t -= delta
+		if _scan_t <= 0.0:
+			_scan_t += _BALANCE.ai_group_scan_sec
+			_scan_contacts()
 	if _current_state == State.TACTICAL_ATTACK and _pilot.has_override():
 		return   # a Fleet Command goal flies the ship (system-ai_pilot.md §5)
 	if _is_player and _current_state != State.TACTICAL_ATTACK:
@@ -239,7 +279,7 @@ func _allows(body: Node3D) -> bool:
 
 ## The nearest contact the stance allows, or null.
 func _pick_target() -> Node3D:
-	if _stance == Stance.HOLD_FIRE or _contacts.is_empty() or (_pilot != null and _pilot.has_dock_goal()):
+	if _stance == Stance.HOLD_FIRE or _contacts.is_empty() or _ordered() or (_pilot != null and _pilot.has_dock_goal()):
 		return null
 	var p := (get_parent() as Node3D).global_position
 	var best: Node3D = null
@@ -256,7 +296,7 @@ func _pick_target() -> Node3D:
 ## PURSUE / ENGAGE go on while the target lives, is in contact (B-3), the stance allows it,
 ## and the ship is inside its leash.
 func _keeps_target() -> bool:
-	if not is_instance_valid(_target) or _target not in _contacts or not _allows(_target):
+	if not is_instance_valid(_target) or _target not in _contacts or not _allows(_target) or _ordered():
 		return false
 	var ship := get_parent() as Node3D
 	return ship.global_position.distance_to(_spawn_position) <= profile.leash_range
@@ -307,7 +347,7 @@ func _on_request_tactical_stop(ship_ids: Array) -> void:
 	if EntityRegistry.id_of(ship) not in ship_ids:
 		return
 	# A stopped fleet ship (also an escort removed from the queue, B-4) holds where it is.
-	if ship.is_in_group("player_fleet"):
+	if ship.is_in_group("player_fleet") or group_id != 0:
 		_spawn_position = Vector3(ship.global_position.x, 0.0, ship.global_position.z)
 		if _current_state == State.IDLE:
 			_pick_new_wander_target()
@@ -336,7 +376,7 @@ func _on_dock_goal(ship_id: int, goal: Dictionary) -> void:
 ## anchor moves there.
 func _on_order_completed(ship_id: int) -> void:
 	var ship := get_parent() as Node3D
-	if ship_id != EntityRegistry.id_of(ship) or not ship.is_in_group("player_fleet"):
+	if ship_id != EntityRegistry.id_of(ship) or not (ship.is_in_group("player_fleet") or group_id != 0):
 		return
 	_spawn_position = Vector3(ship.global_position.x, 0.0, ship.global_position.z)
 	if _current_state == State.IDLE:
@@ -390,6 +430,8 @@ func _predict_aim_position(target: Node3D) -> Vector3:
 # ─── Detection ─────────────────────────────────────────────────────────────
 
 func _in_groups(body: Node) -> bool:
+	if group_id != 0:
+		return body is Ship and FactionData.hostile((get_parent() as Ship).faction, (body as Ship).faction)
 	for g in profile.detection_groups:
 		if body.is_in_group(g):
 			return true
@@ -399,9 +441,13 @@ func _in_groups(body: Node) -> bool:
 func _on_detection_volume_body_entered(body: Node3D) -> void:
 	if body != get_parent() and body not in _contacts and _in_groups(body):
 		_contacts.append(body)
+		if group_id != 0:
+			_event_bus.contact_changed.emit(EntityRegistry.id_of(get_parent()), EntityRegistry.id_of(body), true)
 
 
 func _on_detection_volume_body_exited(body: Node3D) -> void:
+	if group_id != 0 and body in _contacts and _event_bus and is_instance_valid(body):
+		_event_bus.contact_changed.emit(EntityRegistry.id_of(get_parent()), EntityRegistry.id_of(body), false)
 	_contacts.erase(body)   # contact lost: PURSUE / ENGAGE end next frame (B-3)
 	if not is_instance_valid(body) or body.is_queued_for_deletion():
 		_attackers.erase(body)
@@ -431,6 +477,8 @@ func _on_enter_state(state: State) -> void:
 			_pick_new_wander_target()
 			_leg.clear()   # a route ship plans its leg again from where it is
 		State.PURSUE:
+			if group_id != 0:   # a group roams: the leash starts where the engagement does
+				_spawn_position = (get_parent() as Node3D).global_position * Vector3(1, 0, 1)
 			_event_bus.ai_target_acquired.emit(EntityRegistry.id_of(get_parent()), EntityRegistry.id_of(_target))
 		State.ENGAGE:
 			_circle_direction = 1.0 if randf() > 0.5 else -1.0

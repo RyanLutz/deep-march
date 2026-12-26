@@ -34,3 +34,4 @@ glow_strength = 3.0
 engine_color = Color(1, 0.66, 0.12, 1)
 culture = "solar_cult"
 name_vocabulary = {"fighter": {"default": ["Luminary", "Corona", "Zenith", "Solstice", "Ember", "Daybreak"]}}
+stances = {"pirate": "hostile"}

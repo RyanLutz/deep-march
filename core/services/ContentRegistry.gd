@@ -20,6 +20,7 @@ var station_modules: Dictionary = {}  # id -> StationModuleDefinition (system-st
 var stations: Dictionary = {}         # id -> StationDefinition (system-stations.md §6.2)
 var station_roles: Dictionary = {}    # id -> StationRoleDefinition (system-stations.md §13.7)
 var goods: Dictionary = {}            # id -> GoodDefinition (system-economy.md §4.1)
+var doctrines: Dictionary = {}        # id -> Doctrine (system-ai_commander.md §5)
 var _station_config: StationConfig
 var _economy_config: EconomyConfig
 var _mining_config: MiningConfig
@@ -56,6 +57,7 @@ func _ready() -> void:
 	_scan_content_directory("res://content/stations", stations, "station.tres")
 	_scan_content_directory("res://content/station_roles", station_roles, "role.tres")
 	_scan_content_directory("res://content/goods", goods, "good.tres")
+	_scan_content_directory("res://content/doctrines", doctrines, "doctrine.tres")
 	_scan_data_directory("res://data/factions", _factions)
 	_scan_data_directory("res://data/ai_profiles", _ai_profiles)
 	_scan_data_directory("res://data/damage_types", _damage_types)
@@ -63,6 +65,7 @@ func _ready() -> void:
 	_perf.end("ContentRegistry.load")
 	_warn_size_classes()
 	_warn_economy()
+	_check_doctrines()
 
 	print("[ContentRegistry] Loaded: %d ships, %d weapons, %d modules, %d effect atoms, %d effect composites, %d factions, %d AI profiles, %d damage types, %d station modules, %d stations, %d station roles, %d goods" % [
 		ships.size(), weapons.size(), modules.size(),
@@ -79,6 +82,31 @@ func _warn_size_classes() -> void:
 		var sc: StringName = (ships[id] as ShipDefinition).size_class
 		if sc == &"" or not order.has(sc):
 			push_warning("ContentRegistry: ship '%s' has size_class '%s' (not in ship_size_order); it cannot dock" % [id, sc])
+
+
+func get_doctrine(id: StringName) -> Doctrine:
+	return doctrines.get(String(id), null)
+
+
+## Every role tag of every ship class.
+func known_roles() -> Array:
+	var out: Array = []
+	for s: ShipDefinition in ships.values():
+		for r in s.roles:
+			if not r in out:
+				out.append(r)
+	return out
+
+
+func _check_doctrines() -> void:
+	var roles := known_roles()
+	for id: String in doctrines:
+		for e: String in (doctrines[id] as Doctrine).errors(roles):
+			push_error("ContentRegistry: doctrine '%s': %s" % [id, e])
+	for f: FactionData in _factions.values():
+		for d: Variant in f.doctrines.values():
+			if not doctrines.has(String(d)):
+				push_error("ContentRegistry: faction '%s' names unknown doctrine '%s'" % [f.id, d])
 
 
 ## Role targets and module lines that name an unknown good are ignored by the economy (system-economy.md §11).

@@ -598,6 +598,7 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 				if drop != "" and not parent.has_meta(&"cargo_drop_hooked"):
 					parent.set_meta(&"cargo_drop_hooked", true)
 					LocationEventBus.of(parent).ship_destroyed.connect(LocationSpawner._drop_cargo.bind(parent))
+				var group: Array = []
 				for k in n:
 					if entities >= max_entities or ships >= max_ships:
 						warned = _warn_once(warned, parent)
@@ -624,8 +625,10 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 						ai.route.assign(route.map(func(a: Array) -> Vector3: return _xz(a)))
 						ai.route_dwell.assign(route.map(func(a: Array) -> float: return float(a[2])))
 						ai.route_index = (j + 1) % route.size()
+					group.append(ship)
 					entities += 1
 					ships += 1
+				_make_group(parent, String(entry.get("faction", "")), String(entry.get("traffic_type", "")), group)
 			"site_objects":   # site entities (system-sites.md §6.1); placed at spawn only
 				for o: Dictionary in entry.get("objects", []):
 					if entities >= max_entities:
@@ -675,6 +678,16 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 	var built_in := parent as LocationInstance
 	if built_in != null and built_in.definition != null:   # no build of this system left running
 		AsteroidMeshBuilder.wait_system(String(LocationDirectory.system_of(built_in.definition.id)))
+
+
+## The ships of one traffic entry are one AI group when their faction has a doctrine for that type
+## (system-ai_commander.md §5). The ships of another faction in the entry are left alone.
+# ponytail: one group per entry, spread over its routes; split by route if a convoy must start together
+static func _make_group(parent: Node, faction: String, group_type: String, ships: Array) -> void:
+	var f := ContentRegistry.get_faction(faction)
+	var doctrine := ContentRegistry.get_doctrine(StringName(f.doctrines.get(group_type, ""))) if f != null else null
+	if doctrine != null and not ships.is_empty():
+		Commander.create(parent, faction, doctrine, ships)
 
 
 ## `net_id` > 0: a client replica with the server's id (system-netcode.md §5.3), frozen.

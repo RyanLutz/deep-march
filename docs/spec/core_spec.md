@@ -217,6 +217,8 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | AI state machine updates | `AIController.state_updates` |
 | Active AI ships (count) | `AIController.active_count` |
 | Group path planning + avoidance checks (F4) | `AIPilot.path_plan` |
+| One commander think (per group, about 1 per second) | `AI.commander` |
+| Raid director planning pass | `AI.director` |
 | Ship thruster allocation | `Physics.thruster_allocation` |
 | Active physics bodies (count; nodes in group `physics_bodies`, all instances, sampled 1 Hz by GameBootstrap) | `Physics.active_bodies` |
 | Mode switch (`game_mode_changed` emission with its listeners) | `FleetCommand.mode_switch` |

@@ -59,6 +59,9 @@ func _ready() -> void:
 	GameEventBus.gate_jump_requested.connect(_on_warp_requested.bind(true))   # S9 (system-sites_gate.md §5)
 	GameEventBus.warp_retarget_requested.connect(_on_warp_retarget_requested)
 	GameEventBus.peer_joined.connect(_on_peer_joined)
+	var director := RaidDirector.new()   # system-ai_commander.md §7, server only
+	director.name = "RaidDirector"
+	add_child(director)
 
 	_start.call_deferred()
 
