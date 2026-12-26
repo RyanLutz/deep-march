@@ -71,24 +71,24 @@ func _ready() -> void:
 		p.queue_free()
 
 	# scan: the smuggler hold hides 4 vu
-	ship.set_cargo({"combat_stims": 30, "iron_ore": 2})
+	ship.set_cargo({"combat_stims": 30, "iron": 2})
 	_expect(TradeEncounters.found_by_scan(ship.cargo, 4.0) == {"combat_stims": 10}, "hidden volume covers 20 stims")
 	before = eco.balance(EconomyService.account_of(prec.peer_id))
 	enc.seize(ship)
-	_expect(not ship.cargo.has("combat_stims") and ship.cargo.has("iron_ore") and eco.balance(EconomyService.account_of(prec.peer_id)) < before, "scan seizes and fines")
+	_expect(not ship.cargo.has("combat_stims") and ship.cargo.has("iron") and eco.balance(EconomyService.account_of(prec.peer_id)) < before, "scan seizes and fines")
 
 	# destroyed ship drops half, a second ship picks it up
-	ship.set_cargo({"iron_ore": 8})
+	ship.set_cargo({"iron": 8})
 	enc._on_ship_destroyed(ship, Vector3(400, 0, 0), "")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var drops := get_children().filter(func(n: Node) -> bool: return n is SiteBody and (n as SiteBody).look.get("loot", {}).get("good", "") == "iron_ore")
+	var drops := get_children().filter(func(n: Node) -> bool: return n is SiteBody and (n as SiteBody).look.get("loot", {}).get("good", "") == "iron")
 	_expect(drops.size() == 1 and int(drops[0].look["loot"]["units"]) == 4, "a destroyed ship drops half its ore")
 	ship.set_cargo({})
 	ship.global_position = Vector3(400, 0, 0)   # test placement only
 	await get_tree().physics_frame
 	enc._pick_up(ship)
-	_expect(int(ship.cargo.get("iron_ore", 0)) == 4, "picked up: %s" % [ship.cargo])
+	_expect(int(ship.cargo.get("iron", 0)) == 4, "picked up: %s" % [ship.cargo])
 
 	# black market
 	eco.set_station("test#black", &"black_market", [])

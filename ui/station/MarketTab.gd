@@ -23,6 +23,7 @@ var _pending: bool = false
 var _result: String = ""
 var _ships: Array = []
 var _storage: Dictionary = {}
+var _goods: Dictionary = {}    # goods in station storage; SELL uses them after the holds
 var _view: int = 0             # 0 goods, 1 items, 2 contracts, 3 remembered prices
 var _offers: Array = []
 var _accepted: Array = []
@@ -301,6 +302,7 @@ func set_context(key: String, waiting: bool) -> void:
 func set_info(info: Dictionary) -> void:
 	_ships = (info.get("ships", []) as Array).duplicate(true)
 	_storage = (info.get("storage", {}) as Dictionary).duplicate()
+	_goods = (info.get("goods", {}) as Dictionary).duplicate()
 	if is_node_ready():
 		_rebuild()
 
@@ -542,8 +544,8 @@ func _row() -> Dictionary:
 ## Units of a good in the holds of all own docked ships (what SELL can use).
 func _held(good: String) -> int:
 	if _ships.is_empty():
-		return int(_cargo.get(good, 0))
-	var n := 0
+		return int(_cargo.get(good, 0)) + int(_goods.get(good, 0))
+	var n := int(_goods.get(good, 0))
 	for ship: Dictionary in _ships:
 		n += int(ship.get("cargo", {}).get(good, 0))
 	return n

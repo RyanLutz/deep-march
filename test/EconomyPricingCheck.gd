@@ -9,7 +9,7 @@ var _cfg: EconomyConfig
 
 func _ready() -> void:
 	_cfg = ContentRegistry.get_economy_config()
-	var ore := ContentRegistry.get_good(&"iron_ore")      # base 20, elasticity 1.0
+	var ore := ContentRegistry.get_good(&"iron")      # base 25, elasticity 1.0
 	var kits := ContentRegistry.get_good(&"medical_kits") # base 120, elasticity 0.6
 
 	# factor
@@ -21,7 +21,7 @@ func _ready() -> void:
 	_expect(Pricing.factor(50, 100, 1.0, _cfg) > Pricing.factor(80, 100, 1.0, _cfg), "less stock, higher price")
 
 	# unit price: spread, rounding
-	_expect(Pricing.unit_price(ore, 100, 100, &"buy", _cfg) == 21 and Pricing.unit_price(ore, 100, 100, &"sell", _cfg) == 19, "ore at reference: buy 21, sell 19")
+	_expect(Pricing.unit_price(ore, 100, 100, &"buy", _cfg) == 27 and Pricing.unit_price(ore, 100, 100, &"sell", _cfg) == 23, "iron at reference: buy 27, sell 23")
 	_expect(Pricing.unit_price(kits, 100, 100, &"buy", _cfg) == 126 and Pricing.unit_price(kits, 100, 100, &"sell", _cfg) == 114, "kits at reference: buy 126, sell 114")
 	for stock in [0, 10, 50, 100, 150, 200]:
 		_expect(Pricing.unit_price(ore, stock, 100, &"buy", _cfg) > Pricing.unit_price(ore, stock, 100, &"sell", _cfg), "buy > sell at stock %d" % stock)
@@ -47,15 +47,15 @@ func _ready() -> void:
 
 	# flows and market goods
 	var lines := [
-		{"inputs": {"iron_ore": 4}, "outputs": {"steel_ingots": 2}, "cycles": 10},
+		{"inputs": {"iron": 4}, "outputs": {"steel_ingots": 2}, "cycles": 10},
 		{"inputs": {"scrap_metal": 4}, "outputs": {"steel_ingots": 2}, "cycles": 5},
 		{"inputs": {"steel_ingots": 1}, "outputs": {}, "cycles": 2},
 	]
 	var f := Pricing.flows(lines)
-	_expect(f["iron_ore"] == {"demand": 40, "supply": 0}, "flows: ore demand 40")
+	_expect(f["iron"] == {"demand": 40, "supply": 0}, "flows: ore demand 40")
 	_expect(f["steel_ingots"] == {"demand": 2, "supply": 30}, "flows: ingots demand 2, supply 30")
 	_expect(f["scrap_metal"]["demand"] == 20, "flows: scrap demand 20")
-	_expect(Pricing.market_goods({"ration_packs": 40}, lines) == ["iron_ore", "ration_packs", "scrap_metal", "steel_ingots"], "market goods: targets + line goods, sorted")
+	_expect(Pricing.market_goods({"ration_packs": 40}, lines) == ["iron", "ration_packs", "scrap_metal", "steel_ingots"], "market goods: targets + line goods, sorted")
 	_expect(Pricing.flows([]).is_empty(), "no lines: no flows")
 
 	print("[EconomyPricingCheck] RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])

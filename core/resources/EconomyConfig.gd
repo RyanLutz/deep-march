@@ -5,6 +5,8 @@ class_name EconomyConfig
 
 ## Wallet of a new PlayerRecord.
 @export var starting_credits: int = 2000
+## Ship class -> credits, sold at a station with the `construction` function (system-mining.md §8).
+@export var ship_prices: Dictionary = {"civic_atlas": 30000}
 ## Share of the price paid back for a sold module, weapon, core or part (system-loadout.md §8).
 @export var outfit_sell_fraction: float = 0.5
 ## Hold space of one ship part in a hold (modules, weapons and cores carry their own volume).

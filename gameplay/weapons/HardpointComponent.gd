@@ -10,6 +10,8 @@ var hardpoint_type: String = "fixed"  # fixed, gimbal, partial_turret, full_turr
 var size: String = "small"
 var fire_arc_degrees: float = 0.0
 var fire_groups: Array[int] = []  # 0-based indices (converted from 1-based JSON)
+## Fired by a Mine order (MiningOrders, server), whatever the fire groups say.
+var order_fire: bool = false
 
 # ─── Heat System ─────────────────────────────────────────────────────────────
 var heat_capacity: float = 0.0
@@ -77,6 +79,8 @@ func should_fire(input_fire: Array[bool]) -> bool:
 	if is_overheated:
 		return false
 
+	if order_fire:
+		return true
 	# Check if any of our fire groups are active
 	for group_idx in fire_groups:
 		if group_idx < input_fire.size() and input_fire[group_idx]:

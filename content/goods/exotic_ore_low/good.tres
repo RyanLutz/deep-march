@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GoodDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GoodDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"exotic_ore_low"
+display_name = "Exotic Ore (Low)"
+description = "Unrefined exotic ore, low grade. A refinery station makes materials from it."
+category = &"raw"
+volume = 1.0
+mass = 2.0
+base_price = 40
+elasticity = 1.0

@@ -72,6 +72,7 @@ static func generate(locations: Array[LocationDefinition], manifest: Dictionary,
 		PerformanceMonitor.end("Sites.generate")
 	if is_searched_start(system_id, galaxy_seed):
 		_ensure_start_hub(locations, galaxy_seed, cfg)
+		_ensure_start_field(locations, galaxy_seed, cfg)
 
 
 ## Owner of a populated system (§5 Owner): the first `faction` of a station entry in the system
@@ -357,6 +358,38 @@ static func _ensure_start_hub(locations: Array[LocationDefinition], galaxy_seed:
 		"heading_deg": rng.randf() * 360.0,
 		"owner": best.faction if def.owner_required else &"",
 	})
+
+
+## Search start (system-mining.md §9): the start location gets an asteroid field when it has none.
+static func _ensure_start_field(locations: Array[LocationDefinition], galaxy_seed: int, cfg: SitesConfig) -> void:
+	var def: SiteDefinition = ContentRegistry.sites.get("asteroid_field")
+	for loc in locations:
+		if def == null or not loc.sites.any(_is_large_station):
+			continue
+		if loc.sites.any(func(st: Dictionary) -> bool: return String(st.site_id) == "asteroid_field"):
+			return
+		var scfg := ContentRegistry.get_station_config()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(str(galaxy_seed) + String(loc.id) + "/start_field")
+		var fld := field_of(def, "%s/%d" % [loc.id, loc.sites.size()], galaxy_seed)
+		fld["density"] = maxf(float(fld["density"]), 0.5)   # never an almost empty start field
+		var feet := _feet(loc)
+		for st: Dictionary in loc.sites:
+			feet.append([st.position, footprint(ContentRegistry.sites[String(st.site_id)], scfg)])
+		var area := (loc.radius if loc.radius > 0.0 else LocationDirectory.config().default_radius) * cfg.site_area_fraction
+		loc.sites.append({
+			"site_id": &"asteroid_field",
+			"position": _place(rng, area, float(fld["radius"]), feet, scfg, scfg.generation_try_limit),
+			"heading_deg": rng.randf() * 360.0,
+			"owner": &"",
+			"field": fld,
+		})
+		return
+
+
+static func _is_large_station(st: Dictionary) -> bool:
+	var d: SiteDefinition = ContentRegistry.sites.get(String(st.site_id))
+	return d != null and d.category == "station" and d.size_class == "large"
 
 
 ## Location the new game starts in (§8): the start system's location with a large station, else its arrival.

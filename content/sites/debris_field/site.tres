@@ -23,7 +23,7 @@ params = {
 "mass": 20.0,
 "radius": 800.0,
 "rock": {
-"good": &"iron_ore",
+"good": &"iron",
 "share": 0.35,
 "tier": "small"
 },

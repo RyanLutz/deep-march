@@ -229,6 +229,9 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | Escort queue size (count, local player) | `FleetCommand.escort_queue_size` |
 | Active ships (count) | `Ships.active_count` |
 | Hit detection / component resolve (wraps `DamageResolver._on_projectile_impact`, per hit, R1a) | `HitDetection.component_resolve` |
+| Mining beam hit on an ore body, per tick (mining M2) | `Mining.beam` |
+| Refine request on the server (mining M3) | `Mining.refine` |
+| Mine, ore transport and unload orders, per tick (mining M5) | `Mining.orders` |
 | Weapon component update, per weapon (P7) | `Weapons.update` |
 | Content registry startup scan | `ContentRegistry.load` |
 | Ship assembly | `ShipFactory.assemble` |

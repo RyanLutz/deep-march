@@ -62,6 +62,14 @@ static func generate_station(rng: RandomNumberGenerator, role: StationRoleDefini
 	var centre: Vector3 = layout.core_centre_cells()
 	var target: int = int(layout.capacity() * rng.randf_range(role.fill_min, role.fill_max))
 
+	# 0. Fixed modules of the role (empty for most roles, so their draws keep).
+	for id in role.modules:
+		var one: Array[StationModuleDefinition] = cands.filter(func(m: StationModuleDefinition) -> bool: return m.id == id)
+		if not one.is_empty() and not _place_first(rng, layout, one, config, centre):
+			_place_first(rng, layout, _weighted_order(rng, _with_function(cands, &"structure")), config, centre)
+			if not _place_first(rng, layout, one, config, centre):
+				unmet.append(id)
+
 	# 1. Required functions.
 	# Each pick keeps room for the cheapest module of every requirement still to come, so one big
 	# module (a capital dock) does not use up the capacity.
@@ -129,6 +137,7 @@ static func plan_site(location_id: StringName, galaxy_seed: int, planet_type: St
 	var cores: Array = config.core_sizes.get(String(entry.get("core_size", "")), [])
 	var sized := sorted_roles.filter(func(r: StationRoleDefinition) -> bool:
 		return r.core_choices.any(func(c: Dictionary) -> bool: return StringName(c.get("module_id", &"")) in cores))
+	var all_roles := sorted_roles.duplicate()   # the start role is used at a site of any core size
 	if not sized.is_empty():
 		sorted_roles.assign(sized)
 	var count: int = rng.randi_range(int(entry.get("count_min", 1)), maxi(int(entry.get("count_min", 1)), int(entry.get("count_max", 1))))
@@ -145,7 +154,7 @@ static func plan_site(location_id: StringName, galaxy_seed: int, planet_type: St
 	for i in count:
 		var role: StationRoleDefinition = forced if forced != null else pick_role(rng, sorted_roles, planet_type, used)
 		if i == 0 and forced == null and entry.has("first_role"):   # the start station (§13.7 step 2)
-			var first := sorted_roles.filter(func(r: StationRoleDefinition) -> bool: return r.id == StringName(entry["first_role"]))
+			var first := all_roles.filter(func(r: StationRoleDefinition) -> bool: return r.id == StringName(entry["first_role"]))
 			if not first.is_empty():
 				role = first[0]
 		if role == null:

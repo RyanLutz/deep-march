@@ -189,7 +189,7 @@ const STATION_INFO_PERSONNEL := "PERSONNEL  NONE YET"
 ## Service function id → tab name. An id not listed shows its own name in capitals.
 const STATION_SERVICE_NAMES := {
 	"repair": "REPAIR", "refuel": "REFUEL", "market": "MARKET", "storage": "STORAGE",
-	"construction": "SHIPYARD", "ore_processing": "ORE PROCESSING", "manufacturing": "MANUFACTURING",
+	"construction": "SHIPYARD", "ore_processing": "REFINE", "manufacturing": "MANUFACTURING",
 	"survey": "SURVEY", "outfitting": "FLEET",
 }
 ## Dock refusal / end reason (system-docking.md §7.1, §8.1, §8.3) -> header text.
@@ -230,6 +230,23 @@ const ECONOMY_REASON_TEXT := {
 	"station_full": "STATION FULL", "no_service": "SERVICE NOT WORKING", "busy": "SHIP IS UNDOCKING",
 	"not_stored": "SHIP NOT STORED HERE",
 }
+# ─── Refine and shipyard tabs (system-mining.md §7, §8) ──────────────────────
+const REFINE_TEXT_FEE      := "REFINE FEE  %d CR PER UNIT"
+const REFINE_TEXT_HOLD     := "%s HOLD"
+const REFINE_TEXT_STORAGE  := "STATION STORAGE"
+const REFINE_TEXT_UNITS    := "UNITS"
+const REFINE_TEXT_NO_ORE   := "NO ORE IN YOUR HOLDS OR IN STATION STORAGE"
+const REFINE_BUTTON        := "REFINE  %d CR"
+const REFINE_TEXT_RESULT   := "OUTPUT"
+const REFINE_TEXT_LINE     := "+%d  %s"
+const REFINE_TEXT_TO_STORAGE := "  (%d TO STORAGE)"
+const REFINE_TEXT_DONE     := "REFINED %d UNITS · %d CR"
+const REFINE_REASON_TEXT   := {"no_cargo": "NO ORE", "not_for_sale": "NOT FOR SALE", "no_berth": "NO BERTH FOR THIS SHIP"}
+const SHIPYARD_BUTTON_BUY  := "BUY"
+const SHIPYARD_TEXT_HOLD   := "HOLD"
+const SHIPYARD_TEXT_PRICE  := "PRICE"
+const SHIPYARD_TEXT_DELIVERY := "Default fit. Delivered to this station. Leaves the bay with your ship."
+const SHIPYARD_TEXT_BOUGHT := "BOUGHT %s · %d CR"
 # ─── Fleet tab and loadout screen (system-loadout.md §9) ─────────────────────
 const FLEET_SIDE_W     := 220.0   # weapons column, UI px
 const FLEET_PARTS_W    := 270.0   # parts and picker column, UI px
@@ -320,6 +337,14 @@ const ECON_TEXT_NOTHING_TO_REPAIR := "NOTHING TO REPAIR"
 const ECON_TEXT_REPAIRED     := "REPAIRED %d SHIP(S) · %d CR"
 const ECON_TEXT_REPAIR_WAITING := "REPAIR BLOCKED WHILE UNDOCKING"
 # ─── Toasts (system-ui_design.md, Toasts) ───────────────────────────────────
+const MINING_HOLD_FULL   := "HOLD FULL"
+## Status of a Tactical mining order (`work_order_changed`): [tone, text]. %s = ship name, %d = ore units.
+const WORK_ORDER := {
+	&"mining": [&"info", "%s: MINING"], &"transport": [&"info", "%s: ORE TRANSPORT"], &"unload": [&"info", "%s: UNLOAD TRIP"],
+	&"unloaded": [&"success", "%s: %d ORE IN STATION STORAGE"], &"done": [&"info", "%s: TRIP DONE"],
+	&"hold_full": [&"warning", "%s: HOLD FULL"], &"no_ore": [&"warning", "%s: NO MORE ORE"],
+	&"no_refinery": [&"warning", "%s: NO REFINERY HERE"], &"lost": [&"warning", "%s: SHIP TO FOLLOW IS LOST"],
+}
 const TOAST_SEC          := 4.0
 const TOAST_COOLDOWN_SEC := 5.0
 const TOAST_MAX          := 3

@@ -95,7 +95,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `galaxy_select_requested` | G | Galaxy-map panel row click; `GameCamera` selects the star and centres the map on it |
 | `request_tactical_move` | G→I | |
 | `request_tactical_attack` | G→I | StanceController and EscortQueue (server) emit it through `RequestRouter.emit_server` |
-| `request_tactical_mine` | G→I | No instance listener (mining not built); `RequestRouter.note_order` marks nothing away (B-5) |
+| `request_tactical_mine`, `request_tactical_transport`, `request_tactical_unload` | G→I | `MiningOrders` (`system-mining.md` §6); marks escorts away, `navigation_order_completed` clears it |
 | `request_tactical_dock` | G→I | `ship_ids, station_key`; `RequestRouter` turns it into `dock_requested` per instance bus (`system-docking.md §8.1`). No emitter on the client yet (D2: right click on a station) |
 | `request_dock` | G→I | `station_key`; the controlled ship and its free escorts dock by autopilot; `RequestRouter._request_dock` (D3: `DockPanel`, key G) |
 | `request_undock` | G→I | `ship_ids` (empty = the controlled ship); `RequestRouter` → `undock_requested` on every instance bus (D3/D4: `DockPanel`) |
@@ -147,9 +147,12 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `repair_quote_requested` | I | `peer_id, station_key`; `RequestRouter` (docked check) → `DockingService` |
 | `station_economy_changed` | I | `station_key, role, lines`; `Station.announce_economy` → `EconomyService` (server; connected to every server bus) |
 | `request_dock_goal` | I | `ship_id, goal`; `DockingService` → `AIPilot` (listener in D2; `{}` = no goal) |
+| `request_work_goal` | I | `ship_id, goal`; `MiningOrders` → `AIPilot`, `AIController`, `DockingService` (`{}` = no goal) |
 | `peer_ships_removed` | I | `peer_id`; `Session` at the end of the disconnect grace → `DockingService` |
 | `location_last_player_left` | I | `location_id`; server `LocationManager` when the last player leaves and the instance sleeps → the snapshots registered with `SiteStateStore.watch` (Build 1, `system-sites_natural.md` §4) |
 | `site_discovered` | I | `peer_id, location_id, site_key, discover_xp`; server `DiscoveryService` (S4, `system-sites.md` §6). No listener yet (experience is not designed) |
+| `ore_mined` | I+M | `ship, body, good, units_left`; server `DamageResolver`, one per ore unit (`system-mining.md` §5) → `PlayerState` (units of replica bodies) |
+| `mining_hold_full` | I+M(owner) | `ship`; server `DamageResolver`, at most once per second → `PilotHUD` toast HOLD FULL |
 | `resource_dropped` | I | `position, good, units, site_key`; server `SiteBody` on destruction (`system-sites_natural.md` §3). No listener yet |
 | `site_discovered` | G (owner) | Same args; `DiscoveryService` → the discovering peer only (`Session.client_emit`) → `PlayerState` (visible set), client `LocationManager` (builds a discovered station in the replica). Build 10: also to a group member or manual share target with `discover_xp` 0 |
 | `loadout_changed` | I+M(owner) | Reserved (station and loadout) |
@@ -352,7 +355,7 @@ and resolve them through the instance `EntityRegistry`.
 |---|---|---|---|
 | `request_tactical_move` | `ship_ids: Array, destination: Vector3, queue_mode: String` | TacticalInputHandler, EscortQueue (server) | RequestRouter → GroupMove → `request_group_move`; AIController, AIPilot; `PlayerRecord.note_order` (escort away-on-orders) |
 | `request_tactical_attack` | `ship_ids: Array, target_id: int, queue_mode: String` | TacticalInputHandler, StanceController (defensive fan-out), EscortQueue (server) | AIController, AIPilot; `PlayerRecord.note_order` (away-on-orders) |
-| `request_tactical_mine` | `ship_ids: Array, asteroid_id: int, queue_mode: String` | TacticalInputHandler | No instance listener (mining not built) |
+| `request_tactical_mine` | `ship_ids: Array, asteroid_id: int, queue_mode: String` | TacticalInputHandler, LocalMapView | MiningOrders |
 | `request_tactical_dock` | `ship_ids: Array, station_key: String` | *(client emitter in D2)* | RequestRouter → `dock_requested` |
 | `request_tactical_stop` | `ship_ids: Array` | TacticalInputHandler, EscortQueue (recall / remove), LocationManager, Session (server) | AIController, AIPilot |
 | `request_tactical_set_stance` | `ship_id: int, stance: int` | ContextMenu | RequestRouter → owner's StanceController |

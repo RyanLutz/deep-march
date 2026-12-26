@@ -71,7 +71,7 @@ func _destroy() -> void:
 	var fld := _field()
 	if fld != null and not _replica:
 		fld.rock_destroyed(int(look["field_cell"]))   # stays gone while the instance lives
-	var units := drop_units()
+	var units := 0 if look.get("units", 1) == 0 else drop_units()   # mined out: the ore is in a hold
 	if units > 0 and _event_bus != null:
 		_event_bus.resource_dropped.emit(global_position, StringName(look.get("good", "")), units,
 				String(look.get("site_key", "")))
@@ -88,9 +88,52 @@ func drop_units() -> int:
 	return roundi(base * (dm + (1.0 - dm) * float(look["richness"])))
 
 
-## Units a proper harvest of this body gives (more than destroying it, §3). Harvesting is not built.
+## Units a mining beam gets from this body when it is full (more than destroying it, §3; system-mining.md §4.4).
 func harvest_units() -> int:
 	return int(ceil(float(drop_units()) * float(look.get("harvest_mult", 1.0))))
+
+
+## Ore units left. `look.units` exists after the first mined unit, so a late joiner gets it with the look.
+func units_left() -> int:
+	return int(look["units"]) if look.has("units") else harvest_units()
+
+
+func is_mineable() -> bool:
+	return look.has("ore_type") and units_left() > 0
+
+
+func ore_good() -> StringName:
+	return Mining.ore_good(String(look.get("ore_type", "")), String(look.get("grade", "")))
+
+
+## Server: takes `n` units (at most units_left). At 0 the body is destroyed without a drop, also a body
+## that weapons cannot destroy (system-mining.md §4.4).
+func take_ore(n: int) -> void:
+	var left := maxi(0, units_left() - n)
+	look["units"] = left
+	var fld := _field()
+	if fld != null:
+		fld.set_units(int(look["field_cell"]), left)
+	if left == 0:
+		_destroy()
+
+
+## True when a scan from one of `centres` (positions in the location) marked this body: mineable and in
+## scan range (system-mining.md §4.6). Server: PlayerRecord.ore_scans. Client: PlayerState.ore_scans.
+func is_scanned(centres: Array) -> bool:
+	if not is_mineable():
+		return false
+	var r2 := pow(SiteGenerator.config().scan_range_m, 2.0)
+	for c: Vector3 in centres:
+		if _flat(position - c) <= r2:
+			return true
+	return false
+
+
+## "Metallic Ore (High)   12 units": hover text of a marked body.
+func ore_text() -> String:
+	var g: GoodDefinition = ContentRegistry.goods.get(String(ore_good()))
+	return "%s   %d units" % [g.display_name if g != null else String(ore_good()), units_left()]
 
 
 ## The shared mesh: by site key and object index, the same on every peer.
@@ -112,7 +155,7 @@ func setup_mesh(scale_factor: float) -> void:
 	match shape:
 		"sphere":
 			if look.has("asteroid_type") and not (look.has("tint") or look.has("glow")):
-				_build_generated(s, String(look["asteroid_type"]), float(look.get("richness", 0.5)),
+				_build_generated(s, Mining.look_type(look), float(look.get("richness", 0.5)),
 						String(look.get("site_key", "")) if bool(look.get("unique_mesh", false)) else "")
 			else:
 				_build_sphere(s)

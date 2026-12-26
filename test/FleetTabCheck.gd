@@ -18,6 +18,7 @@ func _ready() -> void:
 		_shots = args[i + 1]
 		DirAccess.make_dir_recursive_absolute(_shots)
 	SiteGenerator.set_start_mode("authored")
+	TestFleet.add_escorts()
 	add_child(_MAIN.instantiate())
 	GameEventBus.dock_state_changed.connect(func(_id: int, state: StringName, info: Dictionary) -> void:
 		if info.get("controlled", false):
@@ -86,7 +87,7 @@ func _run() -> void:
 	var far: Dictionary = market._seen[0].duplicate(true)
 	far.merge({"key": "test#far", "name": "Far Test Station", "age_s": 400}, true)
 	for r: Dictionary in far["rows"]:
-		r["sell_price"] = int(r["sell_price"]) * (2 if r["good"] in ["iron_ore", "steel_ingots"] else 1)
+		r["sell_price"] = int(r["sell_price"]) * (2 if r["good"] in ["iron", "steel_ingots"] else 1)
 	market._on_board(prec.docked_at, market.offers(), market.accepted_contracts(), market._seen + [far])
 	_expect(market.best_routes().size() == 2 and market.best_routes()[0]["good"] == "steel_ingots", "two routes, best first: %s" % [market.best_routes()])
 	await _shot("12_routes")

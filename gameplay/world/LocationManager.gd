@@ -257,9 +257,8 @@ func client_spawn(kind: StringName, net_id: int, d: Dictionary) -> void:
 		return
 	var pos := Vector3(float(d.get("x", 0.0)), 0.0, float(d.get("z", 0.0)))
 	if kind == &"asteroid":
-		var a := LocationSpawner.spawn_asteroid(_shown, pos, String(d.get("tier", "medium")), _world_cfg, net_id,
-				d.get("look", {}))
-		a.rotation.y = float(d.get("yaw", 0.0))
+		LocationSpawner.spawn_asteroid(_shown, pos, String(d.get("tier", "medium")), _world_cfg, net_id,
+				d.get("look", {}), float(d.get("yaw", 0.0)))
 		return
 	var ship := _factory.spawn_ship(String(d.get("class", "")), String(d.get("variant", "")), pos,
 		String(d.get("faction", "")), bool(d.get("player", false)), d.get("loadout", {}),
@@ -352,6 +351,8 @@ func _process(delta: float) -> void:
 		var docking := inst.get_node_or_null("DockingService") as DockingService
 		if docking != null and docking.stores_ships_of_connected_peer():
 			continue
+		if _holds_player_ship(inst):   # a hauler left behind (system-mining.md §6)
+			continue
 		if inst.sleep_elapsed >= _cfg.sleep_timeout_sec:
 			_perf.begin("LocationManager.deactivate")
 			_instances.erase(id)
@@ -362,6 +363,13 @@ func _process(delta: float) -> void:
 	if _report_t >= _cfg.budget_report_interval_sec:
 		_report_t = 0.0
 		_report_counts()
+
+
+## True while a ship of a connected peer is in space in `inst`.
+static func _holds_player_ship(inst: LocationInstance) -> bool:
+	return inst.registry.query(&"ship").any(func(s: Node) -> bool:
+		var rec := Session.record_of_ship(EntityRegistry.id_of(s))
+		return rec != null and Session.is_peer_connected(rec.peer_id))
 
 
 func _report_counts() -> void:

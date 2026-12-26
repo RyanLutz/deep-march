@@ -24,6 +24,7 @@ func _ready() -> void:
 		_shots = args[i + 1]
 	DirAccess.make_dir_recursive_absolute(_shots)
 	SiteGenerator.set_start_mode("authored")   # sol_start stays the authored test start
+	TestFleet.add_escorts()
 	add_child(_MAIN.instantiate())
 	GameEventBus.dock_state_changed.connect(func(_id: int, state: StringName, info: Dictionary) -> void:
 		if info.get("controlled", false):

@@ -177,6 +177,14 @@ as an order. `request_tactical_move` / `_attack` / `_stop` clear it. A new goal 
 the formation goal. `request_formation_destination` is ignored while it is set. New `AIProfile` field:
 `dock_lane_lead` (m, default 100).
 
+### 4.3 Work goal (`system-mining.md` §6, M5)
+
+`MiningOrders` pushes `request_work_goal(ship_id, {point, aim})` (`{}` = none). It is a tactical order (priority 2)
+that does not complete: the pilot flies a leader path to `point` around all rocks (radius above 0) and stations, then
+holds the point with the nose on `aim` (a missing `aim` keeps the heading). A path of `cruise_auto_distance_m` or more
+turns cruise on. A new goal with a new point plans the path again. `work_arrived()` is true while it holds. Every
+other order ends the goal.
+
 ## 5. Override Priority Stack
 
 When multiple systems want to set a goal simultaneously, the override stack
@@ -337,6 +345,7 @@ group "Fleet / Group Move"): `group_speed_fraction`, `group_obstacle_min_radius`
 | `request_tactical_attack` | `LocationEventBus` | Clears priority 2 and 3 goals (the behavior flies the attack) |
 | `request_formation_destination` | `LocationEventBus` (FormationController, WarpFormUp) | Sets HOLD\_FORMATION goal at priority 3 (ignored while priority 1 or 2 is active) |
 | `request_dock_goal` | `LocationEventBus` (DockingService, server) | Sets or clears the DOCK\_APPROACH goal (priority 1a, below EMERGENCY\_BRAKE) |
+| `request_work_goal` | `LocationEventBus` (MiningOrders, server) | Sets, moves or clears the work goal (§4.3) |
 | `request_group_move` | `LocationEventBus` (GroupMove, server) | Makes the priority 2 goal a group leader path or a follower slot (§4.1); `cruise` turns auto cruise on (system-cruise.md) |
 
 EMERGENCY\_BRAKE is a method call, `request_emergency_stop()`, not a signal (no system

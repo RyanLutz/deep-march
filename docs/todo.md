@@ -32,12 +32,16 @@ Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, intervie
 ## Mining MVP (2026-12-25; spec `docs/spec/system-mining/system-mining.md`)
 [ ] [Ryan] Review the mining spec, mainly the items marked proposed
 [x] [Claude] M1 goods, recipe change, config, body type and grade, refine roll (2026-12-25, test/MiningDataCheck.tscn)
-[ ] [Claude] M2: rocks of the `asteroids` spawn table (sol_start/planet_2) have no ore; make them sites or stamp them
-[ ] [Claude] M2 mining beam, body units, scan marks, asteroid looks
-[ ] [Claude] M3 REFINE tab, goods storage, market rows
-[ ] [Claude] M4 buy the Atlas, new game start
-[ ] [Claude] M5 mine, ore transport and unload orders
-[ ] [Claude] M6 test/MiningLiveTest.tscn with full mining gear
+[x] [Claude] M2: rocks of the `asteroids` spawn table (sol_start/planet_2) have ore (2026-12-25)
+[x] [Claude] M2 mining beam, body units, scan marks, asteroid looks (2026-12-25, test/MiningBeamCheck.tscn, look: test/MiningBeamLiveTest.tscn)
+[ ] [Ryan] Judge the mining look: green beam, crystalline rocks (`crystal_*` in `data/asteroid_gen.tres`), small rocks give only 2 or 3 units
+[ ] [Claude] Mining: show the ore of field rocks without a body (over 1 km from a ship) on the local map after a scan
+[x] [Claude] M3 REFINE tab, goods storage, market rows (2026-12-25, test/RefineBuyCheck.tscn)
+[x] [Claude] M4 buy the Atlas, new game start (2026-12-25, test/RefineBuyCheck.tscn)
+[x] [Claude] M5 mine, ore transport and unload orders (2026-12-25, test/MiningOrdersCheck.tscn)
+[x] [Claude] M6 test/MiningLiveTest.tscn with full mining gear (2026-12-25, automated loop with `-- --auto`)
+[ ] [Ryan] Play test/MiningLiveTest.tscn: feel of the orders, transfer rate, prices, the 45 km flights at the start
+[ ] [Claude] StanceCheck "repeat attack" is unstable; it also fails without the M5 code
 
 ## Weapons System
 [ ] [Ryan] Weapon builder and test tool: build, test and tune weapons and weapon effects (user, 2026-12-02)
@@ -146,6 +150,7 @@ User 2026-12-02.
     - Finish steps: export the `.glb`, run the Godot import, run the matching test scene (StationLayoutCheck for stations, ShipFactoryTest for ships).
 
 ## Physics (core principle: only physics moves ships)
+[ ] [Claude] Guided missiles fly by physics (thrust and torque); user rejected motion without force (docs/plan/motion_approvals.md D2). Spec first.
 [x] Warp departure flown with thrust: fleet burns away on the travel heading before the cut to the streak view (spec review B-6 follow-up, 2026-11-28)
 [x] Warp and fold arrival flown with physics: fleet enters at the entry point at warp exit speed on the travel heading, in its slots, then brakes to a stop in formation (no spawn at rest, no snapped heading)
 [x] Transfer records: no saved-yaw snap on arrival (LocationManager ~216, 223, 591)

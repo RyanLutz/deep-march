@@ -22,7 +22,8 @@ params = {
 "small": 0.6
 }
 },
-"good": &"water_ice",
+"good": &"water",
+"drops": {"small": 1, "medium": 2, "large": 4},
 "harvest_mult": 3.0,
 "repop_frac": 0.05,
 "repopulates": true

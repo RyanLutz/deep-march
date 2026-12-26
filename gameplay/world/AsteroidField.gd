@@ -21,6 +21,7 @@ var _rocks: Array = []
 var _by_cell: Dictionary = {}   # cell id -> index into _rocks
 var _gone: Dictionary = {}      # cell id -> true (destroyed while the instance lives)
 var _bodies: Dictionary = {}    # cell id -> SiteBody
+var _units: Dictionary = {}     # cell id -> ore units left of a partly mined rock (system-mining.md §4.4)
 var _visual: Dictionary = {}    # cell id -> MeshInstance3D
 var _timer: float = 0.0
 var _bus: LocationEventBus
@@ -43,7 +44,7 @@ func setup(entry: Dictionary, world_cfg: WorldConfig, is_replica: bool) -> void:
 	for k in _rocks.size():
 		_by_cell[_rocks[k]["cell"]] = k
 		var look := _look_of(_rocks[k])
-		_rocks[k]["type"] = look["asteroid_type"]
+		_rocks[k]["type"] = Mining.look_type(look)
 		_rocks[k]["richness"] = look["richness"]
 	population = clampi(int(entry.get("population", _rocks.size())), 0, _rocks.size())
 
@@ -90,6 +91,16 @@ func alive() -> int:
 	return maxi(0, population - _gone.size())
 
 
+## The body of rock `cell` now, or null (no ship near, or the rock is gone).
+func body_of(cell: int) -> SiteBody:
+	var b: Variant = _bodies.get(cell)
+	return b if is_instance_valid(b) and not (b as Node).is_queued_for_deletion() else null
+
+
+func rock_exists(cell: int) -> bool:
+	return _by_cell.has(cell) and _exists(_by_cell[cell])
+
+
 func live_bodies() -> int:
 	return _bodies.size()
 
@@ -134,6 +145,7 @@ func _look_of(r: Dictionary) -> Dictionary:
 			and chance < gen.strange_fraction):
 		type = "strange"
 	look["asteroid_type"] = type
+	Mining.stamp(look)
 	return look
 
 
@@ -147,7 +159,7 @@ func _build_visuals() -> void:
 	var normal := AsteroidMeshBuilder.meshes(sys, gs, false)
 	var strange: Array = []
 	for r: Dictionary in _rocks:
-		var is_strange := String(r["type"]) == "strange"
+		var is_strange := AsteroidMeshBuilder.has_crystals(String(r["type"]))
 		if is_strange and strange.is_empty():
 			strange = AsteroidMeshBuilder.meshes(sys, gs, true)
 		var list: Array = strange if is_strange else normal
@@ -286,6 +298,8 @@ func _settled(b: SiteBody, r: Dictionary) -> bool:
 func _make_body(r: Dictionary) -> void:
 	var cell := int(r["cell"])
 	var look := _look_of(r)
+	if _units.has(cell):
+		look["units"] = _units[cell]
 	var body := LocationSpawner.spawn_asteroid(_instance(), _home(r), String(r["tier"]), _world_cfg, 0, look,
 			float(r["yaw"]))
 	_bodies[cell] = body
@@ -296,6 +310,11 @@ func _make_body(r: Dictionary) -> void:
 
 static func _flat2(a: Vector3, b: Vector3) -> float:
 	return (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)
+
+
+## Ore units left of the rock of `cell`: a body freed and made again is not full again.
+func set_units(cell: int, left: int) -> void:
+	_units[cell] = left
 
 
 ## A body of this field was destroyed (SiteBody._destroy): the rock stays gone while the instance lives.

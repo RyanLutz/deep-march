@@ -120,7 +120,9 @@ func name_of(node: Node3D) -> String:
 	if node is Ship:
 		return "%s   [%s]" % [(node as Ship).display_name, "own" if _is_own(node)
 				else ("hostile" if node.is_in_group("enemies") else "ship")]
-	if node is SiteBody:
+	if node is SiteBody and (node as SiteBody).is_scanned(PlayerState.ore_scans):
+		return (node as SiteBody).ore_text()
+	if node is SiteBody and not _loose(node):
 		var look := (node as SiteBody).look
 		if tier_of(node) != TIER_KNOWN:
 			return "Contact   [unknown]"
@@ -129,6 +131,12 @@ func name_of(node: Node3D) -> String:
 			return "%s   [flotsam]" % fd.display_name
 		return "%s   [%s]" % [String(look.get("name", "Site")), _category(String(look.get("site_key", "")))]
 	return "Asteroid   [%s]" % String(node.get(&"size_tier"))
+
+
+## A rock of an `asteroids` spawn table: it has ore but no site.
+func _loose(node: Node3D) -> bool:
+	var look := (node as SiteBody).look
+	return String(look.get("site_key", "")) == "" and look.has("ore_type") and not look.has("flotsam_id")
 
 
 ## Category of a site key of the shown location ("site" when it is not found).
@@ -467,7 +475,9 @@ func _draw() -> void:
 			draw_arc(c, SiteGenerator.config().scan_range_m * k, 0.0, TAU, 128, UITokens.TAC_ACCENT_DIM, w, true)
 	for a: Node3D in _query(&"asteroid"):
 		var ap := world_to_view(a.global_position)
-		if not a is SiteBody:
+		if a is SiteBody and (a as SiteBody).is_scanned(PlayerState.ore_scans):   # marked ore (system-mining.md §4.6)
+			draw_circle(ap, UITokens.MAP_DOT_RADIUS, UITokens.ACCENT_DIM)
+		elif not a is SiteBody or _loose(a):
 			draw_circle(ap, _marker(a), UITokens.TEXT_MUTED)
 		elif tier_of(a) == TIER_KNOWN:
 			draw_circle(ap, _marker(a), UITokens.TEXT_SECONDARY)

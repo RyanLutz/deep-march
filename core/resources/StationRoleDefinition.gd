@@ -12,6 +12,8 @@ class_name StationRoleDefinition
 @export var planet_type_weights: Dictionary = {}
 ## Each: {"module_id": StringName, "weight": float}. One core is picked by weight.
 @export var core_choices: Array[Dictionary] = []
+## Module ids placed first, one each (the start station, system-mining.md §9).
+@export var modules: Array[StringName] = []
 ## Each: {"function": StringName, "min": int}. At least `min` working modules with that function.
 @export var required: Array[Dictionary] = []
 ## Each: {"function": StringName, "weight": float} or {"module_id": StringName, "weight": float}.

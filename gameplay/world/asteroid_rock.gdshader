@@ -28,6 +28,8 @@ instance uniform float metal_gain : hint_range(0.0, 1.0) = 1.0;   // 0: no metal
 instance uniform float gloss : hint_range(0.0, 1.0) = 0.0;        // 1: ice roughness
 instance uniform vec3 vein_color : source_color = vec3(0.1, 0.9, 0.8);
 instance uniform float vein_glow = 0.0;
+instance uniform float crystal_gain = 0.35;                       // crystal albedo = vein_color x this
+instance uniform float crystal_sink = 0.0;                        // unit radii a crystal sinks into the rock at richness 0
 
 varying vec3 v_pos;
 varying vec3 v_nrm;
@@ -57,6 +59,8 @@ void vertex() {
 	v_nrm = NORMAL;
 	if (shell_mode == 1 && COLOR.a > 0.5 && COLOR.b < 0.5) {
 		VERTEX += normalize(VERTEX) * shell_lift * UV.x * richness * metal_gain;
+	} else if (shell_mode == 1 && COLOR.a > 0.5) {
+		VERTEX -= normalize(VERTEX) * crystal_sink * (1.0 - richness);
 	}
 }
 
@@ -84,7 +88,7 @@ void fragment() {
 
 	float vein = smoothstep(0.35, 0.85, COLOR.g) * step(0.001, vein_glow);
 	float crystal = COLOR.b;
-	albedo = mix(albedo, vein_color * 0.35, crystal);
+	albedo = mix(albedo, vein_color * crystal_gain, crystal);
 	rough = mix(rough, 0.25, crystal);
 	ALBEDO = albedo;
 	ROUGHNESS = rough;

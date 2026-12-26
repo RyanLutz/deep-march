@@ -19,14 +19,16 @@ Natural sites are placed like asteroid fields (`system-locations.md` §4.4): an 
 
 ## 2. Resources (user, 2026-12-16)
 
+Asteroid bodies also carry an ore type and grade (`system-mining/system-mining.md` §4). Harvest is not built.
+
 Each natural site holds a raw good, named in `params.good` (a `content/goods` id). Where the player goes decides what can be harvested. No new material types for now; a new material later is a data change.
 
 | Site | Good | Notes |
 |---|---|---|
-| Asteroid field | `iron_ore` | A belt field is richer than a planet-orbit one (location richness) |
-| Very large asteroid | `iron_ore` | Rich and large. The only place a mining rig attaches |
+| Asteroid field | `iron` | A belt field is richer than a planet-orbit one (location richness) |
+| Very large asteroid | `iron` | Rich and large. The only place a mining rig attaches |
 | Debris field | `scrap_metal` | Salvage |
-| Ice pocket | `water_ice` | Volatiles. A comet would hold `water_ice` too, when events exist |
+| Ice pocket | `water` | Volatiles. A comet would hold `water` too, when events exist |
 | Gas pocket | none yet | Gas harvesting is a later mechanic (user). Add a good with it |
 
 `steel_ingots` is processed, made by manufacturing. It is not found in space. Each site also has a **richness** (§4) that scales how much it holds.
@@ -84,18 +86,18 @@ Which bodies exist at population N: the first N object indices of the site (posi
 
 **Built so far (Build 2, 2026-12-17).** Resources and drops:
 
-- `SiteDefinition.params.good` (a goods id: `iron_ore` clusters and very large asteroid, `scrap_metal` debris, `water_ice` ice pocket), `params.drops` (units per size tier) and `params.harvest_mult` are data. `LocationSpawner.site_objects_of` copies them into each body's `look`.
-- Destroying a `SiteBody` with `drops[tier]` > 0 emits `resource_dropped(position, good, units, site_key)` on the instance bus (server, no listener: pickup and cargo are not designed). Drops: `iron_ore` small 1, medium 2, large 4; `scrap_metal` 1 per piece.
-- `SiteBody.harvest_units()` = `ceil(drop_units × harvest_mult)` (3.0), so harvesting gives more than destroying. Nothing calls it until mining exists.
-- `look.destructible = false` (very large asteroid, ice pocket, set in `params.entity`): `apply_damage` does nothing.
-- Ice pocket repopulates like the clusters. It cannot be destroyed, so its count only falls when harvesting exists (placeholder).
+- `SiteDefinition.params.good` (a goods id: `iron` clusters and very large asteroid, `scrap_metal` debris, `water` ice pocket), `params.drops` (units per size tier) and `params.harvest_mult` are data. `LocationSpawner.site_objects_of` copies them into each body's `look`.
+- Destroying a `SiteBody` with `drops[tier]` > 0 emits `resource_dropped(position, good, units, site_key)` on the instance bus (server, no listener: pickup and cargo are not designed). Drops: `iron` small 1, medium 2, large 4; `scrap_metal` 1 per piece.
+- `SiteBody.harvest_units()` = `ceil(drop_units × harvest_mult)` (3.0), so harvesting gives more than destroying. A mining beam takes these units (`system-mining.md` §4.4). The ice pocket and the ice shard field have drops 1 / 2 / 4, the very large asteroid 100.
+- `look.destructible = false` (very large asteroid, ice pocket, set in `params.entity`): `apply_damage` does nothing. A mining beam still removes the body when its units reach 0.
+- Ice pocket repopulates like the clusters. Weapons cannot destroy it; its count falls when a body is mined out.
 - Test: `test/NaturalResourceCheck.tscn`.
 
 Props do **not** repopulate: they are found once. Derelicts and graveyards gain new wrecks only by the war rate, not by richness (`system-sites_derelict.md`). Traffic and patrol ships use the same catch-up count (`system-sites_traffic.md`, to confirm).
 
 ## 5. Placeholder first
 
-Reuse `Asteroid` and `Debris`. Ice and gas pockets are tinted asteroid fields with a harvest flag that does nothing yet. Built in S12: `SiteBody` bodies from `params.entity`. Built in Build 1: population, repopulation and richness (§4), in memory. Built in Build 2: `params.good`, drops, ice pocket repopulation. Not built: pickup of drops, harvesting, gas pocket, the saved site record on disk.
+Reuse `Asteroid` and `Debris`. Ice and gas pockets are tinted asteroid fields with a harvest flag that does nothing yet. Built in S12: `SiteBody` bodies from `params.entity`. Built in Build 1: population, repopulation and richness (§4), in memory. Built in Build 2: `params.good`, drops, ice pocket repopulation. Built in mining M2: harvesting by the mining beam. Not built: pickup of drops, gas pocket, the saved site record on disk.
 
 ## 6. Open (to flesh out)
 

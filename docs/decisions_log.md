@@ -4616,5 +4616,20 @@ User: classes are vehicle names, parts set the role, each shape variant is a rol
 
 ## 2026-12-25 — Civic classes: own part slots per class, mesh technique, default weapons of kit variants
 User: not every ship is nose, hull, wings, engine; use sponsons, fore and aft side pairs, an interchangeable bridge, upper and lower hulls, and mounts that follow the role; well formed, continuous, low poly meshes that fit together. Roadster, Grand Tourer, Sovereign and Atlas were rebuilt to the slot plan in system-shipgen.md ("Civic Transit Union classes", plan by Claude). Mesh rules: `assets/blender/shipgen/factions/civilian.md`; tools `mesh_audit.py`, `wires.py`; game check `test/KitClassCheck.tscn`. `ShipFactory.resolve_loadout` takes the variant id, so a kit variant keeps the default weapons of its own mounts. All Runabout hulls now start with a turret weapon. Stats and prices are first drafts, not flight tested. Spec updated: yes (system-shipgen.md, system-loadout.md §5)
+
+## 2026-12-25 — Mining MVP spec (Civic Transit Union)
+User: ore types metallic, crystalline, volatile, exotic; grades low / medium / high; one type and grade per rock; look and scan; mine by aim and by order; Atlas transports only when ordered; refining at stations; new game = Civic shuttle, few credits, no mining gear; test scene with full gear. Claude choices are marked (proposed) in the spec. Spec updated: yes (system-mining.md, draft).
+
+## 2026-12-25 — Mining M1 built
+The (proposed) items of the mining spec for M1 are approved and built. Claude choices: material mass equals ore mass; ore base price 10 / 20 / 40 (exotic x4); rocks inside a debris field have ore; `asteroids` spawn-table rocks have none. Spec updated: yes (system-mining.md, system-economy.md, system-sites_natural.md)
 - 2026-12-25 Collapsed gate (user): no slow time, it does not make sense in multiplayer. Removed from ships, shots and missiles; the frozen battle stays as scenery. Spec updated: yes
+
+## 2026-12-25 — Mining M2 built
+Claude choices: the beam does not damage ore bodies; fractions add up per ship; scan marks are scan positions, not body ids (no traffic per rock, works for rocks made on demand) and are not shared with a group; the very large asteroid (300 units at most) is removed when mined out; the beam uses the beam laser model; the HUD weapon list shows `display_name`; both asteroid mesh sets are built for each system because crystalline rocks use the crystal set. Spec updated: yes (system-mining.md, system-sites_natural.md, system-asteroids.md, system-discovery.md, system-local_map.md, core_spec.md, SIGNAL_CATALOG.md)
+
+## 2026-12-25 — Mining M3 and M4 built
+Claude choices: one `start_hub` station does refinery, beam sale and Atlas sale (role weight 0, fixed modules); a searched start location gets an asteroid field; shipyard function = `construction`; SELL also takes station storage; REFINE lists every own docked ship; a bought Atlas is outside the escort queue and leaves with the buyer's ship; tests that need escorts call `TestFleet.add_escorts()`. Spec updated: yes
 - 2026-12-25 Busy world (user): no location without a field, 2 to 3 on average, many more in belts, debris at wrecks, much more traffic with the Civic Transit Union ships. Claude values, first guesses. Spec updated: yes
+
+## 2026-12-25 — Mining M5 and M6 built
+Claude choices: a hauler unloads beside the station without docking (the Atlas is a frigate and ordinary refineries have no frigate berth); a Mine order goes only to ships with a mining beam and fires only the beam; a miner with a full hold waits when a hauler serves it, else its order ends; the hauler of a one-trip unload takes the ore of the ship it follows, else of the player's ship; an unload trip replaces the transport role; a location with a ship of a connected player sleeps but is not freed (before, an idle Atlas was deleted after 300 s); a bought Atlas stays outside the escort queue. Spec updated: yes

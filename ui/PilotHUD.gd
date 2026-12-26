@@ -102,6 +102,7 @@ func _ready() -> void:
 	# view stays while this HUD is hidden (docked, system-docking.md §12.3).
 	get_parent().add_child.call_deferred(ToastStack.new())
 	get_parent().add_child.call_deferred(StationScreen.new())
+	get_parent().add_child.call_deferred(OreHover.new())
 
 	# Event bus subscriptions
 	if _event_bus:
@@ -117,6 +118,14 @@ func _ready() -> void:
 		_event_bus.warp_forming_changed.connect(func(ship: Node, forming: bool) -> void:
 			if ship == _player_ship:
 				_warp_forming = forming)
+		_event_bus.mining_hold_full.connect(func(ship: Node) -> void:
+			if ship == _player_ship:
+				_event_bus.toast_requested.emit(&"mining_hold", &"warning", UITokens.MINING_HOLD_FULL, false))
+		_event_bus.work_order_changed.connect(func(ship: Node, status: StringName, units: int) -> void:
+			var t: Array = UITokens.WORK_ORDER[status]
+			var who := (ship as Ship).display_name.to_upper()
+			_event_bus.toast_requested.emit(StringName("work_%s_%d" % [status, (ship as Ship).net_id]), t[0],
+					t[1] % ([who, units] if status == &"unloaded" else [who]), false))
 		# CRUISE indicator (system-cruise.md): a held toast, shown in Pilot and Tactical mode.
 		_event_bus.cruise_changed.connect(func(ship: Node, active: bool) -> void:
 			if ship == _player_ship:
@@ -541,8 +550,8 @@ func _get_weapon_display_name(hp: HardpointComponent) -> String:
 	for child in model.get_children():
 		if child is WeaponComponent:
 			var wc := child as WeaponComponent
-			# Convert weapon_id snake_case to display: "burst_laser" → "BURST LASER"
-			return wc.weapon_id.replace("_", " ").to_upper()
+			var def: WeaponDefinition = ContentRegistry.get_weapon(wc.weapon_id)
+			return (def.display_name if def != null else wc.weapon_id.replace("_", " ")).to_upper()
 	return ""
 
 

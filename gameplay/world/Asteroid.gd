@@ -45,10 +45,6 @@ func _ready() -> void:
 	_event_bus = LocationEventBus.of(self)
 
 
-func _physics_process(_delta: float) -> void:
-	enforce_play_plane()
-
-
 func apply_damage(amount: float, attacker_id: int = -1) -> void:
 	hull_hp = maxf(0.0, hull_hp - amount)
 	if hull_hp <= 0.0:
@@ -61,10 +57,10 @@ func setup_mesh(scale_factor: float) -> void:
 
 
 ## One of the system's shared meshes (or, with `unique_key`, the unique mesh of that key) at world radius
-## 5 x `scale_factor`. `type`: rock, ice or strange. nav_radius = that radius (the mesh has bounding radius 1).
+## 5 x `scale_factor`. `type`: rock, ice, strange or crystalline. nav_radius = that radius (the mesh has bounding radius 1).
 func _build_generated(scale_factor: float, type: String, richness: float, unique_key: String) -> void:
 	var galaxy_seed: int = StarField.get_galaxy_seed() if StarField != null else 0
-	var strange := type == "strange"
+	var strange := AsteroidMeshBuilder.has_crystals(type)
 	var mesh: ArrayMesh
 	if unique_key != "":
 		mesh = AsteroidMeshBuilder.large_mesh(unique_key, galaxy_seed, strange)

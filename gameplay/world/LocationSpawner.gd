@@ -226,6 +226,8 @@ static func site_objects_of(def: LocationDefinition) -> Array:
 				look.merge({"shape": "sphere", "asteroid_type": "rock", "obj_index": k,
 						"richness": clampf(loc_rich + rock_rng.randfn(0.0, AsteroidMeshBuilder.config().spread), 0.0, 1.0)}, true)
 				look["good"] = rock.get("good", look.get("good", ""))
+			if look.has("asteroid_type"):
+				Mining.stamp(look)
 			if bool(prm.get("wreck", false)):   # derelict §Technology, §Traps: own seed, same on every visit
 				_wreck_look(look, hash([galaxy_seed, String(def.id), i, k, "wreck"]), String(WreckRoll.config().site_wreck_faction))
 				var fw: Dictionary = prm.get("force_wreck", {})   # authored test site: fixed rolls (start_systems 9b)
@@ -347,7 +349,8 @@ static func request_asteroid_meshes(parent: Node, tables: Array) -> void:
 		return
 	var sys := String(LocationDirectory.system_of(inst.definition.id))
 	var gs: int = StarField.get_galaxy_seed() if StarField != null else 0
-	AsteroidMeshBuilder.request(sys, gs, false)   # the strange set is built on first use, or by the warp prefetch
+	AsteroidMeshBuilder.request(sys, gs, false)
+	AsteroidMeshBuilder.request(sys, gs, true)   # crystalline and strange rocks
 
 
 ## Server, on instance creation (system-sites_natural.md §4 step 2): each repopulating `site_objects`
@@ -547,6 +550,7 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 	var entities := 0
 	var ships := 0
 	var warned := false
+	var loose := 0      # index of the next spawn-table rock
 	var stations := 0   # index of the next station of this site (its key is "<location id>#<n>")
 	for entry: Dictionary in tables:
 		var center := _xz(entry.get("center", [0.0, 0.0]))
@@ -561,7 +565,8 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 					var ang := rng.randf() * TAU
 					var dist := sqrt(rng.randf()) * area
 					var pos := center + Vector3(cos(ang), 0.0, sin(ang)) * dist
-					spawn_asteroid(parent, pos, _pick(rng, weights), world_cfg)
+					spawn_asteroid(parent, pos, _pick(rng, weights), world_cfg, 0, _loose_look(parent, loose))
+					loose += 1
 					entities += 1
 			"ships":
 				if factory == null:
@@ -699,6 +704,25 @@ static func spawn_asteroid(parent: Node3D, pos: Vector3, tier: String, world_cfg
 	parent.add_child(asteroid)
 	asteroid.setup_mesh(diameter / 10.0)
 	return asteroid
+
+
+## The look of rock `k` of the `asteroids` spawn tables: ore as in a field rock (system-mining.md §4.1), no site.
+## Own RNG, so the placement draws do not move. Drops are those of the asteroid field site.
+static func _loose_look(parent: Node, k: int) -> Dictionary:
+	var gen := AsteroidMeshBuilder.config()
+	var inst := parent as LocationInstance
+	var def: LocationDefinition = inst.definition if inst != null else null
+	var ar := RandomNumberGenerator.new()
+	var id := hash([String(def.id) if def != null else "", k, "/loose"])
+	ar.seed = id
+	var look := {"shape": "sphere", "site_key": "", "name": "Asteroid", "asteroid_type": "rock", "obj_index": id,
+			"richness": clampf((location_richness(def) if def != null else gen.plain_richness) + ar.randfn(0.0, gen.spread), 0.0, 1.0)}
+	var field: SiteDefinition = ContentRegistry.sites.get("asteroid_field")
+	if field != null:
+		for f in ["good", "drops", "harvest_mult"]:
+			look[f] = field.params[f]
+	Mining.stamp(look)
+	return look
 
 
 static func _pick(rng: RandomNumberGenerator, weights: Dictionary) -> String:

@@ -168,6 +168,7 @@ func _live(anc: Array[StringName], gs: int) -> void:
 	wc.orchestrator["starting_system_id"] = String(s0)
 	wc.orchestrator["start_location_id"] = String(loc0)
 	wc.orchestrator["start_mode"] = "authored"
+	TestFleet.add_escorts()
 	SiteGenerator._orch = wc.orchestrator
 	GameEventBus.warp_request_rejected.connect(func(r: String) -> void: _rejects.append(r))
 	add_child(_MAIN.instantiate())

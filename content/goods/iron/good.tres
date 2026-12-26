@@ -1,16 +1,16 @@
 [gd_resource type="Resource" script_class="GoodDefinition" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://core/resources/GoodDefinition.gd" id="1"]
-[ext_resource type="Texture2D" path="res://content/goods/water_ice/icon.png" id="2"]
+[ext_resource type="Texture2D" path="res://content/goods/iron/icon.png" id="2"]
 
 [resource]
 script = ExtResource("1")
-id = &"water_ice"
-display_name = "Water Ice"
-description = "Ice for water, air and coolant."
-category = &"raw"
-volume = 1.0
-mass = 1.5
-base_price = 15
+id = &"iron"
+display_name = "Iron"
+description = "Common refined metallic material."
+category = &"processed"
+volume = 0.5
+mass = 3.0
+base_price = 25
 elasticity = 1.0
 icon = ExtResource("2")

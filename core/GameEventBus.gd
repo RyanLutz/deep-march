@@ -53,6 +53,8 @@ signal request_tactical_move(ship_ids: Array, destination: Vector3, queue_mode: 
 signal request_tactical_attack(ship_ids: Array, target_id: int, queue_mode: String)    # [G→I]
 signal request_tactical_mine(ship_ids: Array, asteroid_id: int, queue_mode: String)    # [G→I]
 signal request_tactical_dock(ship_ids: Array, station_key: String)                     # [G→I]
+signal request_tactical_transport(ship_ids: Array, target_id: int)                     # [G→I] ore transport role; RequestRouter checks both ships are own
+signal request_tactical_unload(ship_ids: Array, station_key: String)                   # [G→I] one unload trip to a refinery station
 signal request_tactical_stop(ship_ids: Array)                                          # [G→I]
 signal request_gate_jump(code: String)                                                  # [G→I] S9; use the gate of the shown location: "" = common gate: auto fly-through (dock key / map button), else a known ancient gate code (system-sites_gate.md §6)
 signal request_cruise(site_key: String)                                                # [G→I] S7; the sender's controlled ship cruises to a known site (system-cruise.md)
@@ -60,6 +62,9 @@ signal request_cruise_toggle(on: bool)                                          
 signal cruise_changed(ship: Node, active: bool)                                        # [I+M owner] S7; mirror of the instance signal
 signal cruise_spool_changed(ship: Node, seconds_left: int)   # [I+M owner] mirror; PilotHUD shows the CRUISE countdown toast
 signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array)   # [I+M] mirror; the replica AsteroidField draws the rocks that exist
+signal ore_mined(ship: Node, body: Node, good: StringName, units_left: int)        # [I+M] DamageResolver: one ore unit went into the hold of `ship`; units_left of the body (PlayerState keeps replica bodies up to date)
+signal mining_hold_full(ship: Node)                                               # [I+M owner] DamageResolver: a mining beam hits ore and the hold has no room; at most once per second -> PilotHUD
+signal work_order_changed(ship: Node, status: StringName, units: int)            # [I+M owner] MiningOrders: mining, transport, unload, unloaded, done, hold_full, no_ore, no_refinery, lost (system-mining.md §6) -> PilotHUD toast
 
 # ─── Docking (system-docking.md §8) ────────────────────────────────────────────
 signal request_dock(station_key: String)                                          # [G→I] controlled ship + escorts dock (autopilot)
@@ -80,6 +85,8 @@ signal request_outfit_buy(station_key: String, item_id: String, n: int)         
 signal request_outfit_sell(station_key: String, source: int, item_id: String, n: int) # [G→I] source 0 = storage, else own docked ship
 signal request_item_move(station_key: String, from: int, to: int, item_id: String, n: int) # [G→I] 0 = storage
 signal request_fit(station_key: String, ship_id: int, place: String, item_id: String) # [G→I]
+signal request_refine(station_key: String, source: int, ore: StringName, units: int) # [G→I] source 0 = storage, else own docked ship (system-mining.md §7)
+signal request_buy_ship(station_key: String, class_id: String)                    # [G→I] system-mining.md §8
 signal request_contract(station_key: String, contract_id: String)                # [G→I] system-trade.md §5
 signal trade_board(station_key: String, offers: Array, accepted: Array, prices: Array) # [G owner]
 signal trade_notice(text: String)                                                 # [G owner] pirates, pickups, scans

@@ -47,6 +47,8 @@ var _w_undock: Button
 var _market: MarketTab
 var _repair: RepairTab
 var _fleet_tab: FleetTab
+var _refine: RefineTab
+var _shipyard: ShipyardTab
 
 var _balance: int = -1
 var _hold_used: float = -1.0
@@ -206,6 +208,10 @@ func _build_window(root: Control) -> void:
 	_content.add_child(_repair)
 	_fleet_tab = FleetTab.new()
 	_content.add_child(_fleet_tab)
+	_refine = RefineTab.new()
+	_content.add_child(_refine)
+	_shipyard = ShipyardTab.new()
+	_content.add_child(_shipyard)
 
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", UITokens.SPACE_LG)
@@ -348,6 +354,8 @@ static func module_tabs(def: StationModuleDefinition, service_functions: Array) 
 	for f in def.functions:
 		if service_functions.has(f) and f != &"landing" and not out.has(f):
 			out.append(f)
+	if out.has(&"ore_processing") and not out.has(&"market"):
+		out.append(&"market")   # a refinery buys its materials (system-mining.md §7)
 	return out
 
 
@@ -593,6 +601,8 @@ func _refresh() -> void:
 	_repair.set_context(String(_info.get("station_key", "")), waiting)
 	_fleet_tab.set_info(_info)
 	_market.set_info(_info)
+	_refine.set_info(_info)
+	_shipyard.set_info(_info)
 	_undock.disabled = waiting
 	_w_undock.disabled = waiting
 	_hint.text = UITokens.DOCK_TEXT_UNDOCK_WAIT if waiting else UITokens.DOCK_TEXT_UNDOCK
@@ -618,13 +628,15 @@ func _build_tabs() -> void:
 
 func _build_content() -> void:
 	for c in _content.get_children():
-		if c != _market and c != _repair and c != _fleet_tab:
+		if c != _market and c != _repair and c != _fleet_tab and c != _refine and c != _shipyard:
 			_content.remove_child(c)
 			c.queue_free()
 	_market.visible = _tab == &"market"
 	_repair.visible = _tab == &"repair"
 	_fleet_tab.visible = _tab == &"outfitting"
-	if _tab in [&"market", &"repair", &"outfitting"]:
+	_refine.visible = _tab == &"ore_processing"
+	_shipyard.visible = _tab == &"construction"
+	if _tab in [&"market", &"repair", &"outfitting", &"ore_processing", &"construction"]:
 		return
 	if _tab == &"info":
 		for line in info_lines(_def(_module), _station.module_working(_module)):

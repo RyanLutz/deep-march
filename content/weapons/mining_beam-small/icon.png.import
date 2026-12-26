@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://os0lv2xxhpcr"
-path="res://.godot/imported/icon.png-b6ed8bb47caef0b9405f3043764b9b23.ctex"
+uid="uid://w5yai8slrf0j"
+path="res://.godot/imported/icon.png-8fb86d2974794bdcf8058593ede4a49c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/goods/iron_ore/icon.png"
-dest_files=["res://.godot/imported/icon.png-b6ed8bb47caef0b9405f3043764b9b23.ctex"]
+source_file="res://content/weapons/mining_beam-small/icon.png"
+dest_files=["res://.godot/imported/icon.png-8fb86d2974794bdcf8058593ede4a49c.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

@@ -54,6 +54,8 @@ signal request_tactical_move(ship_ids: Array, destination: Vector3, queue_mode: 
 signal request_tactical_attack(ship_ids: Array, target_id: int, queue_mode: String)
 signal request_tactical_mine(ship_ids: Array, asteroid_id: int, queue_mode: String)
 signal request_tactical_dock(ship_ids: Array, station_key: String)
+signal request_tactical_transport(ship_ids: Array, target_id: int)
+signal request_tactical_unload(ship_ids: Array, station_key: String)
 signal request_tactical_stop(ship_ids: Array)
 signal ship_stance_changed(ship_id: int, stance: int)                             # [I] P5; owner's StanceController → AIController
 
@@ -72,6 +74,9 @@ signal cruise_changed(ship: Node, active: bool)                                 
 signal cruise_spool_changed(ship: Node, seconds_left: int)   # [I+M owner] AIPilot; seconds left of the manual cruise countdown, 0 = off
 signal asteroid_spawned(asteroid: Node)                                   # [I] AsteroidField: a rock body made on demand; SnapshotServer sends client_spawn to remote peers
 signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array)   # [I+M] AsteroidField: repopulation count and destroyed rocks; the replica field applies
+signal ore_mined(ship: Node, body: Node, good: StringName, units_left: int)        # [I+M] DamageResolver: one ore unit went into the hold of `ship`; units_left of the body (PlayerState keeps replica bodies up to date)
+signal mining_hold_full(ship: Node)                                               # [I+M owner] DamageResolver: a mining beam hits ore and the hold has no room; at most once per second -> PilotHUD
+signal work_order_changed(ship: Node, status: StringName, units: int)            # [I+M owner] MiningOrders: mining, transport, unload, unloaded, done, hold_full, no_ore, no_refinery, lost (system-mining.md §6) -> PilotHUD toast
 signal request_gate_pass(ship_id: int, points: Array)                            # [I] Step 7; RequestRouter (after the gate checks) → AIPilot: auto fly-through, [approach, exit] (system-sites_gate.md §6)
 
 # ─── Warp drive ────────────────────────────────────────────────────────────────
@@ -92,9 +97,13 @@ signal trade_requested(peer_id: int, station_key: String, good: StringName, unit
 signal repair_requested(peer_id: int, station_key: String, ship_ids: Array)       # [I] RequestRouter → DockingService
 signal outfit_requested(peer_id: int, station_key: String, request: StringName, args: Array) # [I] RequestRouter → DockingService
 signal repair_quote_requested(peer_id: int, station_key: String)                  # [I] RequestRouter → DockingService
+signal refine_requested(peer_id: int, station_key: String, source: int, ore: StringName, units: int) # [I] RequestRouter → DockingService
+signal ship_purchase_requested(peer_id: int, station_key: String, class_id: String) # [I] RequestRouter → DockingService
 signal contract_requested(peer_id: int, station_key: String, contract_id: String) # [I] RequestRouter → DockingService
 signal station_economy_changed(station_key: String, role: StringName, lines: Array) # [I] Station → EconomyService (server)
 signal request_dock_goal(ship_id: int, goal: Dictionary)                          # [I] DockingService → AIPilot ({} = no goal)
+signal request_work_goal(ship_id: int, goal: Dictionary)                          # [I] MiningOrders → AIPilot, AIController, DockingService: {point, aim}; {} = no goal
+signal station_goods_changed(peer_id: int, station_key: String)                   # [I] MiningOrders (unload) → DockingService: resend the docked info
 signal peer_ships_removed(peer_id: int)                                           # [I] Session (end of disconnect grace) → DockingService
 
 # ─── Discovery (system-sites.md §6, S4) ────────────────────────────────────────

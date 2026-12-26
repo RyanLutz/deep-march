@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GoodDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GoodDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"platinum"
+display_name = "Platinum"
+description = "Rare refined metallic material."
+category = &"processed"
+volume = 0.5
+mass = 3.0
+base_price = 250
+elasticity = 1.0

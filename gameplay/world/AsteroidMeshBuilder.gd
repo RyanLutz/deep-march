@@ -60,7 +60,7 @@ static func material() -> ShaderMaterial:
 	return _material
 
 
-## Per-instance look on a MeshInstance3D drawing one of the meshes: type "rock", "ice" or "strange".
+## Per-instance look on a MeshInstance3D drawing one of the meshes: type "rock", "ice", "strange" or "crystalline".
 ## System rock colour (system-asteroids.md): two palette entries mixed and jittered, from the system seed.
 static func rock_color(system_id: String, galaxy_seed: int) -> Color:
 	var key := "%s|%d" % [system_id, galaxy_seed]
@@ -83,6 +83,11 @@ static func rock_color(system_id: String, galaxy_seed: int) -> Color:
 
 
 ## `rock`: the system rock colour for type "rock" (alpha 0 = the config colour).
+## Types drawn with the crystal mesh set (the strange set).
+static func has_crystals(type: String) -> bool:
+	return type == "strange" or type == "crystalline"
+
+
 static func apply_look(mi: MeshInstance3D, type: String, richness: float, rock: Color = Color(0, 0, 0, 0)) -> void:
 	if DisplayServer.get_name() == "headless":
 		return   # dedicated server and headless checks draw nothing
@@ -91,6 +96,9 @@ static func apply_look(mi: MeshInstance3D, type: String, richness: float, rock: 
 	var metal := 1.0
 	var gloss := 0.0
 	var glow := 0.0
+	var vein := c.vein_color
+	var crystal_gain := 0.35
+	var sink := 0.0
 	match type:
 		"ice":
 			col = c.ice_color
@@ -100,12 +108,20 @@ static func apply_look(mi: MeshInstance3D, type: String, richness: float, rock: 
 			col = c.strange_color
 			metal = 0.0
 			glow = c.vein_glow
+		"crystalline":   # plain crystals in the system rock, no glow (system-mining.md §4.5)
+			col = col.lerp(c.crystal_color, c.crystal_tint)
+			metal = 0.0
+			vein = c.crystal_color
+			crystal_gain = 1.0
+			sink = c.crystal_sink
 	mi.set_instance_shader_parameter(&"richness", clampf(richness, 0.0, 1.0))
 	mi.set_instance_shader_parameter(&"type_color", col)
 	mi.set_instance_shader_parameter(&"metal_gain", metal)
 	mi.set_instance_shader_parameter(&"gloss", gloss)
-	mi.set_instance_shader_parameter(&"vein_color", c.vein_color)
+	mi.set_instance_shader_parameter(&"vein_color", vein)
 	mi.set_instance_shader_parameter(&"vein_glow", glow)
+	mi.set_instance_shader_parameter(&"crystal_gain", crystal_gain)
+	mi.set_instance_shader_parameter(&"crystal_sink", sink)
 
 
 # ─── Cache and worker threads ────────────────────────────────────────────────
@@ -124,11 +140,10 @@ static func request(system_id: String, galaxy_seed: int, strange: bool = false) 
 
 
 ## Warp started toward `system_id`: builds its meshes during the charge so the arrival does not wait.
-## The strange set only when the system has a strange planet (it is built on first use otherwise).
+## Both sets: rocks with crystalline ore use the crystal set (system-mining.md §4.5).
 static func prefetch(system_id: String, galaxy_seed: int) -> void:
 	request(system_id, galaxy_seed, false)
-	if SiteGenerator.has_strange_planet(system_id):
-		request(system_id, galaxy_seed, true)
+	request(system_id, galaxy_seed, true)
 
 
 ## Waits for the builds of one system only (a prefetch of another system keeps running).

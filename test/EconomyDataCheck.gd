@@ -3,12 +3,12 @@ extends Node
 ## Economy data (system-economy.md §4). Headless: goods, config, role targets, module lines.
 ## Godot --headless --path . res://test/EconomyDataCheck.tscn
 
-const GOODS := ["iron_ore", "water_ice", "steel_ingots", "circuit_boards", "medical_kits", "missile_warheads", "ration_packs", "scrap_metal"]   # and strange_crystal: found, never made or used
+const GOODS := ["iron", "water", "steel_ingots", "circuit_boards", "medical_kits", "missile_warheads", "ration_packs", "scrap_metal"]   # and strange_crystal: found, never made or used
 var _fail: int = 0
 
 
 func _ready() -> void:
-	_expect(ContentRegistry.goods.size() == 11, "11 goods loaded (%d)" % ContentRegistry.goods.size())
+	_expect(ContentRegistry.goods.size() == 42, "42 goods loaded (%d)" % ContentRegistry.goods.size())
 	for id in GOODS:
 		var g := ContentRegistry.get_good(StringName(id))
 		_expect(g != null and g.id == StringName(id) and g.volume > 0.0 and g.mass > 0.0 and g.base_price > 0 and g.elasticity > 0.0, "good %s valid" % id)

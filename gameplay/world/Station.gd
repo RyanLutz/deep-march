@@ -226,7 +226,8 @@ func services(shown: Array[StringName]) -> Array[StringName]:
 		for f in (layout.modules[i]["def"] as StationModuleDefinition).functions:
 			if shown.has(f) and not out.has(f):
 				out.append(f)
-	if market_role() == &"black_market" and shown.has(&"market") and not out.has(&"market"):
+	# A refinery buys the materials it makes (system-mining.md §7).
+	if (market_role() == &"black_market" or out.has(&"ore_processing")) and shown.has(&"market") and not out.has(&"market"):
 		out.append(&"market")
 	out.sort()
 	return out

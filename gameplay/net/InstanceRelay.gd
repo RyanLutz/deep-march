@@ -15,11 +15,12 @@ const MIRRORED: Array[StringName] = [
 	&"ship_damaged", &"warp_state_changed", &"warp_interrupted", &"warp_charge_started",
 	&"warp_forming_changed", &"loadout_changed", &"location_boundary_warning",
 	&"group_path_changed", &"cruise_changed", &"cruise_spool_changed", &"hazard_zone_changed",
-	&"field_changed",
+	&"field_changed", &"ore_mined", &"mining_hold_full", &"work_order_changed",
 ]
 ## Sent only to the owner of the ship in the first argument.
 const OWNER_ONLY: Array[StringName] = [&"loadout_changed", &"location_boundary_warning",
-	&"group_path_changed", &"cruise_changed", &"cruise_spool_changed"]
+	&"group_path_changed", &"cruise_changed", &"cruise_spool_changed",
+	&"mining_hold_full", &"work_order_changed"]
 
 ## Raw net_ids of the node arguments of the event being re-emitted (0 = none).
 ## Lets a listener identify a ship that is already gone (ship_destroyed).

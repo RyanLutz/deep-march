@@ -52,8 +52,7 @@ Ship.tscn (RigidBody3D)
             ├── Computes steering torque (assisted steering algorithm)
             ├── Allocates thruster budget (turning takes priority)
             ├── Applies alignment drag (lateral velocity bleed)
-            ├── Calls apply_central_force() and apply_torque()
-            └── Enforces Y = 0 backstop after each physics step
+            └── Calls apply_central_force() and apply_torque()
 
 AIPilot.gd (child of Ship.tscn in scene tree)
     └── Present on every ship — player and AI
@@ -87,10 +86,8 @@ produce motion.
 moment of inertia, applies axis locks and damping, produces velocity and
 position for the next frame.
 
-The **only** exception to "never write velocity directly" is the Y = 0
-backstop: if a collision somehow pushes `position.y` off the play plane before
-Jolt's axis lock clamps it, `Ship.gd` zeroes it explicitly. This is defensive,
-not motion control.
+The Jolt axis locks keep every body on the play plane. No script corrects `position.y`
+(user, 2026-12-25).
 
 ### 2.1 Physics-only motion rule (user, 2026-11-28; CLAUDE.md hard constraint)
 
@@ -102,9 +99,8 @@ forces and torque). Allowed exceptions, each a single write:
 | Exception | Where |
 |---|---|
 | Spawn state of a new body: position, heading and initial velocity, set once before the body enters the tree (`ShipFactory.spawn_ship(..., yaw, velocity)`; velocity only for the warp arrival exit speed **and the undock exit speed**, `system-stations/system-docking.md §9.2`) | `ShipFactory.spawn_ship`; callers in `LocationManager` (new game, starting escorts, peer join, warp arrival, through `ShipTransfer.rebuild`), `DockingService` (undock, through `ShipTransfer.rebuild`), `LocationSpawner` |
-| Y = 0 backstop | `SpaceBody.enforce_play_plane` |
 | `Ship.set_cargo` — mass only (and inertia from it); writes no position, rotation or velocity (`system-economy.md §4.7`) | `Ship.set_cargo` (not a motion write; not counted in `PhysicsOnlyCheck`) |
-| Client replicas copy the server's physics state (frozen bodies) | `SnapshotClient._drive_replicas`; `LocationManager.client_spawn` (spawn yaw) |
+| Client replicas copy the server's physics state (frozen bodies) | `SnapshotClient._drive_replicas` |
 | Folded shard of a collapsed ancient gate (user, 2026-12-24): a ship that touches it leaves its partner; position, heading and velocity direction are written once, the speed does not change (`system-sites_ancient_gate.md` §6.4) | `AncientFold._fold` |
 | Visual stand-ins (not ships, own World3D) in the warp streak view | `WarpStreakView._update` |
 | Station entity (S2, 2026-12-02): the static body of a station is placed once when it is built, before it enters the tree. Spin of a station part rotates a visual node only. Neither is a ship or a physics body that moves | `Station.build` (counted in `PhysicsOnlyCheck`) |
@@ -116,10 +112,9 @@ Audit 2026-11-28 (R2): no other ship motion write exists in `gameplay/`, `core/`
 departure, and arrives at the warp exit speed on the travel heading, then brakes with thrust.
 Tests may teleport ships (setup only).
 
-**Guard:** `test/PhysicsOnlyCheck.tscn` (headless) scans `gameplay/`, `core/`, `ui/` for writes to
-position, rotation, basis, transform, linear / angular velocity and impulse calls, and fails when
-a file has more such writes than its reviewed count in the allow-list. A new write must be
-reviewed against this table before the count goes up.
+**Guard:** `test/PhysicsOnlyCheck.tscn` (headless) scans `gameplay/`, `core/` and `ui/` for lines that set
+a position, rotation, transform or velocity. It fails on each line that `test/motion_lines.txt` does
+not hold. Add a line that moves a physical object only after the user approves it (user, 2026-12-25).
 
 **Runtime guard:** `test/PhysicsMotionCheck.tscn` runs another test scene (`-- --target <scene>`,
 `--max-sec <s>` for one that does not quit) and samples every simulated ship once per physics
@@ -307,7 +302,7 @@ through Jolt integration.
 
 Each physics step computes assisted steering torque, allocates the thruster budget
 (turning first, translation with the remainder), applies alignment drag as a force,
-queues all forces and torques to Jolt, and asserts the Y = 0 backstop. Full
+and queues all forces and torques to Jolt. Full
 step-by-step order, exact formulas, and integration details are in `Ship.gd` (no
 tier-3 spec).
 

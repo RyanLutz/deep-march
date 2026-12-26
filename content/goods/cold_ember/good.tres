@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GoodDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GoodDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cold_ember"
+display_name = "Cold Ember"
+description = "Rare refined exotic material."
+category = &"processed"
+volume = 0.5
+mass = 2.0
+base_price = 1000
+elasticity = 1.0

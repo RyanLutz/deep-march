@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MiningConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/MiningConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+grade_medium_min = 0.45
+grade_high_min = 0.75
+body_ore_types = {
+"ice": {"volatile": 1.0},
+"rock": {"crystalline": 0.35, "metallic": 0.65},
+"strange": {"exotic": 1.0}
+}
+rarity_chances = {
+"high": {"common": 50, "rare": 15, "uncommon": 35},
+"low": {"common": 90, "rare": 0, "uncommon": 10},
+"medium": {"common": 70, "rare": 5, "uncommon": 25}
+}
+materials = {
+"crystalline": {"common": ["silicon"], "rare": ["diamond", "neodymium"], "uncommon": ["quartz", "lithium"]},
+"exotic": {"common": ["voidglass"], "rare": ["cold_ember"], "uncommon": ["echo_salt"]},
+"metallic": {"common": ["iron", "nickel"], "rare": ["platinum", "iridium"], "uncommon": ["titanium", "copper", "cobalt"]},
+"volatile": {"common": ["water", "ammonia"], "rare": ["deuterium", "helium_3"], "uncommon": ["hydrogen", "methane"]}
+}
+refine_fee = 5
+mine_retarget_range_m = 1000.0
+transport_take_range_m = 200.0
+mine_standoff_m = 100.0
+follow_distance_m = 120.0
+unload_range_m = 200.0
+work_clearance_m = 40.0
+transfer_units_per_sec = 10.0
