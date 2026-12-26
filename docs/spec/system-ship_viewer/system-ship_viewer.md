@@ -40,7 +40,7 @@ A "sheet" action builds N ships (default 4) from different kit picks of the chos
 
 `Godot --path . res://scenes/tools/ShipViewer.tscn -- --class <id> --faction <id> --sheet 4 --seed <n> --out <abs folder>`
 
-The pictures go to the user the same way as the Blender sheets. This replaces the `--out` pictures of `test/KitShipTest.tscn`.
+`--out` saves four views: top, angle (head on), quarter (three-quarter from above) and rear. The pictures go to the user the same way as the Blender sheets. This replaces the `--out` pictures of `test/KitShipTest.tscn`.
 
 ## 6. Relation to existing tests
 

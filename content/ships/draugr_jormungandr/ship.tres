@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ShipDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ship_class = "draugr_jormungandr"
+display_name = "Jormungandr"
+class_type = "capital"
+size_class = &"frigate"
+base_value = 152000
+description = "Draugr Raiders dreadnought: a hammer prow on a serpent spine caged in ribs, and a stern citadel. Numbers from assets/blender/shipgen/pirate_draugr_jormungandr.py."
+base_stats = {"cargo_volume": 250, "hp": 600, "mass": 3000, "max_speed": 180, "linear_drag": 0.6, "angular_drag": 3, "steering_brake": 0.5, "alignment_drag_base": 0.3, "thruster_force": 480000, "torque_thrust_ratio": 0.22, "gyration_radius": 1.6, "max_torque": 32000, "power_capacity": 420, "power_regen": 70}
+part_stats = {"hull_A01": {"kind": "warship", "tier": 1, "hp": 900, "mass": 4200, "power_draw": 14, "price": 62000, "cargo_volume": 200, "module_slots": [{"id": "hull_shield", "categories": ["shield"], "size": "medium"}, {"id": "hull_shield_2", "categories": ["shield"], "size": "medium"}, {"id": "hull_cargo", "categories": ["cargo"], "size": "medium"}], "hardpoints": {"hull_partial_1": "medium", "hull_partial_2": "medium", "hull_full_1": "large", "hull_full_2": "large"}}, "prow_A01": {"kind": "warship", "tier": 1, "hp": 700, "mass": 2800, "power_draw": 6, "price": 34000, "module_slots": [{"id": "prow_shield", "categories": ["shield"], "size": "medium"}], "hardpoints": {"prow_fixed_1": "large", "prow_fixed_2": "large"}}, "citadel_A01": {"kind": "warship", "tier": 1, "hp": 350, "mass": 1400, "power_draw": 8, "price": 26000, "power_capacity": 60, "module_slots": [{"id": "citadel_sensor", "categories": ["sensor"], "size": "medium"}, {"id": "citadel_utility", "categories": ["utility"], "size": "medium"}], "hardpoints": {"citadel_full": "large"}}, "engine_A01": {"kind": "warship", "tier": 1, "hp": 300, "mass": 1800, "power_draw": 28, "price": 30000, "thruster_force": 220000, "module_slots": [{"id": "engine_boost", "categories": ["boost"], "size": "medium"}], "hardpoints": {"engine_partial_1": "small", "engine_partial_2": "small"}}}
+core_size = "large"
+hardpoint_types = {"hull_partial_1": "partial_turret", "hull_partial_2": "partial_turret", "hull_full_1": "full_turret", "hull_full_2": "full_turret", "prow_fixed_1": "fixed", "prow_fixed_2": "fixed", "citadel_full": "full_turret", "engine_partial_1": "partial_turret", "engine_partial_2": "partial_turret"}
+turret_arcs = {"hull_partial_1": 120, "hull_partial_2": 120, "hull_full_1": 360, "hull_full_2": 360, "citadel_full": 360, "engine_partial_1": 120, "engine_partial_2": 120}
+default_loadout = {"weapons": {"hull_partial_1": "pulse_laser", "hull_partial_2": "pulse_laser", "hull_full_1": "pulse_laser", "hull_full_2": "pulse_laser", "prow_fixed_1": "pulse_laser", "prow_fixed_2": "pulse_laser", "citadel_full": "pulse_laser", "engine_partial_1": "pulse_laser", "engine_partial_2": "pulse_laser"}, "fire_groups": {"hull_partial_1": [1], "hull_partial_2": [1], "hull_full_1": [1], "hull_full_2": [1], "prow_fixed_1": [1], "prow_fixed_2": [1], "citadel_full": [1], "engine_partial_1": [1], "engine_partial_2": [1]}, "core": "core_civic_large", "modules": {"hull_shield": "shield_standard"}}
+kit = {"parts_file": "kit.blend", "slots": [{"parts": {"hull": "hull_%s"}, "ids": ["A01"]}, {"parts": {"prow": "prow_%s"}, "ids": ["A01"]}, {"parts": {"citadel": "citadel_%s"}, "ids": ["A01"]}, {"parts": {"engine": "engine_%s"}, "ids": ["A01"]}], "joins": [["prow", "hull", "Mount_prow", "Mount_hull"], ["citadel", "hull", "Mount_citadel", "Mount_hull"], ["engine", "hull", "Mount_engine", "Mount_hull"]], "centre": true}
+variants = {"draugr_jormungandr_a": {"display_name": "Jormungandr", "rarity": "rare", "kit_id": "kit:A01-A01-A01-A01"}}
+assets = {}
+effects = {"explosion": {"id": "explosion", "scale": 3.5}, "shield_hit": "shield_ripple"}

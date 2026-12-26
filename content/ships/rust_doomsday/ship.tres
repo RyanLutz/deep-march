@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ShipDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ship_class = "rust_doomsday"
+display_name = "Doomsday"
+class_type = "capital"
+size_class = &"frigate"
+base_value = 96000
+description = "Rust Warlords capital war-rig built from the kit (hull, plow, citadel, crane, engine). Numbers from assets/blender/shipgen/pirate_rust_doomsday.py."
+base_stats = {"cargo_volume": 200, "hp": 400, "mass": 3000, "max_speed": 190, "linear_drag": 0.6, "angular_drag": 3, "steering_brake": 0.45, "alignment_drag_base": 0.3, "thruster_force": 340000, "torque_thrust_ratio": 0.26, "gyration_radius": 2.8, "max_torque": 30000, "power_capacity": 400, "power_regen": 65}
+part_stats = {"hull_A01": {"kind": "scrap", "tier": 1, "hp": 650, "mass": 3200, "power_draw": 12, "price": 34000, "cargo_volume": 250, "power_capacity": 60, "module_slots": [{"id": "hull_shield", "categories": ["shield"], "size": "medium"}, {"id": "hull_cargo", "categories": ["cargo"], "size": "medium"}, {"id": "hull_cargo_2", "categories": ["cargo"], "size": "medium"}], "hardpoints": {"hull_port_full": "large", "hull_star_full": "medium", "hull_fixed_1": "medium", "hull_fixed_2": "medium"}}, "plow_A01": {"kind": "scrap", "tier": 1, "hp": 420, "mass": 1800, "power_draw": 8, "price": 18000, "module_slots": [{"id": "plow_shield", "categories": ["shield"], "size": "medium"}], "hardpoints": {"plow_full": "large", "plow_fixed_1": "medium", "plow_fixed_2": "medium"}}, "citadel_A01": {"kind": "scrap", "tier": 1, "hp": 220, "mass": 900, "power_draw": 8, "price": 16000, "power_regen": 10, "module_slots": [{"id": "citadel_sensor", "categories": ["sensor"], "size": "medium"}, {"id": "citadel_utility", "categories": ["utility"], "size": "medium"}], "hardpoints": {"citadel_full": "medium"}}, "crane_A01": {"kind": "scrap", "tier": 1, "hp": 60, "mass": 300, "power_draw": 3, "price": 6000, "cargo_volume": 80, "module_slots": [{"id": "crane_utility", "categories": ["utility"], "size": "medium"}]}, "engine_A01": {"kind": "scrap", "tier": 1, "hp": 260, "mass": 1600, "power_draw": 24, "price": 22000, "thruster_force": 80000, "max_torque": 3000, "module_slots": [{"id": "engine_boost", "categories": ["boost"], "size": "medium"}], "hardpoints": {"engine_l_partial": "medium", "engine_r_partial": "medium"}}}
+core_size = "large"
+hardpoint_types = {"hull_port_full": "full_turret", "hull_star_full": "full_turret", "hull_fixed_1": "fixed", "hull_fixed_2": "fixed", "plow_full": "full_turret", "plow_fixed_1": "fixed", "plow_fixed_2": "fixed", "citadel_full": "full_turret", "engine_l_partial": "partial_turret", "engine_r_partial": "partial_turret"}
+turret_arcs = {"hull_port_full": 360, "hull_star_full": 360, "plow_full": 360, "citadel_full": 360, "engine_l_partial": 180, "engine_r_partial": 180}
+default_loadout = {"weapons": {"hull_port_full": "pulse_laser", "hull_star_full": "pulse_laser", "hull_fixed_1": "pulse_laser", "hull_fixed_2": "pulse_laser", "plow_full": "pulse_laser", "plow_fixed_1": "pulse_laser", "plow_fixed_2": "pulse_laser", "citadel_full": "pulse_laser", "engine_l_partial": "pulse_laser", "engine_r_partial": "pulse_laser"}, "fire_groups": {"hull_port_full": [1], "hull_star_full": [1], "hull_fixed_1": [1], "hull_fixed_2": [1], "plow_full": [1], "plow_fixed_1": [1], "plow_fixed_2": [1], "citadel_full": [1], "engine_l_partial": [1], "engine_r_partial": [1]}, "core": "core_civic_large", "modules": {"hull_shield": "shield_standard"}}
+kit = {"parts_file": "kit.blend", "slots": [{"parts": {"hull": "hull_%s"}, "ids": ["A01"]}, {"parts": {"plow": "plow_%s"}, "ids": ["A01"]}, {"parts": {"citadel": "citadel_%s"}, "ids": ["A01"]}, {"parts": {"crane": "crane_%s"}, "ids": ["A01"]}, {"parts": {"engine": "engine_%s"}, "ids": ["A01"]}], "joins": [["plow", "hull", "Mount_plow", "Mount_hull"], ["citadel", "hull", "Mount_citadel", "Mount_hull"], ["crane", "hull", "Mount_crane", "Mount_hull"], ["engine", "hull", "Mount_engine", "Mount_hull"]], "centre": true}
+variants = {"rust_doomsday_a": {"display_name": "Doomsday", "rarity": "rare", "kit_id": "kit:A01-A01-A01-A01-A01"}}
+assets = {}
+effects = {"explosion": {"id": "explosion", "scale": 3.5}, "shield_hit": "shield_ripple"}

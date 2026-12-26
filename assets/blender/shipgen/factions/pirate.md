@@ -28,6 +28,17 @@ Cold steel and frost-blue plating, round shields, knotwork, dragon ribs, radiato
 
 Rust and bare scrap metal, welded spikes, cow-catcher ram plows, exhaust stacks, external superchargers, cranes, chains, open salvage decks, asymmetry. Empty turret bases and flush fixed sockets. Class picture: `docs/ideas/faction-pirate-rust-classes.jpg`.
 
+## Capital review 1 (user, 2026-12-26)
+
+- The models may deviate from the class pictures when it makes sense.
+- Corsair: less like a naval ship, a spaceship first; small ships visible on the docks.
+- Maelstrom (every ship): no windows, no cabins. They see by cameras: small round red lenses and thin red glow lines.
+
+## Capital review 2 (user, 2026-12-26)
+
+- Keep rich detail, but every piece has a place and a reason: aligned, evenly spaced, running from one thing to another.
+- Never model a parked ship on a dock or deck: real ships will dock there. Keep the pads empty.
+
 ## Detail rules (user, 2026-12-15: "a good aesthetic rule for this faction")
 
 - Armour is bent scrap plate that wraps round frame edges, uneven, as if hammered on (`partkit.wrap`).

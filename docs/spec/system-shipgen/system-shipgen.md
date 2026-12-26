@@ -373,3 +373,18 @@ Runabout (`civic_shuttle`) keeps cab, hull, engine, wings and nacelles.
 - **Tiers.** Tier 1 is the plain shape. Tier 2 adds one feature of the role (windows, a fin, a hatch). Tier 3 adds one more, and its main gun mount is one size larger. The limit is the core size: small core medium, other cores large. A tier 3 turret keeps a low profile.
 - **Default weapons.** `default_loadout` names a weapon for every mount id of the class; mounts a ship does not have are dropped (`ShipFactory.resolve_loadout`).
 - **Check.** `test/KitClassCheck.tscn` (`-- --class <id>`).
+
+### Pirate capital ships (user, 2026-12-26)
+
+First pirate builds: the largest ship of each clan, to judge the look in the Ship Viewer. One shape and one tier
+(A01) per slot; more shapes and tiers come after the user's review. Same kit method, mesh technique and mount rules
+as the civic classes. 75 to 90 m long, at most 12,000 triangles, large core (`core_civic_large` until the pirates
+have cores). Reference pictures: `docs/ideas/faction-pirate-*-classes.*`, the largest ship of each sheet.
+
+| Class id | Faction id | Name | Slots (kit order) |
+|---|---|---|---|
+| `corsair_manowar` | `corsair_fleet` | Man-o'-War | hull, sterncastle, engine, sail pair, broadside bay pair |
+| `steppe_kagan` | `steppe_horde` | Kagan | hull, citadel, engine, bow horn pair, flank pod pair |
+| `maelstrom_blackwall` | `maelstrom_syndicate` | Blackwall | hull, tower, engine, pier pair |
+| `draugr_jormungandr` | `draugr_raiders` | Jormungandr | hull, hammer prow, citadel, engine |
+| `rust_doomsday` | `rust_warlords` | Doomsday | hull, plow, citadel, crane, engine |

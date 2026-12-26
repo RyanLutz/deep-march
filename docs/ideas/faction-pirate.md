@@ -5,6 +5,21 @@ Status: raw. See also [pirate presence](pirate-presence.md) and the spec
 
 The pirate side has many themed clans (see "Names"). Each clan has its own section.
 
+## Signatures (user, 2026-12-26: approved Claude's suggestion)
+
+Each faction has one signature that no other has. Where the older text below differs, this wins.
+
+| Faction | Signature |
+|---|---|
+| Corsair Fleet | disables the target and demands cargo |
+| Steppe Horde | never holds still and baits the target into a chase |
+| Maelstrom Syndicate | is not seen until the trap closes |
+| Draugr Raiders | the only heavy chargers, and they never retreat |
+| Rust Warlords | swarm with grapples and stay to strip the wreck |
+
+New things these need (not specified): engine damage, cargo demand and drop, jamming and decoys, charge or ram
+damage, grapples, boarding, wreck stripping.
+
 ## Corsair Fleet (user, 2026-12-25)
 
 ![Corsair Fleet ship classes](faction-pirate-corsair-classes.jpg)
@@ -75,8 +90,7 @@ bracing, and oversized rear propulsion for sudden acceleration and repositioning
 
 - High-speed flanking and feigned retreats: angled approaches and thrust bursts circle slower targets, break
   formations and draw eager pursuers into crossfire.
-- Shock charges and ramming: bow-horns, battering rams and lamellar prows punch through light screens at high
-  closing speed.
+- They never hold still and bait targets into a chase (2026-12-26: ramming removed; the bow-horns are look only).
 - Fluid wolfpack pressure: no long slugging matches or heavy boarding clamps. They keep shifting angles, harass
   the flanks, surge in for close strikes and peel off to regroup.
 
@@ -206,8 +220,8 @@ spikes, massive cow-catcher ram plows, protruding exhaust stacks and external su
 
 **Combat style**
 
-- Ramming and impact shock: the War-Rig and Doomsday carry massive spiked plows that crush armor and shear off
-  outriggers.
+- Swarm and strip (2026-12-26): they crowd a target with grapples and stay to strip the wreck, so they are slow
+  and open to attack. The plows are not their main attack.
 - Spiked harpoons and boarding claws: heavy claws (Crusher) and magnetic scrap grapples hold targets while boarding
   parties breach the hull.
 - Exhaust and heat dumping: oversized exposed propulsion stacks give explosive straight-line acceleration through
@@ -232,6 +246,19 @@ cranes, chains, open salvage decks. Empty turret bases and flush fixed sockets, 
 
 - This look is the closest to the earlier pirate style (rust, spikes, ram plates, uneven shapes) and to the
   "Free Raiders" colors in `data/factions/pirate.tres`. The Rust Warlords could be that faction.
+
+## Capital ship review 1 (user, 2026-12-26)
+
+- The ships may deviate from the class pictures when it makes sense.
+- Man-o'-War: a little too much like a naval ship. It should have small ships on its docks.
+- Maelstrom: no windows and no cabin-like features. Like the Maelstrom gang in Cyberpunk, they see by cameras:
+  small circles of red glow and thin lines of red glow.
+
+## Capital ship review 2 (user, 2026-12-26)
+
+- Doomsday: the detail amount was liked; the fault was that it looked randomly placed.
+- No fake ships modelled on docks or decks. Real ships will dock on these capital ships. That mechanic is not
+  built yet.
 
 ## Earlier kit idea (user)
 

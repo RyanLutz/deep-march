@@ -4,7 +4,7 @@ extends Node3D
 ##
 ## Command line (after `--`):
 ##   --class <id>  --faction <id>  --kit <kit:id-id-..>  --seed <n>  --sheet <count>
-##   --grey  --overlays  --out <abs folder>      (--out saves top, angle and rear pictures and quits)
+##   --grey  --overlays  --out <abs folder>      (--out saves top, angle, quarter (three-quarter from above) and rear pictures and quits)
 
 const STARS_SHADER := preload("res://scenes/tools/viewer_stars.gdshader")
 const LOCATIONS_CONFIG := preload("res://data/locations_config.tres")
@@ -480,7 +480,7 @@ func _save_pictures() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_ui.visible = false
 	var tag := "%s_%s" % [class_id, "sheet" if sheet_count > 0 else "ship"]
-	for view in [["top", 0.0, 89.0], ["angle", 180.0, 24.0], ["rear", 0.0, 12.0]]:
+	for view in [["top", 0.0, 89.0], ["angle", 180.0, 24.0], ["quarter", 140.0, 38.0], ["rear", 0.0, 12.0]]:
 		_camera.set_view(view[1], view[2])
 		await get_tree().process_frame
 		await get_tree().process_frame

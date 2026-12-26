@@ -4633,3 +4633,6 @@ Claude choices: one `start_hub` station does refinery, beam sale and Atlas sale 
 
 ## 2026-12-25 — Mining M5 and M6 built
 Claude choices: a hauler unloads beside the station without docking (the Atlas is a frigate and ordinary refineries have no frigate berth); a Mine order goes only to ships with a mining beam and fires only the beam; a miner with a full hold waits when a hauler serves it, else its order ends; the hauler of a one-trip unload takes the ore of the ship it follows, else of the player's ship; an unload trip replaces the transport role; a location with a ship of a connected player sleeps but is not freed (before, an idle Atlas was deleted after 300 s); a bought Atlas stays outside the escort queue. Spec updated: yes
+
+## 2026-12-26 — Pirate capital ships, first look builds
+User: build the largest ship of each pirate clan and judge it in the Ship Viewer; the models may leave the class pictures; Maelstrom has no windows or cabins, only round red lenses and thin red lines; keep detail but place it with order; never model parked ships on docks (real ships will dock, mechanic not built). One A01 part per slot. Claude choices: five faction data files (hostile), bluer Draugr and Maelstrom colors against the warm star light, a three-quarter view in the Ship Viewer. Spec updated: yes (`system-shipgen.md`, `system-ship_viewer.md`).
