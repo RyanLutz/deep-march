@@ -23,6 +23,7 @@ Non-goals: stats, target dummy, hit tests, loadout UI, flight. The old fire butt
 ## 3a. Light and background (user 2026-12-16)
 
 - **Light.** One `DirectionalLight3D`, the star. Its colour, energy and elevation start from `data/locations_config.tres` (`light_energy_scale`, `light_min_elevation_deg`, `light_color_white_mix`), so a ship is lit as in the game. The panel has sliders for its yaw and elevation and its energy. A small ambient light keeps the dark side readable; it has a slider (default low).
+- **Weapons (2026-12-26).** The viewer shows the weapon models of the class default loadout.
 - **Star colour (moved from `feat/blender-ships`, 2026-12-26).** White by default, to judge paint. A list in the panel selects the game's star colours.
 - **Background.** A stars sky: a sky shader (`scenes/tools/viewer_stars.gdshader`) draws a deep-space black with many small stars of different brightness, fixed to the world so they do not move when the camera orbits. No nebula, no planet. Seed, density and brightness are shader parameters.
 - Shadows are off by default (the game's star lights cast none); a toggle turns them on to check part overlap (Claude).

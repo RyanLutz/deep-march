@@ -4642,3 +4642,9 @@ User: build the largest ship of each pirate clan and judge it in the Ship Viewer
 - The user later replaced flat shading with smooth shading and marked sharp edges (2026-12-24).
 - Also moved: Ship Viewer star light selector (white by default), idea `ai-part-pipeline.md`.
 - Spec updated: yes (system-shipgen.md "Flat vertex style")
+
+## 2026-12-26 — Turrets and gun mounts on the pirate capital ships
+- User: create turrets and other hardpoints for the five large ships.
+- Added `autocannon-medium` and `autocannon-large` weapons (first drafts, so guns read on large ships).
+- Ship Viewer now shows the default weapon models (`ShipFactory.build_visual(..., show_weapons)`).
+- Spec updated: yes (system-shipgen.md "Turrets and gun mounts", system-ship_viewer.md)

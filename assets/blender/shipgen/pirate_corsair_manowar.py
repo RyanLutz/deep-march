@@ -5,7 +5,9 @@ Plan: docs/spec/system-shipgen/system-shipgen.md, "Pirate capital ships". One sh
 Slots (kit order): hull, sterncastle (command tower of salvaged cockpit modules), engine, sail_l/r (solar arrays on
 spars), bay_l/r (hangar docks with parked skiffs). A spaceship first: stepped armour hull of captured chunks, no deck.
 Frame: +Y forward, +Z up, metres. RED rust plate, GREEN dark bare steel (class color_scheme), YELLOW lit, BLUE throat.
-Separate shells set into a part (audit exceptions): spikes, gun barbettes, spine blocks, tower modules, antenna and
+Guns are the game's weapon models on the HardpointEmpties: turret houses (large = twin), gun ports (hull flanks,
+bow collars, bay sponsons).
+Separate shells set into a part (audit exceptions): gun ports, spikes, gun barbettes, spine blocks, tower modules, antenna and
 dish, engine barrels, array spars and panels, dock skiffs, clamp arms and end blocks.
 """
 import json, math, os
@@ -15,7 +17,8 @@ from mathutils.bvhtree import BVHTree
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/corsair_manowar") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
-SIZE_W = {"small": 1.6, "medium": 2.8, "large": 4.4}   # turret width by mount size
+GUN_K = {"small": 1.0, "medium": 1.6, "large": 2.4}     # autocannon scale by mount size; the turret scales with it
+CASEMATE_Y = (-14.2, -9.6)                              # broadside stations on the mid chunk
 
 CASTLE = (0, -16.0, 4.0)        # command tower seat on the hull
 STERN_Y = -26.0                 # engine seat
@@ -109,9 +112,26 @@ def spike(bm, color, base, direction, length, radius, hook=(0, 0, 0), col=GREEN)
     loft(bm, color, [ring(base - d * .5, radius), ring(mid, radius * .65), ring(base + d * length + Vector(hook), radius * .06)], col)
 
 
+def port(bm, color, at, direction, r, back, col=RED, lip=GREEN, r_in=None, n=8):
+    """A gun port in one closed shell: armoured casemate body, a raised lip, a dark bore. `at` is the gun mount."""
+    at, d = Vector(at), Vector(direction).normalized()
+    u = d.orthogonal().normalized()
+    w = d.cross(u)
+    r_in = r_in or r * .5
+    st = [(-back, r), (-.45, r), (-.05, r * .78), (.45, r * .78), (.45, r_in), (-.4, r_in)]
+    rings = [[at + d * t + (u * math.cos(a) + w * math.sin(a)) * k
+              for a in (2 * math.pi * (i + .5) / n for i in range(n))] for t, k in st]
+    loft(bm, color, rings, col, painter=lambda s, i: lip if s >= 2 else None, cap1=lip)
+
+
 def drum(bm, color, x, y, z0, z1, r, n=10, col=RED, top=GREEN):
     ring = lambda z, k: [(x + k * math.cos(2 * math.pi * i / n), y + k * math.sin(2 * math.pi * i / n), z) for i in range(n)]
-    loft(bm, color, [ring(z0, r * 1.15), ring(z1, r)], col, cap1=top)
+    rings, band = [ring(z0, r * 1.15), ring(z1, r)], None
+    if r >= 2.7:                                            # a barbette: rust armour collar at its foot
+        zb = z0 + (z1 - z0) * .45
+        rings[1:1] = [ring(zb, r * 1.15), ring(zb, r)]
+        band = lambda s, i: RED if s < 2 else None
+    loft(bm, color, rings, col, painter=band, cap1=top)
 
 
 # ── hull: captured hull chunks welded end to end ─────────────────────────────
@@ -173,9 +193,14 @@ def hull(bm, color):
     for s in (1, -1):                                       # side blades, evenly spaced on the two broad chunks
         for y, x in ((-15.5, 10.4), (-12.0, 10.4), (-8.5, 10.4), (18.5, 10.8), (22.0, 10.6)):
             spike(bm, color, (s * (x + (2.5 if s < 0 and y < 0 else 0)), y, -2.6), (s, .2, -.3), 3.6, 1.0, (0, 1.0, 0))
+    for s, w in ((1, 10.6), (-1, 13.2)):                     # broadside casemates on the two flanks of the mid chunk
+        for y in CASEMATE_Y:
+            port(bm, color, (s * (w + .9), y, .4), (s, 0, 0), 1.6, 2.4, r_in=.74)
+    for s in (1, -1):                                        # spinal gun collars beside the ram
+        port(bm, color, (s * 1.55, 38.0, 1.0), (0, 1, 0), 1.2, 2.6, col=GREEN, lip=RED, r_in=.72)
     # gun barbettes on the centreline, then the welded-on salvage in line with them
     drum(bm, color, 0, 21.0, 4.4, 6.4, 3.0, 10, GREEN, RED)
-    drum(bm, color, 0, 4.0, 2.4, 4.8, 3.0, 10, GREEN, RED)
+    drum(bm, color, 0, 4.0, 2.4, 6.4, 3.0, 10, GREEN, RED)
     for x0, x1, y0, y1, z0, z1, col, t in (
             (-2.2, 2.2, 9.0, 15.0, 2.6, 5.0, GREEN, .8), (-1.6, 1.6, 10.0, 14.0, 4.6, 6.0, RED, .5),
             (-1.8, 1.8, -6.0, -.5, 2.6, 4.6, GREEN, .5), (-1.4, 1.4, 25.0, 31.0, 3.2, 5.0, RED, .6)):
@@ -222,10 +247,10 @@ def sterncastle(bm, color):
     module(bm, color, 0.0, -5.4, 7.0, 7.0, 7.0, 3.2, 0.0, GREEN, None, False)
     module(bm, color, 0.0, -2.6, 9.6, 4.8, 8.6, 2.8, 0.0, RED, GREEN)
     for x in (5.4, -5.4):
-        drum(bm, color, x, 2.2, 3.6, 4.8, 1.35, 10, GREEN, RED)
-        rod(bm, color, (x * .7, -6.0, 6.0), (x * .7, -6.0, 15.0), .4, .15, GREEN)      # antenna pair
-        box(bm, color, x * .7 - .35, x * .7 + .35, -6.35, -5.65, 14.7, 15.4, YELLOW, .1)
-    drum(bm, color, 0, -5.8, 12.0, 13.2, 2.4, 10, GREEN, RED)       # top gun seat
+        drum(bm, color, x, 2.6, 3.6, 5.4, 1.6, 10, GREEN, RED)
+        rod(bm, color, (x * .7, -6.0, 6.0), (x * .7, -6.0, 12.4), .4, .15, GREEN)      # antenna pair
+        box(bm, color, x * .7 - .35, x * .7 + .35, -6.35, -5.65, 12.1, 12.8, YELLOW, .1)
+    drum(bm, color, 0, -5.8, 11.6, 13.2, 2.7, 10, GREEN, RED)       # top gun seat
     rod(bm, color, (0, -7.8, 3.0), (0, -10.6, 7.0), .4, .4, GREEN)  # salvaged dish, astern
     rod(bm, color, (0, -10.5, 6.9), (0, -11.2, 7.8), .5, 2.3, GREEN, 10, cap1=RED)
 
@@ -354,13 +379,14 @@ def bay(bm, color, side):
         box(bm, color, 2.0, 7.4, y - .28, y + .28, .1, .65, GREEN, .08)
         box(bm, color, 7.2, 8.8, y - .42, y + .42, -.05, .8, RED, .12)
     # fore and aft end blocks: the fore one carries the turret
-    for y0, y1, x1, h in ((11.0, 14.6, 6.6, 3.4), (-14.2, -10.8, 6.0, 2.2)):
+    for y0, y1, x1, h in ((10.6, 15.2, 10.4, 3.4), (-14.2, -10.8, 6.0, 2.2)):
         lo = [(-1.5, y0, -2.0), (x1 - 1.0, y0, -2.0), (x1 - 1.0, y1, -2.0), (-1.5, y1, -2.0)]
         mid = [(-1.5, y0, .6), (x1, y0 + .3, .6), (x1, y1 - .3, .6), (-1.5, y1, .6)]
         hi = [(-1.5, y0 + .3, h), (x1 - 1.0, y0 + .5, h), (x1 - 1.0, y1 - .5, h), (-1.5, y1 - .3, h)]
         s2, c2 = loft(bm, color, [lo, mid, hi], GREEN)
         plate(bm, color, c2[1], RED, 0.4, 0.25)
-    spike(bm, color, (5.2, 14.0, -.8), (.7, 1, -.2), 3.6, .8)
+    port(bm, color, (7.4, 15.5, -.1), (0, 1, 0), 1.45, 2.6, r_in=.74)           # forward gun under the turret
+    spike(bm, color, (9.6, 13.6, -.8), (1, .5, -.2), 3.6, .8)
     spike(bm, color, (5.2, -13.6, -.8), (.7, -1, -.2), 3.6, .8)
 
 
@@ -409,17 +435,46 @@ def link(name, data, parent=None, loc=(0, 0, 0), yaw=0.0):
 
 
 def turret_mesh(size):
-    """Scrap gun house: a red faceted shield with a tan roof plate. +Y is the front."""
-    h = SIZE_W[size] / 2
-    st = [(-1.1, .75, .55), (-.6, 1.05, .95), (.45, 1.0, .9), (1.0, .55, .5)]
-    prof = [(1.0, 0), (1.0, .3), (.7, .85), (.45, 1.0), (-.45, 1.0), (-.7, .85), (-1.0, .3), (-1.0, 0)]
-    rings = [[(w * h * px, y * h, ht * h * pz) for px, pz in prof] for y, w, ht in st]
+    """Scrap gun house: base ring, a faceted armour house with patch plates, a slab mantlet and a sleeve per gun.
+    Built at small-gun size and scaled with the gun. +Y is the front; the barrels are the game's weapon models."""
+    k = GUN_K[size]
     bm, color = new_bm()
-    loft(bm, color, rings, painter=lambda s, i: GREEN if i in (2, 3, 4) and s == 1 else None)
+    V = lambda x, y, z: (x * k, y * k, z * k)
+    circle = lambda r, z, n=12: [V(r * math.cos(2 * math.pi * (i + .5) / n), r * math.sin(2 * math.pi * (i + .5) / n), z)
+                                 for i in range(n)]
+    loft(bm, color, [circle(1.22, 0), circle(1.22, .14), circle(1.05, .28)], GREEN)          # base ring
+    prof = [(1.0, 0), (1.0, .45), (.82, .85), (.55, 1.0), (-.55, 1.0), (-.82, .85), (-1.0, .45), (-1.0, 0)]
+    st = [(-1.55, .75, .95), (-1.1, 1.28, 1.34), (.45, 1.28, 1.3), (.95, 1.08, 1.18)]        # y, half width, roof
+    seg, caps = loft(bm, color, [[V(w * px, y, .2 + (top - .2) * pz) for px, pz in prof] for y, w, top in st])
+    plate(bm, color, seg[1, 3], GREEN, .14 * k, .08 * k)                                     # hammered-on repairs
+    plate(bm, color, seg[1, 1], GREEN, .1 * k, .09 * k)
+    plate(bm, color, seg[1, 5], RED, .2 * k, .06 * k)
+    twin = size == "large"
+    mx = 1.08 if twin else .68
+    face = lambda y, x, z0, z1, c: [V(-x + c, y, z0), V(x - c, y, z0), V(x, y, z0 + c), V(x, y, z1 - c),
+                                    V(x - c, y, z1), V(-x + c, y, z1), V(-x, y, z1 - c), V(-x, y, z0 + c)]
+    loft(bm, color, [face(.7, mx, .24, 1.3, .16), face(1.12, mx, .24, 1.3, .16), face(1.22, mx - .12, .34, 1.2, .14)],
+         GREEN)                                                                              # mantlet
+    for gx in ((-.56, .56) if twin else (0.0,)):
+        port(bm, color, V(gx, 1.2, .76) , (0, 1, 0), .5 * k, .2 * k, col=RED, lip=RED, r_in=.43 * k)
+    ring = lambda z, r: [V(-.45 + r * math.cos(2 * math.pi * i / 8), -.6 + r * math.sin(2 * math.pi * i / 8), z)
+                         for i in range(8)]
+    loft(bm, color, [ring(1.2, .4), ring(1.52, .34)], GREEN, cap1=RED)                       # commander's hatch
+    if size != "small":                                                                      # salvaged rangefinder
+        rod(bm, color, V(-1.55, -.05, 1.16), V(1.55, -.05, 1.16), .14 * k, .14 * k, GREEN, 6)
+        for x in (-1.55, 1.55):
+            box(bm, color, (x - .2) * k, (x + .2) * k, -.3 * k, .25 * k, .92 * k, 1.4 * k, GREEN, .07 * k)
     return mesh_of("turret_" + size, bm)
 
 
-TURRETS = {s: turret_mesh(s) for s in SIZES} if (SIZES := ("small", "medium", "large")) else {}
+TURRETS = {s: turret_mesh(s) for s in ("small", "medium", "large")}
+
+
+def guns(mid, size, kind):
+    """(hardpoint id, x offset in the turret) per gun: large turrets are twins."""
+    if kind == "turret" and size == "large":
+        return [(mid, -.56 * GUN_K[size]), (mid + "_b", .56 * GUN_K[size])]
+    return [(mid, 0.0)]
 
 
 def top_z(part_ob, x, y):
@@ -430,12 +485,14 @@ def top_z(part_ob, x, y):
 # part -> mounts: (id, kind, size, x, y, z (None = on top), yaw degrees). Right side; the left mirrors x and yaw.
 MOUNTS = {
     "hull": [("hull_full_1", "turret", "large", 0, 21.0, None, 0), ("hull_full_2", "turret", "large", 0, 4.0, None, 0),
-             ("hull_fixed_1", "socket", "medium", -1.8, 37.8, 1.0, 0), ("hull_fixed_2", "socket", "medium", 1.8, 37.8, 1.0, 0)],
+             ("hull_fixed_1", "socket", "medium", -1.55, 38.0, 1.0, 0), ("hull_fixed_2", "socket", "medium", 1.55, 38.0, 1.0, 0)]
+            + [(f"hull_{side}{n}_fixed", "socket", "medium", x, y, .4, yaw)
+               for side, x, yaw in (("r", 11.5, -90), ("l", -14.1, 90)) for n, y in enumerate(CASEMATE_Y, 1)],
     "sterncastle": [("sterncastle_full", "turret", "large", 0, -5.8, None, 0),
-                    ("sterncastle_partial_1", "turret", "small", -5.4, 2.2, None, 45),
-                    ("sterncastle_partial_2", "turret", "small", 5.4, 2.2, None, -45)],
-    "bay": [("bay_{s}_partial", "turret", "medium", 2.4, 12.8, None, -90),
-            ("bay_{s}_fixed", "socket", "medium", 5.9, -12.5, .6, -90)],
+                    ("sterncastle_partial_1", "turret", "small", -5.4, 2.6, None, 45),
+                    ("sterncastle_partial_2", "turret", "small", 5.4, 2.6, None, -45)],
+    "bay": [("bay_{s}_partial", "turret", "medium", 7.2, 12.9, None, -90),
+            ("bay_{s}_fixed", "socket", "medium", 7.4, 15.5, -.1, 0)],
 }
 BUILD = {"hull": hull, "sterncastle": sterncastle, "engine": engine, "sail": sail, "bay": bay}
 SEAT = {"sterncastle": CASTLE, "engine": (0, STERN_Y, 0), "sail_r": ARRAY, "sail_l": (-ARRAY[0], ARRAY[1], ARRAY[2]),
@@ -457,10 +514,11 @@ for part, make in BUILD.items():
         for mid, kind, size, x, y, z, yaw in MOUNTS.get(part, []):
             mid, x, yaw = mid.format(s=side.lower()), x * sgn, math.radians(yaw * sgn)
             if kind == "turret":
-                h = SIZE_W[size] / 2
-                z = top_z(ob, x, y) - 0.05 * h
+                k = GUN_K[size]
+                z = top_z(ob, x, y) - 0.02
                 t = link(f"turret_{mid}__{name}", TURRETS[size], ob, (x, y, z), yaw)
-                link(f"HardpointEmpty_{mid}_{size}__{name}", None, t, (0, 0.85 * h, 0.5 * h))
+                for gid, gx in guns(mid, size, kind):
+                    link(f"HardpointEmpty_{gid}_{size}__{name}", None, t, (gx, 1.2 * k, .76 * k))
             else:
                 link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, (x, y, z), yaw)
 os.makedirs(DIR, exist_ok=True)
@@ -479,7 +537,7 @@ def entry(part, hp, mass, power, price, module_slots=(), **stats):
     mounts = MOUNTS.get(part.split("_")[0], [])
     if mounts:
         side = part.split("_")[1].lower() if part.split("_")[0] in SIDED else ""
-        out["hardpoints"] = {m[0].format(s=side): m[2] for m in mounts}
+        out["hardpoints"] = {gid: m[2] for m in mounts for gid, _ in guns(m[0].format(s=side), m[2], m[1])}
     return out
 
 
@@ -495,6 +553,8 @@ stats = {
     "bay_L_A01": entry("bay_L", 150, 500, 4, 8000, [slot("bay_cargo", "cargo", "medium")], cargo_volume=120),
 }
 weapon_ids = [w for e in stats.values() for w in e.get("hardpoints", {})]
+size_of = {w: z for e in stats.values() for w, z in e.get("hardpoints", {}).items()}
+GUN = {"small": "autocannon_light", "medium": "autocannon_medium", "large": "autocannon_large"}
 power = sum(e["power_draw"] for e in stats.values()) + 6 * len(weapon_ids) + 16
 assert power <= 240, power
 TYPE = {"full": "full_turret", "partial": "partial_turret", "gimbal": "gimbal", "fixed": "fixed"}
@@ -513,7 +573,7 @@ data = {
 tail = {
     "hardpoint_types": types,
     "turret_arcs": {w: (360 if t == "full_turret" else 120) for w, t in types.items() if t.endswith("turret")},
-    "default_loadout": {"weapons": {w: "pulse_laser" for w in weapon_ids},
+    "default_loadout": {"weapons": {w: GUN[size_of[w]] for w in weapon_ids},
                         "fire_groups": {w: [1] for w in weapon_ids},
                         "core": "core_civic_large", "modules": {"hull_shield": "shield_standard"}},
     "kit": {"parts_file": "kit.blend", "slots": slots,

@@ -408,3 +408,11 @@ have cores). Reference pictures: `docs/ideas/faction-pirate-*-classes.*`, the la
 | `maelstrom_blackwall` | `maelstrom_syndicate` | Blackwall | hull, tower, engine, pier pair |
 | `draugr_jormungandr` | `draugr_raiders` | Jormungandr | hull, hammer prow, citadel, engine |
 | `rust_doomsday` | `rust_warlords` | Doomsday | hull, plow, citadel, crane, engine |
+
+### Turrets and gun mounts (2026-12-26)
+
+- Each capital ship has its own turret bodies per mount size, in the clan style, and a visible gun port on every fixed mount.
+- A turret with two guns has two hardpoints of the same type; the second id ends in `_b`.
+- Turret arcs are cut where a full circle would hit the ship.
+- Capital ships arm `autocannon_large`, `autocannon_medium` and `autocannon_light` (first-draft stats;
+  medium and large are the small model scaled 1.6 and 2.4 times, `assets/blender/shipgen/make_cannons.py`).

@@ -17,7 +17,12 @@ from mathutils.bvhtree import BVHTree
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/draugr_jormungandr") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
 PROW_Y, AFT_Y, DECK, CIT_Y = 22.0, -28.0, 6.0, -17.0      # seats on the hull
-SIZE_W = {"small": 2.0, "medium": 3.2, "large": 6.4}       # turret width: a dreadnought, above the civic ones
+SIZE_W = {"small": 2.0, "medium": 3.6, "large": 6.0}       # turret width: a dreadnought, above the civic ones
+# gun houses, in units of half the width: x of each barrel, height of the barrel axis, collar radius, mantlet half width
+GUNS = {"small": ((0.0,), 0.65, 0.55, 0.68), "medium": ((0.0,), 0.62, 0.5, 0.65), "large": ((-0.42, 0.42), 0.6, 0.4, 0.88)}
+FACE = 1.08                                               # mantlet face; the gun empty sits just outside it, in the collar
+POD_X = 12.4                                              # pod turrets, on a barbette clear of the citadel
+BORE_Y = 17.6                                             # gun empty in a prow casemate
 
 
 # ── mesh helpers ─────────────────────────────────────────────────────────────
@@ -65,7 +70,7 @@ def plate(bm, color, faces, out=0.3, inset=0.25, col=RED):
     paint(color, res["faces"] + faces, col)
 
 
-def disc(bm, color, centre, normal, r, steps, col=GREEN, mid=RED, n=10):
+def disc(bm, color, centre, normal, r, steps, col=GREEN, mid=RED, n=8):
     """A round boss or shield. steps = (radius factor, height); it starts 0.3 m inside the surface."""
     nz = Vector(normal).normalized()
     u = nz.orthogonal().normalized()
@@ -75,7 +80,7 @@ def disc(bm, color, centre, normal, r, steps, col=GREEN, mid=RED, n=10):
     loft(bm, color, rings, col, painter=lambda s, i: mid if s >= len(rings) - 3 else None, cap1=col)
 
 
-SHIELD = [(1.0, 0.3), (0.76, 0.5), (0.36, 0.55), (0.1, 1.2)]
+SHIELD = [(1.0, 0.35), (0.7, 0.55), (0.1, 1.2)]
 BOSS = [(1.0, 0.45), (0.82, 0.75), (0.62, 0.75), (0.52, 0.35), (0.3, 0.6)]
 
 
@@ -94,7 +99,7 @@ def strand(bm, color, pts, heights, place, width, col=GREEN):
 
 def knot(bm, color, place, ru, rv, width=0.85, high=0.55, weave=0.3):
     """Norse knot: a four-loop strand laced with a ring. Over and under alternate along each strand."""
-    n = 40
+    n = 32
     ts = [(i + 0.5) * 2 * math.pi / n for i in range(n)]
     loops = [(math.cos(t) + 0.72 * math.cos(3 * t), math.sin(t) - 0.72 * math.sin(3 * t)) for t in ts]
     c, s = math.cos(math.pi / 4), math.sin(math.pi / 4)
@@ -143,13 +148,13 @@ def beam(bm, color, stations, col=RED, top=None):
     return loft(bm, color, rings, col, painter=lambda s, i: top if i == 2 else None)
 
 
-def nozzle(bm, color, x, z, y0, y1, r, n=12):
+def nozzle(bm, color, x, z, y0, y1, r, n=10):
     """Open engine bell from y0 aft to y1: ribbed collar, lip, inner wall and a blue bottom (the engine point)."""
-    st = [(y0, .72), (y0 - (y0 - y1) * .45, .78), (y0 - (y0 - y1) * .5, 1.0), (y1 + .7, 1.0), (y1 + .6, .88), (y1, 1.06),
+    st = [(y0, .72), (y0 - (y0 - y1) * .45, .78), (y0 - (y0 - y1) * .5, 1.0), (y1 + .7, 1.0), (y1, 1.06),
           (y1, .8), (y1 + 1.6, .55)]
     rings = [[(x + r * k * math.cos(a), y, z + r * k * math.sin(a))
               for a in (math.pi / n + i * 2 * math.pi / n for i in range(n))] for y, k in st]
-    loft(bm, color, rings, painter=lambda s, i: GREEN if s == 2 and i % 3 == 0 else None, cap1=BLUE)
+    loft(bm, color, rings, painter=lambda s, i: GREEN if s == 2 and i % 2 == 0 else None, cap1=BLUE)
 
 
 def octy(y, a, w, hi, lo, sz, x0=0.0):
@@ -195,12 +200,12 @@ def hull(bm, color):
     beam(bm, color, [(-7, 2.0, -7.4, -3.0), (-5.5, 1.6, -7.4, -5.8), (PROW_Y + 0.3, 1.6, -7.4, -5.8)])
     for y in (-2, 10, 20):                               # pillars hold the spine beam on the core
         beam(bm, color, [(y - 0.8, 1.4, 3.0, 6.6), (y + 0.8, 1.4, 3.0, 6.6)])
-    braid = [(1.75 * math.sin(t * math.pi / 3.6), t) for t in [-5 + i * 0.9 for i in range(31)]]
+    braid = [(1.75 * math.sin(t * math.pi / 3.6), t) for t in [-5 + i * 1.3 for i in range(22)]]
     for s in (1, -1):                                    # knotwork braid on the spine: two crossing strands
         pts = [(s * u, v) for u, v in braid] + [(s * u - s * 0.02, v + 0.05) for u, v in braid[::-1]]
         high = [0.45 + 0.18 * s * math.cos(v * math.pi / 3.6) for u, v in pts]
         rings = []
-        for (u, v), h in zip(pts[:31], high):
+        for (u, v), h in zip(pts[:22], high):
             rings.append([(u - 0.42, v, 8.2), (u - 0.32, v, 8.4 + h), (u + 0.32, v, 8.4 + h), (u + 0.42, v, 8.2)])
         loft(bm, color, rings, GREEN)
     for s in (1, -1):
@@ -238,6 +243,7 @@ def hull(bm, color):
         for i, y in enumerate((-24.0, -18.6, -13.8)):
             disc(bm, color, (s * 14.9, y, 4.2), nrm, 2.6, SHIELD, col=GREEN, mid=RED)
         nozzle(bm, color, s * 12.2, 0.2, -26.5, -33.0, 2.3)
+        disc(bm, color, (s * POD_X, -23.0 if s < 0 else -15.0, DECK - 0.2), (0, 0, 1), 3.2, [(1.0, 0.75), (.93, 0.85)], col=RED, mid=RED)
         # pipes from the pod to the stern body front
         for x, z in ((9.6, 2.2), (11.4, 0.6)):
             path = [Vector((s * x, -11.5, z)), Vector((s * x, -7.6, z + 0.3)), Vector((s * (x - 1.4), -6.2, z + 0.5)),
@@ -248,7 +254,7 @@ def hull(bm, color):
                 u = t.orthogonal().normalized() if i == -1 else Vector((0, 0, 1))
                 w = t.cross(u).normalized()
                 rings.append([p + (u * math.cos(a) + w * math.sin(a)) * 0.62
-                              for a in (j * math.pi / 4 for j in range(8))])
+                              for a in (j * math.pi / 3 for j in range(6))])
             loft(bm, color, rings)
         # turret sponson beside the cage: its root reaches into the core
         sp = [(3.0, 2.6, -1.4, 1.4), (11.2, 2.6, -1.8, 2.2), (13.4, 3.2, -2.4, 3.0), (18.0, 3.0, -2.2, 3.0),
@@ -260,6 +266,16 @@ def hull(bm, color):
 
 
 # ── prow: the hammer (origin at its back face) ───────────────────────────────
+def casemate(bm, color, x, z):
+    """A round gun port stepped out of the hammer face, with a deep bore and a frost brow (dragon hood)."""
+    st = [(15.4, 2.6), (16.7, 2.6), (16.9, 2.15), (18.1, 1.9), (18.2, 2.1), (18.7, 2.1), (18.7, 1.45), (17.0, 1.3)]
+    rings = [[(x + r * math.cos(a), y, z + r * math.sin(a)) for a in (math.pi / 8 + i * math.pi / 4 for i in range(8))]
+             for y, r in st]
+    loft(bm, color, rings, painter=lambda s, i: GREEN if s in (0, 4, 5) else None)
+    loft(bm, color, [[(x + dx, y, z + h) for dx, h in ((-w, lo), (w, lo), (w * .6, hi), (-w * .6, hi))]
+                     for y, w, lo, hi in ((15.6, 1.7, 2.0, 3.5), (18.2, 1.1, 1.8, 2.8), (19.6, 0.2, 1.9, 2.2))], GREEN)
+
+
 def prow(bm, color):
     L, H0, H1 = 16.0, -7.6, 9.0
 
@@ -289,8 +305,8 @@ def prow(bm, color):
         disc(bm, color, (xe, L / 2, 0.7), (s, 0, 0), 3.0, BOSS)
     disc(bm, color, (0, L / 2, top), (0, 0, 1), 2.7, BOSS, col=GREEN)
     disc(bm, color, (0, front, zf), (0, 1, 0), 2.7, BOSS, col=GREEN)
-    for sx in (-12.4, 12.4):                            # flush fixed sockets: a ring collar with a dark bore
-        disc(bm, color, (sx, 15.7, 0.7), (0, 1, 0), 1.3, [(1.0, .9), (.72, .9), (.5, .35), (.3, .35)], col=GREEN, n=10)
+    for sx in (-12.4, 12.4):
+        casemate(bm, color, sx, 0.7)
     # socket collar round the spine, on the back face
     beam(bm, color, [(-0.9, 5.6, -7.6, 8.8), (0.3, 6.2, -8.0, 9.3)], col=RED)
 
@@ -335,6 +351,8 @@ def engine(bm, color):
         nozzle(bm, color, x, -0.2 if abs(x) < 4 else -0.6, -5.8, -14.0 if abs(x) < 4 else -12.0, 2.5)
     for x in (-3.0, 3.0):
         nozzle(bm, color, x, 3.9, -5.4, -11.0, 1.6)
+    for s in (1, -1):                                  # tall barbettes: the small turrets fire over the booms
+        disc(bm, color, (s * 4.7, -3.0, 5.2), (0, 0, 1), 1.4, [(1.0, 1.55), (1.1, 1.65), (1.1, 1.95), (.85, 2.0)], col=RED, mid=RED)
     # the serpent tail: vertebrae that shrink aft, a pair of swept barbs on each, a fluke at the end
     y, st = -4.6, []
     for i, w in enumerate((2.6, 2.2, 1.85, 1.55, 1.25)):
@@ -409,16 +427,43 @@ def link(name, data, parent=None, loc=(0, 0, 0), yaw=0.0):
     return ob
 
 
+def crest(bm, color, pts, h):
+    """A dragon-neck bar in the turret's mid plane: (y, z, half width, half height), in units of h."""
+    rings = []
+    for i, (y, z, w, t) in enumerate(pts):
+        a, b = Vector(pts[max(i - 1, 0)][:2]), Vector(pts[min(i + 1, len(pts) - 1)][:2])
+        d = (b - a).normalized()
+        n = Vector((-d.y, d.x)) * t
+        rings.append([(sx * w * h, (y + k * n.x) * h, (z + k * n.y) * h) for sx, k in ((1, -1), (1, 1), (-1, 1), (-1, -1))])
+    loft(bm, color, rings, GREEN)
+
+
 def turret_mesh(size):
-    """A barbette ring and a low faceted steel dome with a frost top."""
+    """Shield-boss gun house: a frost barbette ring, a round shield dome, a mantlet with gun collars,
+    a dragon prow over the guns and a curled stern post."""
     h = SIZE_W[size] / 2
+    guns, zc, cr, mw = GUNS[size]
 
     def make(bm, color):
-        disc(bm, color, (0, 0, 0), (0, 0, 1), h * 1.12, [(1.0, h * .22), (.86, h * .25)], col=RED, mid=RED, n=12)
-        st = [(-1.0, .7, .55), (-.55, .95, .85), (.45, .9, .8), (1.0, .55, .45)]
-        prof = [(1.0, .15), (1.0, .42), (.72, .85), (.36, 1.0), (-.36, 1.0), (-.72, .85), (-1.0, .42), (-1.0, .15)]
-        rings = [[(w * h * px * .9, y * h * .9, ht * h * pz + 0.1) for px, pz in prof] for y, w, ht in st]
-        loft(bm, color, rings, painter=lambda s, i: GREEN if i in (2, 3, 4) else None)
+        disc(bm, color, (0, 0, 0), (0, 0, 1), h * 1.12, [(1.0, h * .2), (.9, h * .25)], col=GREEN, mid=RED, n=8)
+        st = [(.95, .12), (.97, .52), (.9, .66), (.93, .8), (.72, .84), (.42, 1.02), (.23, 1.02), (.08, 1.28)]                    # wall, rim, dished shield, boss
+        rings = [[(r * h * math.cos(a), r * h * math.sin(a), z * h) for a in (math.pi / 10 + i * math.pi / 5 for i in range(10))]
+                 for r, z in st]
+        loft(bm, color, rings, painter=lambda s, i: GREEN if s in (2, 3, 6, 7) else None)
+        half = [(.35, mw * .9, .2, 1.0), (.8, mw, .14, 1.04), (FACE, mw, .2, .98)]
+        rings = [[(x * h, y * h, z * h) for x, z in ((w, z0 + .1), (w, z1 - .16), (w - .16, z1), (-w + .16, z1),
+                                                    (-w, z1 - .16), (-w, z0 + .1), (-w + .1, z0), (w - .1, z0))]
+                 for y, w, z0, z1 in half]
+        loft(bm, color, rings, painter=lambda s, i: GREEN if s == 1 and i in (1, 3) else None)
+        for x in guns:                                   # gun collar: a lipped ring round the barrel
+            st = [(FACE - .2, 1.0), (FACE + .14, 1.0), (FACE + .14, .76), (FACE - .04, .74)]
+            rings = [[(x * h + cr * h * k * math.cos(a), y * h, zc * h + cr * h * k * math.sin(a))
+                      for a in (math.pi / 8 + i * math.pi / 4 for i in range(8))] for y, k in st]
+            loft(bm, color, rings, GREEN)
+        crest(bm, color, [(.1, 1.1, .1, .1), (.75, 1.14, .09, .11), (1.22, 1.32, .14, .14),
+                          (1.55, 1.12, .02, .03)], h)     # prow neck and head
+        crest(bm, color, [(-.4, .9, .11, .1), (-.95, .88, .1, .11), (-1.22, 1.3, .07, .09),
+                          (-.95, 1.48, .02, .03)], h)    # curled stern post
     return mesh_of("turret_" + size, make)
 
 
@@ -431,14 +476,23 @@ def top_z(ob, x, y):
 
 
 PARTS = {"hull": hull, "prow": prow, "citadel": citadel, "engine": engine}
-# part -> (mount id, "turret" or "socket", size, x, y, z, yaw degrees)
+# part -> (mount id, "turret" or "socket", size, x, y, z, yaw degrees); a large turret also carries mount id + "_b"
 MOUNTS = {
     "hull": [("hull_partial_1", "turret", "medium", -16.0, 2.4, 0, 90), ("hull_partial_2", "turret", "medium", 16.0, 2.4, 0, -90),
-             ("hull_full_1", "turret", "large", -11.2, -23.0, 0, 0), ("hull_full_2", "turret", "large", 11.2, -15.0, 0, 0)],
-    "prow": [("prow_fixed_1", "socket", "large", -12.4, 16.7, 0.7, 0), ("prow_fixed_2", "socket", "large", 12.4, 16.7, 0.7, 0)],
+             ("hull_partial_3", "turret", "large", -POD_X, -23.0, 0, 90), ("hull_partial_4", "turret", "large", POD_X, -15.0, 0, -90)],
+    "prow": [("prow_fixed_1", "socket", "large", -12.4, BORE_Y, 0.7, 0), ("prow_fixed_2", "socket", "large", 12.4, BORE_Y, 0.7, 0)],
     "citadel": [("citadel_full", "turret", "large", 0, 0.3, 0, 0)],
-    "engine": [("engine_partial_1", "turret", "small", -2.7, -2.6, 0, 180), ("engine_partial_2", "turret", "small", 2.7, -2.6, 0, 180)],
+    "engine": [("engine_partial_1", "turret", "small", -4.7, -3.0, 0, 155), ("engine_partial_2", "turret", "small", 4.7, -3.0, 0, -155)],
 }
+ARCS = {"hull_partial_1": 180, "hull_partial_2": 180, "hull_partial_3": 180, "hull_partial_4": 180,
+        "engine_partial_1": 120, "engine_partial_2": 120, "citadel_full": 360}
+WEAPON = {"small": "autocannon_light", "medium": "autocannon_medium", "large": "autocannon_large"}
+
+
+def guns_of(mid, kind, size):
+    """Hardpoint ids of a mount."""
+    return [mid, mid + "_b"] if kind == "turret" and len(GUNS[size][0]) == 2 else [mid]
+
 
 for part, make in PARTS.items():
     name = part + "_A01"
@@ -452,7 +506,8 @@ for part, make in PARTS.items():
         if kind == "turret":
             h = SIZE_W[size] / 2
             t = link(f"turret_{mid}__{name}", TURRETS[size], ob, (x, y, top_z(ob, x, y) - 0.05), math.radians(yaw))
-            link(f"HardpointEmpty_{mid}_{size}__{name}", None, t, (0, 0.85 * h, 0.55 * h))
+            for hp, gx in zip(guns_of(mid, kind, size), GUNS[size][0]):
+                link(f"HardpointEmpty_{hp}_{size}__{name}", None, t, (gx * h, (FACE + .03) * h, GUNS[size][1] * h))
         else:
             link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, (x, y, z))
 os.makedirs(DIR, exist_ok=True)
@@ -467,7 +522,7 @@ def slot(name, category, size):
 def entry(part, hp, mass, power, price, stats, slots):
     out = {"kind": "warship", "tier": 1, "hp": hp, "mass": mass, "power_draw": power, "price": price, **stats,
            "module_slots": slots}
-    out["hardpoints"] = {m[0]: m[2] for m in MOUNTS[part]}
+    out["hardpoints"] = {hp: m[2] for m in MOUNTS[part] for hp in guns_of(*m[:3])}
     return out
 
 
@@ -481,7 +536,8 @@ stats = {
     "engine_A01": entry("engine", 300, 1800, 28, 30000, {"thruster_force": 220000},
                         [slot("engine_boost", "boost", "medium")]),
 }
-ids = [m[0] for p in PARTS for m in MOUNTS[p]]
+sizes = {hp: m[2] for p in PARTS for m in MOUNTS[p] for hp in guns_of(*m[:3])}
+ids = list(sizes)
 TYPE = {"full": "full_turret", "partial": "partial_turret", "fixed": "fixed"}
 types = {w: next(TYPE[t] for t in w.split("_") if t in TYPE) for w in ids}
 data = {
@@ -493,8 +549,8 @@ data = {
 }
 tail = {
     "hardpoint_types": types,
-    "turret_arcs": {w: (360 if t == "full_turret" else 120) for w, t in types.items() if t.endswith("turret")},
-    "default_loadout": {"weapons": {w: "pulse_laser" for w in ids}, "fire_groups": {w: [1] for w in ids},
+    "turret_arcs": {w: ARCS[w.removesuffix("_b")] for w, t in types.items() if t.endswith("turret")},
+    "default_loadout": {"weapons": {w: WEAPON[sizes[w]] for w in ids}, "fire_groups": {w: [1] for w in ids},
                         "core": "core_civic_large", "modules": {"hull_shield": "shield_standard"}},
     "kit": {"parts_file": "kit.blend",
             "slots": [{"parts": {p: p + "_%s"}, "ids": ["A01"]} for p in PARTS],

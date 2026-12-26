@@ -180,7 +180,7 @@ func spawn_ship(
 ## Visual-only hull (parts + faction colours; no body, weapons, stats or registry entry), for
 ## client stand-ins such as the warp streak view (system-warp_transition.md §2.2).
 ## `keep_hulls` keeps the collision hulls as meta `hulls` ([{shape, xform}]) for the Ship Viewer (system-ship_viewer.md §4).
-func build_visual(class_id: String, variant_id: String, faction: String, keep_hulls: bool = false, loadout: Dictionary = {}) -> Node3D:
+func build_visual(class_id: String, variant_id: String, faction: String, keep_hulls: bool = false, loadout: Dictionary = {}, show_weapons: bool = false) -> Node3D:
 	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
 	if class_data == null or class_data.get_variant(variant_id).is_empty():
 		return null
@@ -203,6 +203,14 @@ func build_visual(class_id: String, variant_id: String, faction: String, keep_hu
 					hulls.append({ "shape": c.shape, "xform": c.transform, "part": c.name })
 			root.set_meta("hulls", hulls)
 		tmp.free()
+	if show_weapons:   # models only, for the Ship Viewer: no components
+		var guns: Dictionary = resolve_loadout(class_data, loadout, variant_id).get("weapons", {})
+		for hp_node in _discover_hardpoints(visual):
+			var gun: WeaponDefinition = _content_registry.get_weapon(guns.get(_parse_hardpoint_name(hp_node.name)["id"], ""))
+			if gun != null:
+				var path: String = _content_registry.get_asset_path(gun, "model")
+				if ResourceLoader.exists(path):
+					hp_node.add_child((load(path) as PackedScene).instantiate())
 	_apply_color_material(root, class_data, faction)
 	return root
 

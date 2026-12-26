@@ -358,7 +358,7 @@ func _rebuild() -> void:
 	var ships: Array[Node3D] = []
 	_ship_radius = 1.0
 	for vid in ids:
-		var ship := _factory.build_visual(class_id, vid, faction, true)
+		var ship := _factory.build_visual(class_id, vid, faction, true, {}, true)
 		if ship == null:
 			_set_status("Cannot build %s %s." % [class_id, vid])
 			continue
