@@ -260,6 +260,11 @@ cranes, chains, open salvage decks. Empty turret bases and flush fixed sockets, 
 - No fake ships modelled on docks or decks. Real ships will dock on these capital ships. That mechanic is not
   built yet.
 
+## Capital ship review 3 (user, 2026-12-26)
+
+- Maelstrom: the glow looked random. It must look intentionally placed, and Maelstrom ships should be more
+  symmetric.
+
 ## Earlier kit idea (user)
 
 User: start of a pirate faction Corsair kit.

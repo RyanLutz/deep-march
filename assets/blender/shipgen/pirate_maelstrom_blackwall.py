@@ -6,6 +6,9 @@ Frame: +Y forward, +Z up, metres. All parts are written in ship coordinates, the
 Vertex colours: RED = gunmetal, GREEN = dark gunmetal, YELLOW = red glow, BLUE = engine throat.
 The Syndicate is blind to windows (user, 2026-12-26): no glazing or cabin forms. Glow is only round camera lenses
 and thin circuit lines.
+The glow is a system (user, round 3): one central eye on the mast, matched node lenses in fixed mirrored places
+(pier tips, pier roots, nacelle fronts, blade ends) and two circuits a side that start at the eye and end at a lens.
+The whole ship is mirrored port and starboard.
 Audit exceptions (closed shells set into the body, not extruded): girder frames, chords and braces, armour plates,
 spikes and teeth, pipes, drums, capacitors, masts, camera lenses, glow lines, barbettes.
 """
@@ -135,6 +138,9 @@ def nozzle(bm, color, x, z, y0, y1, r):
     ycyl(bm, color, x, z, st, 8, lambda s, i: GREEN if s in (3, 5) else None, cap1=BLUE)
 
 
+NODE, LINE = 0.55, 0.15      # radius of every node lens; half width of every circuit line
+
+
 def lens(bm, color, centre, out, r, n=8):
     """A round camera: a dark raised collar with a small glowing disc."""
     c, d = Vector(centre), Vector(out).normalized()
@@ -144,20 +150,12 @@ def lens(bm, color, centre, out, r, n=8):
                       for i in range(n)] for t, rr in ((-0.35, r * 1.75), (0.2, r * 1.55), (0.24, r))], GREEN, cap1=YELLOW)
 
 
-def eyes(bm, color, spots):
-    """Lenses that lie on whatever is under them, seen from above. spots = (x, y, radius)."""
-    tree = BVHTree.FromBMesh(bm)
-    hits = [(tree.ray_cast(Vector((x, y, 60)), Vector((0, 0, -1))), r) for x, y, r in spots]
-    for (at, normal, _i, _d), r in hits:
-        lens(bm, color, at, normal, r, 8 if r > 0.45 else 6)
-
-
-def glow(bm, color, pts, r=0.14):
+def glow(bm, color, pts, r=LINE):
     """A thin glowing cable run."""
     pipe(bm, color, pts, r, YELLOW, 4)
 
 
-def trace(bm, color, path, r=0.14):
+def trace(bm, color, path, r=LINE):
     """A glow line laid on the surface under a top view path."""
     tree = BVHTree.FromBMesh(bm)
     pts = []
@@ -189,18 +187,11 @@ def hull(bm, color):
         plate(bm, color, [(s * 4.4, 0.2), (s * 8.8, 0.2), (s * 10.4, -2), (s * 10.4, -7.5), (s * 4.4, -7.5)], 3.6, 4.7)
         plate(bm, color, [(s * 5.6, -7.0), (s * 10.7, -7.0), (s * 10.7, -15.5), (s * 8.6, -17), (s * 5.6, -17)], 3.6, 5.2)
         plate(bm, color, [(s * 5.0, -16.4), (s * 10.2, -16.4), (s * 9.4, -23.4), (s * 5.0, -23.4)], 3.4, 4.6)
-        plate(bm, color, [(s * 6.6, -9.0), (s * 9.6, -9.0), (s * 9.6, -14.0), (s * 6.6, -14.0)], 5.0, 5.7, GREEN, 0.5)
         # deck edge spikes, seen from above
         for y, l in ((-6.0, 3.0), (-10.0, 3.6), (-14.0, 3.0)):
             spike(bm, color, (s * 10.3, y, 4.4), (s * (10.3 + l * .8), y + l * .55, 6.0), 0.6)
-        # a cluster of cameras on each front shoulder, of mixed size
-        n = Vector((s * 0.41, 0.90, 0.0))
-        a, b = Vector((s * 3.6, 3.6, 0)), Vector((s * 11.0, 0.3, 0))
-        for t, z, rad in ((0.45, 0.6, 0.85), (0.68, 1.5, 0.45), (0.72, -0.4, 0.35), (0.86, 0.8, 0.28)):
-            p = a.lerp(b, t)
-            lens(bm, color, (p.x, p.y, z), n, rad, 8 if rad > 0.4 else 6)
         # hoses from the deck to the drive nacelles
-        for y, r in ((-10.0, .5), (-15.5, .5), (-20.5, .45)):
+        for y, r in ((-20.5, .45),):
             pipe(bm, color, [(s * 8.6, y, 4.4), (s * 10.6, y, 6.4), (s * 13.8, y, 5.8), (s * 15.2, y, 2.6)], r)
     # centre spine plate ahead of the tower
     plate(bm, color, [(-3.4, 2.6), (3.4, 2.6), (4.8, -1.0), (4.8, -7.0), (-4.8, -7.0), (-4.8, -1.0)], 1.0, 4.9)
@@ -209,16 +200,15 @@ def hull(bm, color):
     for s in (1, -1):
         barbette(bm, color, s * 8.8 / 1.08, -3.6, 4.75, "large")
         barbette(bm, color, s * 9.8 / 1.08, -20.2, 4.65, "medium")
-    trace(bm, color, [(-3.3, 1.8), (-3.3, -1.2), (-4.1, -2.4), (-4.1, -6.8)])
-    trace(bm, color, [(3.3, 1.0), (3.3, -0.4), (2.9, -1.0), (2.9, -6.6)])
-    trace(bm, color, [(-9.0, -7.6), (-7.8, -8.8), (-7.8, -15.4), (-6.6, -16.8), (-6.6, -22.6)], 0.12)
-    trace(bm, color, [(9.0, -7.6), (7.8, -8.8), (7.8, -13.0)], 0.12)
-    eyes(bm, color, [(-1.5, 1.2, 0.6), (0.1, 0.2, 0.3), (7.2, -0.9, 0.4), (-8.2, -12.0, 0.55), (8.4, -15.4, 0.35), (7.0, -22.0, 0.4)])
+    for s in (1, -1):    # pier circuit: from the foot of the mast, along the spine, 45 degrees out to the pier
+        trace(bm, color, [(s * x / 1.08, y) for x, y in ((2.53, -4.5), (2.53, -3.4), (5.8, -0.13), (5.8, 0.3))])
+        # nacelle circuit: from the mast side out to the cable that crosses the gap
+        trace(bm, color, [(s * 7.3 / 1.08, -16.0), (s * 11.2 / 1.08, -16.0)])
 
 
 # ── tower ────────────────────────────────────────────────────────────────────
 def tower(bm, color):
-    """A blind machine mast: a plinth, braced legs round a coil trunk, an armoured camera head, antennas."""
+    """A blind machine mast: a plinth, braced legs round a coil trunk, an armoured head with one great eye."""
     tier(bm, color, [(3.6, 6.6, -20.0, -5.6), (5.4, 6.6, -20.0, -5.6), (6.6, 5.2, -18.8, -7.2)], c=0.55)
     tier(bm, color, [(6.3, 1.3, -13.0, -10.4), (12.2, 1.3, -13.0, -10.4)], GREEN)                # trunk
     for z in (7.2, 8.5, 9.8, 11.1):                                                              # coil discs
@@ -230,41 +220,36 @@ def tower(bm, color):
     # the head: a blunt faceted armour pod, no glazing
     tier(bm, color, [(11.8, 2.4, -14.2, -9.0), (12.8, 4.1, -15.4, -7.3), (14.6, 4.1, -15.2, -7.3), (16.0, 2.3, -13.8, -8.8)],
          c=0.6)
-    plate(bm, color, [(-4.4, -8.6), (-1.6, -6.4), (1.6, -6.4), (4.4, -8.6), (3.6, -10.0), (-3.6, -10.0)], 14.7, 15.5)  # brow
-    # camera cluster: one large eye off centre, smaller ones round it
-    for x, z, rad in ((-0.6, 13.5, 0.82), (1.15, 14.05, 0.42), (1.2, 12.95, 0.3), (0.55, 13.0, 0.2)):
-        lens(bm, color, (x, -7.3, z), (0, 1, 0), rad, 8 if rad > 0.35 else 6)
-    for s, rad in ((-1, 0.45), (1, 0.62)):
-        lens(bm, color, (s * 2.9, -8.5, 13.6), (s * .7, .7, 0), rad)
-        lens(bm, color, (s * 4.1, -11.6 - s * .6, 13.5), (s, 0, 0), rad * .7, 6)
-    eyes(bm, color, [(-0.7, -11.0, 0.75), (1.1, -12.2, 0.45), (0.9, -10.0, 0.28), (-3.4, -18.0, 0.55), (4.0, -8.4, 0.5),
-                     (-4.2, -9.0, 0.35), (-4.8, -11.6, 0.28), (4.6, -15.4, 0.35)])
-    # camera booms
-    for s, y, z, rad in ((-1, -11.0, 14.0, 0.55), (1, -13.6, 15.2, 0.4)):
-        pipe(bm, color, [(s * 3.6, y, 13.4), (s * 5.6, y, z), (s * 6.8, y + .6, z)], 0.3, GREEN, 5)
-        box(bm, color, s * 6.2, s * 7.6, y, y + 1.6, z - 0.7, z + 0.7)
-        lens(bm, color, (s * 6.9, y + 1.6, z), (0, 1, 0), rad * .8, 6)
-        eyes(bm, color, [(s * 6.9, y + 0.8, rad * .7)])
-    # raked horns
+    # the eye: a socket tipped 45 degrees up and forward, one great lens and six small ones in an even ring
+    out = Vector((0, 1, 1)).normalized()
+    centre, up = Vector((0, -8.0, 15.0)), Vector((0, -1, 1)).normalized()
+    u, w = frame_of(out)
+    loft(bm, color, [[centre + out * t + (u * math.cos(2 * math.pi * (i + .5) / 12) + w * math.sin(2 * math.pi * (i + .5) / 12)) * rr
+                      for i in range(12)] for t, rr in ((-1.4, 3.1), (0.45, 3.0), (0.65, 2.6))], GREEN)
+    face = centre + out * 0.8
+    lens(bm, color, face, out, 0.9, 10)
+    for i in range(6):
+        a = math.pi / 6 + i * math.pi / 3
+        lens(bm, color, face + Vector((math.cos(a), 0, 0)) * 2.05 + up * math.sin(a) * 2.05, out, 0.24, 6)
+    # both circuits start under the eye: a conduit down to the plinth, then 45 degrees round the plinth
     for s in (1, -1):
+        conduit = [(s * 2.2, -7.5, 13.2), (s * 2.2, -6.6, 12.2), (s * 2.2, -6.6, 6.9), (s * 2.2, -5.7, 5.9)]
+        pipe(bm, color, conduit, 0.4, GREEN)
+        glow(bm, color, [(x, y + .45, z) for x, y, z in conduit] + [(s * 2.2, -5.45, 4.6)])
+        glow(bm, color, [(s * 2.2, -5.5, 5.3), (s * 3.05, -5.5, 5.3), (s * 6.7, -9.15, 5.3), (s * 6.7, -15.5, 5.3)])
+        # raked horns
         spike(bm, color, (s * 3.4, -9.4, 14.8), (s * 6.2, -5.6, 18.0), 0.7)
         spike(bm, color, (s * 3.4, -13.6, 14.6), (s * 6.0, -15.6, 18.2), 0.6)
         spike(bm, color, (s * 5.6, -18.6, 5.6), (s * 8.4, -21.4, 9.8), 0.7)
         # cables from the head down to the deck
-        pipe(bm, color, [(s * 1.6, -14.6, 12.8), (s * 2.6, -17.0, 11.4), (s * 3.0, -17.6, 8.6), (s * 3.2, -17.6, 6.4)], 0.45, GREEN)
-    # capacitor coil stack, one side only
+        pipe(bm, color, [(s * 1.9, -14.6, 12.8), (s * 2.8, -17.0, 11.4), (s * 3.2, -17.6, 8.6), (s * 3.4, -17.6, 6.4)], 0.45, GREEN)
+        # antennas, a matched pair
+        spike(bm, color, (s * 1.4, -13.0, 15.6), (s * 1.4, -13.0, 20.4), 0.3)
+    spike(bm, color, (0, -13.4, 15.6), (0, -13.4, 22.6), 0.36)
+    box(bm, color, -1.7, 1.7, -13.6, -13.2, 18.2, 18.6)
+    # capacitor coil stack on the centre line
     for i, z in enumerate((6.5, 7.5, 8.5, 9.5)):
-        tier(bm, color, [(z, 1.5, -17.0, -14.2), (z + 0.7, 1.5 - .15 * i, -17.0, -14.2)], GREEN, c=0.6)
-    # antennas, off centre
-    for x, y, z0, h, rad in ((-1.1, -13.0, 15.6, 22.6, .34), (0.2, -13.6, 15.6, 20.0, .26), (-1.7, -12.0, 15.6, 18.6, .22),
-                             (3.4, -16.6, 6.4, 14.0, .3)):
-        spike(bm, color, (x, y, z0), (x, y, h), rad)
-    box(bm, color, -2.3, 0.8, -13.4, -13.0, 18.4, 18.8)
-    # circuit runs: up the front legs, along the plinth
-    for s in (1, -1):
-        glow(bm, color, [(s * 4.6, -7.1, 6.3), (s * 2.6, -8.9, 12.7)], 0.13)
-        glow(bm, color, [(s * 6.7, -8.6, 4.2), (s * 6.7, -12.0, 4.2), (s * 6.7, -13.2, 5.1), (s * 6.7, -18.4, 5.1)], 0.13)
-    glow(bm, color, [(-3.4, -5.55, 4.4), (-0.8, -5.55, 4.4), (0.0, -5.55, 5.1), (3.4, -5.55, 5.1)], 0.13)
+        tier(bm, color, [(z, 1.5 - .1 * i, -16.8, -14.2), (z + 0.7, 1.5 - .15 * i, -16.8, -14.2)], GREEN, c=0.6)
     barbette(bm, color, 0, -18.4, 7.3, "medium")
 
 
@@ -282,33 +267,28 @@ def engine(bm, color):
         body(bm, color, [(-18.4, 3.5, -4.3, 4.35), (-23.4, 3.6, -4.3, 4.35)], cx=s * 17.4)          # collar plate
         for y in (-13.0, -25.0):                                                                    # pylons
             beam(bm, color, (s * 9.0, y, 1.0), (s * 15.2, y, 1.0), 1.1, GREEN)
-        for y, z, rad in ((-10.5, 2.4, .8), (-16.0, -0.4, .65), (-19.5, 2.6, .9)):                  # thick cables
+        for y, z, rad in ((-19.5, 2.6, .9), (-22.5, -0.4, .65)):                                   # thick cables
             pipe(bm, color, [(s * 10.6, y + 1.5, z), (s * 11.9, y + .4, z + 1.5), (s * 14.2, y - 1.0, z + 1.5),
                              (s * 15.6, y - 2.0, z)], rad)
-            if rad > .8:
-                glow(bm, color, [(s * 10.6, y + 1.5, z + rad), (s * 11.9, y + .4, z + 1.5 + rad), (s * 14.2, y - 1.0, z + 1.5 + rad),
-                                 (s * 15.6, y - 2.0, z + rad)], 0.13)
-        pipe(bm, color, [(s * 9.6, -3.0, 2.0), (s * 14.2, -4.6, 3.6), (s * 16.6, -7.6, 2.8), (s * 17.2, -10.4, 1.2)], 0.75)
-        pipe(bm, color, [(s * 10.0, -4.0, -1.6), (s * 12.8, -6.0, -2.6), (s * 15.8, -10.0, -1.4), (s * 16.8, -12.0, -1.0)], 0.6)
-        lens(bm, color, (s * 16.8, -9.6, 0.5), (0, 1, 0), 0.7)
-        lens(bm, color, (s * 18.2, -9.6, -0.5), (0, 1, 0), 0.32, 6)
-        lens(bm, color, (s * 21.0, -20.0, 0.8), (s, 0, 0), 0.75)
-        lens(bm, color, (s * 21.0, -21.8, 0.0), (s, 0, 0), 0.35, 6)
-        glow(bm, color, [(s * 20.5, -12.4, 0.6), (s * 20.65, -15.4, 0.6), (s * 20.7, -16.6, -1.2), (s * 21.05, -18.6, -1.2)], 0.14)
+        run = [(s * 10.2, -16.0, 3.6), (s * 11.8, -16.0, 5.4), (s * 15.6, -16.0, 6.0), (s * 17.8, -16.0, 6.1)]
+        pipe(bm, color, run, 0.7, GREEN)                       # the circuit cable over the gap
+        glow(bm, color, [(x, y, z + 0.72) for x, y, z in run])
+        pipe(bm, color, [(s * 9.6, -3.0, 2.0), (s * 13.6, -4.6, 3.6), (s * 16.6, -7.6, 2.8), (s * 17.2, -10.4, 1.2)], 0.75)
+        pipe(bm, color, [(s * 10.0, -4.0, -1.6), (s * 13.4, -6.0, -2.6), (s * 15.8, -10.0, -1.4), (s * 16.8, -12.0, -1.0)], 0.6)
+        lens(bm, color, (s * 17.4, -9.6, 0.2), (0, 1, 0), NODE)          # nacelle front node
         nozzle(bm, color, s * 16.0, 5.0, -13.6, -40.0, 1.9)                                           # upper long drum
         nozzle(bm, color, s * 18.4, -0.6, -27.0, -39.0, 2.3)                                          # lower drive
         # long blade over the drum, pointed aft
         plate(bm, color, [(s * 17.0, -15), (s * 20.0, -18), (s * 20.2, -33), (s * 18.8, -43), (s * 17.8, -34), (s * 17.0, -30)],
               3.4, 6.4, RED, 0.7)
-        trace(bm, color, [(s * 18.2, -17.6), (s * 18.2, -24.0), (s * 19.0, -25.4), (s * 19.0, -36.0)])
+        glow(bm, color, [(s * x / 1.08, y, 6.45) for x, y in ((19.2, -16.0), (20.8, -17.6), (20.8, -34.5))])
+        lens(bm, color, (s * 20.8 / 1.08, -35.4, 6.3), (0, 0, 1), NODE)
         plate(bm, color, [(s * 18.0, -9.8), (s * 19.8, -11.6), (s * 19.8, -14.4), (s * 15.0, -14.4), (s * 15.0, -9.8)], 3.0, 4.4)
         barbette(bm, color, s * 17.4, -11.8, 4.5, "medium")
         # serrations on the outer flank
         for y, l in ((-12.6, 3.0), (-15.8, 3.6), (-25.6, 3.4)):
             spike(bm, color, (s * 20.2, y, 1.8), (s * (19.1 + l), y - l * .5, 2.4), 0.8)
         pipe(bm, color, [(s * 6.0, -30.6, 3.4), (s * 7.4, -33.0, 4.8), (s * 11.0, -32, 4.8), (s * 15.0, -30, 4.6)], 0.55)
-        trace(bm, color, [(s * 3.9, -24.8), (s * 3.9, -30.8)], 0.12)
-    eyes(bm, color, [(-3.8, -26.0, 0.5), (1.4, -31.0, 0.3)])
 
 
 # ── pier (right side): girder truss and the serrated jaw ─────────────────────
@@ -359,8 +339,7 @@ def pier(bm, color):
     # root collar on the hull face, with a turret deck
     body(bm, color, [(-0.6, 4.5, -4.1, 4.1), (2.8, 4.5, -4.1, 4.1)], cx=PX, c=0.45)
     barbette(bm, color, PX, 1.2, 4.2, "small")
-    lens(bm, color, (PX + 4.5, 1.6, 0.6), (1, 0, 0), 0.6)
-    lens(bm, color, (PX + 4.5, 0.2, -0.3), (1, 0, 0), 0.3, 6)
+    lens(bm, color, (PX + 4.5, 1.2, 0.6), (1, 0, 0), NODE)                   # pier root node
     # upper jaw: armoured blade that leans in toward the gap
     def jaw(st, col=RED):
         loft(bm, color, [octa(jy(y), w * 1.12, lo, hi, cx) for y, w, lo, hi, cx in st], col)
@@ -370,16 +349,14 @@ def pier(bm, color):
     jaw([(35.0, 2.2, 1.7, 3.8, PX - .5), (40.5, 1.3, 1.5, 2.9, PX - 1.0)])
     for y, w, hi, cx in ((25.0, 4.25, 4.55, PX), (30.0, 3.7, 5.0, PX - .1), (35.0, 2.2, 3.8, PX - .5)):   # red lips of the caps
         jaw([(y - .15, w + .08, 2.0, hi + .08, cx), (y + .9, w + .04, 2.0, hi + .08, cx - .02)], GREEN)
-    for y, z, rad in ((29.0, 2.8, 0.6), (31.0, 3.2, 0.3), (31.3, 2.4, 0.25)):     # camera cluster on the jaw flank
-        lens(bm, color, (PX + 4.05 - (y - 29.0) * .02, jy(y), z), (1, 0.05, 0), rad, 8 if rad > .4 else 6)
-    trace(bm, color, [(PX + 1.3, jy(25.6)), (PX + 1.3, jy(30.5)), (PX + .2, jy(33.0)), (PX - .9, jy(36.0)), (PX - 1.7, jy(43.0))])
-    eyes(bm, color, [(PX - .7, jy(37.6), 0.65), (PX + .4, jy(40.0), 0.35), (PX - 1.7, jy(40.6), 0.28), (PX - 1.6, jy(26.6), 0.5),
-                     (PX + 2.6, 1.8, 0.55), (PX - 2.6, 0.6, 0.35), (PX - 2.6, 1.9, 0.25)])
-    # circuit runs on the top chords: the outer whole, the inner broken
-    top = 3.15 + 0.55
-    glow(bm, color, [(PX + 3.2, 2.6, top), (PX + 3.2, 30.6, top)], 0.15)
-    for y0, y1 in ((6.6, 11.0), (19.0, 29.0)):
-        glow(bm, color, [(PX - 3.2, y0, top), (PX - 3.2, y1, top)], 0.15)
+    # pier circuit: collar, inner top chord, over the jaw, one 45 degree turn to the tip node
+    inner, top = PX - 3.2, 3.15 + 0.55
+    trace(bm, color, [(inner, -0.4), (inner, 2.7)])
+    glow(bm, color, [(inner, 2.7, 4.18), (inner, 3.2, top), (inner, 29.6, top)])
+    trace(bm, color, [(inner, 29.8), (inner, 34.0), (inner + 1.4, 35.4), (inner + 1.4, 37.0)])
+    tree = BVHTree.FromBMesh(bm)
+    at, normal, _i, _d = tree.ray_cast(Vector((inner + 1.4, 37.8, 60)), Vector((0, 0, -1)))
+    lens(bm, color, at, normal, NODE)
     # lower jaw
     jaw([(25.6, 3.4, -4.2, -1.4, PX), (33, 2.8, -3.8, -1.6, PX - .3), (43.5, 0.12, -1.9, -1.6, PX - 1.7)])
     # the throat behind the jaws
@@ -397,7 +374,7 @@ def pier(bm, color):
     for y, x, l in ((27.0, PX + 3.9, 3.8), (31.5, PX + 3.4, 3.6), (35.8, PX + 2.0, 3.0), (39.8, PX + .4, 2.4)):
         plate(bm, color, [(x - 0.6, jy(y) - 1.8), (x + l * .75, jy(y) + 2.4), (x - 0.9, jy(y) + 1.4)], 1.4, 2.4, RED, 0.2)
     # tall spikes on the jaw back
-    for x, y, z, l in ((PX + 2.0, 27.5, 4.3, 3.8), (PX - 2.2, 29.0, 4.3, 3.0), (PX + .4, 33.0, 4.7, 4.2), (PX - 1.4, 36.5, 3.8, 3.0),
+    for x, y, z, l in ((PX + 2.0, 27.5, 4.3, 3.8), (PX - 2.2, 29.0, 4.3, 3.0), (PX + .4, 33.0, 4.7, 4.2), (PX + 1.6, 36.5, 3.8, 3.0),
                        (PX + .5, 38.5, 3.2, 2.6)):
         spike(bm, color, (x, jy(y), z), (x + (x - PX) * .35, jy(y) + l * .45, z + l), 0.6)
     # outer flank spikes on the girder frames
@@ -469,7 +446,7 @@ def turret_mesh(size):
     tier(bm, color, [(.2 * h, .9 * h, -.95 * h, .85 * h), (.6 * h, .9 * h, -.95 * h, .85 * h), (.95 * h, .55 * h, -.7 * h, .5 * h)],
          c=0.55)
     box(bm, color, -.4 * h, .4 * h, -.6 * h, .2 * h, .85 * h, 1.08 * h, GREEN)
-    lens(bm, color, (-.3 * h, .84 * h, .44 * h), (0, 1, 0), .14 * h, 6)
+    lens(bm, color, (0, .86 * h, .44 * h), (0, 1, 0), 0.3, 6)
     return mesh_of("turret_" + size, bm)
 
 

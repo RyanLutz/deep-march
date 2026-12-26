@@ -39,6 +39,10 @@ Rust and bare scrap metal, welded spikes, cow-catcher ram plows, exhaust stacks,
 - Keep rich detail, but every piece has a place and a reason: aligned, evenly spaced, running from one thing to another.
 - Never model a parked ship on a dock or deck: real ships will dock there. Keep the pads empty.
 
+## Capital review 3 (user, 2026-12-26)
+
+- Maelstrom: symmetric ships. Glow is placed on purpose: mirrored, evenly spaced, following the structure.
+
 ## Detail rules (user, 2026-12-15: "a good aesthetic rule for this faction")
 
 - Armour is bent scrap plate that wraps round frame edges, uneven, as if hammered on (`partkit.wrap`).
