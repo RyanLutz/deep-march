@@ -174,6 +174,18 @@ One general method serves every faction. A faction adds only a style file (`asse
 - **Scripts.** Blender-side tools only. The game reads their output: parts, mounts, picks JSON. The Sol and Iron Accord scripts below are examples of the method, not rules.
 - **Pirate Skiff kit** (first kit made with this method): 4 parts (core, prow, pod, outrigger), 4 variants each. Style in `factions/pirate.md`.
 
+## Flat vertex style (user 2026-12-18)
+
+All new ship kits use one simple surface style: **vertex colours only, smooth shading with sharp edges marked** (the user replaced flat shading, 2026-12-24). This replaces the baked-image approach for kits made from now on.
+
+- **No normal maps, no baked detail, no UV unwrapping.** A part carries no UV layer and no texture. Godot's import ignores tangents and UVs for these parts.
+- **Colour:** each face takes one of the four codes (primary, secondary, glow, engine; section 7). Detail is colour and real geometry, for example a recessed panel, a vent, a window strip or a raised plate, all cut out of the part's own surface.
+- **Edges:** sharp edges are the only edge mark that reaches Godot (as split normals). Seam, crease and bevel weight are not used. Crease and bevel work only through modifiers, which the skill does not use.
+- **One mesh per part where it makes sense.** Details are insets and extrusions of the part's own faces, not separate pieces laid on top. A part may be several meshes when it must move (a turret) or when joining the pieces makes no sense.
+- **Polygon budget:** set per faction in `factions/<faction>.md`. There is no global outline-only rule. A part is as many triangles as its detail needs and no more. Report the triangle count of each part when a kit is built.
+- **Tools:** hand modelling in Blender (the user's open file, through the Blender MCP) and scripts (`partkit.py`, `Shell`) are both allowed. A script pays off when a part has variants or must be mirrored. A hand-modelled part needs a `Color` layer with the four codes, `Mount_` empties, and the hardpoint empties of the part contract.
+- **Sections below that use baked images** (Baked nose detail, Polygon budget (2026-12-11), Core sun rays, Engine motifs, Iron Accord rivets, `kit.detail_normals`) describe the existing Sol and Accord ships. They stay until those ships are reworked, and no new kit copies them.
+
 ## Kitbash attach points (user 2026-12-11, branch `feat/blender-ships`)
 
 Parts share one origin, as on the Axum ships. Halos are the exception, because engine sides differ in width and shape.
@@ -207,9 +219,13 @@ The nose gets the same sub shape as the engine: a flat face at the core centre, 
 
 ## Baked nose detail (user 2026-12-11, test)
 
+*Superseded for new kits by "Flat vertex style" (2026-12-18). Kept for the existing ships.*
+
 The game nose is the plain shell with two images, instead of the decoration geometry. `assets/blender/shipgen/bake_nose.py` bakes the decorated nose (source only, never shown in the game) onto the plain shell: a tangent-space normal map and a glow mask. More detail maps may follow. The game shader does not read them yet.
 
 ## Polygon budget (user 2026-12-11)
+
+*Superseded for new kits by "Flat vertex style" (2026-12-18). Kept for the existing ships.*
 
 Detail lives in baked images, so meshes only hold the outline: nose 32 points around (`NOSE_AROUND`), engine 40 (`ENGINE_AROUND`, forked 64 `ARM_AROUND`), 10 cuts on the engine rear (`ENGINE_DOME_ROWS`), 2 in a flare, 16 on a halo arc, 6 points around a halo blade. Only the faces marked `outside` get room on the nose image.
 
@@ -232,12 +248,16 @@ Thrusters are part of the engine mesh. There is no separate thruster object, and
 
 ## Core sun rays (user 2026-12-11, first pass)
 
+*Superseded for new kits by "Flat vertex style" (2026-12-18). Kept for the existing ships.*
+
 The exposed parts of the core carry a sun-ray relief, baked into a tangent-space normal map (`bake/core_normal.png`, 1024 x 512) for the core's own UV sphere (u = longitude, v = latitude, nose at u = 0.75).
 - Rays are wedges along lines of longitude. They fan from the top pole and from the bottom pole and point at the equator.
 - Long and short rays alternate (`RAYS` = 24 per pole). The bottom set sits one ray over, so the tips interlock at the equator. The pattern is mirrored left/right and front/back.
 - The relief is made in `core_rays.py` from a height field (no high-poly bake). The covered parts of the core are baked too, because it costs nothing.
 
 ## Engine motifs (user 2026-12-12)
+
+*Superseded for new kits by "Flat vertex style" (2026-12-18). Kept for the existing ships.*
 
 The engine carries an art deco relief in a normal map. There are six shared 512 x 512 maps, one per mix. Each kit engine has one mix (`motif` in `engine_params.json`).
 

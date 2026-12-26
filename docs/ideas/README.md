@@ -20,6 +20,8 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Technology and research](technology-research.md) | raw | Technologies gained by research and by reverse engineering husks |
 | [Towing](towing.md) | raw | Ships tow husks to a station; must move by physics |
 | [Turrets](turrets.md) | in spec | Built-in turrets that turn and carry their hardpoints (weapons spec §5); faction turret kit not built yet |
+| [Weapons and equipment](weapons-and-equipment.md) | raw | Weapon gaps, grapples, tractor beams, jammers, radar, weapon kit and sizes |
+| [AI part pipeline](ai-part-pipeline.md) | raw | Image to mesh for ship parts (local and hosted options), agent blocks low-poly parts over the dense mesh |
 | [Mining](mining.md) | in spec (Civic MVP) | Each faction mines its own way: drones, harvester + hauler, plasma vaporizing; on-ship processing |
 | [Iron Accord](faction-iron-accord.md) | raw | Brutalist look, cannons, heavy hull, imperial (WWII Germany feel, no atrocities) |
 | [Pirate Corsair kit](faction-pirate.md) | raw | Rust-red raider kit: spiked boarding prow, engine block, wings, claws, turrets, scrap armor |

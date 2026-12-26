@@ -4633,3 +4633,10 @@ Claude choices: one `start_hub` station does refinery, beam sale and Atlas sale 
 
 ## 2026-12-25 — Mining M5 and M6 built
 Claude choices: a hauler unloads beside the station without docking (the Atlas is a frigate and ordinary refineries have no frigate berth); a Mine order goes only to ships with a mining beam and fires only the beam; a miner with a full hold waits when a hauler serves it, else its order ends; the hauler of a one-trip unload takes the ore of the ship it follows, else of the player's ship; an unload trip replaces the transport role; a location with a ship of a connected player sleeps but is not freed (before, an idle Atlas was deleted after 300 s); a bought Atlas stays outside the escort queue. Spec updated: yes
+
+## 2026-12-18 — Flat vertex style for all new ship kits (moved from feat/blender-ships 2026-12-26)
+
+- User: go back to a simple look for ships. Vertex colours only, no normal maps, no UV unwrapping. The Sol ships will be reworked later.
+- The user later replaced flat shading with smooth shading and marked sharp edges (2026-12-24).
+- Also moved: Ship Viewer star light selector (white by default), idea `ai-part-pipeline.md`.
+- Spec updated: yes (system-shipgen.md "Flat vertex style")
