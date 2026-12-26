@@ -22,7 +22,7 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Turrets](turrets.md) | in spec | Built-in turrets that turn and carry their hardpoints (weapons spec §5); faction turret kit not built yet |
 | [Mining](mining.md) | in spec (Civic MVP) | Each faction mines its own way: drones, harvester + hauler, plasma vaporizing; on-ship processing |
 | [Iron Accord](faction-iron-accord.md) | raw | Brutalist look, cannons, heavy hull, imperial (WWII Germany feel, no atrocities) |
-| [Pirate Corsair kit](faction-pirate.md) | raw | Rust-red raider kit: spiked boarding prow, engine block, wings, claws, turrets, scrap armor |
+| [Pirate factions](faction-pirate.md) | raw | Themed clans; Corsair Fleet (ghost galleons, ambush, boarding); Steppe Horde (horn rams, lamellar armour, hit and run); Maelstrom Syndicate (serrated cyber scrap, jamming, breaching); Draugr Raiders (viking longships, ramming); Rust Warlords (spiked war-rigs, plows, salvage) |
 | [Axum techno cult](faction-axum.md) | raw | Crazy techno cult; lasers, fast kinetic missiles, fast fragile agile ships; new name open |
 | [Location contents](location-contents.md) | in spec (draft, `system-sites.md`) | Site types, points of interest in each, what spawns around them |
 | [Sub-location cruise](sub-location-cruise.md) | in spec (draft); interrupt open | Fast flight between sites inside a location, in this iteration; the interrupt on hostiles or damage is open, settle later |

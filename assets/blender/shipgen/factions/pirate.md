@@ -8,6 +8,26 @@ Full idea and concept images: `docs/ideas/faction-pirate.md`. Kit scripts: `pira
 - Spikes, hooks and ram plates at the front. Crude oversized engines with exposed pipes. No clean lines, no logos, no matching paint.
 - Nozzles are empty openings. The game draws the dull orange engine glow at the engine points.
 
+## Corsair Fleet (user, 2026-12-25)
+
+Salvaged "ghost galleon": captured hulls and mismatched scrap plates, rigged sail-like solar or energy arrays, angled rams, top turrets, forward and sideways fixed mounts. Class picture: `docs/ideas/faction-pirate-corsair-classes.jpg`.
+
+## Steppe Horde (user, 2026-12-25)
+
+Curved horn rams and bow ribs, overlapping lamellar armour strips, exposed bracing, oversized rear propulsion. Empty turret bases and flush fixed sockets. Class picture: `docs/ideas/faction-pirate-steppe-classes.jpg`.
+
+## Maelstrom Syndicate (user, 2026-12-26)
+
+Gunmetal industrial frames, serrated blades and spikes, forked prows, red optic slits, capacitor banks, hydraulic claws, exposed girder framing. Empty turret bases and flush fixed sockets. Class picture: `docs/ideas/faction-pirate-maelstrom-classes-2.jpg`.
+
+## Draugr Raiders (user, 2026-12-26)
+
+Cold steel and frost-blue plating, round shields, knotwork, dragon ribs, radiator blades. Each class has a distinct silhouette (serpent, axe head, anvil hammer, hammer prow), no top masts. Empty turret bases and flush fixed sockets. Class picture: `docs/ideas/faction-pirate-draugr-classes.jpg`.
+
+## Rust Warlords (user, 2026-12-26)
+
+Rust and bare scrap metal, welded spikes, cow-catcher ram plows, exhaust stacks, external superchargers, cranes, chains, open salvage decks, asymmetry. Empty turret bases and flush fixed sockets. Class picture: `docs/ideas/faction-pirate-rust-classes.jpg`.
+
 ## Detail rules (user, 2026-12-15: "a good aesthetic rule for this faction")
 
 - Armour is bent scrap plate that wraps round frame edges, uneven, as if hammered on (`partkit.wrap`).
@@ -19,7 +39,7 @@ Full idea and concept images: `docs/ideas/faction-pirate.md`. Kit scripts: `pira
 
 - Skiff kit, 4 part types: core (fuselage and engine in one part, squat), prow, weapon pod, outrigger. 4 variants each, 4^4 = 256 ships.
 - Core: slab + bell, can + cluster, wedge + boiler, frame + fork. Prow: jaws, harpoon, bull horn, grate. Pod: box, gantry, barrels, shield. Outrigger: fuel drums, sensor, winch, radiator.
-- Joint: `JOINT = (0.7, -0.4, 0.4, 0.15)`, collar 0.2 m. Pod and outrigger attach to round flanges on the core sides. The game mirrors a side part for the other side.
+- Joint: `JOINT = (0.7, -0.4, 0.4, 0.15)`, collar 0.2 m. Pod and outrigger attach to round flanges on the core sides. Left and right side parts are built as two meshes in Blender (the game does not mirror).
 - Seven ship classes (names are Claude's draft): Skiff, Cutter, Sloop, Corsair, Brigantine, Galleon, Man-o'-War. Only the Skiff has a kit.
 
 ## Known faults (2026-12-16)
