@@ -86,12 +86,12 @@ Agent decisions (confirm or change; each is flagged in `decisions_log.md`):
 | `elasticity` | `float` | Multiplies `price_slope` for this good. Below 1: steady price (essentials). Above 1: swings more. |
 | `icon` | `Texture2D` | Optional. The user supplies images. |
 
+The 12 ores (`<type>_ore_<grade>`, `raw`) and 21 refined materials (`processed`, including `iron` and `water`) are listed in `system-mining/system-mining.md` §3. The table below lists the other goods.
+
 First goods and first values (to tune in play):
 
 | id | display_name | category | volume | mass | base_price | elasticity |
 |---|---|---|---|---|---|---|
-| `iron_ore` | Iron Ore | raw | 1.0 | 3.0 | 20 | 1.0 |
-| `water_ice` | Water Ice | raw | 1.0 | 1.5 | 15 | 1.0 |
 | `steel_ingots` | Steel Ingots | processed | 0.5 | 4.0 | 60 | 1.0 |
 | `circuit_boards` | Circuit Boards | made | 0.2 | 0.4 | 150 | 1.2 |
 | `medical_kits` | Medical Kits | made | 0.2 | 0.3 | 120 | 0.6 |
@@ -99,6 +99,8 @@ First goods and first values (to tune in play):
 | `ration_packs` | Ration Packs | consumer | 0.3 | 0.3 | 30 | 0.6 |
 | `scrap_metal` | Scrap Metal | other | 1.0 | 2.5 | 12 | 1.0 |
 | `strange_crystal` | Strange Crystal | raw | 1.0 | 1.5 | 160 | 1.0 |
+
+Two illegal goods for black markets (`combat_stims`, `black_arms`): `system-trade.md` §7. Role targets can set a resting stock (`rest`): `system-trade.md` §2.
 
 Bulky cheap goods (ore, ice, scrap) fill a hold fast. Dense valuable goods (boards, kits) pay more per vu.
 
@@ -116,10 +118,10 @@ First lines (to tune; units per tick = `cycles` × units):
 
 | Module | Lines |
 |---|---|
-| `independent_ore_processor` | extract iron_ore 10 (×4), extract water_ice 6 (×4) |
-| `independent_refinery` | 4 iron_ore → 2 steel_ingots (×10); 4 scrap_metal → 2 steel_ingots (×5) |
-| `independent_industry_block` | 4 iron_ore → 2 steel_ingots (×3); 2 steel_ingots + 1 water_ice → 2 circuit_boards (×2) |
-| `independent_factory` | 2 steel_ingots + 1 water_ice → 2 circuit_boards (×6); 2 water_ice + 1 circuit_boards → 3 medical_kits (×4); 3 water_ice + 1 iron_ore → 6 ration_packs (×6); 3 steel_ingots + 1 circuit_boards → 1 missile_warheads (×4) |
+| `independent_ore_processor` | extract iron 10 (×4), extract water 6 (×4) |
+| `independent_refinery` | 4 iron → 2 steel_ingots (×10); 4 scrap_metal → 2 steel_ingots (×5) |
+| `independent_industry_block` | 4 iron → 2 steel_ingots (×3); 2 steel_ingots + 1 water → 2 circuit_boards (×2) |
+| `independent_factory` | 2 steel_ingots + 1 water → 2 circuit_boards (×6); 2 water + 1 circuit_boards → 3 medical_kits (×4); 3 water + 1 iron → 6 ration_packs (×6); 3 steel_ingots + 1 circuit_boards → 1 missile_warheads (×4) |
 | `independent_habitat_drum` | uses 3 ration_packs + 1 medical_kits (×4) |
 | `independent_defense_mount` | uses 1 missile_warheads (×1) |
 | `independent_repair_bay` | uses 1 steel_ingots (×2) |
@@ -134,9 +136,9 @@ First role targets (to tune):
 
 | Role | Targets |
 |---|---|
-| `mining` | iron_ore 200, water_ice 200, scrap_metal 100, ration_packs 60, medical_kits 30 |
-| `manufacturing` | iron_ore 100, steel_ingots 100, water_ice 80, circuit_boards 80, ration_packs 60 |
-| `outpost` | ration_packs 40, medical_kits 20, iron_ore 60, water_ice 60 |
+| `mining` | iron 200, water 200, scrap_metal 100, ration_packs 60, medical_kits 30 |
+| `manufacturing` | iron 100, steel_ingots 100, water 80, circuit_boards 80, ration_packs 60 |
+| `outpost` | ration_packs 40, medical_kits 20, iron 60, water 60 |
 | `garrison` | missile_warheads 60, ration_packs 80, medical_kits 40, steel_ingots 80 |
 | `shipyard` | steel_ingots 150, circuit_boards 80, scrap_metal 100, ration_packs 50 |
 | `trade_hub` | all goods 100 (missile_warheads 50, strange_crystal 10) |
@@ -347,6 +349,7 @@ Rules: `UITokens`, `style_button`, `panel_style`; no own colours or font sizes (
 
 - **Header (all tabs):** `CREDITS <n>` on the right of the title. `HOLD <used> / <capacity> VU` and the mass added.
 - **MARKET tab:** a table. Columns: GOOD, STOCK, SUPPLY and DEMAND (units per tick, `+n` / `−n`), BUY, SELL, HELD. One row per good of the role. The player selects a row and an amount (1, 10, MAX buttons and a field) and presses BUY or SELL. The line below shows the estimated total and the reason a button is disabled (`HOLD FULL`, `NO CREDITS`, `NO STOCK`). `MAX` = the largest amount that fits: buy `min(stock, hold room / volume, credits / one-unit buy price)`, sell `min(held, station room)`. In `MAX` mode the field is empty and each button uses its own maximum. The line below shows `BUY <n × buy price> CR · SELL <n × sell price> CR (ESTIMATE)` (units × the one-unit price of the row, not a full `Pricing.quote`), and for a disabled side `BUY: <reason>` / `SELL: <reason>` (`NO STOCK`, `HOLD FULL`, `NO CREDITS`, `NOTHING TO SELL`, `STATION FULL`, `ONLY n HELD`, `ONLY n IN STOCK`). Rows refresh from `market_snapshot` of the current station only. A trade result (`BOUGHT 10 IRON ORE · 215 CR`, or the reason text) shows in a status label under the estimate, not a toast. Both buttons stay disabled while a request is pending (until `economy_result` of kind `trade`) and while `waiting`. The screen sends `request_market` once when it opens docked and again when MARKET is selected. Texts: `UITokens.ECON_*`, `ECONOMY_REASON_TEXT`.
+- **MARKET layout (2026-12-24, user: "spruce up that ui"):** the table fills the left side. The right side is a detail panel of the selected good: picture, name, description, BUY and SELL price with the difference from the base price in percent, a stock bar, the best remembered sell price at another station, then the amount row and BUY / SELL. The first good is selected when none is. A price that is good for the player is `STATUS_SUCCESS`, a bad one `STATUS_WARNING` (more than `ECON_PRICE_NEAR` from the base price); a good in shortage has a `STATUS_WARNING` name. ITEMS and CONTRACTS use one card per entry (picture, text, stats, button); a deposit or a volume that the player cannot meet is `STATUS_DANGER` and disables ACCEPT. PRICES lists the best remembered routes (buy at A, sell at B, profit per unit) and then one card per remembered station.
 - **REPAIR tab:** one row per own ship stored here with missing hull: name, HULL % (whole percent of `hull / hull_max`), COST (`<n> CR`). Rows come from `repair_quote` of the current station only (a quote for another key is ignored; the state is cleared on a station change). Footer: `TOTAL <sum> CR` and `REPAIR ALL` (sends `request_repair(station_key, all listed ids)`). `REPAIR ALL` is disabled with a reason line for: empty list (`NOTHING TO REPAIR`, shown in place of the table), not enough credits (`NO CREDITS`, from the last `wallet_changed`), request pending (until `economy_result` of kind `repair`), and `waiting`. Result line: `REPAIRED <n> SHIP(S) · <total> CR` or the reason text. The screen sends `request_repair_quote` when it opens docked with the `repair` service and when REPAIR is selected. A persistent node of the screen (as MARKET), so it hears events on any tab. Texts: `UITokens.ECON_*`.
 - The `UNDOCK` button stays in the footer. Trade and repair requests are blocked while `waiting`.
 - Goods icons: optional per good (`GoodDefinition.icon`); a text row works without them. The MARKET row shows the icon left of the name, `ECON_ICON_PX` square; the row is `ECON_ROW_HEIGHT` high. The 8 starting goods have `content/goods/<id>/icon.png` (512 px, mipmaps), made with the `item-art` skill.

@@ -9,6 +9,7 @@ var _failed := false
 
 func _ready() -> void:
 	SiteGenerator.set_start_mode("authored")
+	TestFleet.add_escorts()
 	var main: Node = load("res://Main.tscn").instantiate()
 	add_child(main)
 	for i in 30:

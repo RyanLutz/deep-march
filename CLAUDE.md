@@ -42,14 +42,16 @@ graphify update .
 - `test/KitShipTest.tscn` — spawns the kit-built Zenith and prints parts, hulls, hardpoints, engine points; with `-- --out <folder>` (windowed) saves top, angle and rear pictures
 - `test/FleetTabCheck.tscn` — windowed: Main, dock, FLEET tab, buy and fit through the loadout screen; pictures with `-- --shots <dir>`
 - `test/ShipMenuCheck.tscn` — windowed: Main, in-flight ship menu (I), module off / on, fire groups; pictures with `-- --shots <dir>`
+- `test/TradeLifeCheck.tscn` — headless check of trade depth (shortage, contracts, pirates, drops and pickup, patrol scan, black market)
 - `test/OutfitCheck.tscn` — headless check of the outfitting requests (buy, fit, swap, remove, sell, refusals, new stats after rebuild)
 - `test/FitCheck.tscn` — headless check of the loadout fit rules (slot category, size, power budget, part swap) and stat sums
+- `test/KitClassCheck.tscn` — headless check of the kit classes with a core (`-- --class <id>` for one): every part fits, touches its parent, has the mounts its data names, starts armed, and the hungriest mix stays within the core power
 - `test/FixedCantCheck.tscn` — headless check that a fixed hardpoint cants up to ±2° toward the aim point
 - `test/TurretCheck.tscn` — headless check that a built-in turret aims within its arc, its hardpoints share the yaw, and other hardpoints still aim alone
 - `test/TurretImportCheck.tscn` — headless check that turrets from a real parts.blend (`test/turret_parts/`, made by its `make_parts.py`) import under their hull parts, share meshes, carry weapons and aim
 - `test/MuzzleHeightCheck.tscn` — windowed check that a shot from a muzzle 1.6 m up is drawn there and falls to the plane
 - `test/GuidedHitCheck.tscn` — headless check that a guided missile hits and damages a ship
-- `test/PhysicsOnlyCheck.tscn` — headless guard: fails on new ship-motion writes (position / rotation / velocity) past the reviewed per-file counts
+- `test/PhysicsOnlyCheck.tscn` — headless guard: fails on each motion line (position, rotation, velocity) that `test/motion_lines.txt` does not hold; a new line for a physical object needs the user's approval
 - `test/PhysicsMotionCheck.tscn` — runtime guard: wraps another test (`-- --target res://test/X.tscn [--max-sec N]`) and fails when a ship changes position, yaw or velocity by more than one physics step allows
 - `test/UIStyleCheck.tscn` — headless guard: fails on new color literals, own style boxes or number font sizes in UI files past the reviewed per-file counts
 - `test/AsteroidMeshCheck.tscn` — headless check of the asteroid generator (same seed same mesh, closed meshes under `tri_max`, convex shape size, metal mask range, build time, site richness, drops by richness, strange system rule); for each mesher (`surface_nets`, `surface_nets_lod`, `radial_lod`, `radial_two_shell`): determinism, triangles, closed shells, hull points under `hull_points_max`, LOD arrays valid
@@ -63,6 +65,10 @@ graphify update .
 - `test/HazardFeelLiveTest.tscn` — windowed: `-- --start test_hub --start-location test_hub/radiation_1 --shots <dir>`; ship at 5 distances from a zone centre (test-only placement), prints camera blend, dust and Geiger rate, one picture each
 - `test/GasFogTest.tscn` — windowed: `-- --start test_hub --start-location test_hub/planet_2 --shots <dir>`; GPU frame time with and without the gas fog at 3 camera heights, pictures in a thick and a thin patch at 7 heights
 - `test/MineLiveTest.tscn` — windowed: `-- --start test_hub --start-location test_hub/minefield_1 --shots <dir>`; a mine at 3 camera heights, before and after a scan, 5 pictures each over one blink period
+- `test/MiningBeamCheck.tscn` — headless: mining beam, body units, hold full, scan marks, replica units
+- `test/MiningOrdersCheck.tscn` — headless (`--fixed-fps 60`): Mine, Ore transport and Unload orders, waiting miner, refusals, a kept location; wrap it in PhysicsMotionCheck for the physics-only proof
+- `test/MiningLiveTest.tscn` — playable: new game with a mining beam, an Atlas and 50 000 credits; `-- --auto [--shots <dir>]` runs the whole loop, `-- --auto --new-game` runs it from a normal new game (add `--fixed-fps 60`)
+- `test/MiningBeamLiveTest.tscn` — windowed: `-- --start test_hub --start-location test_hub/belt_1 --shots <dir>`; ore looks, beam, hover text, HOLD FULL
 - `test/StressTest.tscn` — budget run (1000 entities, 250 AI ships): `--server` on one process, `--join 127.0.0.1 --bot` on the others
 
 **Multiplayer:** command-line flags `--host`, `--server` (dedicated, no local player), `--join <ip>`, `--port` (default 7777), `--scene <res://…>`, `--sim-latency`, `--sim-jitter`, `--sim-loss` (after `--`). Server and clients must run the same scene. **Start override:** `--start <authored system id>` (for example `test_hub`, `test_gates`) and `--start-location <location id>` start a new game in an authored test system by hand: `Godot --path . res://Main.tscn -- --start test_hub`. In game, F2 shows the session panel (HOST / JOIN by direct IP).
@@ -119,7 +125,7 @@ assets/         Shaders, fonts, Blender source files
 
 - **No 2D nodes** — `Node2D`, `RigidBody2D`, `Area2D`, `Camera2D`, etc. are banned entirely
 - **No `Vector2` or `Vector2i` for world-space**
-- **Y = 0 always** — enforce explicitly after every physics update
+- **Y = 0 always** — the Jolt axis locks keep bodies on the plane; do not correct `position.y` in a script
 - **No hardcoded values** — everything tunable goes in `.tres` files under `/content/` or `/data/`
 - **No direct cross-system calls** — signals only, on the scoped bus (`LocationEventBus` per instance, `GameEventBus` global)
 - **Only physics moves ships (core principle, user 2026-11-28)** — no code anywhere (Ship.gd, AI, warp, form-up, arrival, transfer, fleet command) writes a ship's position, rotation or velocity for motion; ships move and turn only through thruster forces/torque from the unified input interface. Allowed exceptions: initial spawn placement of a new ship, zeroing `position.y`, and client replicas copying the server's physics state. Warp departure and arrival must be flown with thrust (no teleport into place, no snapping headings)

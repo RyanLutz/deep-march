@@ -12,7 +12,7 @@ func _expect(ok: bool, what: String) -> void:
 
 func _ready() -> void:
 	var def: ShipDefinition = ContentRegistry.get_ship("civic_shuttle").duplicate(true)
-	var load0: Dictionary = def.default_loadout.duplicate(true)
+	var load0 := ShipFactory.resolve_loadout(def, {}, "civic_shuttle_a")
 	var factory := ShipFactory.new()
 	add_child(factory)
 

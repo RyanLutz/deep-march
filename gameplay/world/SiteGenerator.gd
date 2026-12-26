@@ -72,6 +72,7 @@ static func generate(locations: Array[LocationDefinition], manifest: Dictionary,
 		PerformanceMonitor.end("Sites.generate")
 	if is_searched_start(system_id, galaxy_seed):
 		_ensure_start_hub(locations, galaxy_seed, cfg)
+		_ensure_start_field(locations, galaxy_seed, cfg)
 
 
 ## Owner of a populated system (§5 Owner): the first `faction` of a station entry in the system
@@ -359,6 +360,38 @@ static func _ensure_start_hub(locations: Array[LocationDefinition], galaxy_seed:
 	})
 
 
+## Search start (system-mining.md §9): the start location gets an asteroid field when it has none.
+static func _ensure_start_field(locations: Array[LocationDefinition], galaxy_seed: int, cfg: SitesConfig) -> void:
+	var def: SiteDefinition = ContentRegistry.sites.get("asteroid_field")
+	for loc in locations:
+		if def == null or not loc.sites.any(_is_large_station):
+			continue
+		if loc.sites.any(func(st: Dictionary) -> bool: return String(st.site_id) == "asteroid_field"):
+			return
+		var scfg := ContentRegistry.get_station_config()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(str(galaxy_seed) + String(loc.id) + "/start_field")
+		var fld := field_of(def, "%s/%d" % [loc.id, loc.sites.size()], galaxy_seed)
+		fld["density"] = maxf(float(fld["density"]), 0.5)   # never an almost empty start field
+		var feet := _feet(loc)
+		for st: Dictionary in loc.sites:
+			feet.append([st.position, footprint(ContentRegistry.sites[String(st.site_id)], scfg)])
+		var area := (loc.radius if loc.radius > 0.0 else LocationDirectory.config().default_radius) * cfg.site_area_fraction
+		loc.sites.append({
+			"site_id": &"asteroid_field",
+			"position": _place(rng, area, float(fld["radius"]), feet, scfg, scfg.generation_try_limit),
+			"heading_deg": rng.randf() * 360.0,
+			"owner": &"",
+			"field": fld,
+		})
+		return
+
+
+static func _is_large_station(st: Dictionary) -> bool:
+	var d: SiteDefinition = ContentRegistry.sites.get(String(st.site_id))
+	return d != null and d.category == "station" and d.size_class == "large"
+
+
 ## Location the new game starts in (§8): the start system's location with a large station, else its arrival.
 static func start_location(system_id: StringName) -> StringName:
 	for loc in LocationDirectory.get_system(system_id):
@@ -398,8 +431,6 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 		loc.faction = kind.owner
 	elif owner != &"" and loc.faction == &"" and pop > 0.0:
 		loc.faction = owner
-	if kind.site_table.is_empty():
-		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(galaxy_seed) + String(loc.id) + "/sites")
 	var picked: Array[StringName] = []
@@ -479,8 +510,42 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 			feet.append([p, r])
 			out.append({"site_id": w.site_id, "position": p, "heading_deg": orng.randf() * 360.0,
 				"owner": loc.faction if def.owner_required else &""})
+	_add_fields(out, picked, loc, area, feet, galaxy_seed, cfg)
 	fill_gate_params(out, loc, galaxy_seed)
 	return out
+
+
+## Never empty (system-sites.md §5): the fields that wreck sites bring (params `companions` {site id: count}), then
+## filler fields up to `min_field_sites`. Appended last on their own stream, so earlier sites keep.
+static func _add_fields(out: Array[Dictionary], picked: Array[StringName], loc: LocationDefinition, area: float,
+		feet: Array, galaxy_seed: int, cfg: SitesConfig) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(galaxy_seed) + String(loc.id) + "/sites/fields")
+	var scfg := ContentRegistry.get_station_config()
+	var add := func(id: StringName, at: Vector3) -> void:
+		var def: SiteDefinition = ContentRegistry.sites.get(String(id))
+		if def == null:
+			return
+		var e := {"site_id": id, "position": at, "heading_deg": rng.randf() * 360.0, "owner": &""}
+		var r := footprint(def, scfg)
+		var fld := field_of(def, "%s/%d" % [loc.id, out.size()], galaxy_seed)
+		if not fld.is_empty():
+			e["field"] = fld
+			r = float(fld["radius"])
+		feet.append([at, r])
+		picked.append(id)
+		out.append(e)
+	for i in out.size():   # the range is fixed at the start: a companion brings no companions
+		var def: SiteDefinition = ContentRegistry.sites[String(out[i].site_id)]
+		var companions: Dictionary = def.params.get("companions", {})
+		for id: String in companions:
+			for k in int(companions[id]):
+				var d := rng.randf_range(cfg.companion_range_m.x, cfg.companion_range_m.y)
+				var at := (out[i].position as Vector3) + Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU) * d
+				add.call(StringName(id), at.limit_length(area))
+	var have := out.filter(func(e: Dictionary) -> bool: return e.site_id in cfg.field_sites).size()
+	for k in cfg.min_field_sites - have:
+		add.call(cfg.filler_site, _place(rng, area, 0.0, feet, scfg, 0))
 
 
 ## Code sites (S9) carry their access code (system-sites_gate.md §4); the mystery site its mystery (Step 8).

@@ -22,6 +22,7 @@ var station_roles: Dictionary = {}    # id -> StationRoleDefinition (system-stat
 var goods: Dictionary = {}            # id -> GoodDefinition (system-economy.md §4.1)
 var _station_config: StationConfig
 var _economy_config: EconomyConfig
+var _mining_config: MiningConfig
 var _factions: Dictionary = {}   # id -> FactionData
 var _ai_profiles: Dictionary = {} # id -> AIProfile
 var _damage_types: Dictionary = {} # archetype -> DamageTypeData
@@ -209,6 +210,12 @@ func get_economy_config() -> EconomyConfig:
 	if _economy_config == null:
 		_economy_config = load("res://data/economy_config.tres")
 	return _economy_config
+
+
+func get_mining_config() -> MiningConfig:
+	if _mining_config == null:
+		_mining_config = load("res://data/mining_config.tres")
+	return _mining_config
 
 
 func get_station_config() -> StationConfig:

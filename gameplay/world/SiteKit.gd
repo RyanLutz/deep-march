@@ -115,6 +115,7 @@ static func build(body: Node3D, look: Dictionary) -> float:
 			var mi := MeshInstance3D.new()
 			mi.mesh = m[0]
 			mi.transform = x * (m[1] as Transform3D)
+			mi.set_meta(&"part", e[1])
 			if String(e[0]).begins_with("res://"):   # a station module part: its colour codes are the station's
 				var fid := String(look.get("kit_faction", ""))
 				mi.material_override = Station.faction_material(StringName(fid if fid != "" else "independent"))

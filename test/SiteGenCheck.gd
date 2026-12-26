@@ -156,7 +156,10 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 	_check("unpopulated systems have no station sites (kind-owned locations excepted, S6)", unpop_station == 0, "%d station sites" % unpop_station)
 	_check("curve count on average", absf(count_got - count_exp) <= 0.1 * count_exp,
 		"expected %.1f, got %d" % [count_exp, count_got])
-	var base_exp := 0.8 * base_n   # asteroid_field base_count in planet_orbit
+	var base_exp := 0.0   # asteroid_field base_count in planet_orbit (fraction rounds by chance, mean = base)
+	for x: SiteWeight in ContentRegistry.get_location_kind(&"planet_orbit").site_table:
+		if x.site_id == &"asteroid_field":
+			base_exp = x.base_count * base_n
 	_check("base_count on average", absf(base_got - base_exp) <= 0.15 * base_exp,
 		"expected %.1f, got %d over %d locations" % [base_exp, base_got, base_n])
 

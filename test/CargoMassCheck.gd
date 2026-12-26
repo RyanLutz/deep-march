@@ -23,24 +23,24 @@ func _ready() -> void:
 	var vel0 := ship.linear_velocity
 	var rot0 := ship.rotation
 	var acc0 := ship.thruster_force / ship.mass
-	ship.set_cargo({"iron_ore": 4, "circuit_boards": 5})   # 4 x 3.0 + 5 x 0.4 = 14
+	ship.set_cargo({"iron": 4, "circuit_boards": 5})   # 4 x 3.0 + 5 x 0.4 = 14
 	_expect(is_equal_approx(ship.mass, mass0 + 14.0), "mass grows by the cargo mass (%.1f -> %.1f)" % [mass0, ship.mass])
 	var g := ship.mass / mass0
 	_expect(ship.inertia.is_equal_approx(inertia0 * g), "inertia scales with the mass")
 	_expect(ship.thruster_force / ship.mass < acc0, "same thrust, lower acceleration")
 	_expect(ship.global_position == pos0 and ship.linear_velocity == vel0 and ship.rotation == rot0, "no position, velocity or rotation write")
-	ship.set_cargo({"iron_ore": 12})
+	ship.set_cargo({"iron": 12})
 	_expect(is_equal_approx(ship.mass, mass0 + 36.0), "a new cargo replaces the old one (not added)")
 	ship.set_cargo({})
 	_expect(is_equal_approx(ship.mass, mass0) and ship.inertia.is_equal_approx(inertia0), "empty hold: stats mass and inertia again")
-	ship.set_cargo({"iron_ore": 1})
+	ship.set_cargo({"iron": 1})
 	var copy := ship.cargo
-	_expect(copy == {"iron_ore": 1}, "cargo is readable")
+	_expect(copy == {"iron": 1}, "cargo is readable")
 	# A rebuilt ship keeps its hold (transfer record key; a record with no key means an empty hold).
 	var rec := ShipTransfer.capture(ship, ship)
-	_expect(rec["cargo"] == {"iron_ore": 1}, "the transfer record keeps the cargo")
+	_expect(rec["cargo"] == {"iron": 1}, "the transfer record keeps the cargo")
 	var again := ShipTransfer.rebuild(factory, _without_node(rec), self, Vector3(0, 0, 500), 0.0, Vector3.ZERO)
-	_expect(again != null and again.cargo == {"iron_ore": 1} and is_equal_approx(again.mass, mass0 + 3.0), "rebuild restores cargo and mass")
+	_expect(again != null and again.cargo == {"iron": 1} and is_equal_approx(again.mass, mass0 + 3.0), "rebuild restores cargo and mass")
 	var old_rec := _without_node(rec)
 	old_rec.erase("cargo")
 	var empty := ShipTransfer.rebuild(factory, old_rec, self, Vector3(0, 0, 900), 0.0, Vector3.ZERO)

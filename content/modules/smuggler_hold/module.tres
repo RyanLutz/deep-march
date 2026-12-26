@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Smuggler Hold"
+description = "A shielded compartment. A patrol scan does not see 4 units of volume."
+category = "cargo"
+size = "small"
+stats = {"smuggle_volume": 4}
+power_draw = 4.0
+mass = 40.0
+price = 1500
+assets = {"icon": "icon.png"}

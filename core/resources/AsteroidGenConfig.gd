@@ -117,6 +117,12 @@ enum Mesher { SURFACE_NETS, SURFACE_NETS_LOD, RADIAL_LOD, RADIAL_TWO_SHELL }
 @export var strange_color: Color = Color(0.12, 0.12, 0.16)
 @export var vein_color: Color = Color(0.1, 0.9, 0.8)
 @export_range(0.0, 8.0, 0.05) var vein_glow: float = 1.2
+## Crystalline ore (system-mining.md §4.5): plain crystal colour, and how far (mesh radii) a crystal sinks
+## into the rock at richness 0, so a rich rock shows more crystal.
+@export var crystal_color: Color = Color(0.78, 0.74, 0.9)
+@export_range(0.0, 1.0, 0.01) var crystal_sink: float = 0.2
+## Share of the crystal colour in the rock, so a poor crystalline rock also shows its type.
+@export_range(0.0, 1.0, 0.01) var crystal_tint: float = 0.2
 @export_range(0.0, 1.0, 0.01) var rock_roughness: float = 0.95
 @export_range(0.0, 1.0, 0.01) var ice_roughness: float = 0.45
 @export_range(0.0, 1.0, 0.01) var metal_roughness: float = 0.38

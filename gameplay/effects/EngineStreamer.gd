@@ -80,6 +80,8 @@ func _process(_delta: float) -> void:
 	_perf.begin("EngineStreamer.update")
 	var now := Time.get_ticks_msec() * 0.001
 	var head := _marker.global_position
+	if not _points.is_empty() and _points[_points.size() - 1].distance_to(head) > GameCamera.JUMP_M:
+		_points.clear(); _times.clear(); _throttles.clear()   # folded (AncientFold): no ribbon across the gap
 	var throttle: float = _ship.throttle if _ship else 0.0
 	_halo.visible = throttle > 0.0
 	_halo.transparency = 1.0 - throttle

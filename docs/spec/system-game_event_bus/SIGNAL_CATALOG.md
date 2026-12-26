@@ -35,6 +35,9 @@ signal shield_hit(ship: Node3D, hit_position_local: Vector3)                    
 signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
 signal ship_spawned(ship: Node)                                                   # [I+M]
 signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array) # [I+M] AsteroidField; replica field applies
+signal ore_mined(ship: Node, body: Node, good: StringName, units_left: int)        # [I+M] DamageResolver: one ore unit went into the hold of `ship`; units_left of the body (PlayerState keeps replica bodies up to date)
+signal mining_hold_full(ship: Node)                                               # [I+M owner] DamageResolver: a mining beam hits ore and the hold has no room; at most once per second -> PilotHUD
+signal work_order_changed(ship: Node, status: StringName, units: int)            # [I+M owner] MiningOrders: mining, transport, unload, unloaded, done, hold_full, no_ore, no_refinery, lost (system-mining.md §6) -> PilotHUD toast
 signal shield_depleted(ship: Node)                                                # [I+M]
 signal hull_critical(ship: Node, percent: float)                                  # [I+M]
 signal explosion_triggered(position: Vector3, radius: float, intensity: float)    # [I+M]
@@ -75,6 +78,8 @@ signal request_tactical_move(ship_ids: Array, destination: Vector3, queue_mode: 
 signal request_tactical_attack(ship_ids: Array, target_id: int, queue_mode: String)    # [G→I]
 signal request_tactical_mine(ship_ids: Array, asteroid_id: int, queue_mode: String)    # [G→I]
 signal request_tactical_dock(ship_ids: Array, station_key: String)                     # [G→I]
+signal request_tactical_transport(ship_ids: Array, target_id: int)                     # [G→I] ore transport role; RequestRouter checks both ships are own
+signal request_tactical_unload(ship_ids: Array, station_key: String)                   # [G→I] one unload trip to a refinery station
 signal request_tactical_stop(ship_ids: Array)                                          # [G→I]
 signal request_gate_jump(code: String)                                                  # [G→I] S9, Step 7, 8; use the gate of the shown location: "" = common gate: the auto fly-through (dock key, map button); at an ancient gate "" uses the chosen code, a code first becomes the choice; both start the auto fly-through, the ring crossing starts the jump; RequestRouter checks ship, visible gate, use radius, code, toll funds (system-sites_gate.md §6, system-sites_ancient_gate.md §5)
 signal request_gate_choose(code: String)                                               # [G→I] Step 8; choose a known ancient gate code for the next jump; RequestRouter checks it is known, sets PlayerRecord.gate_choice, tells the client (system-sites_ancient_gate.md §5)
@@ -93,6 +98,8 @@ signal site_discovered(peer_id: int, location_id: StringName, site_key: String, 
 signal station_overview_requested(view_rect: Rect2)                                    # [G] client: StationScreen → GameCamera (system-docking.md §12.3)
 signal station_window_toggled(open: bool)                                              # [G] client: StationScreen → GameCamera; no pan/zoom while open
 signal request_market(station_key: String)                                             # [G→I] docked sender; system-economy.md §9.1
+signal request_refine(station_key: String, source: int, ore: StringName, units: int) # [G→I] source 0 = storage, else own docked ship (system-mining.md §7)
+signal request_buy_ship(station_key: String, class_id: String)                    # [G→I] system-mining.md §8
 signal request_trade(station_key: String, good: StringName, units: int, side: StringName) # [G→I] side = &"buy" | &"sell"
 signal request_repair(station_key: String, ship_ids: Array)                            # [G→I]
 signal request_repair_quote(station_key: String)                                       # [G→I] docked sender; system-economy.md §9.1
@@ -169,6 +176,9 @@ signal request_spawn_guided(position: Vector3, velocity: Vector3,
 signal ship_spawned(ship: Node)                                                   # [I+M]
 signal asteroid_spawned(asteroid: Node)                                           # [I] AsteroidField (body made on demand); SnapshotServer sends client_spawn to remote peers
 signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array) # [I+M] AsteroidField; replica field applies
+signal ore_mined(ship: Node, body: Node, good: StringName, units_left: int)        # [I+M] DamageResolver: one ore unit went into the hold of `ship`; units_left of the body (PlayerState keeps replica bodies up to date)
+signal mining_hold_full(ship: Node)                                               # [I+M owner] DamageResolver: a mining beam hits ore and the hold has no room; at most once per second -> PilotHUD
+signal work_order_changed(ship: Node, status: StringName, units: int)            # [I+M owner] MiningOrders: mining, transport, unload, unloaded, done, hold_full, no_ore, no_refinery, lost (system-mining.md §6) -> PilotHUD toast
 signal shield_depleted(ship: Node)                                                # [I+M]
 signal hull_critical(ship: Node, percent: float)                                  # [I+M]
 signal ship_damaged(victim: Node, attacker: Node, amount: float)                  # [I+M] amount = shield absorbed + hull damage of one impact; also for shield-only hits (F5)
@@ -183,6 +193,8 @@ signal request_tactical_move(ship_ids: Array, destination: Vector3, queue_mode: 
 signal request_tactical_attack(ship_ids: Array, target_id: int, queue_mode: String)
 signal request_tactical_mine(ship_ids: Array, asteroid_id: int, queue_mode: String)
 signal request_tactical_dock(ship_ids: Array, station_key: String)
+signal request_tactical_transport(ship_ids: Array, target_id: int)
+signal request_tactical_unload(ship_ids: Array, station_key: String)
 signal request_tactical_stop(ship_ids: Array)
 signal ship_stance_changed(ship_id: int, stance: int)                             # [I] P5; owner's StanceController → AIController
 
@@ -216,8 +228,12 @@ signal market_requested(peer_id: int, station_key: String)                      
 signal trade_requested(peer_id: int, station_key: String, good: StringName, units: int, side: StringName) # [I] RequestRouter → DockingService
 signal repair_requested(peer_id: int, station_key: String, ship_ids: Array)       # [I] RequestRouter → DockingService
 signal repair_quote_requested(peer_id: int, station_key: String)                  # [I] RequestRouter → DockingService
+signal refine_requested(peer_id: int, station_key: String, source: int, ore: StringName, units: int) # [I] RequestRouter → DockingService; answer: economy_result kind &"refine"
+signal ship_purchase_requested(peer_id: int, station_key: String, class_id: String) # [I] RequestRouter → DockingService; answer: economy_result kind &"buy_ship"
 signal station_economy_changed(station_key: String, role: StringName, lines: Array) # [I] Station → EconomyService (server)
 signal request_dock_goal(ship_id: int, goal: Dictionary)                          # [I] DockingService → AIPilot ({} = no goal)
+signal request_work_goal(ship_id: int, goal: Dictionary)                          # [I] MiningOrders → AIPilot, AIController, DockingService: {point, aim}; {} = no goal
+signal station_goods_changed(peer_id: int, station_key: String)                   # [I] MiningOrders (unload) → DockingService: resend the docked info
 signal peer_ships_removed(peer_id: int)                                           # [I] Session (end of disconnect grace) → DockingService
 signal site_discovered(peer_id: int, location_id: StringName, site_key: String, discover_xp: int) # [I] S4; DiscoveryService (server); discover_xp for experience (not built)
 signal resource_dropped(position: Vector3, good: StringName, units: int, site_key: String) # [I] natural Build 2; SiteBody (server) on destruction; no listener yet

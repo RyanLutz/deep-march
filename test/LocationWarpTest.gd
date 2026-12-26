@@ -102,6 +102,7 @@ func _ready() -> void:
 		warp.jump_charge_max_sec *= test_fold_slowdown
 		warp.arrival_ring_sec *= test_fold_slowdown
 	SiteGenerator.set_start_mode("authored")   # sol_start stays the authored test start
+	TestFleet.add_escorts()
 	add_child(_MAIN.instantiate())
 	GameEventBus.warp_charge_started.connect(_on_charge_started)
 	GameEventBus.warp_interrupted.connect(_on_interrupted)

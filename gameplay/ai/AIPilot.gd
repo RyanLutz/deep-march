@@ -52,6 +52,10 @@ var _dodge := Vector3.INF             # follower: avoidance point (INF = none)
 var _check_t := 0.0                   # leader re-plan / follower avoidance timer
 var _gate_pass := false               # the order is an auto fly-through of a gate ring
 
+# ─── Work goal (system-ai_pilot.md §4.3; part of the tactical order) ───────
+var _work: Dictionary = {}            # {point, aim} from request_work_goal ({} = none)
+var _work_there := false              # arrived: holds the point
+
 # ─── Dock goal (DOCK_APPROACH, system-docking.md §11.1) ───────────────────
 var _dock: Dictionary = {}                # goal from request_dock_goal ({} = none)
 var _dock_path := PackedVector3Array()    # group path of the current leg (last = its end point)
@@ -86,6 +90,7 @@ func _ready() -> void:
 		_bus.request_formation_destination.connect(_on_formation_destination)
 		_bus.request_group_move.connect(_on_group_move)
 		_bus.request_dock_goal.connect(_on_dock_goal)
+		_bus.request_work_goal.connect(_on_work_goal)
 		_bus.request_cruise.connect(_on_cruise)
 		_bus.request_cruise_interrupt.connect(_on_cruise_interrupt)
 		_bus.request_manual_cruise.connect(_on_manual_cruise)
@@ -115,6 +120,11 @@ func has_tactical_order() -> bool:
 
 func has_dock_goal() -> bool:
 	return not _dock.is_empty()
+
+
+## The ship holds the point of its work goal (MiningOrders).
+func work_arrived() -> bool:
+	return _work_there and _order and not engaging
 
 
 ## Auto fly-through of a gate ring (system-sites_gate.md §6): like a dock goal, a pilot command
@@ -227,7 +237,11 @@ func _physics_process(delta: float) -> void:
 			_auto_cruise = false   # leave cruise and brake at normal limits to the point
 			_ship.set_cruise(false)
 			_bus.cruise_changed.emit(_ship, false)
-		if _lead_id != 0:
+			if not _work.is_empty():
+				_cap = cruise_speed()
+		if _work_there:
+			_fly(_order_dest, Vector3.ZERO, profile.autopilot_thrust_fraction, Vector3.ZERO, _work.get("aim"), -1.0, true)
+		elif _lead_id != 0:
 			_follow(delta)
 		elif not _path.is_empty():
 			_lead(delta)
@@ -468,6 +482,10 @@ func _brake_update() -> void:
 # ─── Tactical order end and group move (F4, system-ai_pilot.md §4.1) ─────────
 
 func _complete() -> void:
+	if not _work.is_empty():   # a work goal does not complete: hold the point
+		_work_there = true
+		_bus.group_path_changed.emit(_ship, [])
+		return
 	if _gid != 0 and _lead_id == 0:
 		_arrived_gid = _gid
 	_end_order()
@@ -484,6 +502,8 @@ func _end_order() -> void:
 		_ship.set_cruise(false)
 		_bus.cruise_changed.emit(_ship, false)
 	_order = false
+	_work = {}
+	_work_there = false
 	_gate_pass = false
 	_gid = 0
 	_path = PackedVector3Array()
@@ -502,11 +522,16 @@ func _pos() -> Vector3:
 func _plan(p: Vector3, obs: Variant = null) -> void:
 	_perf.begin("AIPilot.path_plan")
 	if obs == null:
-		obs = GroupPath.obstacles(EntityRegistry.of(self), _BALANCE.group_obstacle_min_radius)
+		obs = _lead_obstacles()
 	_path = GroupPath.plan(p, _order_dest, obs, _BALANCE.group_path_clearance, _BALANCE.group_path_max_depth)
 	_perf.end("AIPilot.path_plan")
 	_seg_from = p
 	_next_segment()
+
+
+## A work goal ends beside a rock, so its path also avoids the small rocks.
+func _lead_obstacles() -> Array:
+	return GroupPath.obstacles(EntityRegistry.of(self), _BALANCE.group_obstacle_min_radius if _work.is_empty() else 0.0)
 
 
 func _next_segment() -> void:
@@ -525,7 +550,7 @@ func _lead(delta: float) -> void:
 	if _check_t <= 0.0:
 		_check_t = _BALANCE.group_replan_sec
 		_perf.begin("AIPilot.path_plan")
-		var obs := GroupPath.obstacles(EntityRegistry.of(self), _BALANCE.group_obstacle_min_radius)
+		var obs := _lead_obstacles()
 		var blocked := GroupPath.first_block(p, _path[0], obs, _BALANCE.group_path_clearance) >= 0
 		_perf.end("AIPilot.path_plan")
 		if blocked:
@@ -697,6 +722,38 @@ func _on_group_move(gid: int, ship_ids: Array, offsets: Array, speed: float, cru
 	else:
 		_lead_id = int(ship_ids[0])
 		_offset = offsets[k]
+
+
+## Work goal (system-ai_pilot.md §4.3). The same point with a new aim keeps the path.
+func _on_work_goal(ship_id: int, goal: Dictionary) -> void:
+	if not _mine([ship_id]):
+		return
+	if goal.is_empty():
+		if not _work.is_empty():
+			_end_order()
+			if not engaging:
+				_hold()
+		return
+	var point: Vector3 = goal["point"]
+	var same := not _work.is_empty() and point.distance_to(_order_dest) < 1.0
+	if _work.is_empty():   # replaces another order
+		_stop_manual()
+		_end_order()
+		_clear_dock()
+		_formation = false
+	_work = goal
+	if same:
+		return
+	_work_there = false
+	_order_dest = Vector3(point.x, 0.0, point.z)
+	_order = true
+	_check_t = _BALANCE.group_replan_sec
+	_plan(_pos())
+	if not _ship.cruise and _remaining() >= SiteGenerator.config().cruise_auto_distance_m:
+		_ship.set_cruise(true)
+		_bus.cruise_changed.emit(_ship, true)
+	_auto_cruise = _ship.cruise
+	_cap = cruise_speed()
 
 
 ## Cruise order (system-cruise.md): a leader path at the cruise cap to the stop point.

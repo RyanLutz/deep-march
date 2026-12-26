@@ -54,6 +54,17 @@ static func item_name(item_id: String) -> String:
 	return String(item.display_name).to_upper() if item != null else item_id.to_upper()
 
 
+static func item_icon(item_id: String) -> Texture2D:
+	var item := _item(item_id)
+	var path := ContentRegistry.get_asset_path(item, "icon") if item != null else ""
+	return load(path) if path != "" and ResourceLoader.exists(path) else null
+
+
+static func item_text(item_id: String) -> String:
+	var item := _item(item_id)
+	return String(item.description) if item != null and "description" in item else ""
+
+
 ## Hold space of one item (system-loadout.md §5).
 static func volume(item_id: String) -> float:
 	if item_id.count("/") == 2:

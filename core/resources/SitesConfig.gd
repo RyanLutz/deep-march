@@ -86,3 +86,9 @@ class_name SitesConfig
 @export_range(0.0, 1.0) var flotsam_area_fraction: float = 0.8
 ## Random points tried per flotsam object to keep clear of sites and asteroid areas.
 @export var flotsam_place_tries: int = 8
+## Every generated location has at least this many field sites (system-sites.md §5 "Never empty").
+@export var min_field_sites: int = 1
+@export var field_sites: Array[StringName] = [&"asteroid_field", &"debris_field"]
+@export var filler_site: StringName = &"debris_field"
+## Distance range (m) of a companion field from its wreck.
+@export var companion_range_m: Vector2 = Vector2(600.0, 1400.0)

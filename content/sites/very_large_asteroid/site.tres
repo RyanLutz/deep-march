@@ -20,7 +20,8 @@ params = {
 "tier": "large",
 "unique_mesh": true
 },
-"good": &"iron_ore",
+"good": &"iron",
+"drops": {"large": 100},
 "harvest_mult": 3.0,
 "footprint_m": 1000.0
 }

@@ -103,7 +103,7 @@ request/answer pair for a plain read (decisions_log 2026-11-28 R1b).
 | Per-ship stance storage (non-escort ships) | `StanceController` |
 | Stance → combat behavior | `AIController` (`system-ai_behavior.md` §4.1) |
 | Order → ship input interface | `AIPilot` |
-| Capability check (can this ship attack? mine?) | Not built (R1b, B-13: deferred; every selected ship gets the order) |
+| Capability check (can this ship attack? mine?) | Not built (R1b, B-13: deferred; every selected ship gets the order). Mine: the server drops ships without a mining beam (mining M5) |
 
 ---
 
@@ -144,7 +144,7 @@ A ship's default per-ship stance is the `default_stance` field of its class reso
 
 One `Stance` value applies to every ship in the queue. When a ship joins the queue, its per-ship stance is cleared and the queue stance takes effect. When a ship leaves the queue, its per-ship stance is cleared, so it falls back to its class `default_stance` (R1b; `DEFENSIVE` for every current class) — the prior per-ship value is not restored.
 
-A queue member that receives a tactical move or attack order is marked **away on orders**. Its slot remains reserved but empty — no other queue member shifts into it. When the away member's order completes or is stopped, it returns to its original slot on the next formation tick. Dock orders mark a ship away too (`request_tactical_dock`, built D2): `DockingService` ends the dock with `navigation_order_completed`, which clears the flag. Mine orders do not mark a ship away (R1b, B-5: no system acts on them, so nothing would ever clear the flag).
+A queue member that receives a tactical move or attack order is marked **away on orders**. Its slot remains reserved but empty — no other queue member shifts into it. When the away member's order completes or is stopped, it returns to its original slot on the next formation tick. Dock orders mark a ship away too (`request_tactical_dock`, built D2): `DockingService` ends the dock with `navigation_order_completed`, which clears the flag. Mine, ore transport and unload orders mark a ship away too (mining M5): `MiningOrders` ends them with `navigation_order_completed`.
 
 ### Stance
 
@@ -254,7 +254,8 @@ decision 2026-11-28 B-8). The `S` key stops all selected ships.
 ### 5.4 Context Menu
 
 In Tactical mode, right-clicking an own fleet ship opens a multilevel context menu at cursor
-position with Stance and Escort submenus. Stance is disabled (shown grey, R1b B-30) for
+position with Stance, Escort, Ore transport and Unload at station submenus. Ore transport lists the other own ships
+of the location. Unload at station lists its refinery stations, nearest first (`system-mining.md` §6). Stance is disabled (shown grey, R1b B-30) for
 escort-queue members (queue stance is set via the escort panel). Escort shows "Add" or
 "Remove" depending on membership (the player ship: a disabled "(Player ship)" entry). The menu
 works regardless of current selection. **Tactical only** (user decision 2026-11-28, B-7): in
@@ -402,7 +403,9 @@ Client signals (`[G]`) are on `GameEventBus`; requests reach the server through 
 | `context_menu_requested` | `ship_id: int, screen_pos: Vector2` | `TacticalInputHandler` | `TacticalUI` |
 | `request_tactical_move` | `ship_ids: Array[int], destination: Vector3, queue_mode: String` | `TacticalInputHandler` | `AIPilot`, `EscortQueue` |
 | `request_tactical_attack` | `ship_ids: Array[int], target_id: int, queue_mode: String` | `TacticalInputHandler`, `StanceController` | `AIPilot`, `AIController`, `EscortQueue` |
-| `request_tactical_mine` | `ship_ids: Array[int], asteroid_id: int, queue_mode: String` | `TacticalInputHandler` | (Future) `MiningController` |
+| `request_tactical_mine` | `ship_ids: Array[int], asteroid_id: int, queue_mode: String` | `TacticalInputHandler` | `MiningOrders`, `EscortQueue` |
+| `request_tactical_transport` | `ship_ids: Array[int], target_id: int` | `TacticalUI` (context menu) | `MiningOrders`, `EscortQueue` |
+| `request_tactical_unload` | `ship_ids: Array[int], station_key: String` | `TacticalUI` (context menu) | `MiningOrders`, `EscortQueue` |
 | `request_tactical_stop` | `ship_ids: Array[int]` | `TacticalInputHandler`, `EscortQueue` (add, remove), Session (N-20) | `AIPilot`, `AIController`, `EscortQueue` |
 | `request_tactical_set_stance` | `ship_id: int, stance: int` | `TacticalUI` (context menu) | `StanceController` |
 | `request_tactical_set_escort_stance` | `stance: int` | `TacticalUI` (escort panel) | `EscortQueue` |

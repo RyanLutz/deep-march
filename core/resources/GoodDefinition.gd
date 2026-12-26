@@ -17,3 +17,5 @@ class_name GoodDefinition
 ## Multiplies EconomyConfig.price_slope for this good. Below 1 = steady price.
 @export var elasticity: float = 1.0
 @export var icon: Texture2D
+## Sold only at black markets; a patrol scan takes it (system-trade.md §7).
+@export var illegal: bool = false

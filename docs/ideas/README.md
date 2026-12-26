@@ -4,6 +4,7 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 
 | Idea | Status | Summary |
 |---|---|---|
+| [Civic Transit Union](faction-civic-transit-union.md) | raw | Civilian, neutral; transit and trade, maintains the gates, police and patrols, sleek luxury look |
 | [Sol faction](faction-sol.md) | decided | Sun cult, tough slow ships, heat weapons |
 | [Null faction](faction-null.md) | raw | Rogue AI, nanite swarms, zombie ships, nanite clouds |
 | [Pirate presence](pirate-presence.md) | decided | Pirates warp into unsecured systems, with a cap |
@@ -11,7 +12,7 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Friendly](friendly.md) | decided | What counts as a friendly station or location |
 | [Discovery](discovery.md) | raw | Locations and objects must be discovered |
 | [Start systems](multiplayer-start-systems.md) | in spec (search built S8) | Security level, start system found by criteria (single and multiplayer), hard start |
-| [Economy](economy.md) | in spec | Credits, cargo (volume + mass), 8 goods, role prices, repair; tick and AI trade are raw |
+| [Economy](economy.md) | in spec (trade depth: draft) | Credits, cargo (volume + mass), 8 goods, role prices, repair; tick and AI trade are raw |
 | [Interactive station map](station-map.md) | raw | Top-down station view on landing, click a module to open its window, people give contracts or crew |
 | [On-foot station gameplay](on-foot-station.md) | raw | Walk the station as a person, fight in a hostile takeover; not core now |
 | [Follow camera and Tactical lock](camera-follow-and-lock.md) | raw | Pilot follow-behind camera that turns only under thrust; Tactical free camera, double-click lock, orbit |
@@ -19,7 +20,7 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Technology and research](technology-research.md) | raw | Technologies gained by research and by reverse engineering husks |
 | [Towing](towing.md) | raw | Ships tow husks to a station; must move by physics |
 | [Turrets](turrets.md) | in spec | Built-in turrets that turn and carry their hardpoints (weapons spec §5); faction turret kit not built yet |
-| [Mining](mining.md) | raw | Each faction mines its own way: drones, harvester + hauler, plasma vaporizing; on-ship processing |
+| [Mining](mining.md) | in spec (Civic MVP) | Each faction mines its own way: drones, harvester + hauler, plasma vaporizing; on-ship processing |
 | [Iron Accord](faction-iron-accord.md) | raw | Brutalist look, cannons, heavy hull, imperial (WWII Germany feel, no atrocities) |
 | [Pirate Corsair kit](faction-pirate.md) | raw | Rust-red raider kit: spiked boarding prow, engine block, wings, claws, turrets, scrap armor |
 | [Axum techno cult](faction-axum.md) | raw | Crazy techno cult; lasers, fast kinetic missiles, fast fragile agile ships; new name open |

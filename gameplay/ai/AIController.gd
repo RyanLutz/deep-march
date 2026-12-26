@@ -87,6 +87,7 @@ func _ready() -> void:
 		_event_bus.request_tactical_move.connect(_on_request_tactical_move)
 		_event_bus.request_cruise.connect(func(id: int, dest: Vector3) -> void: _on_request_tactical_move([id], dest, ""))
 		_event_bus.request_gate_pass.connect(func(id: int, _p: Array) -> void: _on_request_tactical_move([id], Vector3.ZERO, ""))
+		_event_bus.request_work_goal.connect(_on_dock_goal)   # a mining order ends an attack order too
 		_event_bus.navigation_order_completed.connect(_on_order_completed)
 		_event_bus.ship_stance_changed.connect(func(id: int, stance: int) -> void:
 			if id == EntityRegistry.id_of(get_parent()):
@@ -325,7 +326,7 @@ func _on_request_tactical_move(ship_ids: Array, _destination: Vector3, _queue_mo
 		_end_tactical_attack()
 
 
-## A dock goal ends an attack order (the pilot clears move orders itself).
+## A dock goal or a work goal ends an attack order (the pilot clears move orders itself).
 func _on_dock_goal(ship_id: int, goal: Dictionary) -> void:
 	if not goal.is_empty() and ship_id == EntityRegistry.id_of(get_parent()):
 		_end_tactical_attack()

@@ -497,8 +497,9 @@ DORMANT ──first ship or player enters──▶ ACTIVE ──last player leav
 - **Sleep** (`ACTIVE → SLEEPING`): the instance bus emits `location_last_player_left`; site counts are stored.
 - **Wake** (`SLEEPING → ACTIVE`): resume processing. Entity state is as it was when it slept.
 - **Free** (`SLEEPING → DORMANT`): free the instance. The next activation regenerates it.
-  Player-owned objects left in a location are lost on free in this revision; save logic is a
-  later spec (N-04).
+  An instance with a docked ship or a ship in space of a connected player is not freed (mining M5): it
+  stays asleep. Other player-owned objects left in a location are lost on free in this revision; save
+  logic is a later spec (N-04).
 - Only players keep an instance `ACTIVE`. AI ships alone do not. From P6 the server tracks the
   instance of every peer (`PlayerRecord.bus`): it wakes an instance when a peer enters it and
   puts it to sleep when its last peer leaves, so every occupied location runs (Option A). An

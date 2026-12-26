@@ -58,6 +58,12 @@ func _resolve(position: Vector3, weapon_id: String, owner_id: int, target: Node)
 		return
 
 	var stats: Dictionary = weapon_data.stats
+	var mine_rate := float(stats.get("mine_units_per_sec", 0.0))
+	if mine_rate > 0.0 and target is SiteBody and (target as SiteBody).is_mineable():
+		PerformanceMonitor.begin("Mining.beam")
+		_mine(target as SiteBody, owner_id, mine_rate * get_physics_process_delta_time())
+		PerformanceMonitor.end("Mining.beam")
+		return   # a mining beam does not damage ore
 	var raw_damage: float = float(stats.get("damage", 0.0))
 	# Beams hit once per physics tick: damage per hit = damage_per_second × tick (D-3).
 	if raw_damage == 0.0 and stats.has("damage_per_second"):
@@ -157,6 +163,35 @@ func _resolve(position: Vector3, weapon_id: String, owner_id: int, target: Node)
 			faction = target.faction
 		if _event_bus:
 			_event_bus.ship_destroyed.emit(target, target.global_position if target is Node3D else position, faction)
+
+## One mining beam tick (system-mining.md §5): whole units go from the body to the hold of the firing ship.
+## Fractions add up per ship (meta), so two beams mine twice as fast.
+func _mine(body: SiteBody, owner_id: int, amount: float) -> void:
+	var ship := EntityRegistry.of(body).get_entity(owner_id) as Ship
+	if ship == null or ship.is_queued_for_deletion():
+		return
+	var good := String(body.ore_good())
+	var room := ship.cargo_volume - Cargo.volume(ship.cargo, ContentRegistry.goods)
+	if room + 0.0001 < Cargo.volume({good: 1}, ContentRegistry.goods):
+		ship.set_meta(&"mine_part", 0.0)
+		var now := Time.get_ticks_msec()
+		if now >= int(ship.get_meta(&"hold_full_next", 0)):
+			ship.set_meta(&"hold_full_next", now + 1000)
+			_event_bus.mining_hold_full.emit(ship)
+		return
+	var part := float(ship.get_meta(&"mine_part", 0.0)) + amount
+	if part >= 1.0:   # the beam rate is far below one unit per tick
+		part -= 1.0
+		var hold := ship.cargo.duplicate()
+		hold[good] = int(hold.get(good, 0)) + 1
+		ship.set_cargo(hold)
+		var rec: PlayerRecord = Session.record_of_ship(ship.net_id)
+		if rec != null and rec.controlled_id == ship.net_id:
+			Session.economy.send_cargo(rec.peer_id, ship.net_id, ship.cargo, ship.cargo_volume)
+		_event_bus.ore_mined.emit(ship, body, StringName(good), body.units_left() - 1)
+		body.take_ore(1)
+	ship.set_meta(&"mine_part", part)
+
 
 func _query_hardpoint_at_position(target: Node, _position: Vector3) -> Node:
 	# For MVP: if target has a HardpointComponent as child, return it

@@ -156,6 +156,7 @@ func _jump(pairs: Dictionary, anc: Array[StringName], gs: int) -> void:
 	_wc.orchestrator["starting_system_id"] = String(from_sys)
 	_wc.orchestrator["start_location_id"] = String(from_loc)
 	_wc.orchestrator["start_mode"] = "authored"
+	TestFleet.add_escorts()
 	SiteGenerator._orch = _wc.orchestrator
 	GameEventBus.warp_request_rejected.connect(func(r: String) -> void: _rejects.append(r))
 	add_child(_MAIN.instantiate())

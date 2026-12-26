@@ -8,6 +8,7 @@ var _failed := false
 
 func _ready() -> void:
 	SiteGenerator.set_start_mode("authored")
+	TestFleet.add_escorts()
 	add_child(load("res://Main.tscn").instantiate())
 	for i in 30:
 		await get_tree().physics_frame

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://test/MiningBeamCheck.gd" id="1_mb"]
+
+[node name="MiningBeamCheck" type="Node"]
+script = ExtResource("1_mb")

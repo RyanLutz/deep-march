@@ -8,12 +8,14 @@ class_name RequestRouter
 ## PlayerRecord, and warp requests to LocationManager (warp_requested).
 
 const ORDERS: Array[StringName] = [&"request_tactical_move", &"request_tactical_attack",
-	&"request_tactical_mine", &"request_tactical_dock", &"request_tactical_stop"]
+	&"request_tactical_mine", &"request_tactical_dock", &"request_tactical_stop",
+	&"request_tactical_transport", &"request_tactical_unload"]
 const FLEET: Array[StringName] = [&"request_tactical_set_stance", &"request_tactical_set_escort_stance",
 	&"request_tactical_add_to_escort", &"request_tactical_remove_from_escort"]
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
 const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote",
-	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit"]
+	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit", &"request_contract",
+	&"request_refine", &"request_buy_ship"]
 
 
 func _ready() -> void:
@@ -133,6 +135,16 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 			_reject(peer_id, sig, "not owner of ship %d" % int(id))
 			return
 	match sig:
+		&"request_tactical_mine":   # only ships with a mining beam (system-mining.md §6)
+			var miners := ids.filter(func(id: int) -> bool: return not MiningOrders.beams(_live_ship(id)).is_empty())
+			if not miners.is_empty():
+				emit_server(sig, miners, args.slice(1))
+		&"request_tactical_transport", &"request_tactical_unload":
+			var ok := args.size() == 2 and (args[1] is int if sig == &"request_tactical_transport" else args[1] is String)
+			if not ok or (args[1] is int and (not rec.owns(args[1]) or args[1] in ids)):
+				_reject(peer_id, sig, "bad target")
+				return
+			emit_server(sig, ids, args.slice(1))
 		&"request_tactical_set_stance":
 			rec.stance.set_ship_stance(int(args[0]), int(args[1]))
 		&"request_tactical_add_to_escort":
@@ -153,6 +165,12 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 	var kind := &"market" if sig == &"request_market" else (&"trade" if sig == &"request_trade" else &"repair")   # a quote is a repair kind
 	if sig == &"request_fit":
 		kind = &"fit"
+	elif sig == &"request_contract":
+		kind = &"contract"
+	elif sig == &"request_refine":
+		kind = &"refine"
+	elif sig == &"request_buy_ship":
+		kind = &"buy_ship"
 	elif sig in [&"request_outfit_buy", &"request_outfit_sell", &"request_item_move"]:
 		kind = &"outfit"
 	if not _economy_args_ok(sig, args):   # client data: check shape before any use
@@ -180,6 +198,9 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 			&"request_repair_quote": bus.repair_quote_requested.emit(rec.peer_id, key)
 			&"request_trade": bus.trade_requested.emit(rec.peer_id, key, StringName(args[1]), int(args[2]), StringName(args[3]))
 			&"request_repair": bus.repair_requested.emit(rec.peer_id, key, ids)
+			&"request_contract": bus.contract_requested.emit(rec.peer_id, key, String(args[1]))
+			&"request_refine": bus.refine_requested.emit(rec.peer_id, key, int(args[1]), StringName(args[2]), int(args[3]))
+			&"request_buy_ship": bus.ship_purchase_requested.emit(rec.peer_id, key, String(args[1]))
 			_: bus.outfit_requested.emit(rec.peer_id, key, sig, args.slice(1))
 
 
@@ -206,6 +227,10 @@ static func _economy_args_ok(sig: StringName, args: Array) -> bool:
 			return args.size() == 4 and args[1] is int and str_like.call(args[2]) and args[3] is int
 		&"request_item_move":
 			return args.size() == 5 and args[1] is int and args[2] is int and str_like.call(args[3]) and args[4] is int
+		&"request_refine":
+			return args.size() == 4 and args[1] is int and str_like.call(args[2]) and args[3] is int
+		&"request_contract", &"request_buy_ship":
+			return args.size() == 2 and str_like.call(args[1])
 		&"request_fit":
 			return args.size() == 4 and args[1] is int and str_like.call(args[2]) and str_like.call(args[3])
 	return false
@@ -261,7 +286,7 @@ func _ship_setting(rec: PlayerRecord, args: Array) -> void:
 		_reject(rec.peer_id, &"request_ship_setting", "no controlled ship in space")
 		return
 	var def := ContentRegistry.get_ship(ship.class_id)
-	var loadout := ShipFactory.resolve_loadout(def, rec.loadout)
+	var loadout := ShipFactory.resolve_loadout(def, rec.loadout, ship.variant_id)
 	var kind := String(args[0]).get_slice(":", 0)
 	var at := String(args[0]).get_slice(":", 1)
 	var weapons := {}   # hardpoint id -> HardpointComponent with a weapon
@@ -295,7 +320,7 @@ func _ship_setting(rec: PlayerRecord, args: Array) -> void:
 		rec.loadout["fire_groups"][at] = groups
 		var component: HardpointComponent = weapons[at]
 		component.fire_groups.assign(groups.map(func(g: int) -> int: return g - 1))
-	loadout = ShipFactory.resolve_loadout(def, rec.loadout)
+	loadout = ShipFactory.resolve_loadout(def, rec.loadout, ship.variant_id)
 	var groups_of := {}
 	for hp_id: String in weapons:
 		groups_of[hp_id] = (weapons[hp_id] as HardpointComponent).fire_groups.map(func(g: int) -> int: return g + 1)
@@ -560,6 +585,15 @@ static func share_args_ok(args: Array) -> bool:
 
 func _reject(peer_id: int, sig: StringName, why: String) -> void:
 	print("[RequestRouter] Rejected %s from peer %d: %s" % [sig, peer_id, why])
+
+
+## The ship in space with this id in any instance, or null.
+func _live_ship(id: int) -> Ship:
+	for bus: LocationEventBus in Session.buses:
+		var s := bus.registry.get_entity(id) as Ship
+		if s != null:
+			return s
+	return null
 
 
 ## Server-side order emit (no ownership check): notes the order on every record,

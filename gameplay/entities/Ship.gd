@@ -245,9 +245,6 @@ func _physics_process(delta: float) -> void:
 	_update_power_regen(delta)
 	time_since_last_hit += delta
 
-	# Y-enforcement backstop
-	enforce_play_plane()
-
 
 # ─── Assisted Steering ────────────────────────────────────────────────────────
 

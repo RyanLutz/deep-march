@@ -733,6 +733,7 @@ A station has a **role**. The role is data: `content/station_roles/<id>/role.tre
 | `core_choices` | Core module ids with weights (small roles pick small cores) |
 | `required` | `Array[Dictionary]` of `{"function": StringName, "min": int}`. The generator places at least `min` working modules with that function |
 | `optional` | `Array[Dictionary]` of `{"function": StringName, "weight": float}` (or `"module_id"`). Chosen by weight while the layout fills |
+| `modules` | `Array[StringName]` of module ids, one of each placed before `required`. Used by `start_hub` (`system-mining.md` §9) |
 | `fill_min`, `fill_max` | Target share of the core capacity to use (0–1) |
 | `max_per_site` | Most stations of this role in one site (rare roles: 1) |
 | `defense_min`, `defense_max` | Range of the **total** number of `defense` modules (required ones count). The generator adds more only while it has fewer than a number drawn from the range (may depend on the location's faction in a later version) |

@@ -189,7 +189,7 @@ const STATION_INFO_PERSONNEL := "PERSONNEL  NONE YET"
 ## Service function id → tab name. An id not listed shows its own name in capitals.
 const STATION_SERVICE_NAMES := {
 	"repair": "REPAIR", "refuel": "REFUEL", "market": "MARKET", "storage": "STORAGE",
-	"construction": "SHIPYARD", "ore_processing": "ORE PROCESSING", "manufacturing": "MANUFACTURING",
+	"construction": "SHIPYARD", "ore_processing": "REFINE", "manufacturing": "MANUFACTURING",
 	"survey": "SURVEY", "outfitting": "FLEET",
 }
 ## Dock refusal / end reason (system-docking.md §7.1, §8.1, §8.3) -> header text.
@@ -208,7 +208,6 @@ const ECON_COLS := ["GOOD", "STOCK", "SUPPLY", "DEMAND", "BUY", "SELL", "HELD"]
 const ECON_COL_WIDTHS := [150.0, 60.0, 60.0, 60.0, 60.0, 60.0, 60.0]   # UI px
 const ECON_ROW_HEIGHT     := 36.0
 const ECON_ICON_PX        := 32.0   # good picture in a market row
-const ECON_FIELD_WIDTH    := 90.0
 const ECON_BUTTON_BUY     := "BUY"
 const ECON_BUTTON_SELL    := "SELL"
 const ECON_BUTTON_MAX     := "MAX"
@@ -231,6 +230,23 @@ const ECONOMY_REASON_TEXT := {
 	"station_full": "STATION FULL", "no_service": "SERVICE NOT WORKING", "busy": "SHIP IS UNDOCKING",
 	"not_stored": "SHIP NOT STORED HERE",
 }
+# ─── Refine and shipyard tabs (system-mining.md §7, §8) ──────────────────────
+const REFINE_TEXT_FEE      := "REFINE FEE  %d CR PER UNIT"
+const REFINE_TEXT_HOLD     := "%s HOLD"
+const REFINE_TEXT_STORAGE  := "STATION STORAGE"
+const REFINE_TEXT_UNITS    := "UNITS"
+const REFINE_TEXT_NO_ORE   := "NO ORE IN YOUR HOLDS OR IN STATION STORAGE"
+const REFINE_BUTTON        := "REFINE  %d CR"
+const REFINE_TEXT_RESULT   := "OUTPUT"
+const REFINE_TEXT_LINE     := "+%d  %s"
+const REFINE_TEXT_TO_STORAGE := "  (%d TO STORAGE)"
+const REFINE_TEXT_DONE     := "REFINED %d UNITS · %d CR"
+const REFINE_REASON_TEXT   := {"no_cargo": "NO ORE", "not_for_sale": "NOT FOR SALE", "no_berth": "NO BERTH FOR THIS SHIP"}
+const SHIPYARD_BUTTON_BUY  := "BUY"
+const SHIPYARD_TEXT_HOLD   := "HOLD"
+const SHIPYARD_TEXT_PRICE  := "PRICE"
+const SHIPYARD_TEXT_DELIVERY := "Default fit. Delivered to this station. Leaves the bay with your ship."
+const SHIPYARD_TEXT_BOUGHT := "BOUGHT %s · %d CR"
 # ─── Fleet tab and loadout screen (system-loadout.md §9) ─────────────────────
 const FLEET_SIDE_W     := 220.0   # weapons column, UI px
 const FLEET_PARTS_W    := 270.0   # parts and picker column, UI px
@@ -247,6 +263,40 @@ const MARKET_TEXT_GOODS  := "GOODS"
 const MARKET_TEXT_ITEMS  := "ITEMS"
 const MARKET_TEXT_ITEM_ROW := "%s  x%d"
 const MARKET_TEXT_SELL_ITEM := "SELL %d CR"
+const MARKET_TEXT_CONTRACTS := "CONTRACTS"
+const MARKET_TEXT_PRICES := "PRICES"
+const ECON_TEXT_SHORT    := "  ▲ SHORT %d"
+const CONTRACT_BUTTON_ACCEPT := "ACCEPT"
+const CONTRACT_TEXT_TITLE := "%d %s"
+const CONTRACT_TEXT_DEST := "TO %s"
+const CONTRACT_TEXT_ACTIVE := "ON BOARD"
+const CONTRACT_TEXT_OPEN := "AVAILABLE"
+const CONTRACT_STATS := ["REWARD", "DEPOSIT", "SPACE", "TIME LEFT"]
+const CONTRACT_TEXT_MIN := "%d MIN"
+const ECON_TEXT_CR       := "%d CR"
+const ECON_TEXT_VU       := "%s VU"
+const ECON_TEXT_EACH     := "%s VU EACH"
+const ECON_TEXT_VS_BASE  := "%+d%%"
+const ECON_TEXT_STOCK    := "STOCK"
+const ECON_TEXT_OF       := "%d / %d"
+const ECON_TEXT_BEST_SALE := "BEST SALE SEEN: %d CR AT %s (%+d PER UNIT)"
+const ECON_TEXT_NO_SALE  := "NO SALE SEEN AT ANOTHER STATION"
+const ECON_PRICE_NEAR    := 0.05    # share of the base price that still counts as normal
+const ECON_DETAIL_W      := 300.0   # detail panel of the selected good, UI px
+const ECON_DETAIL_ICON_PX := 72.0
+const ECON_CARD_ICON_PX  := 40.0
+const ECON_STAT_W        := 84.0
+const ECON_PRICE_GRID_COLS := 3
+const PRICE_TEXT_ROUTES  := "BEST ROUTES SEEN"
+const PRICE_TEXT_STATIONS := "STATIONS SEEN"
+const PRICE_TEXT_ROUTE   := "BUY %d AT %s  ·  SELL %d AT %s"
+const PRICE_TEXT_PROFIT  := "PER UNIT"
+const PRICE_TEXT_NO_ROUTE := "NO PROFIT SEEN YET. DOCK AT MORE STATIONS TO COMPARE PRICES."
+const PRICE_TEXT_LEGEND  := "BUY / SELL"
+const CONTRACT_TEXT_NONE := "NO OFFERS"
+const CONTRACT_TEXT_TAKEN := "CONTRACT ACCEPTED"
+const CONTRACT_TEXT_DONE := "DELIVERY PAID"
+const PRICE_TEXT_AGE     := "%d MIN AGO"
 const FLEET_TEXT_BACK    := "BACK TO FLEET"
 const FLEET_TEXT_CANCEL  := "BACK TO PARTS"
 const FLEET_TEXT_WEAPONS := "WEAPONS"
@@ -272,7 +322,7 @@ const SHIP_TEXT_ON        := "ON"
 const SHIP_TEXT_OFF       := "OFF"
 const SHIP_TEXT_PASSIVE   := "NO POWER"
 const FLEET_REASON_TEXT := {
-	"not_stored": "NOT IN STORAGE", "not_for_sale": "NOT FOR SALE", "not_fittable": "THIS SHIP CANNOT BE FITTED",
+	"not_stored": "NOT IN STORAGE", "no_contract": "OFFER IS GONE", "contract_failed": "CONTRACT FAILED: DEPOSIT LOST", "not_for_sale": "NOT FOR SALE", "not_fittable": "THIS SHIP CANNOT BE FITTED",
 	"wrong_part": "WRONG PART", "wrong_category": "WRONG CATEGORY", "too_large": "TOO LARGE",
 	"not_enough_power": "NOT ENOUGH POWER", "cargo_full": "TOO MUCH CARGO", "unknown_place": "NO SUCH SLOT",
 	"unknown_item": "UNKNOWN ITEM", "no_core": "NO CORE",
@@ -287,6 +337,14 @@ const ECON_TEXT_NOTHING_TO_REPAIR := "NOTHING TO REPAIR"
 const ECON_TEXT_REPAIRED     := "REPAIRED %d SHIP(S) · %d CR"
 const ECON_TEXT_REPAIR_WAITING := "REPAIR BLOCKED WHILE UNDOCKING"
 # ─── Toasts (system-ui_design.md, Toasts) ───────────────────────────────────
+const MINING_HOLD_FULL   := "HOLD FULL"
+## Status of a Tactical mining order (`work_order_changed`): [tone, text]. %s = ship name, %d = ore units.
+const WORK_ORDER := {
+	&"mining": [&"info", "%s: MINING"], &"transport": [&"info", "%s: ORE TRANSPORT"], &"unload": [&"info", "%s: UNLOAD TRIP"],
+	&"unloaded": [&"success", "%s: %d ORE IN STATION STORAGE"], &"done": [&"info", "%s: TRIP DONE"],
+	&"hold_full": [&"warning", "%s: HOLD FULL"], &"no_ore": [&"warning", "%s: NO MORE ORE"],
+	&"no_refinery": [&"warning", "%s: NO REFINERY HERE"], &"lost": [&"warning", "%s: SHIP TO FOLLOW IS LOST"],
+}
 const TOAST_SEC          := 4.0
 const TOAST_COOLDOWN_SEC := 5.0
 const TOAST_MAX          := 3
@@ -454,6 +512,18 @@ func style_button(b: Button, active: bool = false, tactical: bool = false) -> vo
 	b.add_theme_color_override("font_hover_color", accent if active else TEXT_PRIMARY)
 	b.add_theme_color_override("font_disabled_color", accent if active else TEXT_MUTED)
 	apply_font_label_weight(b, SIZE_LABEL, WEIGHT_STRONG)
+
+
+## Thin scrollbar with no track arrows.
+func style_scroll(scroll: ScrollContainer) -> void:
+	scroll.add_theme_constant_override("scrollbar_h_separation", SPACE_SM)
+	var bar := scroll.get_v_scroll_bar()
+	for entry: Array in [["scroll", FILL_SUBTLE], ["grabber", BORDER], ["grabber_highlight", TEXT_MUTED], ["grabber_pressed", TEXT_MUTED]]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = entry[1]
+		sb.content_margin_left = SPACE_2XS
+		sb.content_margin_right = SPACE_2XS
+		bar.add_theme_stylebox_override(entry[0], sb)
 
 
 func style_field(edit: LineEdit) -> void:

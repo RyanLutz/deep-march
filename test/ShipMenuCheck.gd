@@ -17,6 +17,7 @@ func _ready() -> void:
 		_shots = args[i + 1]
 		DirAccess.make_dir_recursive_absolute(_shots)
 	SiteGenerator.set_start_mode("authored")
+	TestFleet.add_escorts()
 	add_child(_MAIN.instantiate())
 	_run()
 

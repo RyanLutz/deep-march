@@ -37,22 +37,6 @@ orchestrator = {
 "player_faction": "civic_transit_union",
 "player_ship_class": "civic_shuttle",
 "player_ship_variant": "civic_shuttle_a",
-"player_starting_escorts": [{
-"ai_profile": "fleet_default",
-"offset": [-60.0, 60.0],
-"ship_class": "axum-fighter-1",
-"variant": "axum_fighter_patrol"
-}, {
-"ai_profile": "fleet_default",
-"offset": [60.0, 60.0],
-"ship_class": "axum-fighter-1",
-"variant": "axum_fighter_patrol"
-}, {
-"ai_profile": "fleet_default",
-"offset": [0.0, 120.0],
-"ship_class": "axum-fighter-1",
-"variant": "axum_fighter_patrol"
-}],
 "player_starting_loadout": {
 "fire_groups": {
 "donut_hp_wing_port": [1],
@@ -70,7 +54,7 @@ orchestrator = {
 "start_difficulty": 0.0,
 "start_location_id": "sol_start/planet_2",
 "start_mode": "search",
-"start_station_role": "trade_hub",
+"start_station_role": "start_hub",
 "starting_system_id": "sol_start"
 }
 locations = ExtResource("6")

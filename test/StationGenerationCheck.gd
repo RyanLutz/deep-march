@@ -152,7 +152,8 @@ func _check_pick_role() -> void:
 	var seen: Dictionary = {}
 	for _i in 500:
 		seen[StationGenerator.pick_role(rng, _roles, "", {}).id] = true
-	_expect(seen.size() == _roles.size(), "pick_role returns every role (%d of %d)" % [seen.size(), _roles.size()])
+	var drawn: int = _roles.filter(func(r: StationRoleDefinition) -> bool: return r.weight > 0.0).size()   # weight 0: start_hub
+	_expect(seen.size() == drawn, "pick_role returns every weighted role (%d of %d)" % [seen.size(), drawn])
 	var used: Dictionary = {}
 	var ok := true
 	for _i in 500:

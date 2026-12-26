@@ -54,13 +54,3 @@ func get_heading_error(target_world: Vector3) -> float:
 ## Override in subclass. Base implementation just applies impulse.
 func apply_damage(amount: float, attacker_id: int = -1) -> void:
 	push_warning("SpaceBody.apply_damage() called on base class — override in subclass")
-
-
-# ─── Y=0 enforcement ─────────────────────────────────────────────────────────
-
-## Call at the end of _physics_process in subclasses.
-func enforce_play_plane() -> void:
-	if absf(global_position.y) > 0.0001:
-		var p := global_position
-		p.y = 0.0
-		global_position = p

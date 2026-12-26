@@ -13,7 +13,7 @@ Small, simple sites that are fixed in a location (seeded, same place every visit
 | Dead probe with a log | A log that gives a clue pointing to another location or site |
 | Research probe or relay | Harmless. Experience, and perhaps a few free pips on the map |
 | Working satellite | Population driven and owned. Traffic scenery, and perhaps a small scan bonus in its location |
-| Ancient ruin or monument | Rare. A gate code (built S9). Spawns only where local population ≤ 0.1 or lawlessness ≥ 0.5 (`any_of`) |
+| Collapsed ancient gate (`ancient_ruin`) | Rare. A gate code (built S9). Spawns only where local population ≤ 0.1 or lawlessness ≥ 0.5 (`any_of`) |
 
 Moved out: the decoy or ambush signal waits for the event design (`docs/ideas/system-events.md`). The salvage claim marker was dropped; the idea lives on as the salvage beacon (`docs/ideas/ship-destruction-salvage.md`).
 

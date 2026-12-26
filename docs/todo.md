@@ -1,5 +1,22 @@
 Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, interview, judging a look); `[Claude]` = Claude can do it alone. Items marked before 2026-12-20 were sorted by keyword: move any that are wrong.
 
+## Busy world (user, 2026-12-25)
+[x] [Claude] No empty location, 2 to 3 fields on average, crowded belts, debris at wrecks, much more traffic (system-sites.md, Never empty and busy)
+[x] [Claude] Traffic uses the Civic Transit Union ship classes; the ancient mystery is a mirror relic
+[ ] [Ryan] Play test density and frame rate in a belt and at a populated planet; tune counts
+[ ] [Claude] Rogue body vent, dim star and blue dust; strange planet machine-world look; map icons (user agreed 2026-12-25); ion storm after its event design
+
+## Play test when Ryan is home from vacation (user, 2026-12-25; start the game with `--start test_hub`)
+[ ] [Ryan] Ancient gate (Test Ancient Gate): the mirror shows the galaxy, nebula and sun; brightness of the stars in it
+[ ] [Ryan] Collapsed gate (Test Deep Space): fly between the shells, go through the three folded shard pairs (blue, violet, orange) in both directions, watch the camera on each jump; tune the fold places in `content/sites/ancient_ruin/site.tres`
+[ ] [Ryan] Folded shards with two players in a hosted session: both see the same jump
+[ ] [Ryan] Gate hum with headphones at both gates: loudness, pitch, harshness (`NEAR_DB`, `RANGE_M` in `gameplay/world/AncientHum.gd`)
+[ ] [Ryan] Gas cloud wind: it now plays its full 4 s loop, so it can sound different
+[ ] [Ryan] Strange planet (Test Strange World): fly the gaps of the crystal labyrinth and the lane in the leviathan ribs, destroy crystal clusters and sell Strange Crystal, look at the mote veil (faint)
+[ ] [Ryan] Rogue body (Test Rogue Body): the ice shard field looks sparse
+[ ] [Ryan] Wrecks, props, natural wonder, spatial rift, jump gate (hole radius now 240 m) and pirate hideout: look and collision
+[ ] [Ryan] Docking at the pirate hideout: four station and docking tests reached their time limit and are not verified
+
 ## Asteroid fields and backdrop (2026-12-20, built; spec `docs/spec/system-asteroids/system-asteroid_fields.md`)
 [ ] [Ryan] Test the asteroid fields in play: density and rock size feel, activation radius (1000 m), shots passing through rocks over 1000 m away, local map showing only rocks with bodies
 [ ] [Ryan] Test the backdrop: generated rock mesh, system rock colour across several systems, frame cost
@@ -11,6 +28,20 @@ Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, intervie
 [ ] [Claude] Add metric `AsteroidField.rocks`; check the remote client path in a headless run
 [ ] [Claude] Check the backdrop rotation and zoom direction
 [ ] [Claude] Large asteroid spawn overlap with field rocks; PhysicsOnlyCheck StarField.gd count (old failure)
+
+## Mining MVP (2026-12-25; spec `docs/spec/system-mining/system-mining.md`)
+[ ] [Ryan] Review the mining spec, mainly the items marked proposed
+[x] [Claude] M1 goods, recipe change, config, body type and grade, refine roll (2026-12-25, test/MiningDataCheck.tscn)
+[x] [Claude] M2: rocks of the `asteroids` spawn table (sol_start/planet_2) have ore (2026-12-25)
+[x] [Claude] M2 mining beam, body units, scan marks, asteroid looks (2026-12-25, test/MiningBeamCheck.tscn, look: test/MiningBeamLiveTest.tscn)
+[ ] [Ryan] Judge the mining look: green beam, crystalline rocks (`crystal_*` in `data/asteroid_gen.tres`), small rocks give only 2 or 3 units
+[ ] [Claude] Mining: show the ore of field rocks without a body (over 1 km from a ship) on the local map after a scan
+[x] [Claude] M3 REFINE tab, goods storage, market rows (2026-12-25, test/RefineBuyCheck.tscn)
+[x] [Claude] M4 buy the Atlas, new game start (2026-12-25, test/RefineBuyCheck.tscn)
+[x] [Claude] M5 mine, ore transport and unload orders (2026-12-25, test/MiningOrdersCheck.tscn)
+[x] [Claude] M6 test/MiningLiveTest.tscn with full mining gear (2026-12-25, automated loop with `-- --auto`)
+[ ] [Ryan] Play test/MiningLiveTest.tscn: feel of the orders, transfer rate, prices, the 45 km flights at the start
+[ ] [Claude] StanceCheck "repeat attack" is unstable; it also fails without the M5 code
 
 ## Weapons System
 [ ] [Ryan] Weapon builder and test tool: build, test and tune weapons and weapon effects (user, 2026-12-02)
@@ -119,6 +150,7 @@ User 2026-12-02.
     - Finish steps: export the `.glb`, run the Godot import, run the matching test scene (StationLayoutCheck for stations, ShipFactoryTest for ships).
 
 ## Physics (core principle: only physics moves ships)
+[ ] [Claude] Guided missiles fly by physics (thrust and torque); user rejected motion without force (docs/plan/motion_approvals.md D2). Spec first.
 [x] Warp departure flown with thrust: fleet burns away on the travel heading before the cut to the streak view (spec review B-6 follow-up, 2026-11-28)
 [x] Warp and fold arrival flown with physics: fleet enters at the entry point at warp exit speed on the travel heading, in its slots, then brakes to a stop in formation (no spawn at rest, no snapped heading)
 [x] Transfer records: no saved-yaw snap on arrival (LocationManager ~216, 223, 591)
@@ -180,6 +212,10 @@ User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/sp
 [ ] [Ryan] Codex of seen variants: design interview
 
 ## Economy
+[x] [Claude] Trade depth T1 to T5 (system-trade.md), built 2026-12-24
+[ ] [Claude] Figma: add the RowCard and Scrollbar atoms and the new MARKET views (system-ui_design.md)
+[ ] [Ryan] Play and tune trade: prices, pirate chance, shortage pay, contract reward
+[ ] [Claude] Trade: show remembered prices on the system map; show system names in contracts, not ids
 User 2026-12-11. Idea: docs/ideas/economy.md.
 [x] Economy spec written 2026-12-11 (docs/spec/system-economy/system-economy.md)
 [x] Economy E1 (2026-12-12): data and pure core (goods, config, role targets, module lines, Pricing, Trade, Repair) + checks
@@ -259,7 +295,8 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 [x] [Claude] Site bodies: asteroids by size, ice pocket, very large asteroid, debris, wreck husks (by faction), derelict ships, graveyard, dead satellite
 [x] [Claude] Props: container, escape pod, probes and buoys, research probe, salvage beacon later
 [ ] [Claude] Hazards: ion storm effect and map markers (mine, radiation zone, gas cloud are built)
-[ ] [Claude] Gates: the glyph set for ancient gate codes (jump gate, ancient gate and ruin are built)
+[x] Ancient gate mirror shows the galaxy, nebula and sun; collapsed gate replaces the stone ruin: folded shards, frozen battle scenery (built 2026-12-24: system-sites_ancient_gate.md §6.4)
+[x] Ancient gates hum when a ship comes near: binaural, aesthetic only (built 2026-12-24: system-sites_ancient_gate.md §6.5)
 [ ] [Claude] Traffic: more ship classes per type and faction (traders fly the civic shuttle; pirate station modules are built)
 [x] [Claude] Exploration wonders: strange planet, rogue body, natural wonder, spatial rift (background and landmark scenes)
 [ ] [Claude] UI icons: site and location pips on the maps, gate link lines, toll prompt, discovery tiers

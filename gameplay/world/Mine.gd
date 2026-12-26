@@ -28,7 +28,6 @@ var _flash: Timer
 
 
 func _physics_process(delta: float) -> void:
-	super._physics_process(delta)
 	if _replica or _detonated:
 		return
 	var r2 := pow(float(_cfg().get("trigger_radius_m", 0.0)), 2.0)

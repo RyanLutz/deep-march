@@ -51,6 +51,7 @@ var _transits: Dictionary = {}         # Q4: lead net_id → WarpTransit seen on
 
 func _enter_tree() -> void:   # before the Main child boots: sol_start stays the authored test start
 	SiteGenerator.set_start_mode("authored")
+	TestFleet.add_escorts()
 
 
 func _ready() -> void:

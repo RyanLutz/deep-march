@@ -13,11 +13,15 @@ func _ready() -> void:
 
 
 ## The loadout a ship is built with: the class default with `override` on top. An override marked
-## "fitted" (a refit, system-loadout.md §8) is complete and replaces the default.
-static func resolve_loadout(def: ShipDefinition, override: Dictionary) -> Dictionary:
+## "fitted" (a refit, system-loadout.md §8) is complete and replaces the default. The parts of a kit variant
+## count as fitted, so its own hardpoints and slots keep their default items.
+static func resolve_loadout(def: ShipDefinition, override: Dictionary, variant_id: String) -> Dictionary:
 	if override.get("fitted", false):
 		return override.duplicate(true)
 	var loadout: Dictionary = def.default_loadout.duplicate(true)
+	var kit_parts := def.kit_parts(variant_id)
+	if not kit_parts.is_empty():
+		loadout["parts"] = kit_parts
 	for key in ["weapons", "fire_groups", "parts"]:   # merged per entry
 		if override.has(key):
 			if not loadout.has(key):
@@ -68,7 +72,7 @@ func spawn_ship(
 	_perf.begin("ShipFactory.assemble")
 
 	# 1. Resolve loadout, then stats
-	var loadout := resolve_loadout(class_data, weapon_loadout_override)
+	var loadout := resolve_loadout(class_data, weapon_loadout_override, variant_id)
 	var resolved_stats := _resolve_stats(class_data, variant_id, loadout)
 
 	# 2. Instantiate base scene
@@ -261,7 +265,7 @@ func top_speed(class_id: String, variant_id: String, loadout: Dictionary = {}) -
 	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
 	if class_data == null or class_data.get_variant(variant_id).is_empty():
 		return INF
-	var st := _resolve_stats(class_data, variant_id, resolve_loadout(class_data, loadout))
+	var st := _resolve_stats(class_data, variant_id, resolve_loadout(class_data, loadout, variant_id))
 	var top := float(st.get("max_speed", 300.0))
 	var drag := float(st.get("linear_drag", 0.05))
 	if drag > 0.0:
@@ -272,15 +276,15 @@ func top_speed(class_id: String, variant_id: String, loadout: Dictionary = {}) -
 ## Resolved stats of a class variant (base stats plus part deltas), {} when unknown.
 func stats_of(class_id: String, variant_id: String, loadout: Dictionary = {}) -> Dictionary:
 	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
-	if class_data == null or not class_data.variants.has(variant_id):
+	if class_data == null or class_data.get_variant(variant_id).is_empty():
 		return {}
-	return _resolve_stats(class_data, variant_id, resolve_loadout(class_data, loadout))
+	return _resolve_stats(class_data, variant_id, resolve_loadout(class_data, loadout, variant_id))
 
 
 ## Base stats plus fitted parts, core, modules and weapon mass (system-loadout.md §5). Additive only.
 func _resolve_stats(class_data: ShipDefinition, variant_id: String, loadout: Dictionary = {}) -> Dictionary:
 	if loadout.is_empty():
-		loadout = class_data.default_loadout
+		loadout = resolve_loadout(class_data, {}, variant_id)
 	var stats: Dictionary = class_data.base_stats.duplicate(true)
 	var parts: Dictionary = class_data.get_variant(variant_id)["parts"].duplicate()
 	var fitted := Fit.parts(class_data, loadout)

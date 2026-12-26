@@ -23,7 +23,9 @@ const _SHOTS := [
 	["08_gas_cloud", "planet_2", "gas_cloud", 1200.0, 0, ""],
 	["09_common_gate_ring", "jump_gate_1", "jump_gate_structure", 1200.0, 0, ""],
 	["10a_ancient_gate", "ancient_gate_1", "ancient_gate_structure", 1200.0, 0, ""],
-	["10b_ancient_ruin", "deep_space_1", "ancient_ruin", 150.0, 0, ""],
+	["10d_ancient_mystery", "ancient_gate_1", "ancient_mystery", 150.0, 0, ""],
+	["10b_collapsed_gate", "deep_space_1", "ancient_ruin", 700.0, 0, ""],
+	["10c_collapsed_gate_near", "deep_space_1", "ancient_ruin", 260.0, 0, ""],
 	["11_strange_planet", "strange_3", "strange_planet_landmark", 150.0, 0, ""],
 	["11b_crystal_field", "strange_3", "crystal_field", 450.0, 0, ""],
 	["11c_crystal_spire", "strange_3", "crystal_spire", 350.0, 0, ""],
@@ -88,6 +90,8 @@ func _run() -> void:
 			scanned_here = true
 			GameEventBus.request_scan.emit()
 			await get_tree().create_timer(SiteGenerator.config().scan_time_sec + 2.0).timeout
+		for h: AncientHum in get_tree().get_nodes_in_group(AncientHum.GROUP):
+			print("[SitesTour] hum %s playing %s, %.0f dB, pitch %.2f" % [h.stream.resource_path, h.playing, h.volume_db, h.pitch_scale])
 		await _shot(s[0], loc, s)
 	_hud(true)
 	await _maps()

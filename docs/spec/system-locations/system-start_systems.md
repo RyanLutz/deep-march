@@ -84,7 +84,7 @@ Content data only, under `content/systems/<id>/system.tres` (`SystemData`) and `
 | `planet_1` | planet_orbit | populated terrestrial orbit, faction independent, local population 0.8: `hub_station`, `outpost`, `traffic_path`, `patrol_checkpoint`, `mining_lane`, `dead_satellite` |
 | `moon_1` | moon_orbit | `asteroid_field`, `ice_pocket`, `outpost` |
 | `planet_2` | planet_orbit (gas giant) | `gas_cloud`, `asteroid_field` |
-| `deep_space_1` | deep_space | `asteroid_field`, `debris_field`, `ancient_ruin` (gives the code of the ancient gate) |
+| `deep_space_1` | deep_space | `asteroid_field`, `debris_field`, `ancient_ruin` (collapsed gate, gives the code of the ancient gate) |
 | `belt_1` | belt | `asteroid_field`, `very_large_asteroid`, `ice_pocket`, `debris_field`; flotsam table of the kind |
 | `belt_2` | belt | wreck field: `graveyard`, `derelict_ship` with a fixed technology, `derelict_ship` with a fixed trap, `dead_satellite` |
 | `belt_3` | belt | props: `black_market`, `ancient_mystery` |
@@ -102,6 +102,8 @@ Content data only, under `content/systems/<id>/system.tres` (`SystemData`) and `
 **`test_gates`** (not populated, `test_only`): `jump_gate_1` (jump_gate, partner `test_hub`) and `ancient_gate_1` (ancient_gate). A gate needs a partner, and an ancient gate needs its own system (its code is its position), so the two ancient gates are one in each system and the common pair is one gate in each. This is a change from the first coverage list (both ancient gates in the second system).
 
 **Coverage rule (`test/TestSystemCoverageCheck.tscn`).** Every id in `content/location_kinds/*` has a location of the test systems with that kind. Every id in `content/sites/*` is in the `sites` of a test location. Every id in `content/flotsam/*` is in the flotsam table of the kind of a test location, or is the `drop_flotsam` of a traffic type used by a traffic site of a test location. Exceptions are listed in `data/test_systems.tres` (`TestSystemsConfig.exceptions`: kind, site or flotsam id, with a reason); today none. The check also builds every test location (spawn tables, sites, traffic, hazard zones, site entities) without a script error.
+
+**Galaxy position (2026-12-24).** `test_hub` and `test_gates` are inside the galactic disc (about 34 000 and 28 000 from the centre), so the galaxy shows in their sky as in a normal system. Before, they were outside the disc and the sky had almost no stars.
 
 **Start override (command line).** To play in a test system by hand: `--start <authored system id>` (after `--`), for example `--start test_hub` or `--start test_gates`, and optional `--start-location <location id>`. `SiteGenerator.config()` reads `OS.get_cmdline_user_args()` once: it sets `start_mode` "authored", `starting_system_id` and `start_location_id`. Default location: the one holding a `hub_station` site (`test_hub/planet_1`), else the arrival. An unknown id logs an error and the normal start stays. With the flag, `SiteGenerator.manual_start` is true and `PlayerState.knows_location` lists every location of a `test_only` system as known (no pips needed), so the system map reaches all of them. Warps, discovery inside locations, escorts and docking work as in any start; both common gate ends and both ancient gates work as in play (a gate must still be found by approach; the ancient code comes from the `ancient_ruin` in `deep_space_1`). Checks do not use the flag, so they are unchanged. Live test: `test/StartOverrideLiveTest.tscn`.
 

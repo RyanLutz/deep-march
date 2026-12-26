@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="TrafficType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/TrafficType.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"local"
+route = "patrol"
+ships = Array[Dictionary]([{
+"ship_class": "civic_shuttle",
+"variant": "civic_shuttle_a"
+}, {
+"ship_class": "civic_shuttle",
+"variant": "civic_shuttle_a"
+}, {
+"ship_class": "civic_sovereign",
+"variant": "civic_sovereign_a"
+}, {
+"ship_class": "civic_roadster",
+"variant": "civic_roadster_a"
+}, {
+"ship_class": "civic_shuttle",
+"variant": "civic_shuttle_a"
+}, {
+"ship_class": "civic_grand_tourer",
+"variant": "civic_grand_tourer_a"
+}])
+ai_profile = "trader"
+station_dwell_sec = 8.0
+node_dwell_sec = 5.0

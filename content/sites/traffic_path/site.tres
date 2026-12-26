@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
 
 [sub_resource type="Curve" id="curve_ships"]
-max_value = 4.0
-_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 4), 0.0, 0.0, 0, 0]
+max_value = 14.0
+_data = [Vector2(0, 4), 0.0, 0.0, 0, 0, Vector2(1, 14), 0.0, 0.0, 0, 0]
 point_count = 2
 
 [resource]

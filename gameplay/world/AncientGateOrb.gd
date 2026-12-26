@@ -44,6 +44,8 @@ func setup(body: SiteBody, outer: float, inner: float) -> void:
 	_outer = outer
 	_inner = inner
 	add_to_group(GROUP)
+	add_to_group(GameCamera.MIRROR_GROUP)
+	AncientHum.add_to(body, false)
 	_facing = Node3D.new()
 	_facing.name = "Facing"
 	add_child(_facing)
@@ -246,16 +248,16 @@ func _apply() -> void:
 	_portal(swapped, h)
 
 
-## The mirror samples the camera's two background textures (galaxy and system sky).
+## The mirror samples the camera's background textures (system sky, galaxy).
 func _bind_textures() -> void:
 	if _have_textures:
 		return
-	var cam := get_viewport().get_camera_3d() as GameCamera if is_inside_tree() else null
+	var cam := get_tree().get_first_node_in_group(&"game_camera") as GameCamera if is_inside_tree() else null   # not in this instance's viewport
 	if cam == null:
 		return
 	var tex := cam.backdrop_textures()
-	_mat.set_shader_parameter("backdrop", tex[0])
-	_mat.set_shader_parameter("system_sky", tex[1])
+	_mat.set_shader_parameter("system_sky", tex[0])
+	_mat.set_shader_parameter("galaxy", tex[1])
 	_have_textures = true
 
 

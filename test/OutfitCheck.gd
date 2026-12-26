@@ -62,6 +62,9 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	_expect(rebuilt.shield_max > shield_before and is_equal_approx(rebuilt.shield_hp, rebuilt.shield_max),
 			"undock: the ship has the new shield (%.0f, was %.0f)" % [rebuilt.shield_max, shield_before])
+	Session.economy.wallets[account] += 1500
+	_buy("mining_beam-small", "")   # system-mining.md §5
+	_fit(rec, "weapon:turret_hull_A01_1_hp_1", "mining_beam-small", "")
 	_fit(rec, "module:hull_shield", "", "")
 	_expect(prec.stored(KEY, "shield_heavy") == 1 and not prec.loadout["modules"].has("hull_shield"), "remove: the slot is empty, the item is stored")
 	GameEventBus.request_outfit_sell.emit(KEY, 0, "shield_heavy", 1)
@@ -70,27 +73,27 @@ func _ready() -> void:
 	# hold items and the combined sell (a second own ship docked here)
 	var other := rec.duplicate(true)
 	other["net_id"] = int(rec["net_id"]) + 1
-	other["cargo"] = {"iron_ore": 5}
+	other["cargo"] = {"iron": 5}
 	svc._stored[KEY].append(other)
-	rec["cargo"] = {"iron_ore": 3}
+	rec["cargo"] = {"iron": 3}
 	var id := int(rec["net_id"])
 	prec.store(KEY, "shield_standard", 1)
 	var in_storage := prec.stored(KEY, "shield_standard")
 	_move(0, id, "shield_standard", 1, "")
 	_expect(int(rec["cargo"].get("shield_standard", 0)) == 1 and prec.stored(KEY, "shield_standard") == in_storage - 1, "move: storage to hold")
-	_expect(is_equal_approx(Cargo.volume(rec["cargo"], ContentRegistry.goods), 5.0), "hold: the item takes space")
-	_move(0, id, "iron_ore", 1, "not_stored")
+	_expect(is_equal_approx(Cargo.volume(rec["cargo"], ContentRegistry.goods), 3.5), "hold: the item takes space")
+	_move(0, id, "iron", 1, "not_stored")
 	_move(id, 999, "shield_standard", 1, "bad_request")
-	rec["cargo"]["iron_ore"] = 37
+	rec["cargo"]["iron"] = 74
 	_move(0, id, "shield_standard", 1, "hold_full")
-	rec["cargo"]["iron_ore"] = 3
+	rec["cargo"]["iron"] = 3
 	prec.store(KEY, "shield_standard", -prec.stored(KEY, "shield_standard"))
 	_fit(rec, "module:hull_shield", "shield_standard", "")
 	_expect(not rec["cargo"].has("shield_standard"), "fit: the item came from the hold")
 	Session.economy.set_station(KEY, st.role, st.economy_lines())
-	Session.economy.markets[KEY]["targets"]["iron_ore"] = 100   # this station has no recipe that trades ore
-	GameEventBus.request_trade.emit(KEY, &"iron_ore", 6, &"sell")
-	_expect(_last() == "" and int(rec["cargo"].get("iron_ore", 0)) == 0 and int(other["cargo"].get("iron_ore", 0)) == 2,
+	Session.economy.markets[KEY]["targets"]["iron"] = 100   # this station has no recipe that trades ore
+	GameEventBus.request_trade.emit(KEY, &"iron", 6, &"sell")
+	_expect(_last() == "" and int(rec["cargo"].get("iron", 0)) == 0 and int(other["cargo"].get("iron", 0)) == 2,
 			"sell: both holds, the flown ship first ('%s', %s, %s)" % [_last(), rec["cargo"], other["cargo"]])
 
 	print("[OutfitCheck] RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])

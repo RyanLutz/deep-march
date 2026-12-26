@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/CoreDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Civic Core II"
+size = "medium"
+fit_power = 120.0
+mass = 400.0
+price = 9000

@@ -17,6 +17,15 @@ var loadout: Dictionary = {}
 ## Spare parts, modules, weapons and cores (system-loadout.md §8): station key → {item id: count}.
 ## In memory until PlayerRecord is saved (system-saving.md §3).
 var storage: Dictionary = {}
+## Goods in station storage (system-mining.md §6, §7): station key → {good id: units}. Apart from
+## `storage`, which holds loadout items.
+var goods_storage: Dictionary = {}
+## station key -> {"name", "at" (msec), "rows"}: the prices seen at the last visit (system-trade.md §3).
+var price_memory: Dictionary = {}
+## Accepted delivery contracts (system-trade.md §5), each with "ship_id" and "deadline" (msec).
+var contracts: Array = []
+## Ids of contracts that ended, so a period does not offer them again.
+var done_contracts: Array = []
 
 var controlled_id: int = 0
 var owned: Dictionary = {}                 # net_id → true
@@ -53,6 +62,8 @@ var known_leads: Dictionary = {}
 ## each entry, not saved); a scan runs; the group (0 = none; no group system sets it yet, not saved).
 var location_pips: Dictionary = {}
 var scanned_objects: Dictionary = {}
+## Scan positions in this location (Vector3): mineable bodies in scan range of one are marked (SiteBody.is_scanned).
+var ore_scans: Array = []
 var scanning: bool = false
 var group_id: int = 0
 
@@ -103,6 +114,19 @@ func store(station_key: String, item_id: String, n: int) -> void:
 	if items[item_id] <= 0:
 		items.erase(item_id)
 	storage[station_key] = items
+
+
+func stored_goods(station_key: String, good: String) -> int:
+	return int(goods_storage.get(station_key, {}).get(good, 0))
+
+
+## Adds `n` (negative removes) of a good to the storage at a station.
+func store_goods(station_key: String, good: String, n: int) -> void:
+	var at: Dictionary = goods_storage.get(station_key, {})
+	at[good] = stored_goods(station_key, good) + n
+	if at[good] <= 0:
+		at.erase(good)
+	goods_storage[station_key] = at
 
 
 func owns(ship_id: int) -> bool:

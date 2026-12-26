@@ -4,7 +4,7 @@ extends Node
 ## EconomyService node with two markets and a wallet, 24 ticks, a fixed hold.
 ## Godot --headless --path . res://test/EconomyArbitrageCheck.tscn
 
-const TICKS := 24
+const TICKS := 48
 const ACCOUNT := "org:trader"
 
 var _fail: int = 0
@@ -24,11 +24,12 @@ func _ready() -> void:
 
 ## One run of TICKS ticks with a hold of `hold_units` vu of ore. Returns {first, last, bound, profits}.
 func _run(hold_units: int) -> Dictionary:
+	ContentRegistry.get_economy_config().shortage_chance = 0.0   # this check measures the base prices; shortages pay above the bound
 	var eco := EconomyService.new()
 	add_child(eco)
 	await get_tree().process_frame
-	var mine := {"module": 0, "inputs": {}, "outputs": {"iron_ore": 10}, "cycles": 4}
-	var mill := {"module": 0, "inputs": {"iron_ore": 4}, "outputs": {"steel_ingots": 2}, "cycles": 10}
+	var mine := {"module": 0, "inputs": {}, "outputs": {"iron": 10}, "cycles": 4}
+	var mill := {"module": 0, "inputs": {"iron": 4}, "outputs": {"steel_ingots": 2}, "cycles": 10}
 	eco.set_station("test#mine", &"mining", [mine])
 	eco.set_station("test#mill", &"manufacturing", [mill])
 	eco.open_wallet(ACCOUNT)
@@ -38,12 +39,12 @@ func _run(hold_units: int) -> Dictionary:
 	for t in TICKS:
 		var before := eco.balance(ACCOUNT)
 		# The trader moves the number of units that earns most (hold, stock and room permitting).
-		var n_buy := _best_units(eco, hold_units - int(cargo.get("iron_ore", 0)))
+		var n_buy := _best_units(eco, hold_units - int(cargo.get("iron", 0)))
 		if n_buy > 0:
-			cargo = eco.execute_trade("test#mine", ACCOUNT, cargo, float(hold_units), "iron_ore", &"buy", n_buy)["cargo"]
-		var n_sell := int(cargo.get("iron_ore", 0))
+			cargo = eco.execute_trade("test#mine", ACCOUNT, cargo, float(hold_units), "iron", &"buy", n_buy)["cargo"]
+		var n_sell := int(cargo.get("iron", 0))
 		if n_sell > 0:
-			var sell := eco.execute_trade("test#mill", ACCOUNT, cargo, float(hold_units), "iron_ore", &"sell", n_sell)
+			var sell := eco.execute_trade("test#mill", ACCOUNT, cargo, float(hold_units), "iron", &"sell", n_sell)
 			if sell["ok"]:
 				cargo = sell["cargo"]
 		profits.append(eco.balance(ACCOUNT) - before)
@@ -70,14 +71,14 @@ func _run(hold_units: int) -> Dictionary:
 ## Units (0 .. max_units) of ore with the best profit: buy at the mine, sell at the mill.
 func _best_units(eco: EconomyService, max_units: int) -> int:
 	var cfg := ContentRegistry.get_economy_config()
-	var ore := ContentRegistry.get_good(&"iron_ore")
+	var ore := ContentRegistry.get_good(&"iron")
 	var mine: Dictionary = eco.markets["test#mine"]
 	var mill: Dictionary = eco.markets["test#mill"]
 	var best := 0
 	var best_profit := 0
 	for n in range(1, max_units + 1):
-		var b := Pricing.quote(ore, int(mine["stock"]["iron_ore"]), int(EconomyService.limits(mine, "iron_ore", cfg)["ref"]), &"buy", n, cfg)
-		var s := Pricing.quote(ore, int(mill["stock"]["iron_ore"]), int(EconomyService.limits(mill, "iron_ore", cfg)["ref"]), &"sell", n, cfg)
+		var b := Pricing.quote(ore, int(mine["stock"]["iron"]), int(EconomyService.limits(mine, "iron", cfg)["ref"]), &"buy", n, cfg)
+		var s := Pricing.quote(ore, int(mill["stock"]["iron"]), int(EconomyService.limits(mill, "iron", cfg)["ref"]), &"sell", n, cfg)
 		if int(b["units"]) < n or int(s["units"]) < n:
 			break
 		if int(s["total"]) - int(b["total"]) > best_profit:

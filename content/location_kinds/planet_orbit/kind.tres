@@ -26,14 +26,14 @@ params = {
 [sub_resource type="Resource" id="site_asteroid_field"]
 script = ExtResource("3")
 site_id = &"asteroid_field"
-base_count = 0.8
-max_per_location = 2
+base_count = 1.8
+max_per_location = 4
 
 [sub_resource type="Resource" id="site_debris_field"]
 script = ExtResource("3")
 site_id = &"debris_field"
-base_count = 0.3
-max_per_location = 1
+base_count = 1.0
+max_per_location = 3
 
 [sub_resource type="Resource" id="site_ice_pocket"]
 script = ExtResource("3")
@@ -179,6 +179,18 @@ cap = 3
 repop_per_tick = 0.0
 start_fraction = 0.0
 
+[sub_resource type="Curve" id="curve_local"]
+max_value = 2.0
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.15, 1), 0.0, 0.0, 0, 0, Vector2(1, 2), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Resource" id="site_local_traffic"]
+script = ExtResource("3")
+site_id = &"local_traffic"
+curve = SubResource("curve_local")
+max_per_location = 2
+own_stream = true
+
 [resource]
 script = ExtResource("1")
 always_known = true
@@ -190,4 +202,4 @@ name_format = "{planet_type} Orbit {n}"
 distance = 2500.0
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
 flotsam_table = Array[ExtResource("flw")]([SubResource("flotsam_container"), SubResource("flotsam_escape_pod"), SubResource("flotsam_war_husk")])
-site_table = Array[ExtResource("3")]([SubResource("site_asteroid_field"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_hub_station"), SubResource("site_outpost"), SubResource("site_traffic_path"), SubResource("site_patrol_checkpoint"), SubResource("site_ancient_ruin"), SubResource("site_dead_satellite"), SubResource("hz_site_radiation_zone"), SubResource("hz_site_gas_cloud"), SubResource("site_mining_lane")])
+site_table = Array[ExtResource("3")]([SubResource("site_asteroid_field"), SubResource("site_debris_field"), SubResource("site_ice_pocket"), SubResource("site_hub_station"), SubResource("site_outpost"), SubResource("site_traffic_path"), SubResource("site_patrol_checkpoint"), SubResource("site_ancient_ruin"), SubResource("site_dead_satellite"), SubResource("hz_site_radiation_zone"), SubResource("hz_site_gas_cloud"), SubResource("site_mining_lane"), SubResource("site_local_traffic")])

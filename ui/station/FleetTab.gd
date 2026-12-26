@@ -164,32 +164,25 @@ func _build_list() -> void:
 		var def := ContentRegistry.get_ship(ship["class_id"])
 		if def == null:
 			continue
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", UITokens.SPACE_LG)
-		_rows.add_child(row)
 		var thumb := ShipPreview.new()
 		thumb.interactive = false
 		thumb.custom_minimum_size = Vector2.ONE * UITokens.FLEET_THUMB_PX
-		row.add_child(thumb)
-		thumb.show_ship(ship["class_id"], ship["variant_id"], ship["faction"], ship["loadout"])
-		var text := VBoxContainer.new()
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(text)
-		text.add_child(_label(def.display_name.to_upper(), UITokens.TEXT_PRIMARY))
 		var s := _factory.stats_of(ship["class_id"], ship["variant_id"], ship["loadout"])
-		text.add_child(_label(UITokens.FLEET_TEXT_ROW % [def.class_type.to_upper(), int(s.get("hp", 0)),
-				int(s.get("mass", 0)), int(s.get("cargo_volume", 0)), int(s.get("max_speed", 0))], UITokens.TEXT_SECONDARY))
 		var b := _button(UITokens.FLEET_TEXT_LOADOUT, open_loadout.bind(int(ship["ship_id"])))
 		b.disabled = def.kit.is_empty() or not def.default_loadout.has("core")
-		row.add_child(b)
-		row.add_child(_button(UITokens.FLEET_TEXT_HOLD, open_hold.bind(int(ship["ship_id"]))))
+		var right: Array[Control] = [b, _button(UITokens.FLEET_TEXT_HOLD, open_hold.bind(int(ship["ship_id"])))]
+		_rows.add_child(RowCard.make(thumb, def.display_name.to_upper(), UITokens.FLEET_TEXT_ROW % [def.class_type.to_upper(), int(s.get("hp", 0)),
+				int(s.get("mass", 0)), int(s.get("cargo_volume", 0)), int(s.get("max_speed", 0))], right, ship["controlled"]))
+		thumb.show_ship(ship["class_id"], ship["variant_id"], ship["faction"], ship["loadout"])
 
 
 ## Items of one docked ship and of station storage, with a move button each (system-loadout.md §8).
 func _build_hold(ship: Dictionary) -> void:
 	_clear(_rows)
 	var id := int(ship["ship_id"])
-	_rows.add_child(_button(UITokens.FLEET_TEXT_BACK, open_hold.bind(0)))
+	var back := _button(UITokens.FLEET_TEXT_BACK, open_hold.bind(0))
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_rows.add_child(back)
 	var cargo: Dictionary = ship.get("cargo", {})
 	var def := ContentRegistry.get_ship(ship["class_id"])
 	_rows.add_child(_label(UITokens.FLEET_TEXT_HOLD_HEAD % [def.display_name.to_upper(),
@@ -203,15 +196,12 @@ func _build_hold(ship: Dictionary) -> void:
 func _item_rows(items: Dictionary, action: String, from: int, to: int) -> void:
 	var n := 0
 	for item: String in items:
-		if ContentRegistry.goods.has(item):
+		if not Cargo.is_item(item):
 			continue
 		n += 1
-		var row := HBoxContainer.new()
-		_rows.add_child(row)
-		var text := _label(UITokens.MARKET_TEXT_ITEM_ROW % [Fit.item_name(item), int(items[item])], UITokens.TEXT_PRIMARY)
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(text)
-		row.add_child(_button(action, func() -> void: GameEventBus.request_item_move.emit(_key, from, to, item, 1)))
+		var right: Array[Control] = [_button(action, func() -> void: GameEventBus.request_item_move.emit(_key, from, to, item, 1))]
+		_rows.add_child(RowCard.make(RowCard.icon(Fit.item_icon(item), UITokens.ECON_CARD_ICON_PX),
+				UITokens.MARKET_TEXT_ITEM_ROW % [Fit.item_name(item), int(items[item])], Fit.item_text(item), right))
 	if n == 0:
 		_rows.add_child(_label(UITokens.FLEET_TEXT_NO_ITEMS, UITokens.TEXT_MUTED))
 
@@ -373,11 +363,7 @@ func _part_name(def: ShipDefinition, position: String, part_id: String) -> Strin
 
 
 func _icon_of(id: String) -> Texture2D:
-	var item := _item(id)
-	if item == null:
-		return null
-	var path := ContentRegistry.get_asset_path(item, "icon")
-	return load(path) if path != "" and ResourceLoader.exists(path) else null
+	return Fit.item_icon(id)
 
 
 ## Description and effects of the fitted item.
@@ -511,6 +497,7 @@ func _scroll(parent: Control) -> ScrollContainer:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITokens.style_scroll(scroll)
 	parent.add_child(scroll)
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL

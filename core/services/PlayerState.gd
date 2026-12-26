@@ -42,6 +42,8 @@ var found_gates: Dictionary = {}
 ## hidden flotsam found by a scan in the shown instance (net id → true).
 var location_pips: Dictionary = {}
 var scanned_objects: Dictionary = {}
+## Positions of the scans in this location: they mark ore bodies (SiteBody.is_scanned, system-mining.md §4.6).
+var ore_scans: Array = []
 
 func _ready() -> void:
 	_event_bus = GameEventBus
@@ -57,6 +59,9 @@ func _ready() -> void:
 	_event_bus.site_discovered.connect(func(_peer: int, _loc: StringName, key: String, _xp: int) -> void:
 		visible_sites[key] = true)
 	_event_bus.system_map_toggled.connect(func(open: bool) -> void: _map_open = open)
+	_event_bus.ore_mined.connect(func(_ship: Node, body: Node, _good: StringName, left: int) -> void:
+		if body is SiteBody and (body as SiteBody).is_replica():
+			(body as SiteBody).look["units"] = left)
 	_event_bus.cinematic_active_changed.connect(func(active: bool) -> void:
 		_cinematic = active
 		if active and game_mode == "tactical":
@@ -149,6 +154,7 @@ func knows_site(key: String) -> bool:
 ## Server → client on each location entry (system-sites.md §6), before client_enter.
 func client_set_discovery(visited: Array, sites: Array, pips: Array = []) -> void:
 	scanned_objects.clear()   # net ids of the instance left
+	ore_scans = []
 	_set_keys(location_pips, pips)
 	visited_locations.clear()
 	for id in visited:
@@ -159,7 +165,8 @@ func client_set_discovery(visited: Array, sites: Array, pips: Array = []) -> voi
 
 
 ## Server → client after a scan or a share (system-discovery.md Build 10).
-func client_set_scan(pips: Array, objects: Array) -> void:
+func client_set_scan(pips: Array, objects: Array, scans: Array = []) -> void:
+	ore_scans = scans.duplicate()
 	_set_keys(location_pips, pips)
 	scanned_objects.clear()
 	for id in objects:

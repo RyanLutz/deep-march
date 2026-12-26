@@ -60,7 +60,7 @@ func _ready() -> void:
 	var acct := EconomyService.account_of(_rec.peer_id)
 
 	# Not docked: refused by the router. Nothing changes.
-	await _trade(&"iron_ore", 1, &"buy")
+	await _trade(&"iron", 1, &"buy")
 	_expect(_last_result() == [&"trade", false, "not_docked"], "not docked: %s" % [_last_result()])
 	_results.clear()
 	GameEventBus.request_repair_quote.emit(_key_a)
@@ -75,7 +75,7 @@ func _ready() -> void:
 	GameEventBus.request_market.emit(_key_a)
 	await _frames(1)
 	var rows: Array = _snapshots[-1][1] if not _snapshots.is_empty() else []
-	var ore_row := _row(rows, "iron_ore")
+	var ore_row := _row(rows, "iron")
 	_expect(not ore_row.is_empty() and ore_row["buy_price"] > ore_row["sell_price"] and ore_row["capacity"] > 0 and ore_row["supply"] > 0,
 			"market_snapshot rows carry stock, capacity, supply and prices (%s)" % [ore_row])
 	_expect(not _wallets.is_empty() and _wallets[-1] == 2000 and not _cargos.is_empty() and _cargos[-1][3] == 20.0, "a market request also sends the wallet and the hold (capacity 20)")
@@ -84,16 +84,16 @@ func _ready() -> void:
 	_expect(_last_result() == [&"market", false, "not_docked"], "a market request for another station: not_docked")
 
 	# Refusals change nothing.
-	var stock0: int = _eco.markets[_key_a]["stock"]["iron_ore"]
-	await _trade(&"iron_ore", 0, &"buy")
+	var stock0: int = _eco.markets[_key_a]["stock"]["iron"]
+	await _trade(&"iron", 0, &"buy")
 	_expect(_last_result() == [&"trade", false, "bad_amount"], "0 units: bad_amount")
 	await _trade(&"missile_warheads", 1, &"buy")
 	_expect(_last_result() == [&"trade", false, "no_market"], "a good the market does not list: no_market (%s)" % [_last_result()])
-	await _trade(&"iron_ore", 7, &"sell")
+	await _trade(&"iron", 7, &"sell")
 	_expect(_last_result() == [&"trade", false, "no_cargo"], "selling what the hold lacks: no_cargo")
-	await _trade(&"iron_ore", 21, &"buy")
-	_expect(_last_result() == [&"trade", false, "hold_full"], "21 ore into a 20 vu hold: hold_full")
-	_expect(_eco.balance(acct) == 2000 and _eco.markets[_key_a]["stock"]["iron_ore"] == stock0 and _svc.stored_at(_key_a)[0].get("cargo", {}).is_empty(),
+	await _trade(&"iron", 41, &"buy")
+	_expect(_last_result() == [&"trade", false, "hold_full"], "41 iron into a 20 vu hold: hold_full")
+	_expect(_eco.balance(acct) == 2000 and _eco.markets[_key_a]["stock"]["iron"] == stock0 and _svc.stored_at(_key_a)[0].get("cargo", {}).is_empty(),
 			"refusals change no wallet, stock or cargo")
 
 	# A good buy.
@@ -101,25 +101,25 @@ func _ready() -> void:
 	_wallets.clear()
 	_cargos.clear()
 	_snapshots.clear()
-	await _trade(&"iron_ore", 5, &"buy")
+	await _trade(&"iron", 5, &"buy")
 	var r := _last_result()
 	var info: Dictionary = _results[-1][3] if not _results.is_empty() else {}
-	_expect(r == [&"trade", true, ""] and int(info.get("total", 0)) > 0 and info.get("good") == &"iron_ore" and info.get("units") == 5 and info.get("side") == &"buy", "buy 5 ore: economy_result ok (%s)" % [info])
+	_expect(r == [&"trade", true, ""] and int(info.get("total", 0)) > 0 and info.get("good") == &"iron" and info.get("units") == 5 and info.get("side") == &"buy", "buy 5 ore: economy_result ok (%s)" % [info])
 	var paid := int(info.get("total", 0))
 	_expect(_eco.balance(acct) == 2000 - paid and not _wallets.is_empty() and _wallets[-1] == 2000 - paid, "wallet debited and wallet_changed sent (%d)" % _eco.balance(acct))
-	_expect(_svc.stored_at(_key_a)[0]["cargo"] == {"iron_ore": 5}, "the stored record holds the cargo")
-	_expect(not _cargos.is_empty() and _cargos[-1][0] == id and _cargos[-1][1] == {"iron_ore": 5} and is_equal_approx(_cargos[-1][2], 5.0), "cargo_changed sent with used volume")
-	_expect(_eco.markets[_key_a]["stock"]["iron_ore"] == stock0 - 5 and not _snapshots.is_empty() and _snapshots[-1][0] == _key_a, "stock down by 5 and a fresh market_snapshot sent")
+	_expect(_svc.stored_at(_key_a)[0]["cargo"] == {"iron": 5}, "the stored record holds the cargo")
+	_expect(not _cargos.is_empty() and _cargos[-1][0] == id and _cargos[-1][1] == {"iron": 5} and is_equal_approx(_cargos[-1][2], 2.5), "cargo_changed sent with used volume")
+	_expect(_eco.markets[_key_a]["stock"]["iron"] == stock0 - 5 and not _snapshots.is_empty() and _snapshots[-1][0] == _key_a, "stock down by 5 and a fresh market_snapshot sent")
 	_expect(int(_eco.ledger.get(&"trade_buy", 0)) == -paid, "ledger trade_buy is -%d" % paid)
 
 	# No credits.
 	_eco.wallets[acct] = 3
-	await _trade(&"iron_ore", 2, &"buy")
+	await _trade(&"iron", 2, &"buy")
 	_expect(_last_result() == [&"trade", false, "no_credits"] and _eco.balance(acct) == 3, "a purse too small: no_credits")
 	_eco.wallets[acct] = 2000 - paid
 
 	# A sale.
-	await _trade(&"iron_ore", 5, &"sell")
+	await _trade(&"iron", 5, &"sell")
 	_expect(_last_result()[1] == true and _svc.stored_at(_key_a)[0]["cargo"].is_empty() and _eco.balance(acct) < 2000 and int(_eco.ledger.get(&"trade_sell", 0)) > 0,
 			"sell 5 back: cargo empty, wallet up, a round trip loses credits (%d)" % _eco.balance(acct))
 
@@ -167,7 +167,7 @@ func _ready() -> void:
 	_request_repair([])
 	await _frames(1)
 	_expect(_last_result() == [&"repair", false, "bad_request"], "empty repair list: bad_request")
-	for bad: Array in [[&"request_trade", [_rec_key(), &"iron_ore", "5", &"buy"]], [&"request_trade", [_rec_key()]],
+	for bad: Array in [[&"request_trade", [_rec_key(), &"iron", "5", &"buy"]], [&"request_trade", [_rec_key()]],
 			[&"request_repair", [_rec_key(), "x"]], [&"request_market", [42]], [&"request_repair_quote", []],
 			[&"request_repair_quote", [_rec_key(), 1]]]:
 		_results.clear()
@@ -191,18 +191,18 @@ func _ready() -> void:
 
 	# Busy: a ship that waits to undock does not trade.
 	stored["undock"] = true
-	await _trade(&"iron_ore", 1, &"buy")
+	await _trade(&"iron", 1, &"buy")
 	_expect(_last_result() == [&"trade", false, "busy"], "an undocking ship: busy")
 	stored["undock"] = false
 
 	# Buy some cargo for the trip, undock, restore.
-	await _trade(&"iron_ore", 3, &"buy")
+	await _trade(&"iron", 3, &"buy")
 	var mass_empty := float(_factory.stats_of("axum-fighter-1", "axum_fighter_interceptor")["mass"])
 	GameEventBus.request_undock.emit([])
 	await _frames(2)
 	var ship2 := EntityRegistry.of(self).get_entity(id) as Ship
-	_expect(ship2 != null and ship2.cargo == {"iron_ore": 3} and is_equal_approx(ship2.mass, mass_empty + 9.0), "undock restores the cargo and its mass")
-	_expect(not _cargos.is_empty() and _cargos[-1][0] == id and _cargos[-1][1] == {"iron_ore": 3}, "cargo_changed is sent after the undock")
+	_expect(ship2 != null and ship2.cargo == {"iron": 3} and is_equal_approx(ship2.mass, mass_empty + 9.0), "undock restores the cargo and its mass")
+	_expect(not _cargos.is_empty() and _cargos[-1][0] == id and _cargos[-1][1] == {"iron": 3}, "cargo_changed is sent after the undock")
 	var b: Dictionary = _market_st.landing_berths()[_berth_of(_market_st)]
 	_place(ship2, (b["exit"] as Vector3) + (b["out"] as Vector3) * (_cfg.undock_clear_m + 5.0))
 	await _frames(3)
@@ -214,7 +214,7 @@ func _ready() -> void:
 	await _frames(1)
 	await _dock(ship2, _plain_st)
 	_expect(_rec.docked_at == _key_b, "docked at the plain station")
-	await _trade(&"iron_ore", 1, &"buy")
+	await _trade(&"iron", 1, &"buy")
 	_expect(_last_result() == [&"trade", false, "no_service"], "no working market: no_service (%s)" % [_last_result()])
 	_request_repair([id])
 	await _frames(1)

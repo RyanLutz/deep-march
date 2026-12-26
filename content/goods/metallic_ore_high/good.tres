@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GoodDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GoodDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"metallic_ore_high"
+display_name = "Metallic Ore (High)"
+description = "Unrefined metallic ore, high grade. A refinery station makes materials from it."
+category = &"raw"
+volume = 1.0
+mass = 3.0
+base_price = 40
+elasticity = 1.0

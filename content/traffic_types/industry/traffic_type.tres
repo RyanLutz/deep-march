@@ -7,8 +7,14 @@ script = ExtResource("1")
 id = &"industry"
 route = "industry"
 ships = Array[Dictionary]([{
+"ship_class": "civic_grand_tourer",
+"variant": "civic_grand_tourer_a"
+}, {
 "ship_class": "civic_shuttle",
 "variant": "civic_shuttle_a"
+}, {
+"ship_class": "civic_grand_tourer",
+"variant": "civic_grand_tourer_a"
 }])
 ai_profile = "trader"
 station_dwell_sec = 20.0

@@ -18,6 +18,7 @@ func _ready() -> void:
 		_shots = args[i + 1]
 		DirAccess.make_dir_recursive_absolute(_shots)
 	SiteGenerator.set_start_mode("authored")
+	TestFleet.add_escorts()
 	add_child(_MAIN.instantiate())
 	GameEventBus.dock_state_changed.connect(func(_id: int, state: StringName, info: Dictionary) -> void:
 		if info.get("controlled", false):
@@ -71,6 +72,28 @@ func _run() -> void:
 	market.show_items(false)
 	await get_tree().create_timer(1.0).timeout
 	await _shot("8_goods")
+	# trade depth views: a shortage mark, a contract accepted through the screen, remembered prices
+	market.show_view(2)
+	await get_tree().create_timer(1.0).timeout
+	_expect(not market.offers().is_empty(), "contracts offered: %d" % market.offers().size())
+	await _shot("9_contracts")
+	if not market.offers().is_empty():
+		market.accept(market.offers()[0]["id"])
+		await get_tree().create_timer(1.0).timeout
+		_expect(market.accepted_contracts().size() == 1, "contract accepted")
+		await _shot("10_accepted")
+	market.show_view(3)
+	await _shot("11_prices")
+	var far: Dictionary = market._seen[0].duplicate(true)
+	far.merge({"key": "test#far", "name": "Far Test Station", "age_s": 400}, true)
+	for r: Dictionary in far["rows"]:
+		r["sell_price"] = int(r["sell_price"]) * (2 if r["good"] in ["iron", "steel_ingots"] else 1)
+	market._on_board(prec.docked_at, market.offers(), market.accepted_contracts(), market._seen + [far])
+	_expect(market.best_routes().size() == 2 and market.best_routes()[0]["good"] == "steel_ingots", "two routes, best first: %s" % [market.best_routes()])
+	await _shot("12_routes")
+	market.show_view(0)
+	market.select_good("steel_ingots")
+	await _shot("13_detail")
 	market.show_items(true)
 	await get_tree().create_timer(1.0).timeout
 	_expect(market.owned_items().has("shield_standard"), "market items list the hold item: %s" % [market.owned_items()])

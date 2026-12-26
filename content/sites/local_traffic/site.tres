@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SiteDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/SiteDefinition.gd" id="1"]
+
+[sub_resource type="Curve" id="curve_ships"]
+max_value = 12.0
+_data = [Vector2(0, 3), 0.0, 0.0, 0, 0, Vector2(1, 12), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[resource]
+script = ExtResource("1")
+id = &"local_traffic"
+display_name = "Local Traffic"
+category = "traffic"
+params = {
+"default_faction": "independent",
+"footprint_m": 900.0,
+"ships_curve": SubResource("curve_ships"),
+"traffic_type": "local",
+"waypoints": 6,
+"around_station": true,
+"spawn_radius_m": 150.0
+}
+discover_xp = 0
+population_driven = true

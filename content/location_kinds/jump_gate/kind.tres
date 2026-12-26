@@ -52,8 +52,8 @@ max_per_location = 1
 [sub_resource type="Resource" id="site_debris_field"]
 script = ExtResource("3")
 site_id = &"debris_field"
-base_count = 0.3
-max_per_location = 1
+base_count = 1.8
+max_per_location = 4
 
 [sub_resource type="Resource" id="flotsam_container"]
 script = ExtResource("flw")
@@ -61,6 +61,18 @@ flotsam_id = &"container"
 cap = 3
 repop_per_tick = 0.5
 start_fraction = 0.5
+
+[sub_resource type="Curve" id="curve_local"]
+max_value = 2.0
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.15, 1), 0.0, 0.0, 0, 0, Vector2(1, 2), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Resource" id="site_local_traffic"]
+script = ExtResource("3")
+site_id = &"local_traffic"
+curve = SubResource("curve_local")
+max_per_location = 2
+own_stream = true
 
 [resource]
 script = ExtResource("1")
@@ -74,6 +86,6 @@ distance_max = 60000.0
 galaxy_pass = "jump_gate"
 entry_ring_m = 3000.0
 flotsam_table = Array[ExtResource("flw")]([SubResource("flotsam_container")])
-site_table = Array[ExtResource("3")]([SubResource("site_gate"), SubResource("site_patrol_checkpoint"), SubResource("site_traffic_path"), SubResource("site_outpost"), SubResource("site_debris_field")])
+site_table = Array[ExtResource("3")]([SubResource("site_gate"), SubResource("site_patrol_checkpoint"), SubResource("site_traffic_path"), SubResource("site_outpost"), SubResource("site_debris_field"), SubResource("site_local_traffic")])
 population_factor = 0.5
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])

@@ -35,7 +35,8 @@ It is the third map view: **LOCAL**, SYSTEM, GALAXY.
   around the controlled ship (`BORDER`) and, while a scan runs, the scan range ring (`TAC_ACCENT_DIM`).
 - Site bodies: a body of a known site is a filled `TEXT_SECONDARY` dot named `<site name>   [<category>]`;
   a contact (unknown site) is a hollow `TEXT_MUTED` ring named `Contact   [unknown]`. Loose asteroids stay
-  filled `TEXT_MUTED`. Hidden types (`hidden_until_scanned`: mines, hidden flotsam) show only after a scan.
+  filled `TEXT_MUTED`. A scan-marked ore body is a filled `ACCENT_DIM` dot named `<ore> (<grade>)   <n> units`
+  (`system-mining.md` §4.6). Hidden types (`hidden_until_scanned`: mines, hidden flotsam) show only after a scan.
 - SCAN button (top right, `UITokens.style_button`) and the `scan` action (C): `request_scan` (`system-discovery.md` Build 10).
 - Ship colors: own ships `TAC_ACCENT`, controlled ship `ACCENT`, hostile `STATUS_DANGER`,
   all others `TEXT_SECONDARY`. Stations `TEXT_PRIMARY`. Asteroids `TEXT_MUTED`.

@@ -132,6 +132,13 @@ var _proc_field: MeshInstance3D = null
 # Layer 2 = backdrop (planets, moons, star corona haze).
 const GAMEPLAY_LAYER := 1
 const BACKDROP_LAYER := 2
+# Layer 3 = galaxy stars (also on layer 1): drawn alone for the ancient mirrors.
+const GALAXY_LAYER := 3
+const MIRROR_GROUP := &"ancient_mirror"
+const MIRROR_FOV := 115.0   # deg: a mirror ball shows far more sky than the screen
+## A target that moves farther and faster than this in one frame was folded (AncientFold): the camera snaps.
+const JUMP_M := 120.0
+const JUMP_M_S := 6000.0
 @export_group("Scene Backdrop")
 ## Far plane for the backdrop camera (planets, moons, star corona). Must be large enough to cover orbital distances.
 @export var backdrop_far: float = 2.0e6
@@ -142,6 +149,9 @@ const BACKDROP_LAYER := 2
 
 var _celestial_viewport: SubViewport = null
 var _scene_camera: Camera3D = null
+var _galaxy_viewport: SubViewport = null   # built on the first mirror
+var _galaxy_camera: Camera3D = null
+var _last_target_pos := Vector3.INF
 var _backdrop_quad: MeshInstance3D = null
 var _system_sky: SystemSky = null
 var _celestial_render_ms: int = 0
@@ -235,10 +245,35 @@ func _create_celestial_pass() -> void:
 	_update_backdrop_quad()
 
 
-## The two background textures [galaxy pass, system sky], screen-sized and premultiplied: the mirror of the
-## ancient gate samples them (system-sites_ancient_gate.md §6.2).
+## The background textures [system sky (sun, nebula, planets), galaxy stars], screen-sized: the ancient mirrors sample
+## them (system-sites_ancient_gate.md §6.2). The caller is in MIRROR_GROUP: the galaxy pass runs only then.
 func backdrop_textures() -> Array[Texture2D]:
-	return [_celestial_viewport.get_texture(), _system_sky.get_texture()]
+	if _galaxy_viewport == null:
+		_galaxy_viewport = SubViewport.new()
+		_galaxy_viewport.name = "GalaxyMirrorViewport"
+		_galaxy_viewport.transparent_bg = true
+		_galaxy_viewport.handle_input_locally = false
+		_galaxy_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_galaxy_viewport.size = get_viewport().size
+		add_child(_galaxy_viewport)
+		_galaxy_camera = Camera3D.new()
+		_galaxy_camera.cull_mask = 1 << (GALAXY_LAYER - 1)
+		_galaxy_camera.current = true
+		_galaxy_viewport.add_child(_galaxy_camera)
+		_galaxy_viewport.world_3d = get_viewport().world_3d
+	return [_system_sky.get_texture(), _galaxy_viewport.get_texture()]
+
+
+func _update_galaxy_mirror() -> void:
+	if _galaxy_viewport == null or not get_tree().has_group(MIRROR_GROUP):
+		return
+	_galaxy_viewport.size = get_viewport().size
+	_galaxy_camera.global_transform = global_transform
+	_galaxy_camera.fov = MIRROR_FOV
+	_galaxy_camera.keep_aspect = keep_aspect
+	_galaxy_camera.near = near
+	_galaxy_camera.far = far
+	_galaxy_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## Mirror the gameplay camera into the scene camera and keep the composite quad
@@ -325,7 +360,7 @@ func _create_procedural_field() -> void:
 	mat.set_shader_parameter("proc_field_cell_size", _proc_field_cell_size)
 	mat.render_priority = -2   # before the backdrop composite (-1)
 	_proc_field.material_override = mat
-	_proc_field.layers = 1
+	_proc_field.layers = 1 | 1 << (GALAXY_LAYER - 1)
 	_proc_field.visible = false
 	add_child(_proc_field)
 
@@ -385,6 +420,8 @@ func _on_shown_location_changed(location_id: StringName) -> void:
 	if _celestial_viewport != null:
 		_celestial_viewport.world_3d = get_viewport().world_3d
 		_celestial_render_ms = 0   # render the new world at once
+	if _galaxy_viewport != null:
+		_galaxy_viewport.world_3d = get_viewport().world_3d
 	# Arrival while the galaxy map is open: the new location's backdrop stays hidden.
 	if _galaxy_map_active:
 		_set_backdrop_shown.call_deferred(false)
@@ -949,6 +986,12 @@ func _camera_update(delta: float) -> void:
 		_update_orientation()
 	else:
 		var desired: Vector3 = _compute_desired_position()
+		if is_instance_valid(_follow_target):
+			var moved := _follow_target.global_position.distance_to(_last_target_pos)
+			_last_target_pos = _follow_target.global_position
+			if is_finite(moved) and moved > maxf(JUMP_M, JUMP_M_S * delta):
+				_spring_velocity = Vector3.ZERO
+				_snap_next = true
 		if _snap_next and _follow_target != null:
 			global_position = desired
 			_snap_next = false
@@ -957,6 +1000,7 @@ func _camera_update(delta: float) -> void:
 		_update_orientation()
 
 	_update_celestial_pass()
+	_update_galaxy_mirror()
 
 
 # ─── Station View (system-camera.md §Station View) ───────────────────────────

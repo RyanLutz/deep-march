@@ -133,6 +133,9 @@ func sample(net_id: int) -> Variant:
 		var a: Array = h[i - 1]
 		var c: Array = h[i]
 		if rt >= float(a[0]) and rt <= float(c[0]):
+			var gap := (a[1] as Vector3).distance_to(c[1])
+			if gap > GameCamera.JUMP_M and gap > GameCamera.JUMP_M_S * 0.001 * (float(c[0]) - float(a[0])):
+				return Transform3D(Basis(Vector3.UP, c[2]), c[1])   # folded (AncientFold): no slide between
 			var k := (rt - float(a[0])) / maxf(float(c[0]) - float(a[0]), 1.0)
 			return Transform3D(Basis(Vector3.UP, lerp_angle(a[2], c[2], k)),
 				(a[1] as Vector3).lerp(c[1], k))

@@ -78,7 +78,7 @@ Ship.gd is a translator between input intent and Jolt force commands. Three laye
 2. **Ship.gd** — Reads the input interface, computes thrust and torque demands (including assisted-steering torque and alignment drag), and applies forces to the `RigidBody3D`. Nothing else.
 3. **Jolt** — Integrates forces against mass and inertia, applies axis locks and damping, produces the next velocity and position.
 
-Ship.gd never writes directly to position or velocity to produce motion. The only direct position write is the Y = 0 backstop, which is defensive.
+Ship.gd never writes directly to position or velocity to produce motion. The Jolt axis locks keep the ship on the play plane.
 
 ---
 

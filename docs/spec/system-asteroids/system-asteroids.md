@@ -83,7 +83,7 @@ Each system has one rock colour. Rocks of type `rock` in the play plane and the 
 
 ## Types
 
-`look.asteroid_type` in the site `params.entity` (data): `rock` (default), `ice` (blue-white, soft shine, no metal channel; `ice_pocket`), `strange`. A system flag overrides: in a **strange system**, each natural-site asteroid of type `rock` is strange with chance `strange_fraction` (data, from its own stream), so belts show a mix. Sites with an explicit type (ice) keep it. Strange planet locations and the sites unique to them (`system-exploration.md`) use `strange` always.
+`look.asteroid_type` in the site `params.entity` (data): `rock` (default), `ice` (blue-white, soft shine, no metal channel; `ice_pocket`), `strange`. A `rock` with crystalline ore is drawn as `crystalline` (crystal mesh set, plain colour, no glow; `system-mining.md` §4.5), so both mesh sets are built for each system. A system flag overrides: in a **strange system**, each natural-site asteroid of type `rock` is strange with chance `strange_fraction` (data, from its own stream), so belts show a mix. Sites with an explicit type (ice) keep it. Strange planet locations and the sites unique to them (`system-exploration.md`) use `strange` always.
 
 ## Data (`data/asteroid_gen.tres`)
 

@@ -62,7 +62,6 @@ func update(from: Vector3, to: Vector3) -> void:
 	_core.visible = true
 	_glow.visible = true
 	var midpoint := (from + to) * 0.5
-	midpoint.y = 0.0
 	global_position = midpoint
 	look_at(to, Vector3.UP)
 	_core.scale.z = length

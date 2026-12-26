@@ -17,6 +17,12 @@ static var _next_net_id: int = 1
 const CLIENT_LOCAL_ID_BASE := 1 << 30
 
 
+## A fresh id for a ship that exists only as a stored record (a bought ship).
+static func new_id() -> int:
+	_next_net_id += 1
+	return _next_net_id - 1
+
+
 static func use_client_id_range() -> void:
 	_next_net_id = maxi(_next_net_id, CLIENT_LOCAL_ID_BASE)
 

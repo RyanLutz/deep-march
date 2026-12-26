@@ -48,6 +48,7 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 	rec.visited_locations[String(def.id)] = true
 	rec.location_pips.erase(String(def.id))   # an entered pip is a named location now
 	rec.scanned_objects.clear()               # net ids of the instance left
+	rec.ore_scans.clear()
 	var args := [rec.visited_locations.keys(), visible_keys(rec, def), rec.location_pips.keys()]
 	Session.to_peer(rec.peer_id, PlayerState.client_set_discovery, args, true, var_to_bytes(args).size())
 	var gi := GateNetwork.gate_site_index(def)
@@ -247,7 +248,12 @@ func scan(rec: PlayerRecord) -> Dictionary:
 				and d.system_position.distance_to(def.system_position) <= _cfg.long_scan_range:
 			rec.location_pips[id] = true
 			out.pips.append(id)
-	if not (out.objects as Array).is_empty() or not (out.pips as Array).is_empty():
+	# Ore marks (system-mining.md §4.6): the position is enough, both sides test bodies against it.
+	# ponytail: a scan within 1 km of an old one adds nothing (its far rim is not marked); keeps the list short.
+	var new_mark := not rec.ore_scans.any(func(c: Vector3) -> bool: return c.distance_to(at) < 1000.0)
+	if new_mark:
+		rec.ore_scans.append(at)
+	if new_mark or not (out.objects as Array).is_empty() or not (out.pips as Array).is_empty():
 		send_scan(rec)
 	_share(rec, def.id, out.sites, out.objects, out.pips)
 	return out
@@ -255,7 +261,7 @@ func scan(rec: PlayerRecord) -> Dictionary:
 
 ## Pips and scanned objects to the client.
 static func send_scan(rec: PlayerRecord) -> void:
-	var args := [rec.location_pips.keys(), rec.scanned_objects.keys()]
+	var args := [rec.location_pips.keys(), rec.scanned_objects.keys(), rec.ore_scans]
 	Session.to_peer(rec.peer_id, PlayerState.client_set_scan, args, true, var_to_bytes(args).size())
 
 
