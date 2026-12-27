@@ -43,3 +43,5 @@ A ship variant is one pick from each list, assembled by Godot from the class kit
 - **Engine glows (Luminary):** Zenith lip on the rear of the cap. Round caps (1.x): rings and circles in circular patterns only. Long caps (2.x, 3.x): bars and circles, circles in one line, 1 bar along the long axis or up to 3 across it. Lobed caps (4.x): 4.1a to d; on the point only 4.2a.
 
 - **Engine kit (Luminary):** 19 picks in `kit/sol/kit_engines_rear.blend` (`kit_engines_rear.py`). Each nozzle ends in a quarter-round flare fitted to the body; one mesh per engine; engine points come from the blue faces.
+
+- Engine colour (user, 2026-12-26): "I usually only paint the engine colors on vertical surfaces with normals facing backward, not the whole inside of the bell." Blue goes only on the flat back face of the throat. Bell walls are not blue.

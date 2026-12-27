@@ -9,10 +9,12 @@ Frame: +Y forward, +Z up, metres. RED = cold steel, GREEN = frost blue, YELLOW =
 Mesh audit exceptions (closed shells set into the body): ribs, spine and keel beams, knot strands, bosses, round
 shields, drive pods, turret sponsons, nozzles, radiator blades, pipe hoops.
 """
-import json, math, os
+import json, math, os, sys
 import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pirate_draugr_ports import port
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/draugr_jormungandr") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -148,15 +150,6 @@ def beam(bm, color, stations, col=RED, top=None):
     return loft(bm, color, rings, col, painter=lambda s, i: top if i == 2 else None)
 
 
-def nozzle(bm, color, x, z, y0, y1, r, n=10):
-    """Open engine bell from y0 aft to y1: ribbed collar, lip, inner wall and a blue bottom (the engine point)."""
-    st = [(y0, .72), (y0 - (y0 - y1) * .45, .78), (y0 - (y0 - y1) * .5, 1.0), (y1 + .7, 1.0), (y1, 1.06),
-          (y1, .8), (y1 + 1.6, .55)]
-    rings = [[(x + r * k * math.cos(a), y, z + r * k * math.sin(a))
-              for a in (math.pi / n + i * 2 * math.pi / n for i in range(n))] for y, k in st]
-    loft(bm, color, rings, painter=lambda s, i: GREEN if s == 2 and i % 2 == 0 else None, cap1=BLUE)
-
-
 def octy(y, a, w, hi, lo, sz, x0=0.0):
     """Octagon across Y: top half width a, side half width w, top z, bottom z, side half height."""
     return [(x0 + x, y, z) for x, z in ((a, hi), (w, sz), (w, -sz), (a, lo), (-a, lo), (-w, -sz), (-w, sz), (-a, hi))]
@@ -242,7 +235,8 @@ def hull(bm, color):
         nrm = (s * 0.686, 0, 0.728)
         for i, y in enumerate((-24.0, -18.6, -13.8)):
             disc(bm, color, (s * 14.9, y, 4.2), nrm, 2.6, SHIELD, col=GREEN, mid=RED)
-        nozzle(bm, color, s * 12.2, 0.2, -26.5, -33.0, 2.3)
+        for z, end in ((2.2, -31.4), (-2.1, -33.2)):     # vertical pair of tall ovals on each drive pod
+            port(bm, color, "oval", s * 12.0, z, -26.5, end, 1.55, 1.85)
         disc(bm, color, (s * POD_X, -23.0 if s < 0 else -15.0, DECK - 0.2), (0, 0, 1), 3.2, [(1.0, 0.75), (.93, 0.85)], col=RED, mid=RED)
         # pipes from the pod to the stern body front
         for x, z in ((9.6, 2.2), (11.4, 0.6)):
@@ -347,10 +341,8 @@ def engine(bm, color):
     seg, caps = loft(bm, color, [octy(*s) for s in st])
     plate(bm, color, [seg[1, 0]], 0.3, 0.4)
     plate(bm, color, [seg[1, i] for i in (1, 7)], 0.35, 0.4, GREEN)
-    for x in (-9.0, -3.1, 3.1, 9.0):
-        nozzle(bm, color, x, -0.2 if abs(x) < 4 else -0.6, -5.8, -14.0 if abs(x) < 4 else -12.0, 2.5)
-    for x in (-3.0, 3.0):
-        nozzle(bm, color, x, 3.9, -5.4, -11.0, 1.6)
+    for x, end in ((-5.6, -12.2), (0.0, -13.8), (5.6, -12.2)):     # three great hexagon ports in a row
+        port(bm, color, "hex", x, -0.4, -5.8, end, 2.45, 2.5)
     for s in (1, -1):                                  # tall barbettes: the small turrets fire over the booms
         disc(bm, color, (s * 4.7, -3.0, 5.2), (0, 0, 1), 1.4, [(1.0, 1.55), (1.1, 1.65), (1.1, 1.95), (.85, 2.0)], col=RED, mid=RED)
     # the serpent tail: vertebrae that shrink aft, a pair of swept barbs on each, a fluke at the end

@@ -8,7 +8,8 @@ radiator blades, barbettes, nozzle drums, gun ports.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pirate_draugr_jarl import (kit, RED, GREEN, YELLOW, loft, recess, tube, octo, deck_octo, drum, gunport, disc,
+from pirate_draugr_ports import port, oar_bank
+from pirate_draugr_jarl import (kit, RED, GREEN, YELLOW, loft, recess, tube, octo, deck_octo, gunport, disc,
                                 knot, barbette, blade, section)
 
 SEGMENTS = (-20, -15, -10, -5, 0, 5, 10, 15)
@@ -77,15 +78,17 @@ def citadel(bm, color):
 
 
 def engine(bm, color):
-    """Origin on the hull stern. The tail block: three drives, radiator blade arrays, a flat tail fluke."""
+    """Origin on the hull stern. The tail block: a vertical pair of tall oval ports, a row of oar ports along each
+    flank, radiator blade arrays and a flat tail fluke."""
     front = [(x, 0, z) for x, _, z in ring(-20, .95, 2.7)]
     loft(bm, color, [front, [(x * 1.2, -1.4, z * 1.05) for x, _, z in front],
                      [(x * 1.2, -5.0, z * 1.05) for x, _, z in front],
                      [(x * .7, -6.6, z * .8) for x, _, z in front]], RED,
          lambda s, i: GREEN if i == 7 and s == 1 else None)
-    drum(bm, color, 0, -.7, -5.0, -11.4, 2.0)
+    for z, end in ((.95, 9.8), (-2.0, 11.4)):
+        port(bm, color, "oval", 0, z, -5.0, -end, 1.3, 1.3)
+    oar_bank(bm, color, 1.5, (2.55, 3.85, 5.15), (-9.4, -8.2, -7.0), -.5, .52, -4.6, .9)
     for s in (1, -1):
-        drum(bm, color, s * 4.0, -.4, -2.0, -10.0, 2.1, True, 12)
         for y in (-1.4, -4.0):   # short radiator blades
             blade(bm, color, (s * 5.4, y, .4), (s * 5.4, y - 1.8, .4), (s * 8.4, y - 2.8, 1.8))
     blade(bm, color, (0, -3.4, 2.4), (0, -6.2, 2.0), (0, -9.4, 5.6), .35, GREEN)

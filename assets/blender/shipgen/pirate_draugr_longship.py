@@ -14,6 +14,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pirate_steppe_vanguard as kit
+from pirate_draugr_ports import oar_bank
 from pirate_steppe_vanguard import RED, GREEN, drum, gunport, loft, mesh_of, new_bm, slot, tube
 
 # gun houses: half width, barrel axis height (units of half width), mantlet half width, gun model scale
@@ -181,11 +182,10 @@ def oars(bm, color):
 
 # ── engine (origin on the hull stern, runs aft) ──────────────────────────────
 def engine(bm, color):
+    """Oar ports: a row of three along each flank of the stern, stepped like a bank of oars."""
     front = section(.15, 1.05)
-    loft(bm, color, [front, [(x, -.7, z) for x, _, z in front], [(x * .8, -1.3, z * .8) for x, _, z in front]], RED)
-    drum(bm, color, 0.0, -.2, -.9, -2.8, .62)
-    for s in (1, -1):
-        drum(bm, color, s * .95, -.25, -.2, -2.3, .42, 8)
+    loft(bm, color, [front, [(x, -.7, z) for x, _, z in front], [(x * .55, -1.6, z * .75) for x, _, z in front]], RED)
+    oar_bank(bm, color, .15, (.55, 1.35, 2.15), (-2.7, -2.0, -1.3), -.2, .34, -.1)
 
 
 LONGSHIP = {

@@ -11,6 +11,9 @@ import json, math, os
 import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pirate_steppe_nozzles import port, pair, ring, slits
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/steppe_kagan") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -342,7 +345,7 @@ def engine(bm, color):
             scale(bm, color, s * 7.3, s * 10.5, y, y - 4.8, z, RED if (s, i) == (-1, 1) else GREEN, 0.0, .9, sink=.6)
     # upper long drives with a blade each
     for s in (1, -1):
-        drum(bm, color, s * 4.9, 4.3, -0.5, -21.0, 2.3)
+        ring(bm, color, s * 4.9, 4.3, -0.5, -20.5, 2.05)                # staggered V: inner rings
         box(bm, color, s * 4.9 - 1.5, s * 4.9 + 1.5, -9.0, -0.3, 3.4, 6.9, RED, .7)
         plate(bm, color, [(s * 3.7, -1.0), (s * 6.1, -1.0), (s * 6.1, -8.4), (s * 3.7, -8.4)], lambda x, y: 6.85,
               [.3, .3, .55, .55], GREEN)
@@ -352,10 +355,10 @@ def engine(bm, color):
             c = (-14.0, 7.6)
             rings.append([(s * 4.9 + x, y if k else c[0] + (y - c[0]) * .94, z if k else c[1] + (z - c[1]) * .88) for y, z in pts])
         loft(bm, color, rings, GREEN)
-        drum(bm, color, s * 8.6, -0.9, -4.0, -17.5, 2.6)
+        pair(bm, color, s * 9.0, -0.9, -4.0, -16.0, 3.0, 1.7, 1.15)     # outer trapezoid pairs, shortest
         # feed pipes
         tube(bm, color, [(s * 8.2, -1.5, 1.4), (s * 7.9, -4.0, 3.4), (s * 6.0, -6.5, 4.0)], [(.55, .55)] * 3, 6, GREEN)
-    drum(bm, color, 0.0, -0.9, -7.0, -16.0, 3.1, True, 12)
+    slits(bm, color, 0.0, -0.9, -7.0, -24.0, 3.6, 2.9, 2)             # the point of the V
     for m in mounts_of("engine"):
         barbette(bm, color, m[3], m[4], m[5], m[2], 3.2)
         box(bm, color, -3.2, 3.2, m[4] - .6, m[4] + .6, 3.8, 4.8)      # yoke to the two drives
@@ -392,8 +395,8 @@ def pod(bm, color):
     # two round ports in the front face, two drives aft
     drum(bm, color, 1.3, -0.3, 4.0, 6.6, 1.35, False, 10, RED, False)
     casemate(bm, color, 7.6, 3.4, 8.2, -0.4, 1.3)
-    drum(bm, color, 1.4, -0.2, -7.0, -15.0, 2.0)
-    drum(bm, color, 6.2, -0.6, -7.0, -13.0, 1.6)
+    port(bm, color, 1.4, -0.2, -7.0, -15.0, 2.3, 2.3, 1.4)          # flat wide slots
+    port(bm, color, 6.3, -0.6, -7.0, -13.0, 2.1, 2.1, 1.25)
     # roof scales: two columns, three rows, the inner over the outer
     for j, (xa, xb) in enumerate(((0.0, 5.3), (5.0, 10.4))):
         for i in range(3):
@@ -615,6 +618,7 @@ ship_class = "steppe_kagan"
 display_name = "Kagan"
 class_type = "capital"
 size_class = &"frigate"
+roles = Array[StringName]([&"striker"])
 base_value = {base_price}
 description = "Steppe Horde fleet capital dreadnought built from the kit (hull, citadel, engine, bow horns, flank pods). Numbers from assets/blender/shipgen/pirate_steppe_kagan.py."
 {dump(data)}core_size = "large"

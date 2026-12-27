@@ -9,6 +9,9 @@ A shape letter is one role in every slot: A patrol, B interceptor, C enforcer.
 import json, math, os
 import bpy, bmesh
 from mathutils import Vector
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from civic_engines import mouth, one_face
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/civic_roadster") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -197,26 +200,6 @@ def wing(stations, raise_h=0.0):
     return loft([ring(*s) for s in stations], lambda s, i: GREEN if i in (0, 5) or s >= bent else RED)
 
 
-def nozzle(bm, color, face, x, z, rx, rz, length):
-    """Extrude a part of the rear face into a nozzle: collar, barrel, green lip and wall, blue bottom."""
-    y = face.verts[0].co.y
-    centre = sum((v.co for v in face.verts), Vector()) / len(face.verts)
-    angles = [math.atan2(v.co.z - centre.z, v.co.x - centre.x) for v in face.verts]
-    n = len(angles)
-    turn = 1 if sum((angles[(k + 1) % n] - angles[k] + math.pi) % (2 * math.pi) - math.pi for k in range(n)) > 0 else -1
-    steps = [turn * k * 2 * math.pi / n for k in range(n)]
-    start = math.atan2(sum(math.sin(a - s) for a, s in zip(angles, steps)), sum(math.cos(a - s) for a, s in zip(angles, steps)))
-    ring = [(math.cos(start + s), math.sin(start + s)) for s in steps]
-    for scale, dy, col in ((1.0, 0.0, RED), (1.08, -length, RED), (0.86, 0.0, GREEN), (0.62, length * 0.7, GREEN)):
-        new = bmesh.ops.extrude_discrete_faces(bm, faces=[face])["faces"][0]
-        y += dy
-        for v, (c, s) in zip(new.verts, ring):
-            v.co = (x + rx * scale * c, y, z + rz * scale * s)
-        paint(color, {f for v in new.verts for f in v.link_faces if f != new}, col)
-        face = new
-    paint(color, [face], BLUE)
-
-
 def glass(bm, color, seg, faces, rows, **kw):
     """One pane per side over the given face columns (a left / right pair) and rows."""
     for i in faces:
@@ -318,29 +301,28 @@ def tail(tier, stations, split):
 
 
 def engine_A(tier):
-    """Patrol: twin round exhausts in a clean tail."""
+    """Patrol: twin ovals flush in a clean tail."""
     bm, color, faces = tail(tier, [JA, S(-3.5, 1.62, 0.68, 0.64, 1.12, 0.48, 0.02, -0.64), S(-4.6, 1.52, 0.60, 0.60, 1.06, 0.43, 0.02, -0.60),
                                    S(-5.3, 1.40, 0.54, 0.56, 1.0, 0.38, 0.02, -0.55)], 2)
     for f in faces:
-        nozzle(bm, color, f, math.copysign(0.7, f.calc_center_median().x), -0.04, 0.55, 0.46, 0.55)
+        mouth(bm, color, f, "oval", 0.62, 0.40, cx=math.copysign(0.68, f.calc_center_median().x), depth=0.55, lip=0.1)
     return bm, color, []
 
 
 def engine_B(tier):
-    """Interceptor: a narrow boat tail and one big oval exhaust."""
+    """Interceptor: a narrow boat tail and one centre ring."""
     bm, color, faces = tail(tier, [JA, S(-3.3, 1.38, 0.64, 0.58, 0.96, 0.44, 0.02, -0.62), S(-4.3, 1.14, 0.56, 0.5, 0.80, 0.37, 0.02, -0.55),
                                    S(-5.0, 1.04, 0.52, 0.46, 0.74, 0.34, 0.0, -0.52)], 1)
-    nozzle(bm, color, faces[0], 0, -0.02, 0.82, 0.38, 1.0)
+    mouth(bm, color, faces[0], "ring", 0.86, 0.43, cx=0, cowl=0.55, depth=0.6, lip=0.1)
     return bm, color, []
 
 
 def engine_C(tier):
-    """Enforcer: a broad flared tail with four exhausts in a row."""
+    """Enforcer: a broad flared tail with a flush slot bar."""
     bm, color, faces = tail(tier, [JA, S(-3.4, 1.80, 0.64, 0.68, 1.3, 0.46, 0.02, -0.64), S(-4.5, 1.96, 0.55, 0.68, 1.42, 0.42, 0.02, -0.60),
-                                   S(-5.0, 1.92, 0.52, 0.66, 1.4, 0.40, 0.0, -0.58)], 4)
+                                   S(-5.0, 1.92, 0.52, 0.66, 1.4, 0.40, 0.0, -0.58)], 2)
     for f in faces:
-        x = f.calc_center_median().x
-        nozzle(bm, color, f, math.copysign(1.42 if abs(x) > 0.9 else 0.42, x), -0.06, 0.28 if abs(x) > 0.9 else 0.32, 0.22 if abs(x) > 0.9 else 0.26, 0.45)
+        mouth(bm, color, f, "slot", 0.74, 0.25, cx=math.copysign(0.86, f.calc_center_median().x), cz=-0.04, depth=0.5, lip=0.08)
     return bm, color, []
 
 
@@ -411,7 +393,7 @@ def tail_B(tier):
         st.append((y, (inner + out) / 2, 0.05, (out - inner) / 2, 0.14 if y > -1 else 0.32))
     bm, color, seg, _ = pod(st)
     cx = st[-1][1]
-    nozzle(bm, color, end_face(bm, 12, False), cx, 0.05, 0.24, 0.24, 0.35)
+    mouth(bm, color, end_face(bm, 12, False), "oval", 0.28, 0.3, cx=cx, cz=0.05, cowl=0.35, depth=0.3, lip=0.07, flare=1.0)
     if tier >= 2:
         h = (0, 0.6, 1.0)[tier - 1]
         fin = grow(bm, [seg[s, i] for s in (3, 4) for i in (0, 11)], lambda v, c: v.co.__setitem__(
@@ -749,6 +731,7 @@ display_name = "Roadster"
 class_type = "fighter"
 base_value = 5000
 size_class = &"fighter"
+roles = Array[StringName]([&"screen"])
 description = "Civic Transit Union police patrol, interceptor and enforcer, built from the kit (hull, engine, flank pair, tail pair, spine). Part roles: patrol, interceptor, enforcer. Numbers from assets/blender/shipgen/civic_roadster.py."
 """
 with open(DIR + "ship.tres", "w") as out:

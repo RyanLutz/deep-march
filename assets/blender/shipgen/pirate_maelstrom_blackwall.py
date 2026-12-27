@@ -132,12 +132,33 @@ def ycyl(bm, color, x, z, stations, n=10, painter=None, cap0=None, cap1=None):
                              for i in range(n)] for y, r in stations], RED, painter, cap0, cap1)
 
 
-def nozzle(bm, color, x, z, y0, y1, r):
-    """A drum from y0 aft to the open end y1: red bands, a lip, a dark inner wall and a blue throat."""
+# Syndicate engine shapes: X cross, diamond, thin slit. An outline is f(inset) -> [(x, z)].
+def cross(reach, half):
+    def f(t):
+        r, a = reach - t, half - t
+        pts = ((a, a), (r, a), (r, -a), (a, -a), (a, -r), (-a, -r), (-a, -a), (-r, -a), (-r, a), (-a, a), (-a, r), (a, r))
+        c = math.cos(math.pi / 4)
+        return [((x - z) * c, (x + z) * c) for x, z in pts]
+    return f
+
+
+def diamond(hw, hh):
+    return lambda t: [((hw - t) * x, (hh - t * hh / hw) * z) for x, z in ((1, 0), (0, 1), (-1, 0), (0, -1))]
+
+
+def slit(hw, hh):
+    """A tall thin slot with pointed ends."""
+    return lambda t: [(hw - t, hh - hw - t), (0, hh - t * 2), (-hw + t, hh - hw - t), (-hw + t, -hh + hw + t),
+                      (0, -hh + t * 2), (hw - t, -hh + hw + t)]
+
+
+def nozzle(bm, color, shape, x, z, y0, y1, wall=.45):
+    """An engine from y0 aft to the open end y1: a dark band, a lip, a sunk dark throat with a blue bottom."""
     l = y0 - y1
-    st = [(y0, r * .8), (y0 - .6, r), (y1 + l * .45, r), (y1 + l * .45 - .1, r * 1.12), (y1 + l * .3, r * 1.12),
-          (y1 + l * .3 - .1, r * .9), (y1 + 1.0, r * .9), (y1 + .9, r * 1.08), (y1, r * 1.08), (y1, r * .82), (y1 + 1.4, r * .6)]
-    ycyl(bm, color, x, z, st, 8, lambda s, i: GREEN if s in (3, 5) else None, cap1=BLUE)
+    st = [(y0, .3), (y0 - .6, 0), (y1 + l * .45, 0), (y1 + l * .45 - .1, -.25), (y1 + l * .3, -.25),
+          (y1 + l * .3 - .1, .1), (y1 + 1.0, .1), (y1 + .9, -.18), (y1, -.18), (y1, wall), (y1 + .47, wall + .07)]
+    loft(bm, color, [[(x + a, y, z + c) for a, c in shape(t)] for y, t in st], RED,
+         lambda s, i: GREEN if s in (3, 5, 9) else None, cap1=BLUE)
 
 
 NODE, LINE = 0.55, 0.15      # radius of every node lens; half width of every circuit line
@@ -263,7 +284,7 @@ def engine(bm, color):
     for x in (-2.4, 0, 2.4):
         box(bm, color, x - 0.6, x + 0.6, -30.4, -25.6, 4.9, 5.7, GREEN)
     for s in (1, -1):
-        nozzle(bm, color, s * 4.0, -0.2, -31.0, -38.6, 2.9)
+        nozzle(bm, color, cross(3.9, 1.15), s * 4.2, -0.2, -31.0, -38.6)
         # the armoured nacelle box, held off the citadel
         body(bm, color, [(-9.6, 1.8, -2.4, 2.6), (-12.0, 3.0, -3.8, 3.8), (-26, 3.2, -4.0, 4.0), (-28.6, 2.6, -3.4, 3.4)],
              cx=s * 17.4)
@@ -279,8 +300,8 @@ def engine(bm, color):
         pipe(bm, color, [(s * 9.6, -3.0, 2.0), (s * 13.6, -4.6, 3.6), (s * 16.6, -7.6, 2.8), (s * 17.2, -10.4, 1.2)], 0.75)
         pipe(bm, color, [(s * 10.0, -4.0, -1.6), (s * 13.4, -6.0, -2.6), (s * 15.8, -10.0, -1.4), (s * 16.8, -12.0, -1.0)], 0.6)
         lens(bm, color, (s * 17.4, -9.6, 0.2), (0, 1, 0), NODE)          # nacelle front node
-        nozzle(bm, color, s * 16.0, 5.0, -13.6, -40.0, 1.9)                                           # upper long drum
-        nozzle(bm, color, s * 18.4, -0.6, -27.0, -39.0, 2.3)                                          # lower drive
+        nozzle(bm, color, diamond(2.7, 2.7), s * 16.0, 5.0, -13.6, -40.0, .6)                             # upper long diamond
+        nozzle(bm, color, slit(1.25, 4.0), s * 18.4, -0.6, -27.0, -39.0)                                  # lower drive slit
         # long blade over the drum, pointed aft
         plate(bm, color, [(s * 17.0, -15), (s * 20.0, -18), (s * 20.2, -33), (s * 18.8, -43), (s * 17.8, -34), (s * 17.0, -30)],
               3.4, 6.4, RED, 0.7)

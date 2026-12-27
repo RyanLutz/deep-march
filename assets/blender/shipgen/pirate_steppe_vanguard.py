@@ -7,9 +7,11 @@ Extra closed shells set into a body (audit exceptions): lamellar plates, rib bar
 gun ports, fins, masts.
 The mesh helpers and the writer (`build`) are shared with pirate_steppe_horde.py, which imports this file.
 """
-import json, math, os
+import json, math, os, sys
 import bpy, bmesh
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
 # turret per size (metres): ring radius, barrel height, mantlet face y, roof height, gun model scale
@@ -378,9 +380,11 @@ def dorsal(bm, color):
 def engine(bm, color):
     front = hull_ring(.15, 1.9, .9, 1.2, .55)
     loft(bm, color, [front, [(x, -1.6, z) for x, _, z in front], [(x * .8, -3.0, z * .8) for x, _, z in front]], RED)
-    drum(bm, color, 0.0, -.05, -2.4, -5.3, 1.05)
+    # a ring at the centre, a flat wide slot on each outboard boom
+    from pirate_steppe_nozzles import port, ring
+    ring(bm, color, 0.0, -.05, -2.4, -4.9, 1.05)
     for s in (1, -1):
-        drum(bm, color, s * 3.0, 0.0, .1, -5.0, 1.3)
+        port(bm, color, s * 3.25, 0.0, .1, -5.5, 1.55, 1.55, .72)
         # exposed bracing from the stern block to the outboard drive
         for y in (-.5, -2.5):
             tube(bm, color, [(s * 1.3, y, .25), (s * 2.6, y - .2, .25)], .26, 4)
@@ -391,7 +395,7 @@ def engine(bm, color):
         # raked horn fin, the drive's blade
         rings = []
         for x, k in ((-.14, 0), (0, 1), (.14, 0)):
-            pts = [(-1.6, 1.0), (-3.8, 1.1), (-5.9, 3.0), (-4.5, 2.9)]
+            pts = [(-1.6, .6), (-3.8, .65), (-5.9, 3.0), (-4.5, 2.9)]
             c = (-3.6, 1.7)
             rings.append([(s * 3.0 + x, y if k else c[0] + (y - c[0]) * .93, z if k else c[1] + (z - c[1]) * .85)
                           for y, z in pts])

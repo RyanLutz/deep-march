@@ -13,6 +13,7 @@ import bmesh
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pirate_steppe_warlord as kit
+from pirate_draugr_ports import port, oar_bank
 from pirate_steppe_warlord import RED, GREEN, YELLOW, BLUE, loft, recess, tube, octo, deck_octo, drum, gunport
 
 
@@ -165,15 +166,17 @@ def bridge(bm, color):
 
 
 def engine(bm, color):
-    """Origin on the hull stern. A short wide block, four nozzles and three radiator blades a side."""
+    """Origin on the hull stern. A short wide block: three hexagon ports in a row, a row of oar ports on each flank
+    and three radiator blades a side."""
     front = [(x, 0, z) for x, _, z in section(*HULL[0])]
     loft(bm, color, [front, [(x * 1.08, -1.0, z * 1.05) for x, _, z in front],
                      [(x * 1.08, -3.2, z * 1.05) for x, _, z in front],
                      [(x * .9, -4.2, z * .85) for x, _, z in front]], RED,
          lambda s, i: GREEN if i == 7 and s == 1 else None)
+    for x, end in ((-4.15, 7.4), (0.0, 8.4), (4.15, 7.4)):
+        port(bm, color, "hex", x, -.4, -3.6, -end, 1.75, 1.6)
+    oar_bank(bm, color, 6.3, (7.0, 8.45), (-5.5, -4.7), -.4, .56, -3.4, .9)
     for s in (1, -1):
-        drum(bm, color, s * 5.2, -.6, -2.0, -8.4, 2.5)
-        drum(bm, color, s * 1.8, -1.0, -2.0, -7.2, 1.6)
         for y, out in ((-.8, 3.2), (-3.0, 2.6)):
             blade(bm, color, (s * 8.8, y, .4), (s * 8.8, y - 1.7, .4), (s * (9.6 + out), y - 2.6, 1.6))
 

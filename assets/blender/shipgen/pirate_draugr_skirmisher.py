@@ -9,6 +9,7 @@ Mesh audit exceptions (closed shells set into the body): shields, braid strands,
 import math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pirate_draugr_ports import port
 from pirate_draugr_thrall import (GREEN, RED, loft, drum, casemate, at, start, build, section, body, canopy, braid,
                                   shield)
 
@@ -34,12 +35,13 @@ def hull(bm, color):
 
 
 def engine(bm, color):
+    """Hexagon ports in a vertical pair on a tall stern; the lower one runs further aft, so both show from above."""
     front = section(KEYS, AFT)
-    rings = [front, [(x * 1.08, AFT - .6, z * 1.04) for x, _, z in front],
-             [(x * .86, AFT - 1.1, z * .8) for x, _, z in front]]
+    rings = [front, [(x * 1.02, AFT - .5, z * 1.45) for x, _, z in front],
+             [(x * .82, AFT - 1.1, z * 1.45) for x, _, z in front]]
     loft(bm, color, rings, RED, lambda s, i: GREEN if s == 0 and i in (1, 8) else None)
-    for s in (1, -1):
-        drum(bm, color, s * .6, 0, AFT - .6, AFT - 2.6, .55, 10)
+    for z, end in ((.56, 2.0), (-.54, 2.9)):
+        port(bm, color, "hex", 0, z, AFT - .7, AFT - end, .74, .46)
 
 
 def blade(bm, color):

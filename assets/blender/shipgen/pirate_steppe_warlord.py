@@ -8,9 +8,11 @@ Turrets are bare grey on a rust base ring, so they stand out from the armour.
 Extra closed shells set into a body (audit exceptions): ram collar, horns, braces, rails, barbettes, nozzle drums,
 gun ports, pipes, masts.
 """
-import json, math, os
+import json, math, os, sys
 import bpy, bmesh
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 SHIPS = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -383,16 +385,18 @@ def bridge(bm, color):
 
 
 def engine(bm, color):
-    """Origin on the hull stern. Four oversized nozzles out of a short armoured block."""
+    """Origin on the hull stern. A wide bank of rings out of a short armoured block."""
     front = section(HULL, -10)
     front = [(x, 0, z) for x, _, z in front]
     seg, _ = loft(bm, color, [front, [(x * 1.06, -1.2, z * 1.06) for x, _, z in front],
                               [(x * .92, -4.2, z * .9) for x, _, z in front]], RED,
                   lambda s, i: GREEN if s == 1 and i in ARMOUR | {0, 12, 13} and i != 13 else None)
     for s in (1, -1):
-        drum(bm, color, s * 4.3, .2, -2.0, -11.0, 2.35)
-        drum(bm, color, s * 1.55, -1.3, -3.0, -9.0, 1.5)
-        tube(bm, color, [(s * 4.2, -.6, 2.0), (s * 4.3, -2.6, 3.5), (s * 4.3, -5.6, 2.6)], .34, 6, GREEN)
+        tube(bm, color, [(s * 4.2, -.6, 2.0), (s * 4.3, -2.6, 3.5), (s * 4.3, -5.6, 1.7)], .34, 6, GREEN)
+    # one wide bank: three rings, all ending on one line
+    from pirate_steppe_nozzles import ring
+    for x in (-4.5, 0.0, 4.5):
+        ring(bm, color, x, -.1, -2.0, -10.2, 2.02)
     barbette(bm, color, 0, -2.6, 3.5, "small", 1.4)
 
 

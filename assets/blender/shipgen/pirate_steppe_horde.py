@@ -9,8 +9,9 @@ barbettes, gun ports, fins, masts.
 import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pirate_steppe_vanguard import (RED, GREEN, YELLOW, barbette, build, drum, gunport, hull_ring, loft, octo,
+from pirate_steppe_vanguard import (RED, GREEN, YELLOW, barbette, build, gunport, hull_ring, loft, octo,
                                     recess, scale, slot, surf_of, tube)
+from pirate_steppe_nozzles import pair
 
 # (y, half beam, deck height)
 HS = [(-8.0, 4.0, 1.9), (-4.0, 4.5, 2.1), (0.0, 4.2, 2.1), (4.0, 3.4, 1.8), (7.5, 2.4, 1.3), (10.0, 1.3, .7)]
@@ -101,9 +102,10 @@ def cupola(bm, color):
 def engine(bm, color):
     front = hull_ring(.2, 4.0, 1.9, 2.0, 1.1)
     loft(bm, color, [front, [(x, -2.6, z) for x, _, z in front], [(x * .82, -4.6, z * .82) for x, _, z in front]], RED)
-    drum(bm, color, 0.0, 0.0, -4.0, -8.6, 2.0, 12)
+    # staggered V of mirrored trapezoid pairs: the centre drive reaches far aft
+    pair(bm, color, 0.0, 0.0, -4.0, -9.8, 2.5, 1.45, .88)
     for s in (1, -1):
-        drum(bm, color, s * 4.4, -.1, -.6, -7.2, 1.65)
+        pair(bm, color, s * 4.6, -.1, -.6, -6.6, 1.85, 1.05, .68)
         for y in (-1.2, -3.8):
             tube(bm, color, [(s * 2.6, y, .5), (s * 4.0, y - .3, .4)], .45, 4)
         scale(bm, color, s * 3.0, s * 5.8, .4, -5.0, lambda x, yy: 1.5 - abs(abs(x) - 4.4) * .35, GREEN, .4, sink=.6)

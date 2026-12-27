@@ -69,3 +69,6 @@ Rust and bare scrap metal, welded spikes, cow-catcher ram plows, exhaust stacks,
 ## Engines (user, 2026-12-26)
 
 - Each faction has 2 or 3 unique engine shapes and ways to arrange them. Not one round nozzle for all. The Sol engine kit is the example of variety.
+
+- Engine colour (user, 2026-12-26): "I usually only paint the engine colors on vertical surfaces with normals facing backward, not the whole inside of the bell." Blue goes only on the flat back face of the throat. Bell walls are not blue.
+- Horde engines (user, 2026-12-26): trapezoids are paired and mirrored top and bottom. Hexagon and ring engines are also allowed.

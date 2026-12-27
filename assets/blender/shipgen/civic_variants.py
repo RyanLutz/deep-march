@@ -9,6 +9,9 @@ import numpy as np
 import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from civic_engines import mouth, one_face, point
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/civic_shuttle") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -25,6 +28,30 @@ for o in [o for o in bpy.data.objects if o.name not in keep]:
 for me in [m for m in bpy.data.meshes if not m.users]:
     bpy.data.meshes.remove(me)
 MATERIAL = bpy.data.objects["hull_A01"].data.materials[0]
+for name in ("nacelle_L_A01", "nacelle_R_A01"):
+    me = bpy.data.objects[name].data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    color = bm.loops.layers.color.get("Color")
+    floors = [f for f in bm.faces if len(f.verts) == 8 and tuple(round(c) for c in f.loops[0][color]) == BLUE]
+    for floor in floors:
+        lip = {v for e in floor.edges for f in e.link_faces if f != floor for v in f.verts} - set(floor.verts)
+        bmesh.ops.delete(bm, geom=list(floor.verts), context="VERTS")     # the floor and the throat walls
+        rim = bmesh.ops.contextual_create(bm, geom=[e for e in bm.edges if e.is_boundary and set(e.verts) <= lip])["faces"][0]
+        rim.smooth = True
+        for loop in rim.loops:
+            loop[color] = RED
+        bm.normal_update()
+        if rim.normal.y > 0:
+            rim.normal_flip()
+        mouth(bm, color, rim, "oval", 0.82, 0.5, depth=0.3, lip=0.12)
+    if floors:
+        for f in bm.faces:
+            f.smooth = True
+        for e in bm.edges:
+            e.smooth = len(e.link_faces) == 2 and e.calc_face_angle() < math.radians(32)
+        bm.to_mesh(me)
+    bm.free()
 
 
 # ── shells: (verts, faces, colours per face, sharp angle) ────────────────────
@@ -56,11 +83,10 @@ def section(y, w=1.0, lo=-1.2, hi=1.1, ridge=1.0, chine=0.0, belly=1.0):
     return [(x * w, y, z(v)) for x, v in pts]
 
 
-def rnd(x, z, y, rx, rz=None, n=12):
-    """Ring of n points across y."""
+def rnd(x, z, y, rx, rz=None, n=12, p=1.0):
+    """Ring of n points across y. p < 1 squares the ellipse toward a bar."""
     rz = rx if rz is None else rz
-    return [(x + rx * math.cos(a), y, z + rz * math.sin(a))
-            for a in (math.pi / n + i * 2 * math.pi / n for i in range(n))]
+    return [(x + u, y, z + v) for u, v in (point(math.pi / n + i * 2 * math.pi / n, rx, rz, p) for i in range(n))]
 
 
 def pod(x, z, stations, col=RED, bands=(), band_col=GREEN, n=12):
@@ -69,13 +95,20 @@ def pod(x, z, stations, col=RED, bands=(), band_col=GREEN, n=12):
                 lambda s, i: band_col if s in bands else None, sharp=38)
 
 
-def engine(x, z, stations, rx, rz, depth=0.35, col=RED, bands=(), n=12):
-    """pod() that ends in a nozzle: lip, green inner wall, blue bottom (the engine point). Aft = last station."""
-    y = stations[-1][0]
-    rings = [rnd(x, z, sy, a, b, n) for sy, a, b in stations]
-    rings += [rnd(x, z, y, rx * 0.82, rz * 0.82, n), rnd(x, z, y + depth, rx * 0.62, rz * 0.62, n)]
-    last = len(rings) - 2
-    return loft(rings, col, lambda s, i: GREEN if s == last or s in bands else None, sharp=28, cap1=BLUE)
+def engine(x, z, stations, rx, rz, depth=0.35, col=RED, bands=(), n=16, shape="oval"):
+    """Body along y that ends in a mouth: lip, green inner wall, blue bottom (the engine point). Aft = last station.
+    "slot" = flush bar; "ring" = blue annulus round a centre plug."""
+    y, p = stations[-1][0], 0.35 if shape == "slot" else 1.0
+    depth /= 3      # shallow bells, as civic_engines.mouth
+    rings = [rnd(x, z, sy, a, b, n, p) for sy, a, b in stations]
+    rings += [rnd(x, z, y, rx * 0.84, rz * (0.74 if shape == "slot" else 0.8), n, p), rnd(x, z, y + depth, rx * 0.72, rz * 0.66, n, p)]
+    wall = len(rings) - 2
+    paint_at, cap = {wall - 1: GREEN, wall: GREEN}, BLUE
+    if shape == "ring":
+        rings += [rnd(x, z, y + depth, rx * 0.4, rz * 0.38, n), rnd(x, z, y + depth * 0.15, rx * 0.3, rz * 0.28, n)]
+        paint_at.update({wall + 1: BLUE, wall + 2: GREEN})
+        cap = RED
+    return loft(rings, col, lambda s, i: paint_at.get(s) or (GREEN if s in bands else None), sharp=32, cap1=cap)
 
 
 def plate(outline, thick, col=RED, mid=None):
@@ -387,28 +420,25 @@ def cab_D(tier):
 
 
 def engine_B():
-    """Three nozzles in a row."""
-    out = [loft([section(-4, ridge=0.8), section(-4.9, 1.05, -1.0, 0.8)])]
-    for x, r in ((-1.45, 0.55), (0, 0.7), (1.45, 0.55)):
-        out.append(engine(x, -0.15, [(-4.5, r * 0.9, r * 0.9), (-5.2, r, r), (-6.1, r * 0.95, r * 0.95)], r * 0.95,
-                          r * 0.95, bands=(1,) if x == 0 else ()))
-    return out
+    """One flush slot bar, hidden in a wide flat tail."""
+    return [loft([section(-4, ridge=0.8), section(-4.9, 1.05, -1.0, 0.8)]),
+            engine(0, -0.1, [(-4.6, 1.9, 0.75), (-5.3, 2.05, 0.65), (-6.1, 1.95, 0.5)], 1.95, 0.5,
+                   depth=0.45, shape="slot")]
 
 
 def engine_C():
-    """One big bell."""
+    """One centre ring."""
     return [loft([section(-4, ridge=0.8), section(-4.7, 0.85)]),
-            engine(0, 0, [(-4.5, 1.0, 0.95), (-5.0, 1.15, 1.1), (-5.5, 0.95, 0.9), (-6.6, 1.45, 1.35)], 1.45, 1.35,
-                   depth=0.8, bands=(1,))]
+            engine(0, 0, [(-4.5, 1.0, 0.95), (-5.0, 1.15, 1.1), (-5.5, 1.1, 1.05), (-6.6, 1.45, 1.35)], 1.45, 1.35,
+                   depth=0.8, bands=(1,), n=20, shape="ring")]
 
 
 def engine_D():
-    """Four small nozzles, two over two."""
+    """Twin ovals, one each side of the centre post."""
     out = [loft([section(-4, ridge=0.8), section(-4.6, 1.0, -1.15, 1.05), section(-5.0, 0.9, -1.0, 0.9)])]
-    for x in (-0.9, 0.9):
-        for z in (-0.55, 0.45):
-            out.append(engine(x, z, [(-4.8, 0.5, 0.42), (-5.7, 0.55, 0.46)], 0.55, 0.46, depth=0.3))
-    out.append(block(0, -5.6, -4.8, 0.2, -1.05, 0.95, GREEN, 0.06))
+    for x in (-0.98, 0.98):
+        out.append(engine(x, -0.05, [(-4.8, 0.8, 0.55), (-5.7, 0.92, 0.62)], 0.92, 0.62, depth=0.4))
+    out.append(block(0, -5.5, -4.8, 0.16, -0.9, 0.85, GREEN, 0.05))
     return out
 
 
@@ -441,25 +471,25 @@ def wing_D():
 
 
 def nacelle_B():
-    """Two thin engines per side, one above the other (4 in all)."""
+    """Two thin oval engines per side, one above the other (4 in all)."""
     out = [block(1.55, -4.3, -2.9, 0.22, 0.5, 2.1, GREEN, 0.08)]
     for z in (1.15, 1.98):
-        out.append(engine(1.65, z, [(-2.2, 0.12, 0.12), (-2.8, 0.4, 0.38), (-5.4, 0.42, 0.4), (-6.3, 0.34, 0.32)],
-                          0.34, 0.32, depth=0.25, bands=(1,), n=10))
+        out.append(engine(1.72, z, [(-2.2, 0.14, 0.1), (-2.8, 0.55, 0.36), (-5.4, 0.6, 0.39), (-6.3, 0.54, 0.34)],
+                          0.54, 0.34, depth=0.3, bands=(1,), n=12))
     return out
 
 
 def nacelle_C():
-    """One wide flat engine on each shoulder."""
-    return [engine(1.85, 1.1, [(-1.4, 0.3, 0.06), (-2.6, 0.95, 0.36), (-4.8, 1.05, 0.4), (-5.6, 0.9, 0.34)],
-                   0.9, 0.34, depth=0.3, bands=(1,), n=16)]
+    """One flush slot bar on each shoulder."""
+    return [engine(1.85, 1.1, [(-1.4, 0.3, 0.14), (-2.6, 0.95, 0.36), (-4.8, 1.05, 0.4), (-5.6, 1.08, 0.36)],
+                   1.08, 0.36, depth=0.35, bands=(1,), shape="slot")]
 
 
 def nacelle_D():
-    """Outriggers: an engine on a strut, out to the side and aft."""
+    """Outriggers: a ring engine pod on a strut, out to the side and aft."""
     return [plate([(1.6, -3.9, 0.85), (3.5, -4.9, 0.85), (3.5, -4.1, 0.85), (1.6, -2.6, 0.85)], 0.28, GREEN),
-            engine(3.8, 0.75, [(-2.9, 0.1, 0.1), (-3.6, 0.55, 0.55), (-5.2, 0.62, 0.62), (-6.0, 0.4, 0.4),
-                               (-6.7, 0.52, 0.52)], 0.52, 0.52, bands=(1,))]
+            engine(3.8, 0.75, [(-2.9, 0.1, 0.1), (-3.6, 0.55, 0.55), (-5.2, 0.62, 0.62), (-6.0, 0.48, 0.48),
+                               (-6.7, 0.66, 0.66)], 0.66, 0.66, depth=0.4, bands=(1,), shape="ring")]
 
 
 # ── decoration. Each entry: ("stripe", [(x, y)…], width) ride on the top surface, ("light", x, y, r),

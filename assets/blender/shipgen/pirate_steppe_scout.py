@@ -1,14 +1,16 @@
 """Steppe Horde Scout (pirate swarm fighter, about 11 m). Builds content/ships/steppe_scout/kit.blend from nothing and
 writes ship.tres. Safe to run again.
     Blender -b --python pirate_steppe_scout.py
-Look: a horned beetle. Slots: hull (two gun cheeks, canopy, lamellar deck), engine (one big drive and two small),
+Look: a horned beetle. Slots: hull (two gun cheeks, canopy, lamellar deck), engine (three mirrored trapezoid pairs in a staggered V),
 horn_l/r (pincer rams), fin_l/r (short swept fins). Frame: +Y forward, +Z up, metres.
 Colours: RED = grey-brown primary, GREEN = rust-red lamellae, YELLOW canopy, BLUE engine throat.
 The helpers at the top are shared with pirate_steppe_outrider.py.
 """
-import json, math, os
+import json, math, os, sys
 import bpy, bmesh
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
 
@@ -320,9 +322,11 @@ def engine(bm, color):
     mid = [(x * 1.04, AFT - .7, z * 1.02) for x, _, z in front]
     rear = [(x * .8, AFT - 1.25, z * .78) for x, _, z in front]
     loft(bm, color, [front, mid, rear], RED, lambda s, i: GREEN if s == 0 and i in (0, 1, 8, 9) else None)
-    drum(bm, color, 0, -.02, AFT - .7, AFT - 3.1, .86, 12)
+    # staggered V of mirrored trapezoid pairs: the centre drive reaches far aft, the side drives stay short
+    from pirate_steppe_nozzles import pair
+    pair(bm, color, 0, -.02, AFT - .7, AFT - 3.3, 1.02, .6, .43)
     for s in (1, -1):
-        drum(bm, color, s * 1.12, -.3, AFT - .1, AFT - 2.0, .42, 8, 1)
+        pair(bm, color, s * 1.55, -.2, AFT - .1, AFT - 1.8, .66, .38, .31)
 
 
 def horn(bm, color):

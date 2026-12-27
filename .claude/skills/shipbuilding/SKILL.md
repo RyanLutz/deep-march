@@ -27,7 +27,7 @@ Files are in `assets/blender/shipgen/`. Use the checkout where the work is. Do n
 - Axes: +Y forward, +Z up, 1 unit = 1 m. A part's origin is at its joint face or attach flange.
 - **Joins are marked with empties, never by offsets in a script.** Every join is a pair of empties named `Mount_<place>` (`Mount_fore`, `Mount_aft`, `Mount_pod_l`, `Mount_pod_r`, `Mount_hull`). They sit on the joint face centre or the attach flange centre, no rotation. A part that joins a child carries its parent mount, the child carries its own mount, and the class data lists the pairs (`joins`). `ShipFactory` moves the child so the two empties meet. Blender scripts must not compute where a part goes on another part.
 - Hardpoint mounts are empty sockets with no weapon barrels. The game maps weapons to hardpoints. Fixed hardpoints cant 2 degrees toward the aim point. Built-in turrets turn and carry their hardpoints.
-- Nozzles are empty openings with no glow. The game draws engine glow at the engine points.
+- Nozzles are empty openings with no glow. The game draws engine glow at the engine points. Paint the engine colour only on flat, vertical throat faces with aft normals, never on the bell walls.
 - Never scale a picked part. Change the seat or the part instead.
 - Point math only: no booleans, no modifiers. Detail lives in baked images when needed (polygon budget in the spec).
 - Blender object names are global: add a suffix (`@<part id>`) when two parts share a name.

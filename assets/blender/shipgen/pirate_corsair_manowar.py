@@ -256,14 +256,23 @@ def sterncastle(bm, color):
 
 
 
-def barrel(bm, color, x, z, y0, y1, r, n=8, col=RED, band=GREEN):
-    """An open engine drum from y0 aft to y1: collar bands, a lip, a dark throat with a blue bottom."""
+# Corsair engine shapes: square, octagon, long rectangle. An outline is f(inset) -> [(x, z)].
+def rect(hw, hh):
+    return lambda t: [(hw - t, hh - t), (-hw + t, hh - t), (-hw + t, -hh + t), (hw - t, -hh + t)]
+
+
+def octagon(r):
+    return lambda t: [((r - t) * 1.08 * math.cos(math.pi * (i + .5) / 4), (r - t) * 1.08 * math.sin(math.pi * (i + .5) / 4))
+                      for i in range(8)]
+
+
+def nozzle(bm, color, shape, x, z, y0, y1, col=RED, band=GREEN, wall=.55):
+    """An open engine from y0 aft to y1: collar band, a lip, a sunk dark throat with a blue bottom."""
     L = y0 - y1
-    st = [(y0, r * .8), (y0 - L * .2, r * .8), (y0 - L * .24, r), (y0 - L * .5, r), (y0 - L * .54, r * .84),
-          (y1 + L * .2, r * .84), (y1 + L * .18, r * 1.08), (y1, r * 1.08), (y1, r * .76), (y1 + 1.1, r * .55)]
-    rings = [[(x + k * math.cos(2 * math.pi * (i + .5) / n), y, z + k * math.sin(2 * math.pi * (i + .5) / n))
-              for i in range(n)] for y, k in st]
-    loft(bm, color, rings, col, painter=lambda s, i: band if s in (2, 6, 7) else None, cap1=BLUE)
+    st = [(y0, .3), (y0 - L * .4, .3), (y0 - L * .44, 0), (y1 + L * .2, 0), (y1 + L * .18, -.25), (y1, -.25),
+          (y1, wall), (y1 + .47, wall + .1)]
+    loft(bm, color, [[(x + a, y, z + c) for a, c in shape(t)] for y, t in st], col,
+         painter=lambda s, i: band if s in (2, 4, 5) else GREEN if s == 6 else None, cap1=BLUE)
 
 
 def engine(bm, color):
@@ -274,15 +283,17 @@ def engine(bm, color):
     seg, caps = loft(bm, color, rings, GREEN, painter=lambda s, i: RED if i in (3, 4, 12, 13) else None)
     for k, col in ((1, RED), (6, GREEN), (10, GREEN), (15, RED)):
         plate(bm, color, seg[1, k], col, 0.2, 0.3)
-    for s in (1, -1):
-        barrel(bm, color, s * 4.0, -2.2, -3.0, -16.0, 2.9)
+    for x in (-2.3, 2.3):                                    # 2 x 2 block of square drives
+        for z in (.1, -4.3):
+            nozzle(bm, color, rect(2.15, 2.15), x, z, -3.0, -13.0)
+    nozzle(bm, color, rect(5.4, 1.15), 0.0, 3.35, 0.6, -8.0, col=GREEN, band=RED, wall=.45)   # stern gallery slot
+    for s in (1, -1):                                       # octagon side pods, uneven: captured from two ships
         if s > 0:
-            barrel(bm, color, 10.2, 0.4, 6.0, -11.5, 2.1)
+            nozzle(bm, color, octagon(2.5), 10.4, 0.4, 6.0, -11.5)
         else:
-            barrel(bm, color, -10.4, -0.8, 6.0, -15.0, 2.8, col=GREEN, band=RED)
-        box(bm, color, *sorted((s * 7.6, s * 9.6)), -2.0, 4.0, -.4, 1.2, GREEN)    # struts of the outer drums
+            nozzle(bm, color, octagon(3.0), -10.8, -0.8, 6.0, -15.0, col=GREEN, band=RED, wall=.7)
+        box(bm, color, *sorted((s * 7.6, s * 9.6)), -2.0, 4.0, -.4, 1.2, GREEN)    # struts of the outer pods
         rod(bm, color, (s * 10.2, 5.0, 0.4), (s * 9.0, 9.0, -.6), 1.0, .4, GREEN)
-    barrel(bm, color, 0.0, -4.6, -4.0, -12.0, 1.7)
 
 
 # ── solar array (right side; origin at the spar root, grows +X, swept aft and raised) ──

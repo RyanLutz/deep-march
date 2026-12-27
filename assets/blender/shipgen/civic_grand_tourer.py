@@ -15,6 +15,9 @@ import numpy as np
 import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from civic_engines import mouth, one_face
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/civic_grand_tourer") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -282,19 +285,6 @@ def tail_y(shape, x, hw):
     return -11.4
 
 
-def nozzle(bm, color, face, cowl, sc, lip, depth, ts):
-    """Cowl out of the tail face along its normal, a lip, then the throat inward with the BLUE engine-point face."""
-    bm.normal_update()
-    n = face.normal.copy()
-    tip = grow(bm, color, [face], lambda co, c: c + (co - c) * sc + n * cowl, RED)
-    bm.normal_update()
-    bmesh.ops.inset_region(bm, faces=tip, thickness=lip, use_even_offset=True)
-    paint(bm, color, tip, RED)
-    yf = max(v.co.y for f in tip for v in f.verts)      # the throat floor is square to the ship axis: every engine point fires aft
-    bottom = grow(bm, color, tip, lambda co, c: Vector((c.x + (co.x - c.x) * ts, yf + depth, c.z + (co.z - c.z) * ts)), GREEN)
-    paint(bm, color, bottom, BLUE)
-
-
 def engine(shape, tier):
     rows = [(JOINT_Y, 2.6, ZS, ZB)] + ENGINE[shape]
     rings = [hull_ring(r[0], r[1], r[2], r[3]) for r in rows]
@@ -302,29 +292,30 @@ def engine(shape, tier):
     rings.append([(x, tail_y(shape, abs(x), thw), z) for x, _, z in hull_ring(-12.0, thw, tz, tb)])
     bm, color, seg = ring_bm(rings, lambda s, i: GREEN if i == 11 else None, back=False)
     v = seg["v"][-1]       # tail ring R0..R5, L5..L0
-    if shape == "B":       # one slot the full width of the tail, with a lip, bowed aft
+    if shape == "B":       # one flush slot bar the full width of the tail, bowed aft
         wall = bm.faces.new(v[::-1])
-        bm.normal_update()
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        bmesh.ops.inset_region(bm, faces=[wall], thickness=0.06, use_even_offset=True)
-        jobs = [(wall, 0.3, 1.0, 0.05, 0.5, 0.92)]
+        mouth(bm, color, wall, "slot", 2.0, 0.34, cx=0, cz=-0.08, depth=0.55, lip=0.09, n=24,
+              yfun=lambda x, z: tail_y(shape, abs(x), thw))
     else:
-        if shape == "A":   # two angular tails, one each side of the V
+        if shape == "A":   # two ovals, one in each side of the V
             parts = [[v[0], v[1], v[2], v[3], v[4], v[5]], [v[6], v[7], v[8], v[9], v[10], v[11]]]
             mid = [v[5], v[6], v[11], v[0]]
-            cowls = (0.4, 0.4)
-        else:              # a big nozzle in the middle that reaches 1.5 m past the two small ones on the flanks
+        else:              # a centre ring that reaches 1.5 m past the two small ovals on the flanks
             parts = [[v[0], v[1], v[4], v[5], v[6], v[7], v[10], v[11]], [v[1], v[2], v[3], v[4]], [v[7], v[8], v[9], v[10]]]
             mid = None
-            cowls = (2.1, 0.6, 0.6)
         faces = [bm.faces.new(q) for q in parts]
         if mid:
             bm.faces.new(mid)
         bm.normal_update()
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        jobs = [(f, c, 1.0, 0.05, 0.5, 0.92) for f, c in zip(faces, cowls)]
-    for job in jobs:
-        nozzle(bm, color, *job)
+        if shape == "A":
+            for f in faces:
+                mouth(bm, color, f, "oval", 0.9, 0.45, cowl=0.4, depth=0.55, lip=0.1, flare=1.0)
+        else:
+            mouth(bm, color, faces[0], "ring", 1.0, 0.5, cx=0, cowl=2.1, depth=0.6, lip=0.11, flare=1.0)
+            for f in faces[1:]:
+                mouth(bm, color, f, "oval", 0.5, 0.34, cowl=0.6, depth=0.45, lip=0.08, flare=1.0)
     if tier >= 2:              # intake vents in the lower flanks
         for i in (3, 7):
             recess(bm, color, [seg[0, i], seg[1, i]], 0.1, 0.1, RED)
@@ -721,6 +712,7 @@ ship_class = "civic_grand_tourer"
 display_name = "Grand Tourer"
 class_type = "corvette"
 size_class = &"corvette"
+roles = Array[StringName]([&"striker"])
 description = "Civic Transit Union corvette built from the kit (lower hull, deck, engine, prongs, quarters). Parts set the role: police, courier, gate service. Numbers from assets/blender/shipgen/civic_grand_tourer.py."
 """
 with open(DIR + "ship.tres", "w") as f:

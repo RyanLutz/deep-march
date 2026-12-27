@@ -2,7 +2,7 @@
 nothing and writes ship.tres. Safe to run again.
     Blender -b --python pirate_steppe_outrider.py
 Look: a drawn horse bow. A long arrow fuselage; each wing sweeps back and curls forward again into a horn.
-Slots: hull (lamellar arrow, canopy, one small deck turret), engine (twin long drives), wing_l/r (bow wing with a
+Slots: hull (lamellar arrow, canopy, one small deck turret), engine (two stacked-slit pods on outboard booms), wing_l/r (bow wing with a
 fixed gun at the root). Helpers and frame: pirate_steppe_scout.py.
 """
 import math, os, sys
@@ -10,8 +10,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 import bmesh
 from mathutils import Vector
-from pirate_steppe_scout import (RED, GREEN, YELLOW, BLUE, loft, pull, recess, tube, drum, casemate, section,
+from pirate_steppe_scout import (RED, GREEN, YELLOW, BLUE, loft, pull, recess, tube, casemate, section,
                                  fuselage, start, new_bm, mesh_of, build)
+from pirate_steppe_nozzles import port, slits
 
 AFT = -3.4
 # (y, half width, top, chine z, bottom)
@@ -43,11 +44,14 @@ def engine(bm, color):
     mid = [(x * 1.02, AFT - .8, z * .95) for x, _, z in front]
     rear = [(x * .5, AFT - 1.9, z * .6) for x, _, z in front]
     loft(bm, color, [front, mid, rear], RED, lambda s, i: GREEN if s == 0 and i in (1, 8) else None)
+    # outboard booms: a pod of two stacked slits at the end of each, its blade on top
     for s in (1, -1):
-        drum(bm, color, s * 1.2, -.08, AFT + .1, AFT - 4.1, .72, 10)
-        # a swept rust blade on each drive
-        loft(bm, color, [[(s * 1.2 + dx, y, z) for y, z in ((AFT - .6, .45), (AFT - 2.6, .5), (AFT - 3.9, 1.7),
-                                                          (AFT - 3.0, 1.7))] for dx in (-.07, .07)], GREEN)
+        loft(bm, color, [[(s * x, y, -.08 + z) for y, z in ((AFT - .2, -.2), (AFT - .5, .22), (AFT - 1.6, .22),
+                                                            (AFT - 1.9, -.2))] for x in (.4, 2.0)], RED)
+        port(bm, color, s * 2.3, -.08, AFT + .3, AFT - 1.6, .98, .98, .96, throat=False)
+        slits(bm, color, s * 2.3, -.08, AFT - 1.0, AFT - 4.1, .92, .9, 2)
+        loft(bm, color, [[(s * 2.3 + dx, y, z) for y, z in ((AFT - .3, .7), (AFT - 2.6, .7), (AFT - 3.9, 1.9),
+                                                          (AFT - 3.0, 1.9))] for dx in (-.07, .07)], GREEN)
 
 
 def wing(bm, color):

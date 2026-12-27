@@ -8,7 +8,8 @@ Extra closed shells set into a body (audit exceptions): knot strands, round shie
 import os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pirate_draugr_longship import RED, GREEN, drum, gunport, kit, knot, loft, shield, slot
+from pirate_draugr_longship import RED, GREEN, gunport, kit, knot, loft, shield, slot
+from pirate_draugr_ports import port
 from pirate_steppe_vanguard import hull_ring, octo, recess, surf_of
 
 # (y, half beam, deck height): a broad stern body, a thin haft, a swelling at the blade
@@ -78,12 +79,12 @@ def sponson(bm, color):
 
 # ── engine (origin on the hull stern, runs aft) ──────────────────────────────
 def engine(bm, color):
+    """Tall oval ports in a row of three, the middle one longest."""
     front = hull_ring(.2, 3.0, 1.4, 1.3, .7)
-    loft(bm, color, [front, [(x, -1.6, z) for x, _, z in front], [(x * .85, -2.8, z * .85) for x, _, z in front]], RED,
+    loft(bm, color, [front, [(x, -1.6, z) for x, _, z in front], [(x * .98, -2.8, z * .9) for x, _, z in front]], RED,
          lambda s, i: GREEN if s == 1 and i in LIGHT else None)
-    drum(bm, color, 0.0, 0.0, -2.4, -5.4, 1.25, 12)
-    for s in (1, -1):
-        drum(bm, color, s * 2.4, -.1, -1.4, -4.6, 1.0)
+    for x, end in ((-2.1, 4.7), (0.0, 5.5), (2.1, 4.7)):
+        port(bm, color, "oval", x, 0.0, -2.4, -end, .72, 1.25)
 
 
 BERSERKER = {

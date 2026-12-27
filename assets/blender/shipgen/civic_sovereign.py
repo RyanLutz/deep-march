@@ -14,6 +14,9 @@ import json, math, os
 import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from civic_engines import mouth, one_face
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/civic_sovereign") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -374,13 +377,6 @@ def eng_ring(y, w, hi, lo, t, end):
     return [tuple(Vector(a).lerp(Vector(b), t)) for a, b in zip(base, tgt)]
 
 
-def cowl(bm, color, face, depth=1.0, lip=0.3):
-    bmesh.ops.inset_individual(bm, faces=[face], thickness=lip, use_even_offset=True)
-    c = face.calc_center_median()
-    caps = pull(bm, color, [face], GREEN, lambda co: c + (co - c) * 0.8 + Vector((0, depth, 0)))
-    paint(color, caps, BLUE)
-
-
 def engine(bm, color, tier, stations, end, cuts, length, role):
     rings = [eng_ring(*st, end) if len(st) == 5 else hring(*st) for st in stations]
     lf = loft(bm, color, rings, lambda k: 14 - k, painter=lambda s, i: GREEN if i == 15 else None)
@@ -413,7 +409,15 @@ def engine(bm, color, tier, stations, end, cuts, length, role):
     c0 = sum((f.calc_center_median() for f in faces), Vector()) / len(faces)
     caps = pull(bm, color, faces, RED, lambda co: c0 + Vector((co.x - c0.x, 0, 0)) * 0.94 + Vector((0, co.y - c0.y, co.z - c0.z)) * 0.9 + Vector((0, -length, 0)))
     for cap in sorted(caps, key=lambda f: f.calc_center_median().x):
-        cowl(bm, color, cap)
+        x = cap.calc_center_median().x
+        if role == "A":
+            mouth(bm, color, cap, "oval", 1.45, 0.95, depth=1.0, lip=0.18)
+        elif role == "B":
+            mouth(bm, color, cap, "slot", 1.3, 0.4, depth=0.9, lip=0.12)
+        elif abs(x) < 0.5:
+            mouth(bm, color, cap, "ring", 1.0, 1.0, depth=1.0, lip=0.16)
+        else:
+            mouth(bm, color, cap, "oval", 0.76, 0.48, depth=0.8, lip=0.14)
 
 
 def lobe(cx, r, n=8, a0=100):
@@ -423,21 +427,21 @@ def lobe(cx, r, n=8, a0=100):
 
 
 def engine_A(bm, color, tier):
-    """Cruise: two large drives in one stern fairing."""
+    """Cruise: two wide oval drives in one stern fairing."""
     end = lobe(1.7, 1.55)
     engine(bm, color, tier, [(0, 1, 2, -2.2), (-1.8, .96, 1.85, -2.1, .3), (-3.6, .93, 1.5, -1.8, .75), (-5.2, .93, 1.5, -1.6, 1)],
            end, ("mid",), 2.6, "A")
 
 
 def engine_B(bm, color, tier):
-    """Luxury: four equal small drives, one fairing."""
-    end = [(.85, .9), (1.7, .9), (2.6, .9), (3.45, .7), (3.45, -.7), (2.6, -.9), (1.7, -.9), (.85, -.9)]
+    """Luxury: two halves of a flush slot bar, one fairing."""
+    end = [(.35, .9), (1.4, .9), (2.5, .9), (3.45, .7), (3.45, -.7), (2.5, -.9), (1.4, -.9), (.35, -.9)]
     engine(bm, color, tier, [(0, 1, 2, -2.2), (-1.6, .98, 1.8, -2.1, .3), (-3.4, .95, 1.3, -1.6, .75), (-5.2, .95, 1.0, -1.1, 1)],
-           end, ("mid", "outer"), 2.4, "B")
+           end, ("mid",), 2.4, "B")
 
 
 def engine_C(bm, color, tier):
-    """Heavy escort: one large drive and two small, behind an armour belt, one fairing."""
+    """Heavy escort: a centre ring and two ovals, behind an armour belt, one fairing."""
     end = [(.6, 1.45), (1.45, .8), (2.3, .75), (3.1, .45), (3.1, -.45), (2.3, -.75), (1.45, -.8), (.6, -1.45)]
     engine(bm, color, tier, [(0, 1, 2, -2.2), (-1.8, .98, 1.9, -2.1, .3), (-3.5, .95, 1.5, -1.8, .75), (-5.2, .95, 1.4, -1.5, 1)],
            end, ("outer",), 2.6, "C")
@@ -524,7 +528,7 @@ def fantail_C(bm, color, tier):
         pull(bm, color, [lf.seg[r, 1] for r in (2, 3)], GREEN, lambda c: c + Vector((0.4, 0, 0.8)))
     c = lf.caps[1].calc_center_median()
     cap = pull(bm, color, [lf.caps[1]], RED, lambda co: c + (co - c) * 0.8 + Vector((0, -1.6, 0)))[0]
-    cowl(bm, color, cap, 0.8, 0.25)
+    mouth(bm, color, cap, "oval", 0.7, 0.95, depth=0.8, lip=0.14)
 
 
 # ── Blender objects ──────────────────────────────────────────────────────────
@@ -800,6 +804,7 @@ ship_class = "civic_sovereign"
 display_name = "Sovereign"
 class_type = "frigate"
 size_class = &"frigate"
+roles = Array[StringName]([&"escorted"])
 base_value = {base_price}
 description = "Civic Transit Union superyacht frigate built from the kit (hull, bridge, promenade, engine, galleries, fantails). Each part has a role; numbers from assets/blender/shipgen/civic_sovereign.py."
 {dump(data)}core_size = "large"

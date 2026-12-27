@@ -74,11 +74,12 @@ class Part:
             rings.append([p + (u * sx * w + v * sz * h) * 0.5 * k for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
         self.loft(rings, col)
 
-    def nozzle(self, x, z, y0, y1, r, n=12):
-        """Open engine drum from y0 aft to y1: a fat lip, a dark inner wall and a blue bottom (the engine point)."""
-        st = [(y0, r), (y1 + 2.4, r), (y1 + 2.4, r * 1.1), (y1, r * 1.1), (y1, r * .82), (y1 + 1.6, r * .7)]
-        self.loft([[(x + rad * math.cos(2 * math.pi * (i + .5) / n), y, z + rad * math.sin(2 * math.pi * (i + .5) / n))
-                    for i in range(n)] for y, rad in st], RED, cap1=BLUE)
+    def nozzle(self, outline, x, z, y0, y1, lip=.55, col=RED):
+        """Open engine from y0 aft to y1. outline(grow) -> [(x, z)]. A lip, a dark sunk wall, a blue bottom (the
+        engine point)."""
+        st = [(y0, 0), (y1 + lip * 3, 0), (y1 + lip * 3, .35), (y1, .35), (y1, -lip), (y1 + .53, -lip - .1)]
+        self.loft([[(x + a, y, z + c) for a, c in outline(g)] for y, g in st], col,
+                  painter=lambda s, i: GREEN if s == 4 else None, cap1=BLUE)
 
     def spike(self, base, direction, length, width, col=GREEN, thick=None):
         """A welded blade: a diamond root, one point. The root sits 0.3 m inside the surface."""
@@ -392,9 +393,12 @@ def citadel():
     # two stacks with equal bands
     for x, h in ((-3.0, 19.6), (2.8, 19.0)):
         st = [(4.0, 2.2), (h - 2.2, 2.2), (h - 2.2, 2.8), (h, 2.8), (h, 1.8), (h - 1.4, 1.7)]
-        octa_ring(p, x, -7.0, st, cap=BLUE)
+        square = x < 0          # uneven stacks: a square box stack and a drum stack
+        kw = {"n": 4} if square else {}
+        k = 1.25 if square else 1.0     # a 4-gon needs a larger radius to read as wide as the drum
+        octa_ring(p, x, -7.0, [(z, r * k) for z, r in st], cap=GREEN, **kw)
         for z in (8.0, 11.0, 14.0):
-            octa_ring(p, x, -7.0, [(z, 2.55), (z + .7, 2.55)], col=GREEN)
+            octa_ring(p, x, -7.0, [(z, 2.55 * k), (z + .7, 2.55 * k)], col=GREEN, **kw)
     # pipes from the drums to the base of the tower, flanged at both ends
     for x in (-5.0, -3.4, 4.6, 6.0):
         p.pipe([(x, -10.6, 1.2), (x, -8.4, 1.2), (x, -8.4, 4.0), (x, -5.8, 4.0)], .55, GREEN if x in (-3.4, 4.6) else RED)
@@ -452,16 +456,33 @@ def crane():
     return p
 
 
+# Warlord engine shapes: oil drum, square box, exhaust pipe bundle. An outline is f(grow) -> [(x, z)].
+def round_(r, n=12):
+    return lambda g: [((r + g) * math.cos(2 * math.pi * (i + .5) / n), (r + g) * math.sin(2 * math.pi * (i + .5) / n))
+                      for i in range(n)]
+
+
+def rect(hw, hh):
+    return lambda g: [(hw + g, hh + g), (-hw - g, hh + g), (-hw - g, -hh - g), (hw + g, -hh - g)]
+
+
 # ── engine (origin on the hull aft end) ──────────────────────────────────────
 def engine():
     p = Part()
     p.loft([[(x, y, z) for x, z in ((w, WALL), (w, -2.0), (w - 4.0, KEEL), (-w + 4.0, KEEL), (-w, -2.0), (-w, WALL))]
             for y, w in ((.5, 14.6), (-3.2, 15.2), (-4.4, 14.2))])
+    # uneven mixed set: a long square box to port, an oil drum amidships, a bundle of exhaust pipes to starboard
+    p.nozzle(rect(3.9, 3.7), -9.4, -.6, -3.6, -15.0, .8)
+    p.nozzle(round_(3.9), 0.0, -.6, -3.6, -12.4, .8)
+    p.loft([[(9.4 + a, y, -.6 + c) for a, c in rect(3.9, 3.7)(0)] for y in (-3.6, -5.8)], GREEN)     # bundle manifold
+    for dx, dz, y1 in ((-1.95, 1.85, -13.0), (1.95, 1.85, -16.0), (-1.95, -1.85, -15.0), (1.95, -1.85, -11.5)):
+        p.nozzle(round_(1.6, 8), 9.4 + dx, -.6 + dz, -5.6, y1, .4)
+    p.loft([[(9.4 + a, y, -.6 + c) for a, c in rect(3.7, 3.55)(0)] for y in (-8.6, -9.4)], GREEN)    # pipe clamp
     for x in (-9.4, 0.0, 9.4):
-        p.nozzle(x, -.6, -3.6, -14.0, 4.0)
-        for y in (-5.6, -8.4):          # equal rings on every drum
-            p.loft([[(x + 4.35 * math.cos(2 * math.pi * (i + .5) / 12), yy, -.6 + 4.35 * math.sin(2 * math.pi * (i + .5) / 12))
-                     for i in range(12)] for yy in (y, y - .8)], GREEN)
+        for y in (-5.6, -8.4):          # bands on the box, hoops on the drum
+            if x < 9:
+                shape = rect(4.25, 4.05) if x < 0 else round_(4.3)
+                p.loft([[(x + a, yy, -.6 + c) for a, c in shape(0)] for yy in (y, y - .8)], GREEN)
         for dx in (-1.3, 1.3):          # feed pipes: drum to transom to the tower side
             p.pipe([(x + dx, -7.0, 2.8), (x + dx, -7.0, 5.0), (x + dx, .4, 5.0)], .55, RED if dx < 0 else GREEN)
         p.box(x - 2.2, x + 2.2, -1.0, .8, 3.8, 5.8, RED)

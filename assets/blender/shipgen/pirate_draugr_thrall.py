@@ -10,6 +10,7 @@ import math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector
+from pirate_draugr_ports import port
 from pirate_steppe_scout import (RED, GREEN, YELLOW, BLUE, loft, pull, recess, drum, casemate, at, start, build)
 
 
@@ -82,13 +83,13 @@ def hull(bm, color):
 
 
 def engine(bm, color):
+    """Hexagon ports in a row of three, the middle one longest, on a widened flat stern."""
     front = section(KEYS, AFT)
-    rings = [front, [(x * 1.06, AFT - .5, z * 1.06) for x, _, z in front],
-             [(x * .8, AFT - .9, z * .8) for x, _, z in front]]
+    rings = [front, [(x * 1.25, AFT - .4, z * 1.06) for x, _, z in front],
+             [(x * 1.55, AFT - .9, z * .8) for x, _, z in front]]
     loft(bm, color, rings, RED, lambda s, i: GREEN if s == 0 and i in (1, 8) else None)
-    drum(bm, color, 0, 0, AFT - .5, AFT - 2.1, .62, 10)
-    for s in (1, -1):
-        drum(bm, color, s * .78, -.1, AFT - .1, AFT - 1.45, .27, 8, 1)
+    for x, end in ((-1.12, 1.7), (0, 2.2), (1.12, 1.7)):
+        port(bm, color, "hex", x, -.02, AFT - .6, AFT - end, .47, .4)
 
 
 def spike(bm, color):

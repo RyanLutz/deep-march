@@ -4664,3 +4664,6 @@ C5 measurement (headless, server only, 250 AI ships + 750 asteroids): ungrouped 
 - Six Draugr kits (one version per part); Kagan and Jormungandr got role `striker`. Spec updated: yes.
 - Draugr behavior (data): screen ships attack, strikers run up, charge through the target and repeat; no retreat. New OrderCharge, ConditionChargeDone, doctrine flag fire_on_the_move; test_hub/draugr_1. Spec updated: yes (system-ai_commander).
 - E1 built: SystemDisruption component, damage type emp, EMP pulse guns. New field WeaponDefinition.damage_type; the E2 "only lasers cut cables" rule must exclude damage type emp. A warp to another location clears disruption (not decided). Spec updated: yes (tethers, damage resolution, weapons).
+
+## 2026-12-26 — Faction engine shapes
+- Each faction has 2 or 3 engine shapes and arrangements (user). All 22 Union and pirate classes rebuilt. Sol unchanged. Spec updated: no (style files hold the rule).

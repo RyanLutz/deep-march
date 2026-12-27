@@ -15,6 +15,9 @@ import json, math, os
 import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from civic_engines import mouth, one_face
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/civic_atlas") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -130,18 +133,6 @@ def oval(faces, kx=0.8, kz=0.8, flat=False):
             v.co.y = c.y
 
 
-def nozzle(bm, color, faces, kx, kz, cowl, depth, flare=1.12, taper=1.0):
-    """A nozzle out of a region of the stern wall (plane y = const): rim, cowl, lip, throat to a blue bottom."""
-    bmesh.ops.inset_region(bm, faces=faces, thickness=0.16, depth=0, use_even_offset=True)
-    oval(faces, kx, kz, flat=True)
-    caps = step(bm, color, faces, RED, (0, -cowl * 0.6, 0), (taper, 1, taper))
-    caps = step(bm, color, caps, RED, (0, -cowl * 0.4, 0), (flare, 1, flare))
-    bmesh.ops.inset_region(bm, faces=caps, thickness=0.14, depth=0, use_even_offset=True)
-    paint(color, {f for v in {v for c in caps for v in c.verts} for f in v.link_faces if f not in caps}, GREEN)
-    caps = step(bm, color, caps, GREEN, (0, depth, 0), (0.8, 1, 0.8))
-    paint(color, caps, BLUE)
-
-
 def cut(bm, a, b):
     return bmesh.ops.connect_verts(bm, verts=[a, b])["edges"][0]
 
@@ -160,40 +151,11 @@ def plate(bm, y):
     return [f for f in bm.faces if len(f.verts) >= 6 and all(abs(v.co.y - y) < 1e-4 for v in f.verts)]
 
 
-def circle12(face, c, r):
-    """Put the 12 points of a face on an even circle (centre c = (x, z), radius r), keeping their order round the face.
-    A cell left of the middle is solved as its mirror image, so that both sides of a part match."""
-    vs = list(face.verts)
-    assert len(vs) == 12, len(vs)
-    m = -1 if c[0] < -0.5 else 1
-    ang = lambda v: math.atan2(v.co.z - c[1], m * (v.co.x - c[0]))
-    vs.sort(key=ang)
-    a = [ang(v) for v in vs]
-    tar = [-math.pi + math.pi / 12 + k * math.pi / 6 for k in range(12)]
-
-    def err(s):
-        return sum(abs((a[k] - tar[(k + s) % 12] + math.pi) % (2 * math.pi) - math.pi) for k in range(12))
-    s = min(range(12), key=lambda s: (round(err(s), 6), s))
-    for k, v in enumerate(vs):
-        t = tar[(k + s) % 12]
-        v.co.x, v.co.z = c[0] + m * r * math.cos(t), c[1] + r * math.sin(t)
-
-
-def nozzle12(bm, color, face, r, cowl, bell, depth):
-    """A cell of the stern wall (12 points) becomes an even round ring, a short cowl that wraps the nozzle, the bell
-    lip that shows out of the cowl, and the throat down to a blue floor."""
-    vs = face.verts
-    xs, zs = [v.co.x for v in vs], [v.co.z for v in vs]
-    c = ((min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2)
-    bmesh.ops.inset_region(bm, faces=[face], thickness=0.08, depth=0, use_even_offset=True)
-    circle12(face, c, r)
-    caps = step(bm, color, [face], RED, (0, -cowl * 0.55, 0), (0.98, 1, 0.98))
-    caps = step(bm, color, caps, RED, (0, -cowl * 0.45, 0), (0.95, 1, 0.95))
-    caps = step(bm, color, caps, RED, (0, -bell, 0), (1.1, 1, 1.1))
-    bmesh.ops.inset_region(bm, faces=caps, thickness=0.1, depth=0, use_even_offset=True)
-    paint(color, {f for v in {v for c_ in caps for v in c_.verts} for f in v.link_faces if f not in caps}, GREEN)
-    caps = step(bm, color, caps, GREEN, (0, depth, 0), (0.85, 1, 0.85))
-    paint(color, caps, BLUE)
+def nozzle(bm, color, faces, kx, kz, cowl, depth):
+    """One oval mouth at the end of a barrel, out of a region of the stern wall."""
+    face = one_face(bm, faces)
+    xs, zs = [v.co.x for v in face.verts], [v.co.z for v in face.verts]
+    mouth(bm, color, face, "oval", (max(xs) - min(xs)) / 2 * kx, (max(zs) - min(zs)) / 2 * kz, cowl=cowl, depth=depth, lip=0.12)
 
 
 def pick(bm, seg, rows, vec, dot=0.6):
@@ -405,30 +367,14 @@ def engine(shape, tier, side):
     bm.verts.ensure_lookup_table()
     bm.edges.ensure_lookup_table()
 
-    def halve_all(cells):       # every edge of the cells once: 6 points become 12
-        pairs = {frozenset(e.verts) for f in cells for e in f.edges}
-        for p in pairs:
-            a, b = tuple(p)
-            bmesh.utils.edge_split(bm.edges.get((a, b)), a, 0.5)
-
-    if shape == "A":        # two bells, each 45 percent of the stern width, one in each half of the wall
+    if shape == "A":        # twin ovals, one in each half of the wall
         cut(bm, R[0], R[7])
-        split_edge(bm, R[0], R[7], 5)
         for f in plate(bm, ye):
-            nozzle12(bm, color, f, 1.3, 1.0, 0.5, 1.6)
-    elif shape == "B":      # four, in a square, they fill the stern
-        mr = split_edge(bm, R[3], R[4], 2)[0]
-        ml = split_edge(bm, R[10], R[11], 2)[0]
-        cut(bm, R[0], R[7])
-        c = split_edge(bm, R[0], R[7], 2)[0]
-        for m in (mr, ml):
-            f = [f for f in plate(bm, ye) if m in f.verts and c in f.verts][0]
-            bmesh.utils.face_split(f, c, m)
-        cells = plate(bm, ye)
-        halve_all(cells)
+            mouth(bm, color, f, "oval", 1.35, 0.9, cowl=1.0, depth=1.2, lip=0.15)
+    elif shape == "B":      # one centre ring that fills the stern
         for f in plate(bm, ye):
-            nozzle12(bm, color, f, 1.0, 1.0, 0.5, 1.5)
-    else:                   # one bell (2.4 m) and two jets (1.2 m), all in one fairing
+            mouth(bm, color, f, "ring", 1.7, 1.7, cx=0, cowl=1.0, depth=1.2, lip=0.2, n=24)
+    else:                   # one oval in the middle and two flush slot bars on the low wings
         cuts = []
         for a, b, near in ((R[1], R[2], R[1]), (R[6], R[5], R[6]), (R[13], R[12], R[13]), (R[8], R[9], R[8])):
             fac = (1.3 - abs(near.co.x)) / abs(a.co.x - b.co.x)
@@ -436,11 +382,11 @@ def engine(shape, tier, side):
         for u, v in ((cuts[0], cuts[1]), (cuts[2], cuts[3])):
             f = [f for f in plate(bm, ye) if u in f.verts and v in f.verts][0]
             bmesh.utils.face_split(f, u, v)
-        cells = plate(bm, ye)
-        halve_all([f for f in cells if abs(sum(v.co.x for v in f.verts) / len(f.verts)) > 1.3])
         for f in plate(bm, ye):
-            big = abs(sum(v.co.x for v in f.verts) / len(f.verts)) < 1.3
-            nozzle12(bm, color, f, 1.2 if big else 0.6, 1.2 if big else 0.9, 0.6 if big else 0.4, 1.8 if big else 1.2)
+            if abs(sum(v.co.x for v in f.verts) / len(f.verts)) < 1.3:
+                mouth(bm, color, f, "oval", 1.2, 1.5, cowl=1.2, depth=1.4, lip=0.15)
+            else:
+                mouth(bm, color, f, "slot", 1.0, 0.35, cowl=0.4, depth=0.8, lip=0.08)
     if tier >= 2:           # stern wings out of the side walls
         span, sweep_ = {2: (2.2, 1.6), 3: (3.8, 2.8)}[tier]
         y0 = STERNS[shape][1][0]
@@ -506,7 +452,7 @@ def hold(shape, tier, side, aft):
         for f in aftf:
             for v in f.verts:
                 v.co.y = y0
-        nozzle(bm, color, aftf, 0.7, 0.62, 2.4, 1.0)
+        nozzle(bm, color, aftf, 0.9, 0.62, 2.4, 1.0)
         if tier >= 3:       # a tail fin on the pod roof, out of its rear
             pull(bm, color, [seg[4, i] for i in (3, 4, 5)], GREEN, lambda co: Vector((co.x, co.y * 0.9 - 0.9, co.z + 0.8)))
         if tier >= 2:       # the swivel ring on the pod roof
@@ -877,6 +823,7 @@ ship_class = "civic_atlas"
 display_name = "Atlas"
 class_type = "frigate"
 size_class = &"frigate"
+roles = Array[StringName]([&"escorted"])
 description = "Civic Transit Union road train built from the kit (hull spine, cab, engine, fore and aft load pairs, roof rig). Part roles: freighter, tug, express. Numbers from assets/blender/shipgen/civic_atlas.py."
 '''
     with open(DIR + "ship.tres", "w") as f:

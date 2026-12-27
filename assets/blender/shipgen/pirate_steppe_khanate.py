@@ -7,8 +7,9 @@ armoured drive nacelles.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pirate_steppe_warlord import (RED, GREEN, YELLOW, ARMOUR, loft, recess, tube, octo, deck_octo, drum, section,
+from pirate_steppe_warlord import (RED, GREEN, YELLOW, ARMOUR, loft, recess, tube, octo, deck_octo, section,
                                    lamellar, bracing, spike, barbette, gunport, build)
+from pirate_steppe_nozzles import port, ring, slits
 
 # (y, deck half width, half beam, deck z, side bottom z, keel z)
 HULL = [(-16, 3.4, 7.6, 3.4, -2.0, -3.6), (-7, 3.8, 8.6, 3.8, -2.2, -4.2), (2, 3.6, 8.2, 3.7, -2.2, -4.0),
@@ -70,11 +71,11 @@ def engine(bm, color):
         bm.verts.ensure_lookup_table()
         for v in bm.verts[start:]:
             v.co.x += s * 6.6
-        drum(bm, color, s * 6.6, -.1, -9.0, -18.0, 2.9, True, 12)
-        drum(bm, color, s * 1.7, -.6, -4.0, -11.0, 1.55)
+        slits(bm, color, s * 6.9, -.1, -9.0, -18.0, 2.7, 2.7, 3)     # outboard: three stacked slits each
         for y in (-3.2, -7.0):
             tube(bm, color, [(s * 4.2, y, 2.2), (s * 1.2, y - 1.6, 2.4)], .28, 4)
         tube(bm, color, [(s * 3.9, -1.0, 2.8), (s * 3.0, -4.0, 3.6), (s * 1.8, -6.0, 1.6)], .36, 6, GREEN)
+    ring(bm, color, 0.0, -.6, -4.0, -11.5, 2.3)                       # centre: one ring
     barbette(bm, color, 0, -4.2, 4.0, "medium", 2.2)
 
 
@@ -100,7 +101,7 @@ def flank(bm, color):
     recess(bm, color, [seg[s, i] for s in range(4) for i in (4,)], .2, .3, RED)
     for v in bm.verts:
         v.co.x += FLANK_X
-    drum(bm, color, FLANK_X, -.2, -8.6, -12.6, 1.7)
+    port(bm, color, FLANK_X, -.2, -8.6, -12.6, 1.9, 1.9, 1.15)
     for y in (-6.6, -.6):
         spike(bm, color, (FLANK_X + 4.0, y, -.1), (FLANK_X + 6.4, y - 2.6, .2), .6)
     gunport(bm, color, FLANK_X, 10.6, -.1, .95, 6.0)
