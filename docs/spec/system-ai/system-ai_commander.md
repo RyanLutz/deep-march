@@ -43,9 +43,9 @@ A ship in a group obeys its commander's order. With no order it behaves as `syst
 | Tactic | resource in or beside the doctrine | phases; per phase one order for each role, and end conditions |
 | Faction | `data/factions/<id>.tres` | the doctrine ids that its group types use |
 
-- **Order:** one small script each. First set: move, attack, form up, hold, withdraw. Added: orbit.
+- **Order:** one small script each. First set: move, attack, form up, hold, withdraw. Added: orbit, charge.
 - **Condition:** one small script each. First set: hostile contact, strength ratio, own losses, distance to
-  target, target destroyed, time in phase.
+  target, target destroyed, time in phase. Added: charge done.
 - **Role:** a tag such as screen, striker, anchor or escorted. It comes from ship data (class or kit part), never
   from a class name in a tactic. A ship with no matching tag takes the doctrine's default role.
 - **Ability** (grapple, jammer and similar): a tag from a fitted module. Not in the first build.
@@ -131,8 +131,11 @@ Until pirate ships exist, hostile test groups use the placeholder raider (`axum-
   (circle the target at `distance_m` without an attack order; every think the goal is `step_deg` ahead of
   the ships of the role). An attack order already circles the target while it fires
   (`system-ai_behavior.md`, maintain distance); the AI profile sets how wide and how fast.
+  Charge (a move to a point `through_m` past the target, on the line ships → target. The point is
+  fixed when the order is first given in a phase, so the heading does not follow the target).
   Conditions (each can be inverted): hostile contact, strength ratio, own losses, distance to target,
-  target destroyed, time in phase. Target priorities: nearest, weakest, armed, cargo.
+  target destroyed, time in phase, charge done (the first ship of each charge is within `within_m`
+  of its fixed point). Target priorities: nearest, weakest, armed, cargo.
 
 **Rules.**
 - A role key `*` in a phase means every ship that no other key names. A tactic is eligible when every
@@ -145,7 +148,11 @@ Until pirate ships exist, hostile test groups use the placeholder raider (`axum-
   takes the ships inside `detection_range` (volumes that see all ships cost too much physics time).
   Hostiles come from faction relations; under a move order it starts no fight of its own; its leash starts where an engagement starts.
 - A group that is hostile to a player's faction is also in the `enemies` group, so escorts hunt it.
-- A phase with no target sends no move, orbit or attack order.
+- A phase with no target sends no move, orbit, charge or attack order.
+- A phase end may name its own phase. The phase starts again, so a charge takes a new fixed point.
+- Doctrine `fire_on_the_move`: a group ship under a move order fires at a hostile contact that is inside
+  `engage_distance` and inside the fire angle of its nose. The order and the flight do not change.
+  Without the flag a ship under a move order does not fire.
 - At each phase change the commander sends the orders of the new phase again, also one that equals an
   order of an earlier phase.
 - Withdraw: the ships fly away from the contacts toward the location edge. A ship leaves the location
@@ -177,6 +184,18 @@ from the target, strikers move to 90° off that line at 800 m; (3) strike, 20 s:
 Tactic `harass` (no screen or no striker): all attack. Retreat for good at 50 % losses. Priorities: armed,
 nearest. No ramming, no boarding. No raid rules. Roles: scout, outrider, vanguard `screen`; horde, warlord,
 khanate `striker`. The strike starts on time, not on a proof that the target chases.
+
+**Draugr Raiders doctrine** `draugr_raiders` (traffic type `warband`, AI profile `warband`). Signature:
+the only heavy chargers, and they never retreat (`docs/ideas/faction-pirate.md`). No retreat condition.
+`fire_on_the_move`. Tactic `spearhead` (needs a striker): (1) run up, 8 s: strikers move to 1200 m from
+the target, all other ships attack; (2) charge: strikers charge to 900 m past the target, the others
+attack. The charge starts again when it is done (300 m from the point) or after 30 s, so the strikers
+turn and charge back. Tactic `swarm` (no striker): all attack. Priority: nearest. No ram damage,
+grapple or boarding (not built). Roles come from ship data: Thrall, Skirmisher, Longship `screen`;
+Berserker, Jarl, Drakkar, Jormungandr `striker`.
+
+**Draugr test group.** `test_hub/draugr_1`: one `traffic_path` site, owner `draugr_raiders`, traffic type
+`warband`, 7 ships (2 Thralls, Skirmisher, Longship, 2 Berserkers, Jarl).
 
 **Test group.** `test_hub/horde_1`: one `traffic_path` site, owner `steppe_horde`, with `traffic_type`
 `warband` and 6 ships in the site params (2 scouts, outrider, vanguard, 2 Horde raiders).

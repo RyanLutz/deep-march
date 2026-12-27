@@ -254,7 +254,8 @@ override, `max_warp_speed`, `exclusion_margin`, `min_distance`, `arrival_distanc
 has taken since the charge started (sum of every `ship_damaged.amount` for that ship: shield and
 hull, §7) reaches `interrupt_damage` (`"damage"`, F5 2026-11-27: was one hit above the threshold,
 which no weapon reached: autocannon 8, pulse laser 15, beam per frame). `begin_charge` resets the
-sum to 0. Also: the player cancels (`"input"`: `request_warp(&"")`, an empty id, cancels the requester's charge — P3); power cannot pay `charge_energy_rate` (`"power"`). The
+sum to 0. Also: the player cancels (`"input"`: `request_warp(&"")`, an empty id, cancels the requester's charge — P3); power cannot pay `charge_energy_rate` (`"power"`). Also: a system of the ship is sporadic or disabled (`"disrupted"`, user 2026-12-26,
+`system-tethers_and_disruption.md` §3), so a warp never removes disruption. The
 `"exclusion"` reason is removed (no star in any location).
 
 ---

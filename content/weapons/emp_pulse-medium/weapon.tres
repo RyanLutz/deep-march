@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weapon_id = "emp_pulse_medium"
+display_name = "Medium EMP Pulse Gun"
+archetype = "energy_pulse"
+damage_type = "emp"
+description = "Pulse gun. Drains shields fast. Without a shield, hits disrupt the ship systems. No hull damage."
+size = "medium"
+power_draw = 10.0
+price = 6000
+stats = {
+"component_damage_ratio": 0.0,
+"damage": 30,
+"damage_per_second": 0,
+"disruption_per_hit": 0.25,
+"fire_rate": 2.5,
+"heat_per_second": 0,
+"heat_per_shot": 18,
+"linger_duration": 0.05,
+"muzzle_speed": 1200,
+"power_per_second": 0,
+"power_per_shot": 14,
+"projectile_lifetime": 0.1,
+"range": 400
+}
+assets = {
+"model": "../autocannon-medium/autocannon-medium.glb"
+}
+effects = {
+"beam": {
+"color": Color(0.7, 0.5, 1, 0.45),
+"flicker_hz": 30.0,
+"flicker_intensity": 0.5,
+"id": "beam_laser",
+"width": 1.0
+},
+"muzzle_flash": {
+"color": Color(0.7, 0.5, 1, 1),
+"id": "muzzle_lazer",
+"size": 3.0,
+"sustained": false
+}
+}

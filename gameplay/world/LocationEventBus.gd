@@ -43,6 +43,7 @@ signal ship_spawned(ship: Node)                                                 
 signal shield_depleted(ship: Node)                                                # [I+M]
 signal hull_critical(ship: Node, percent: float)                                  # [I+M]
 signal ship_damaged(victim: Node, attacker: Node, amount: float)                  # [I+M]
+signal system_state_changed(ship: Node, system: StringName, state: StringName)    # [I] Ship (server): normal, sporadic, disabled (system-tethers_and_disruption.md §9)
 
 # ─── AI ────────────────────────────────────────────────────────────────────────
 signal ai_state_changed(ship_id: int, old_state: String, new_state: String)       # [I]

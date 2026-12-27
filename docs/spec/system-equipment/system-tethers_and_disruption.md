@@ -1,0 +1,153 @@
+# Tethers and System Disruption — System Specification
+*Tier 2 — System Authority. Status: APPROVED 2026-12-26. Phase E1 built 2026-12-26; E2 to E4 not built.*
+
+Related: `system-weapons_and_projectiles.md`, `phase-damage_resolution.md`, `system-physics`, `system-loadout.md`,
+`system-ship_identification.md`, `docs/ideas/weapons-and-equipment.md`, `docs/ideas/towing.md`.
+
+Items marked **(proposal)** were Claude's choice. The user approved them on 2026-12-26.
+
+## 1. User decisions (2026-12-26)
+
+1. Grapple and tractor beam are similar tools with similar uses, but they are different.
+2. Grapple: a physical cable that is fired. It yanks. Enough force breaks it, then it is fired again. It does not
+   work while the target's shields are up. An electrified grapple can disable a ship.
+3. Tractor beam: a constant force. A ship with more thrust escapes, so EMP it first.
+4. Targets of both: ships, wrecks and cargo, asteroids.
+5. Break free: shoot the line or the launcher, or pull hard with thrust.
+6. Grapple: in a fire group, aimed with the mouse. Tractor beam: target, then press a hotkey.
+7. Ships have partial disable effects per system, with sporadic behavior.
+8. Shots do not break a tractor beam. Only lasers break cables.
+
+## 2. Rules
+
+- Tethers move bodies only with forces. No code writes position, rotation or velocity (core principle).
+- Every tether pulls both ends with equal and opposite force. The heavier body moves less.
+- Server only. Clients draw the line and the effects from server state.
+- All values are data.
+
+## 3. System disruption
+
+A ship has these systems:
+
+| System | Effect while off |
+|---|---|
+| `engines` | no translation thrust |
+| `steering` | no steering torque |
+| `weapons` | cannot fire; turrets do not turn |
+| `shields` | shield absorbs nothing and does not regenerate; the shield value is kept |
+| `sensors` | detection range falls to a data fraction; the target lock drops |
+| `power` | no power regeneration |
+
+Each system has a **disruption** value from 0 to 1. Disruption falls over time (`recover_per_sec`, per size class).
+
+| State | When | Behavior |
+|---|---|---|
+| Normal | below `sporadic_from` (0.25) | full function |
+| Sporadic | from `sporadic_from` to 1 | the system cuts out in short random pulses; more disruption gives a larger off share |
+| Disabled | reaches 1 | off, until disruption falls below `restart_below` (0.5) |
+
+- Pulse length is random between `pulse_min_sec` and `pulse_max_sec` (0.1 to 0.6 s). The server rolls it.
+- Sporadic `engines` stutter. Sporadic `steering` drifts. Sporadic `weapons` skip shots. Sporadic `shields` flicker.
+- Disruption never damages hull and never destroys a ship.
+- Disruption interrupts a warp charge while any system is sporadic or disabled (user, 2026-12-26).
+- A dead-engine ship keeps its momentum and drifts.
+- State lives in one component on the ship. `Ship` and `WeaponComponent` ask it "is this system on now?".
+- Not saved: disruption is zero after a load.
+
+**As built (E1):**
+
+- Component `gameplay/entities/SystemDisruption.gd`, one per `Ship`; server only.
+- Pulses: at each pulse start the system is off with a chance equal to its disruption.
+- `engines` off also stops the flight assist (alignment drag) and the linear drag, so the ship keeps its momentum.
+- `sensors` off: the AI detection range is `sensor_range_fraction` (0.25) of normal, an ordered target outside it
+  gets no fire (the order stays), and a guided missile launches with no lock. The player has no sensor range yet.
+- `weapons` off also holds gimbals, not only turrets.
+- A disrupting hit counts as an attack (`ship_damaged` with amount 0).
+- A warp to another location rebuilds the ship, so disruption becomes zero.
+
+Sources: EMP (§4), electrified grapple (§6). Later sources (component damage D-4, hazards, Null swarms) use the
+same call: `disrupt(system, amount)`.
+
+## 4. EMP weapon
+
+- A weapon with damage type `emp`: `vs_shields` high, `vs_hull` 0.
+- **(proposal)** Against shields it only drains the shield. A hit with no shield left adds disruption to all systems.
+  This matches "no bleed-through".
+- **(proposal)** First item: `emp_pulse`, a small and a medium pulse gun, fired like a pulse laser.
+- Stat `disruption_per_hit`. Larger target size classes scale it down (data).
+
+## 5. Tether base (shared)
+
+| Field | Meaning |
+|---|---|
+| `range_m` | maximum length at attach |
+| `line_hp` | damage a cable takes from lasers before it breaks (cables only) |
+| `power_draw_per_sec` | power while attached; no power releases it |
+
+- A tether links a ship hardpoint to any physics body. On a static body only the user's ship moves.
+- It ends on: release, break, power empty, launcher or target destroyed, warp of either end.
+- One hardpoint holds one tether.
+- Only lasers (`energy_beam`, `energy_pulse`) damage a cable: it is a segment that laser hits test against.
+  Bullets, missiles and EMP pass it. Nothing damages a tractor beam.
+- Destroying the launcher needs hardpoint damage (D-4, not built). Until then only a cable can be cut, and a tractor beam ends only by distance or power.
+
+## 6. Grapple
+
+- A hook projectile with a muzzle speed. It can miss.
+- It attaches only if the target's shield is 0 or off. A raised shield bounces the hook.
+- A shield that regenerates later does not release an attached hook **(proposal)**.
+- Cable: slack when shorter than its length. When stretched, a stiff spring with damping pulls. This gives the yank.
+- Force applies at the hook point, so it can turn the target.
+- It breaks when tension passes `break_force`. Hard thrust and speed can do that.
+- Reel: hold fire to shorten the cable at `reel_speed_mps`, up to `reel_force` **(proposal)**.
+- Release: the key `tether_release` **(proposal)**.
+- After a break or release it waits `reload_sec`, then it can fire again.
+- **Electrified grapple:** a second item. While attached it adds disruption per second to all systems of the target.
+
+## 7. Tractor beam
+
+- The player selects a target and presses `tractor_toggle` (**(proposal)** key T). It locks at once.
+- It needs the target detected, in range and inside the mount's fire arc.
+- It works through shields.
+- It pulls toward `hold_distance_m` with a constant force `pull_force`, with damping near the hold point.
+- No tension break. A ship whose thrust is larger than `pull_force` moves away; beyond `range_m` the beam drops.
+- Shots on the beam do nothing. Break free by destroying the launcher (D-4) or by pulling away.
+
+## 8. Data
+
+- Grapple, electrified grapple and tractor beam are items on a hardpoint, in `content/weapons/<id>/weapon.tres`, with
+  `archetype` `grapple` or `tractor`. A tractor beam is never in a fire group.
+- Disruption values: `data/disruption_config.tres`.
+- New damage type: `data/damage_types/emp.tres`.
+
+## 9. Signals (instance `LocationEventBus`)
+
+| Signal | Meaning |
+|---|---|
+| `tether_attached(owner, hardpoint_id, body)` | a hook or beam took hold |
+| `tether_ended(owner, hardpoint_id, reason)` | released, broken, no power, lost |
+| `system_state_changed(ship, system, state)` | normal, sporadic or disabled |
+
+Player input goes through `GameEventBus` requests and the `RequestRouter` ownership check.
+
+## 10. Player feedback
+
+- HUD: each disrupted system with its state; tether state and cable tension.
+- World: cable or beam line; electric arcs on a disrupted ship.
+
+## 11. Build phases
+
+| Phase | Contents | Done when |
+|---|---|---|
+| E1 | disruption component, `emp` damage type, EMP gun | headless check: states, recovery, each system effect |
+| E2 | tether base, grapple, electrified grapple | headless check: shield bounce, equal force, break, disable |
+| E3 | tractor beam | headless check: pull, hold, escape by thrust |
+| E4 | HUD and visuals | the user tests in `test_hub` |
+
+`PhysicsOnlyCheck` gains no new lines. Performance metric: `Physics.tethers`.
+
+## 12. Not in this build
+
+- AI use of the tools and of EMP (Rust Warlords, Corsairs): commander ability tags later.
+- Boarding, towing to a station, salvage rules.
+- Cargo demand and drop.

@@ -4,7 +4,7 @@ extends Node
 ## lines and quits. One check per "done when" line: C1 relations, C2 a CTU patrol attacks one target
 ## together, C3 flank / escort / withdraw, C4 a raid travels from a source system and arrives.
 ## The raid doctrine is test only, set on the Civic Transit Union at run time. The Steppe Horde checks
-## use Civic Transit Union ships as stand-ins for the role tags screen and striker.
+## and Draugr Raiders checks use Civic Transit Union ships as stand-ins for the role tags screen and striker.
 ## Run wrapped for the physics-only rule:
 ## Godot --headless --path . res://test/PhysicsMotionCheck.tscn -- --target res://test/CommanderCheck.tscn --max-sec 400
 
@@ -26,6 +26,7 @@ func _ready() -> void:
 	await _check_patrol()
 	await _check_convoy()
 	await _check_horde()
+	await _check_draugr()
 	await _check_raid()
 	_log("RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
@@ -236,6 +237,60 @@ func _check_horde() -> void:
 	for i in [2, 3, 4]:
 		ships[i].queue_free()
 	_expect(await _wait(func() -> bool: return lost.has(last), 90.0), "H the fight turns: the group leaves by thrust")
+	await _end(inst)
+
+
+# The Draugr Raiders doctrine: screen attacks, strikers run up, charge through, charge back, no retreat.
+func _check_draugr() -> void:
+	var def := LocationDirectory.get_definition(&"test_hub/draugr_1")
+	var entries: Array = LocationSpawner.traffic_of(def) if def != null else []
+	var f := ContentRegistry.get_faction("draugr_raiders")
+	var doctrine: Doctrine = ContentRegistry.get_doctrine(&"draugr_raiders")
+	_expect(entries.size() == 1 and entries[0].faction == &"draugr_raiders" and int(entries[0].count) == 7
+		and entries[0].ships.size() == 7 and f.doctrines.get(String(entries[0].traffic_type), "") == "draugr_raiders",
+		"D the test location has one Draugr group of 7 with a doctrine")
+	_expect(doctrine.retreat == null, "D the doctrine has no retreat condition")
+
+	var inst := _instance(&"zz_cmd/draugr")
+	var ships: Array = []
+	for i in 5:
+		var cls := "civic_roadster" if i < 3 else "civic_grand_tourer"
+		ships.append(_ship(inst, cls, cls + "_a", "draugr_raiders", Vector3(i * 80 - 160, 0, 0), entries[0].ai_profile))
+	var screen: Array = ships.slice(0, 3)
+	var striker: Ship = ships[3]
+	var target := _ship(inst, "civic_roadster", "civic_roadster_a", Session.local_record().faction, Vector3(0, 0, -900))
+	# Test-only: no ship contact. A charge hits its target; the contact correction of the solver is
+	# more than the step bound of PhysicsMotionCheck.
+	for s: Ship in ships + [target]:
+		s.collision_mask = 0
+	var c := Commander.create(inst, "draugr_raiders", doctrine, ships)
+	var attacking := await _wait(func() -> bool:
+		return screen.all(func(s: Ship) -> bool: return _ai(s)._current_state == AIController.State.TACTICAL_ATTACK), 10.0)
+	_expect(attacking and c.phase.id == &"run_up" and striker.get_node("AIPilot").has_tactical_order(),
+		"D run up: the screen attacks, the striker takes distance")
+	var charging := await _wait(func() -> bool: return c.phase != null and c.phase.id == &"charge" and not c.charges.is_empty(), 15.0)
+	_expect(charging, "D charge starts")
+	if not charging:
+		await _end(inst)
+		return
+	var first: Vector3 = c.charges[&"striker"]
+	var side := (first - c.focus_pos()).normalized()
+	_expect((striker.global_position - target.global_position).dot(side) < 0.0, "D the charge point is past the target")
+	var seen := {"fired": false, "near": INF, "moved": false}
+	var passed := await _wait(func() -> bool:
+		seen.fired = seen.fired or striker.input_fire[0]
+		seen.near = minf(seen.near, striker.global_position.distance_to(target.global_position))
+		if c.charges.has(&"striker") and c.charges[&"striker"] != first:
+			return true
+		return false, 40.0)
+	_expect(seen.near < 250.0, "D the striker flies through the target (nearest %.0f m)" % seen.near)
+	_expect(seen.fired, "D the striker fires while it charges")
+	_expect(passed and c.phase.id == &"charge" and (c.charges[&"striker"] - c.focus_pos()).dot(side) < 0.0,
+		"D it turns and charges back")
+	for i in [1, 2, 4]:
+		ships[i].queue_free()
+	await get_tree().create_timer(3.0).timeout
+	_expect(not c.retreating and c.members().size() == 2, "D no retreat after 60 % losses")
 	await _end(inst)
 
 

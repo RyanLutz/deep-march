@@ -17,3 +17,7 @@
 - Sharp edges only where a form really breaks (window rims, chines, joint rims). Other edges are smooth; no sharp edge that ends in the middle of a smooth face.
 - Joint faces: every shape of a slot has the same ring of points at its seat, in the same place, with the same colour split. The parent has the matching ring. Side parts have a root collar that lies on the hull side and goes in 5 to 15 cm.
 - Check: `mesh_audit.py` (shells, open edges, needles, bent quads, gaps between joined parts) and `wires.py` (picture of the edges) in `assets/blender/shipgen/`.
+
+## Engines (user, 2026-12-26)
+
+- Each faction has 2 or 3 unique engine shapes and ways to arrange them. Not one round nozzle for all. The Sol engine kit is the example of variety.

@@ -49,6 +49,7 @@ graphify update .
 - `test/FixedCantCheck.tscn` — headless check that a fixed hardpoint cants up to ±2° toward the aim point
 - `test/CommanderCheck.tscn` — headless check of the AI commander and raid director (relations, patrol attacks together, flank, escort, withdraw, raid from a source system; no faction, class or tactic id in system code)
 - `test/TurretCheck.tscn` — headless check that a built-in turret aims within its arc, its hardpoints share the yaw, and other hardpoints still aim alone
+- `test/DisruptionCheck.tscn` — headless check of system disruption (states, recovery, hysteresis, each system effect) and the EMP gun
 - `test/TurretImportCheck.tscn` — headless check that turrets from a real parts.blend (`test/turret_parts/`, made by its `make_parts.py`) import under their hull parts, share meshes, carry weapons and aim
 - `test/MuzzleHeightCheck.tscn` — windowed check that a shot from a muzzle 1.6 m up is drawn there and falls to the plane
 - `test/GuidedHitCheck.tscn` — headless check that a guided missile hits and damages a ship

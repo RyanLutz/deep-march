@@ -21,6 +21,7 @@ var phase_time := 0.0
 ## Unit vector target → group, taken when the phase starts (flank bearings are off this line).
 var phase_dir := Vector3.BACK
 var retreating := false
+var charges: Dictionary = {}   # order key → fixed goal of an OrderCharge, this phase
 
 var _initial := 0
 var _bus: LocationEventBus
@@ -65,7 +66,7 @@ func _ready() -> void:
 			s.add_to_group("enemies")   # escorts hunt this group
 		var ai := s.get_node_or_null("AIController") as AIController
 		if ai != null:
-			ai.join_group(group_id)
+			ai.join_group(group_id, doctrine.fire_on_the_move)
 
 
 func _physics_process(delta: float) -> void:
@@ -163,6 +164,19 @@ func distance_to_focus() -> float:
 		for s: Ship in members():
 			best = minf(best, _xz(s.global_position).distance_to(focus_pos()))
 	return best
+
+
+## Distance the slowest charge of this phase still has to go (INF = no charge).
+func charge_left() -> float:
+	var left := -INF
+	for key: StringName in charges:
+		var first := INF
+		for id: int in (_sent[key][1] if _sent.has(key) else []):
+			var s := _reg.get_entity(id) as Ship
+			if s != null:
+				first = minf(first, _xz(s.global_position).distance_to(charges[key]))
+		left = maxf(left, first)
+	return left if left >= 0.0 else INF
 
 
 func strength_ratio() -> float:
@@ -370,6 +384,7 @@ func _enter_phase(id: StringName) -> void:
 	phase_time = 0.0
 	target_destroyed = false
 	_sent.clear()   # another phase may have given these ships other orders since
+	charges.clear()
 	if phase == null:
 		tactic = null
 		var ids := _ids(members())

@@ -418,3 +418,5 @@ have cores). Reference pictures: `docs/ideas/faction-pirate-*-classes.*`, the la
   medium and large are the small model scaled 1.6 and 2.4 times, `assets/blender/shipgen/make_cannons.py`).
 
 **Steppe Horde fleet (2026-12-26).** Scout, Outrider, Vanguard, Horde, Warlord, Khanate and Kagan are kit classes (`pirate_steppe_*.py`), one version per part.
+
+**Draugr fleet (2026-12-26).** Thrall, Skirmisher, Longship, Berserker, Jarl, Drakkar and Jormungandr are kit classes (`pirate_draugr_*.py`), one version per part.

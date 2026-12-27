@@ -27,8 +27,9 @@ func _on_hazard_damage(target: Node, amount: float, bypass_shields: bool, _sourc
 		return
 	var hull := amount
 	var absorbed := 0.0
-	if not bypass_shields and "shield_hp" in target and target.shield_hp > 0.0:
-		absorbed = minf(amount, target.shield_hp)
+	var shield := _shield_of(target)
+	if not bypass_shields and shield > 0.0:
+		absorbed = minf(amount, shield)
 		hull = amount - absorbed
 		target.shield_hp -= absorbed
 		if "time_since_last_hit" in target:
@@ -78,16 +79,14 @@ func _resolve(position: Vector3, weapon_id: String, owner_id: int, target: Node)
 	# 3. Damage type multipliers — data/damage_types/<type>.tres (weapons spec §11).
 	# Missile archetypes share one damage type, same mapping as ProjectileManager.
 	var damage_type_id: String = "missile" if archetype.begins_with("missile") else archetype
+	if not weapon_data.damage_type.is_empty():
+		damage_type_id = weapon_data.damage_type
 	var damage_type: DamageTypeData = _content_registry.get_damage_type(damage_type_id) if _content_registry else null
 	var vs_shields: float = damage_type.vs_shields if damage_type else 1.0
 	var vs_hull: float = damage_type.vs_hull if damage_type else 1.0
 
 	# 4. Shield absorption
-	var shield_hp: float = 0.0
-	if target.has_method("get_shield"):
-		shield_hp = target.get_shield()
-	elif "shield_hp" in target:
-		shield_hp = target.shield_hp
+	var shield_hp := _shield_of(target)
 
 	var shield_absorbed: float = 0.0
 	var remaining_damage: float = raw_damage
@@ -99,10 +98,7 @@ func _resolve(position: Vector3, weapon_id: String, owner_id: int, target: Node)
 
 		# Update target shield
 		var new_shield_hp: float = maxf(0.0, shield_hp - shield_absorbed)
-		if target.has_method("set_shield"):
-			target.set_shield(new_shield_hp)
-		elif "shield_hp" in target:
-			target.shield_hp = new_shield_hp
+		target.shield_hp = new_shield_hp
 
 		# Any hit, shield or hull, resets the shield regen delay (weapons spec §7, D-2).
 		if "time_since_last_hit" in target:
@@ -133,7 +129,13 @@ func _resolve(position: Vector3, weapon_id: String, owner_id: int, target: Node)
 		target.apply_damage(hull_damage, owner_id)
 	# F5: shield hits count as damage taken too (warp interrupt sum, combat lock, stance, hit flash).
 	var taken := shield_absorbed + hull_damage
-	if taken > 0.0 and _event_bus:
+	# Disruption (system-tethers_and_disruption.md §4): only a hit that found no shield.
+	var disruption := float(stats.get("disruption_per_hit", 0.0))
+	var disrupts := disruption > 0.0 and shield_hp <= 0.0 and target is Ship
+	if disrupts:
+		(target as Ship).disrupt_all(disruption * (target as Ship).disruption_scale())
+		(target as Ship).time_since_last_hit = 0.0
+	if (taken > 0.0 or disrupts) and _event_bus:   # a disrupting hit is an attack, also with amount 0
 		_event_bus.ship_damaged.emit(target, attacker_node, taken)
 
 	if hardpoint != null and hardpoint_damage > 0.0:
@@ -163,6 +165,12 @@ func _resolve(position: Vector3, weapon_id: String, owner_id: int, target: Node)
 			faction = target.faction
 		if _event_bus:
 			_event_bus.ship_destroyed.emit(target, target.global_position if target is Node3D else position, faction)
+
+static func _shield_of(target: Node) -> float:
+	if target is Ship:
+		return (target as Ship).active_shield()
+	return target.shield_hp if "shield_hp" in target else 0.0
+
 
 ## One mining beam tick (system-mining.md §5): whole units go from the body to the hold of the firing ship.
 ## Fractions add up per ship (meta), so two beams mine twice as fast.

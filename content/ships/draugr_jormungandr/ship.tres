@@ -8,6 +8,7 @@ ship_class = "draugr_jormungandr"
 display_name = "Jormungandr"
 class_type = "capital"
 size_class = &"frigate"
+roles = Array[StringName]([&"striker"])
 base_value = 152000
 description = "Draugr Raiders dreadnought: a hammer prow on a serpent spine caged in ribs, and a stern citadel. Numbers from assets/blender/shipgen/pirate_draugr_jormungandr.py."
 base_stats = {"cargo_volume": 250, "hp": 600, "mass": 3000, "max_speed": 180, "linear_drag": 0.6, "angular_drag": 3, "steering_brake": 0.5, "alignment_drag_base": 0.3, "thruster_force": 480000, "torque_thrust_ratio": 0.22, "gyration_radius": 1.6, "max_torque": 32000, "power_capacity": 420, "power_regen": 70}

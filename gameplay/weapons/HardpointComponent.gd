@@ -60,7 +60,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if owner_ship != null and owner_ship.replica:
 		return   # heat and aim come from the server (system-netcode.md §5.1.3)
-	if turns():
+	if turns() and (owner_ship == null or owner_ship.system_on(&"weapons")):
 		var base := _base_forward()
 		set_aim_yaw(base.signed_angle_to(get_aim_direction(), Vector3.UP) if base != Vector3.ZERO else 0.0)
 	# Passive cooling runs always, also during the overheat lockout (weapons spec §7, D-1).

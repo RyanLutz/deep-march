@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DisruptionConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/DisruptionConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sporadic_from = 0.25
+restart_below = 0.5
+pulse_min_sec = 0.1
+pulse_max_sec = 0.6
+sensor_range_fraction = 0.25
+recover_per_sec = {
+&"capital": 0.06,
+&"corvette": 0.1,
+&"cruiser": 0.07,
+&"drone": 0.12,
+&"fighter": 0.12,
+&"frigate": 0.08,
+&"shuttle": 0.12
+}
+hit_scale = {
+&"capital": 0.15,
+&"corvette": 0.6,
+&"cruiser": 0.25,
+&"drone": 1.0,
+&"fighter": 1.0,
+&"frigate": 0.35,
+&"shuttle": 1.0
+}

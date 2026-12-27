@@ -90,7 +90,7 @@ One Resource class for every archetype: `WeaponDefinition` (`core/resources/Weap
 | `effects` | Dictionary | Effect ids, colours and scales (muzzle flash, trail, beam) |
 
 **Damage tuning:** `DamageTypeData` (`vs_shields`, `vs_hull`), one file per damage type in
-`/data/damage_types/` (`ballistic`, `energy_beam`, `energy_pulse`, `missile`), loaded by
+`/data/damage_types/` (`ballistic`, `energy_beam`, `energy_pulse`, `missile`, `emp`), loaded by
 `ContentRegistry.get_damage_type(id)` (§11).
 
 Missile tunables `turn_rate`, `fuel`, `lock_cone_degrees`, `blast_radius` and the guidance
@@ -484,6 +484,7 @@ a `DamageTypeData` file in `/data/damage_types/`.
 | Energy beam | 1.8× | 0.5× | Heat absorbed by armor plating |
 | Energy pulse | 1.5× | 0.6× | Slightly less extreme than continuous beam |
 | Missile (explosion) | 0.6× | 1.4× | Full hull damage only after shields are stripped |
+| EMP (`emp`, set by `WeaponDefinition.damage_type`) | 2.5× | 0× | Drains shields; disrupts systems without a shield |
 
 ---
 

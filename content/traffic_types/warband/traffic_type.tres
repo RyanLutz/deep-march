@@ -30,6 +30,34 @@ ships = Array[Dictionary]([{
 "ship_class": "steppe_horde",
 "variant": "steppe_horde_a",
 "owner": "steppe_horde"
+}, {
+"ship_class": "draugr_thrall",
+"variant": "draugr_thrall_a",
+"owner": "draugr_raiders"
+}, {
+"ship_class": "draugr_thrall",
+"variant": "draugr_thrall_a",
+"owner": "draugr_raiders"
+}, {
+"ship_class": "draugr_skirmisher",
+"variant": "draugr_skirmisher_a",
+"owner": "draugr_raiders"
+}, {
+"ship_class": "draugr_longship",
+"variant": "draugr_longship_a",
+"owner": "draugr_raiders"
+}, {
+"ship_class": "draugr_berserker",
+"variant": "draugr_berserker_a",
+"owner": "draugr_raiders"
+}, {
+"ship_class": "draugr_berserker",
+"variant": "draugr_berserker_a",
+"owner": "draugr_raiders"
+}, {
+"ship_class": "draugr_jarl",
+"variant": "draugr_jarl_a",
+"owner": "draugr_raiders"
 }])
 ai_profile = "warband"
 station_dwell_sec = 0.0

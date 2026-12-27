@@ -7,6 +7,8 @@ class_name WeaponDefinition
 @export var weapon_id: String = ""
 @export var display_name: String = ""
 @export var archetype: String = ""   # ballistic, energy_beam, energy_pulse, missile_dumb, missile_guided
+## Damage type id (data/damage_types/); empty = from the archetype.
+@export var damage_type: String = ""
 @export var description: String = ""
 
 # ─── Stats ────────────────────────────────────────────────────────────────────

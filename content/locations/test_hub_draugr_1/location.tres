@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[sub_resource type="Curve" id="curve_ships"]
+max_value = 7.0
+_data = [Vector2(0, 7), 0.0, 0.0, 0, 0, Vector2(1, 7), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[resource]
+script = ExtResource("1")
+id = &"test_hub/draugr_1"
+system_id = &"test_hub"
+kind = &"deep_space"
+display_name = "Test Draugr"
+system_position = Vector3(-80000.0, 0, -60000.0)
+radius = 0.0
+entry_points = Array[Dictionary]([{
+"heading_deg": 0.0,
+"position": Vector3(0, 0, 3000)
+}])
+sites = Array[Dictionary]([{
+"heading_deg": 45.0,
+"owner": &"draugr_raiders",
+"params": {"traffic_type": "warband", "ships_curve": SubResource("curve_ships"), "footprint_m": 1200.0, "waypoints": 4, "spawn_radius_m": 150.0},
+"position": Vector3(0, 0, 0),
+"site_id": &"traffic_path"
+}])

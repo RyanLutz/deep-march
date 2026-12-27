@@ -24,6 +24,8 @@ const PRIORITIES: Array[String] = ["nearest", "weakest", "armed", "cargo"]
 @export var leave_distance_m: float = 6000.0
 ## content/formations/<id>.
 @export var formation: StringName = &"v_wing"
+## A ship under a move order fires at a contact ahead of its nose.
+@export var fire_on_the_move: bool = false
 
 @export_group("Raid")
 ## Ships of one raid group: {ship_class, variant, count}. Empty = this doctrine does not raid.

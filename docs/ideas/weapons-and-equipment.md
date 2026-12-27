@@ -36,6 +36,7 @@ Talk of 2026-12-26. Not approved as a spec. Built-in turrets: `turrets.md`.
 - Tractor beam: holds with a constant force. A ship with more thrust can escape, so EMP the ship first.
 - Targets: ships, wrecks and cargo, asteroids.
 - Break free: shoot the line or the launcher, or pull hard with thrust.
+- Shots do not break a tractor beam. Only lasers break cables.
 - Player use, grapple: in a fire group, aimed with the mouse.
 - Player use, tractor beam (user, 2026-12-26): target a ship, then press a hotkey.
 

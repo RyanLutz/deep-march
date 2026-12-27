@@ -6,6 +6,7 @@ class_name Ship
 ## Stats are populated at spawn time via initialize_stats().
 
 const _BALANCE = preload("res://core/resources/default_balance.tres")
+const _DISRUPTION = preload("res://data/disruption_config.tres")
 
 # ─── Identity ─────────────────────────────────────────────────────────────────
 var class_id: String = ""
@@ -54,6 +55,10 @@ var shield_regen_rate: float = 0.0
 var shield_regen_delay: float = 0.0
 var shield_regen_power_draw: float = 0.0
 var time_since_last_hit: float = 999.0
+
+# ─── System disruption (system-tethers_and_disruption.md §3) ──────────────────
+var systems := SystemDisruption.new(_DISRUPTION)
+var _linear_drag: float = 0.0
 
 # ─── Unified Input Interface ─────────────────────────────────────────────────
 ## Player or AI writes these each frame. Ship.gd reads unconditionally.
@@ -137,7 +142,8 @@ func initialize_stats(stats: Dictionary) -> void:
 	cargo_volume = stats.get("cargo_volume", 0.0)
 	_apply_mass()
 	max_speed = stats.get("max_speed", 300.0)
-	linear_damp = stats.get("linear_drag", 0.05)
+	_linear_drag = stats.get("linear_drag", 0.05)
+	linear_damp = _linear_drag
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE   # no project default on top: 0 = no turn-rate limit
 	angular_damp = stats.get("angular_drag", 3.0)
 	alignment_drag_base = stats.get("alignment_drag_base", stats.get("alignment_drag", 0.3))
@@ -230,9 +236,12 @@ func _ghost_check() -> void:
 func _physics_process(delta: float) -> void:
 	if _ghost:
 		_ghost_check()
+	if systems.is_disrupted():
+		_update_disruption(delta)
 	_perf.begin("Physics.thruster_allocation")
 	_apply_thrust_forces()
-	_apply_alignment_drag()
+	if system_on(&"engines"):   # flight assist: a ship with dead engines keeps its momentum
+		_apply_alignment_drag()
 	_apply_ambient_drag()
 	_perf.end("Physics.thruster_allocation")
 
@@ -244,6 +253,44 @@ func _physics_process(delta: float) -> void:
 	_update_shield_regen(delta)
 	_update_power_regen(delta)
 	time_since_last_hit += delta
+
+
+# ─── System disruption ───────────────────────────────────────────────────────
+
+func system_on(system: StringName) -> bool:
+	return systems.is_on(system)
+
+
+## The one call for every disruption source (EMP, electrified grapple, ...).
+func disrupt(system: StringName, amount: float) -> void:
+	systems.add(system, amount)
+
+
+func disrupt_all(amount: float) -> void:
+	for system in SystemDisruption.SYSTEMS:
+		disrupt(system, amount)
+
+
+## Factor on the disruption of one hit: larger ships take less.
+func disruption_scale() -> float:
+	return float(systems.cfg.hit_scale.get(_size_class(), 1.0))
+
+
+## Shield that absorbs hits now: 0 while the shield system is off (the value is kept).
+func active_shield() -> float:
+	return shield_hp if system_on(&"shields") else 0.0
+
+
+func _size_class() -> StringName:
+	var def: ShipDefinition = ContentRegistry.get_ship(class_id)
+	return def.size_class if def != null else &""
+
+
+func _update_disruption(delta: float) -> void:
+	for system in systems.tick(delta, float(systems.cfg.recover_per_sec.get(_size_class(), 0.1))):
+		if _event_bus:
+			_event_bus.system_state_changed.emit(self, system, systems.state(system))
+	linear_damp = _linear_drag if system_on(&"engines") else 0.0
 
 
 # ─── Assisted Steering ────────────────────────────────────────────────────────
@@ -267,7 +314,7 @@ func _compute_steering_torque() -> float:
 
 func _apply_thrust_forces() -> void:
 	# 1. Compute desired torque from assisted steering
-	var torque_demand := _compute_steering_torque()
+	var torque_demand := _compute_steering_torque() if system_on(&"steering") else 0.0
 	var torque_cost := absf(torque_demand) * torque_thrust_ratio
 	var remaining := maxf(0.0, thruster_force - torque_cost)
 
@@ -283,6 +330,10 @@ func _apply_thrust_forces() -> void:
 		var inv_len := 1.0 / sqrt(input_len_sq)
 		fwd *= inv_len
 		strafe *= inv_len
+
+	if not system_on(&"engines"):
+		fwd = 0.0
+		strafe = 0.0
 
 	throttle = clampf(fwd, 0.0, 1.0)
 
@@ -322,7 +373,7 @@ func _apply_ambient_drag() -> void:
 # ─── Combat Resource Regen ────────────────────────────────────────────────────
 
 func _update_shield_regen(delta: float) -> void:
-	if shield_max <= 0.0 or shield_hp >= shield_max:
+	if shield_max <= 0.0 or shield_hp >= shield_max or not system_on(&"shields"):
 		return
 	if time_since_last_hit < shield_regen_delay:
 		return
@@ -334,7 +385,7 @@ func _update_shield_regen(delta: float) -> void:
 
 
 func _update_power_regen(delta: float) -> void:
-	if power_current < power_capacity:
+	if power_current < power_capacity and system_on(&"power"):
 		power_current = minf(power_current + power_regen * delta, power_capacity)
 
 

@@ -65,14 +65,18 @@ When `projectile_impact` fires (on the server, in one instance):
    every hit is a hull hit. Steps 7 and 9 do not run in play.
 4. Damage type: `ContentRegistry.get_damage_type(id)` → `DamageTypeData`
    (`data/damage_types/<id>.tres`); `id` = the weapon `archetype`, and every `missile*`
-   archetype maps to `missile`. Missing → multipliers 1.0.
+   archetype maps to `missile`. A weapon with `damage_type` set uses that id instead (`emp`).
+   Missing → multipliers 1.0. While the target's shield system is off (disruption), the shield
+   counts as 0; its value is kept.
 5. Shield absorption (no bleed-through, N-01): if shield > 0 and `vs_shields` > 0,
    `absorbed = min(raw × vs_shields, shield)`, `remaining = max(0, raw − absorbed / vs_shields)`,
    new shield = shield − absorbed; reset the target's shield regen delay
    (`time_since_last_hit = 0`, D-2; a hull hit also resets it in `Ship.apply_damage`); emit
    `shield_hit(target, hit_position_local)`; emit `shield_depleted(target)` when the shield
    reaches 0.
-6. Hull damage = `remaining × vs_hull`.
+6. Hull damage = `remaining × vs_hull`. A weapon with `stats.disruption_per_hit` that hits a ship
+   with no shield adds disruption to all its systems (`system-equipment/system-tethers_and_disruption.md`
+   §4), resets the shield regen delay and emits `ship_damaged` also with amount 0.
 7. (Not built) component split: `hardpoint_damage = hull × component_damage_ratio` (default 0.1).
 8. `target.apply_damage(hull_damage, owner_id)` when > 0. The attacker is resolved from
    `owner_id` (`net_id`) through the instance `EntityRegistry`. Emit
@@ -95,8 +99,8 @@ No new Resources are required for the pipeline itself. It reads existing Resourc
 
 | Resource | Path | Fields Used |
 |---|---|---|
-| `DamageTypeData` | `/data/damage_types/<id>.tres` (`ballistic`, `energy_beam`, `energy_pulse`, `missile`) | `vs_shields`, `vs_hull` |
-| `WeaponDefinition` | `/content/weapons/<id>/weapon.tres` | `archetype`, `stats.damage`, `stats.damage_per_second`, `stats.component_damage_ratio` |
+| `DamageTypeData` | `/data/damage_types/<id>.tres` (`ballistic`, `energy_beam`, `energy_pulse`, `missile`, `emp`) | `vs_shields`, `vs_hull` |
+| `WeaponDefinition` | `/content/weapons/<id>/weapon.tres` | `archetype`, `damage_type`, `stats.disruption_per_hit`, `stats.damage`, `stats.damage_per_second`, `stats.component_damage_ratio` |
 
 ---
 

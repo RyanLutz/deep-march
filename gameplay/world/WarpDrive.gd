@@ -71,7 +71,7 @@ func begin_charge(duration: float = -1.0, jump: bool = false) -> bool:
 	return true
 
 
-## Cancel a charge. reason: "input" | "damage" | "power".
+## Cancel a charge. reason: "input" | "damage" | "power" | "disrupted".
 func interrupt(reason: String) -> void:
 	if _state != State.CHARGING:
 		return
@@ -86,6 +86,10 @@ func interrupt(reason: String) -> void:
 func _physics_process(delta: float) -> void:
 	if _state != State.CHARGING:
 		return
+	for system in SystemDisruption.SYSTEMS:
+		if _ship.systems.state(system) != SystemDisruption.NORMAL:
+			interrupt("disrupted")
+			return
 	if _charge < _charge_needed:
 		if not _ship.drain_power(charge_energy_rate, delta):
 			interrupt("power")

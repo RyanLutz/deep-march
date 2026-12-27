@@ -65,3 +65,7 @@ Rust and bare scrap metal, welded spikes, cow-catcher ram plows, exhaust stacks,
 ## Open (2026-12-16)
 
 - The Skiff parts have no join empties yet. Their joins are hand offsets in `pirate_skiff_ships.py` (a Blender picture check). Next: write `Mount_` empties, build `kit.blend` and a class entry, preview in Godot, then retire `pirate_skiff_ships.py`.
+
+## Engines (user, 2026-12-26)
+
+- Each faction has 2 or 3 unique engine shapes and ways to arrange them. Not one round nozzle for all. The Sol engine kit is the example of variety.

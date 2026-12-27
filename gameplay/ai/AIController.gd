@@ -60,7 +60,9 @@ const PLAYER_DETECT_LAYER := 1 << 8
 ## AI group of this ship (system-ai_commander.md), 0 = none. A group ship takes hostiles from the faction
 ## relations (not profile.detection_groups) and reports contacts to its Commander.
 var group_id: int = 0
+var _fires_moving := false   # group doctrine fire_on_the_move
 var _scan_t := 0.0   # group ship: time to the next contact scan
+var _sensor_factor := 1.0   # share of detection_range: below 1 while the sensors are off
 
 ## Live non-player AI controllers. Feeds the canonical AIController.active_count metric.
 static var _active_ai_count: int = 0
@@ -125,8 +127,9 @@ func has_tactical_order() -> bool:
 	return (_pilot != null and _pilot.has_tactical_order()) or _current_state == State.TACTICAL_ATTACK
 
 
-func join_group(id: int) -> void:
+func join_group(id: int, fires_moving := false) -> void:
 	group_id = id
+	_fires_moving = fires_moving
 	_contacts.clear()
 	_attackers.clear()
 	var detection := get_parent().get_node_or_null("DetectionVolume") as Area3D
@@ -140,7 +143,7 @@ func join_group(id: int) -> void:
 ## Group ship: the ships inside detection_range (same radius as the DetectionVolume of other ships).
 func _scan_contacts() -> void:
 	var me := get_parent() as Node3D
-	var near := EntityRegistry.of(self).query_radius(&"ship", me.global_position, profile.detection_range)
+	var near := EntityRegistry.of(self).query_radius(&"ship", me.global_position, profile.detection_range * _sensor_factor)
 	for i in range(_contacts.size() - 1, -1, -1):
 		if not is_instance_valid(_contacts[i]):
 			_contacts.remove_at(i)
@@ -160,6 +163,7 @@ func _ordered() -> bool:
 func _physics_process(delta: float) -> void:
 	if _pilot == null:
 		return
+	_apply_sensors()
 	if group_id != 0:
 		_scan_t -= delta
 		if _scan_t <= 0.0:
@@ -180,6 +184,21 @@ func _physics_process(delta: float) -> void:
 	_perf.end("AIController.state_updates")
 
 
+## Sensors off: the detection range shrinks and a lock outside it drops
+## (system-tethers_and_disruption.md §3).
+func _apply_sensors() -> void:
+	var ship := get_parent() as Ship
+	var f := 1.0 if ship.system_on(&"sensors") else ship.systems.cfg.sensor_range_fraction
+	if f == _sensor_factor or profile == null:
+		return
+	_sensor_factor = f
+	var detection := ship.get_node_or_null("DetectionVolume") as Area3D
+	if detection and group_id == 0:   # the exit signals drop the contacts outside the new radius
+		((detection.get_child(0) as CollisionShape3D).shape as SphereShape3D).radius = profile.detection_range * f
+	elif group_id != 0:
+		_scan_contacts()
+
+
 # ─── State: IDLE ───────────────────────────────────────────────────────────
 
 func _idle_process(delta: float) -> void:
@@ -188,6 +207,8 @@ func _idle_process(delta: float) -> void:
 		_target = t
 		_transition_to(State.PURSUE)
 		return
+	if _fires_moving:
+		_fire_ahead()
 	if _pilot.has_override():
 		return   # move order / formation flies the ship; IDLE only watches for contacts
 
@@ -201,6 +222,22 @@ func _idle_process(delta: float) -> void:
 			_pick_new_wander_target()
 		return
 	_pilot.set_reach(_wander_target, profile.wander_thrust_fraction, profile.wander_arrival_distance)
+
+
+## Under a move order: fire at any contact ahead, inside engage_distance. The pilot keeps the flight.
+func _fire_ahead() -> void:
+	var ship := get_parent() as Ship
+	var fire := false
+	if _ordered():
+		for c in _contacts:
+			if not is_instance_valid(c):
+				continue
+			var to := (_predict_aim_position(c) - ship.global_position) * Vector3(1, 0, 1)
+			if to.length() <= profile.engage_distance \
+					and (-ship.transform.basis.z).angle_to(to) <= deg_to_rad(profile.fire_angle_threshold):
+				fire = true
+				break
+	ship.input_fire[0] = fire
 
 
 ## Route leg: detour waypoints are passed within the arrival distance; the stop point (the node,
@@ -329,6 +366,10 @@ func _attack(target: Node3D) -> void:
 		return
 	var to_predicted := predicted_pos - ship.global_position
 	to_predicted.y = 0.0
+	# Sensors off: an ordered target outside the reduced range has no lock. The order stays.
+	if not ship.system_on(&"sensors") and to_predicted.length() > profile.detection_range * _sensor_factor:
+		ship.input_fire[0] = false
+		return
 	var ship_forward := -ship.transform.basis.z
 	ship.input_fire[0] = to_predicted.length() > 0.001 \
 		and ship_forward.angle_to(to_predicted.normalized()) <= deg_to_rad(profile.fire_angle_threshold)

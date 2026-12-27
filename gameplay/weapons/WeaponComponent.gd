@@ -109,7 +109,8 @@ func _weapon_update(delta: float) -> void:
 		_beam_renderer.update(from, to)
 
 	# Check if we should be firing
-	var should_fire: bool = hardpoint.should_fire(hardpoint.owner_ship.input_fire)
+	var should_fire: bool = hardpoint.owner_ship.system_on(&"weapons") \
+		and hardpoint.should_fire(hardpoint.owner_ship.input_fire)
 
 	match archetype:
 		"ballistic", "missile_dumb":
@@ -317,6 +318,8 @@ func _spawn_guided_projectile() -> void:
 	# Get guidance mode from weapon data (default to auto_lock)
 	var stats: Dictionary = _get_weapon_stats()
 	var guidance_mode: String = stats.get("guidance", "auto_lock")
+	if not hardpoint.owner_ship.system_on(&"sensors"):
+		guidance_mode = "track_cursor"   # no lock: the missile flies straight
 
 	# Build weapon data dictionary for the pool
 	var weapon_data := {

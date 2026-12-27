@@ -1,0 +1,23 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ShipDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ship_class = "draugr_skirmisher"
+display_name = "Skirmisher"
+class_type = "fighter"
+size_class = &"fighter"
+roles = Array[StringName]([&"screen"])
+base_value = 4300
+description = "Draugr Raiders light interceptor built from the kit (hull, engine, forward-swept radiator blades). Numbers from assets/blender/shipgen/pirate_draugr_skirmisher.py."
+base_stats = {"cargo_volume": 5, "hp": 24, "mass": 180, "max_speed": 340, "linear_drag": 0.25, "angular_drag": 0.6, "steering_brake": 0.9, "alignment_drag_base": 0.3, "thruster_force": 92000, "torque_thrust_ratio": 0.3, "gyration_radius": 1.2, "max_torque": 7500, "power_capacity": 160, "power_regen": 40}
+part_stats = {"hull_A01": {"kind": "raider", "tier": 1, "hp": 34, "mass": 240, "power_draw": 3, "price": 2000, "module_slots": [{"id": "hull_shield", "categories": ["shield"], "size": "medium"}]}, "engine_A01": {"kind": "raider", "tier": 1, "hp": 18, "mass": 130, "power_draw": 7, "price": 1300, "thruster_force": 14000, "max_speed": 15, "module_slots": [{"id": "engine_boost", "categories": ["boost", "engine"], "size": "medium"}]}, "blade_L_A01": {"kind": "raider", "tier": 1, "hp": 10, "mass": 40, "power_draw": 1, "price": 500, "max_torque": 300, "hardpoints": {"blade_fixed_l": "small"}}, "blade_R_A01": {"kind": "raider", "tier": 1, "hp": 10, "mass": 40, "power_draw": 1, "price": 500, "max_torque": 300, "hardpoints": {"blade_fixed_r": "small"}}}
+core_size = "small"
+hardpoint_types = {"blade_fixed_l": "fixed", "blade_fixed_r": "fixed"}
+turret_arcs = {}
+default_loadout = {"weapons": {"blade_fixed_l": "autocannon_light", "blade_fixed_r": "autocannon_light"}, "fire_groups": {"blade_fixed_l": [1], "blade_fixed_r": [1]}, "core": "core_civic_small", "modules": {"hull_shield": "shield_standard"}}
+kit = {"parts_file": "kit.blend", "slots": [{"parts": {"hull": "hull_%s"}, "ids": ["A01"]}, {"parts": {"engine": "engine_%s"}, "ids": ["A01"]}, {"parts": {"blade_l": "blade_L_%s", "blade_r": "blade_R_%s"}, "ids": ["A01"]}], "joins": [["engine", "hull", "Mount_engine", "Mount_hull"], ["blade_l", "hull", "Mount_blade_l", "Mount_hull"], ["blade_r", "hull", "Mount_blade_r", "Mount_hull"]], "centre": true}
+variants = {"draugr_skirmisher_a": {"display_name": "Skirmisher", "rarity": "common", "kit_id": "kit:A01-A01-A01"}}
+assets = {}
+effects = {"explosion": {"id": "explosion", "scale": 0.6}, "shield_hit": "shield_ripple"}

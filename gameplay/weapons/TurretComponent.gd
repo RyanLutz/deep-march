@@ -29,6 +29,8 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if owner_ship == null or owner_ship.replica:
 		return   # yaw comes from the server (system-netcode.md §5.1.3)
+	if not owner_ship.system_on(&"weapons"):
+		return
 	var turret := get_parent() as Node3D
 	var base := _base_forward()
 	var to_target := owner_ship.input_aim_target - turret.global_position

@@ -54,6 +54,14 @@ func _ready() -> void:
 		bus.ship_damaged.emit(a, b, hit)
 	_check("hold: %d hits interrupt" % n, w.get_state_name() == "IDLE" and _reasons == ["damage"])
 
+	# Disruption interrupts a charge.
+	_reasons.clear()
+	w.begin_charge()
+	a.disrupt(&"weapons", 1.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_check("disruption interrupts", w.get_state_name() == "IDLE" and _reasons == ["disrupted"])
+
 	# A shield-only impact emits ship_damaged (shield absorbed) and counts.
 	var got: Array = []
 	bus.ship_damaged.connect(func(v: Node, _at: Node, amt: float) -> void: if v == a: got.append(amt))
