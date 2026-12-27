@@ -3,7 +3,8 @@ extends Node
 ## AI commander and raid director (system-ai_commander.md §10). Headless, prints [CommanderCheck]
 ## lines and quits. One check per "done when" line: C1 relations, C2 a CTU patrol attacks one target
 ## together, C3 flank / escort / withdraw, C4 a raid travels from a source system and arrives.
-## The raid doctrine is test only, set on the Civic Transit Union at run time.
+## The raid doctrine is test only, set on the Civic Transit Union at run time. The Steppe Horde checks
+## use Civic Transit Union ships as stand-ins for the role tags screen and striker.
 ## Run wrapped for the physics-only rule:
 ## Godot --headless --path . res://test/PhysicsMotionCheck.tscn -- --target res://test/CommanderCheck.tscn --max-sec 400
 
@@ -24,6 +25,7 @@ func _ready() -> void:
 	await _check_relations()
 	await _check_patrol()
 	await _check_convoy()
+	await _check_horde()
 	await _check_raid()
 	_log("RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
@@ -79,8 +81,8 @@ func _instance(id: StringName) -> LocationInstance:
 	return inst
 
 
-func _ship(inst: LocationInstance, cls: String, variant: String, faction: String, pos: Vector3) -> Ship:
-	var s := _factory.spawn_ship(cls, variant, pos, faction, false, {}, "patrol", inst) as Ship
+func _ship(inst: LocationInstance, cls: String, variant: String, faction: String, pos: Vector3, ai_profile := "patrol") -> Ship:
+	var s := _factory.spawn_ship(cls, variant, pos, faction, false, {}, ai_profile, inst) as Ship
 	s.hull_max *= hull_boost
 	s.hull_hp = s.hull_max
 	return s
@@ -182,6 +184,58 @@ func _check_convoy() -> void:
 	_expect(away, "C3 withdraw: the escorted ship flies away from the raider")
 	_expect(await _wait(func() -> bool: return withdrew.has(hauler_id), 90.0) and not withdrew.has(escort_id),
 		"C3 the escorted ship leaves the location, the escort stays")
+	await _end(inst)
+
+
+# The Steppe Horde doctrine against a player-faction ship: bait, run, flank strike, leave.
+func _check_horde() -> void:
+	var def := LocationDirectory.get_definition(&"test_hub/horde_1")
+	var entries: Array = LocationSpawner.traffic_of(def) if def != null else []
+	var f := ContentRegistry.get_faction("steppe_horde")
+	_expect(entries.size() == 1 and entries[0].faction == &"steppe_horde" and int(entries[0].count) == 6
+		and entries[0].ships.size() == 6 and f.doctrines.get(String(entries[0].traffic_type), "") == "steppe_horde",
+		"H the test location has one Horde group of 6 with a doctrine")
+
+	var inst := _instance(&"zz_cmd/horde")
+	var ships: Array = []
+	for i in 5:
+		var cls := "civic_roadster" if i < 3 else "civic_grand_tourer"
+		ships.append(_ship(inst, cls, cls + "_a", "steppe_horde", Vector3(i * 80 - 160, 0, 0), entries[0].ai_profile))
+	var screen: Array = ships.slice(0, 3)
+	var striker: Ship = ships[3]
+	var target := _ship(inst, "civic_roadster", "civic_roadster_a", Session.local_record().faction, Vector3(0, 0, -900))
+	var goals := {}   # ship_id → every move goal
+	inst.bus.request_tactical_move.connect(func(ids: Array, d: Vector3, _q: String) -> void:
+		for id in ids:
+			goals.get_or_add(id, []).append(d))
+	var c := Commander.create(inst, "steppe_horde", ContentRegistry.get_doctrine(&"steppe_horde"), ships)
+	var attacks := func(list: Array) -> bool:
+		return list.all(func(s: Ship) -> bool: return _ai(s)._current_state == AIController.State.TACTICAL_ATTACK and _ai(s)._tactical_target == target)
+	var baiting := await _wait(func() -> bool: return attacks.call(screen) and (goals.get(striker.net_id, []) as Array).size() >= 3, 15.0)
+	var got: Array = goals.get(striker.net_id, [])
+	_expect(baiting and c.tactic.id == &"feint" and c.phase.id == &"bait", "H bait: the screen attacks the player-faction ship")
+	_expect(baiting and absf((got[-1] as Vector3).distance_to(c.focus_pos()) - 1100.0) < 250.0 and (got[0] as Vector3).distance_to(got[-1]) > 200.0,
+		"H bait: the striker circles at distance and does not stop")
+	goals.clear()
+	var running := await _wait(func() -> bool: return c.phase != null and c.phase.id == &"run" and goals.has(striker.net_id) and goals.has(screen[0].net_id), 20.0)
+	var flee_ok := false
+	var flank_ok := false
+	if running:
+		var t := c.focus_pos()
+		var flee: Vector3 = goals[screen[0].net_id][-1] - t
+		var flank: Vector3 = goals[striker.net_id][-1] - t
+		flee_ok = flee.length() > 1700.0
+		flank_ok = absf(rad_to_deg(flee.angle_to(flank)) - 90.0) < 20.0
+	_expect(flee_ok, "H feigned retreat: the screen flies far from the target")
+	_expect(flank_ok, "H feigned retreat: the striker goes to the flank of the retreat line")
+	var struck := await _wait(func() -> bool: return c.phase != null and c.phase.id == &"strike" and attacks.call(screen + [striker]), 20.0)
+	_expect(struck, "H strike: all ships attack")
+	var lost: Array = []
+	inst.bus.group_withdrew.connect(func(_g: int, ids: Array) -> void: lost.append_array(ids))
+	var last: int = ships[0].net_id
+	for i in [2, 3, 4]:
+		ships[i].queue_free()
+	_expect(await _wait(func() -> bool: return lost.has(last), 90.0), "H the fight turns: the group leaves by thrust")
 	await _end(inst)
 
 

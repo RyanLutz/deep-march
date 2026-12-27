@@ -416,3 +416,5 @@ have cores). Reference pictures: `docs/ideas/faction-pirate-*-classes.*`, the la
 - Turret arcs are cut where a full circle would hit the ship.
 - Capital ships arm `autocannon_large`, `autocannon_medium` and `autocannon_light` (first-draft stats;
   medium and large are the small model scaled 1.6 and 2.4 times, `assets/blender/shipgen/make_cannons.py`).
+
+**Steppe Horde fleet (2026-12-26).** Scout, Outrider, Vanguard, Horde, Warlord, Khanate and Kagan are kit classes (`pirate_steppe_*.py`), one version per part.

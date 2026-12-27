@@ -43,7 +43,7 @@ A ship in a group obeys its commander's order. With no order it behaves as `syst
 | Tactic | resource in or beside the doctrine | phases; per phase one order for each role, and end conditions |
 | Faction | `data/factions/<id>.tres` | the doctrine ids that its group types use |
 
-- **Order:** one small script each. First set: move, attack, form up, hold, withdraw.
+- **Order:** one small script each. First set: move, attack, form up, hold, withdraw. Added: orbit.
 - **Condition:** one small script each. First set: hostile contact, strength ratio, own losses, distance to
   target, target destroyed, time in phase.
 - **Role:** a tag such as screen, striker, anchor or escorted. It comes from ship data (class or kit part), never
@@ -110,7 +110,9 @@ Until pirate ships exist, hostile test groups use the placeholder raider (`axum-
 - Raid caps, group sizes and intervals: values are tuned in play.
 - What makes a system unsecured beyond §12 (`lawlessness` is 0 everywhere today, `system-sites.md` §12 point 14).
 - Which factions raid: no faction has a `raid` doctrine yet, so the game starts no raids.
-- Ungrouped ships keep their old targets: the placeholder raider does not shoot back at a CTU group.
+- Ungrouped ships keep their old targets: the placeholder raider does not shoot back at a CTU group. A
+  group is not affected: it engages every ship its faction is hostile to, the player ship too.
+- Civic Transit Union is neutral to the Steppe Horde, so CTU groups do not attack it.
 - Saving group records (`system-saving.md` §3).
 - Whether the player's escorts can use tactics later.
 
@@ -125,7 +127,10 @@ Until pirate ships exist, hostile test groups use the placeholder raider (`axum-
   `striker`, shuttle, Atlas and Sovereign `escorted`. Kit parts give no role yet.
 - Doctrine, tactic, phase, order and condition are Resources (`gameplay/ai/commander/`); one `.tres`
   holds a doctrine and its tactics. `ContentRegistry` loads them and reports faults at start.
-- Orders: move (distance and bearing from the target), attack, form up (on a role), hold, withdraw.
+- Orders: move (distance and bearing from the target), attack, form up (on a role), hold, withdraw, orbit
+  (circle the target at `distance_m` without an attack order; every think the goal is `step_deg` ahead of
+  the ships of the role). An attack order already circles the target while it fires
+  (`system-ai_behavior.md`, maintain distance); the AI profile sets how wide and how fast.
   Conditions (each can be inverted): hostile contact, strength ratio, own losses, distance to target,
   target destroyed, time in phase. Target priorities: nearest, weakest, armed, cargo.
 
@@ -140,7 +145,9 @@ Until pirate ships exist, hostile test groups use the placeholder raider (`axum-
   takes the ships inside `detection_range` (volumes that see all ships cost too much physics time).
   Hostiles come from faction relations; under a move order it starts no fight of its own; its leash starts where an engagement starts.
 - A group that is hostile to a player's faction is also in the `enemies` group, so escorts hunt it.
-- A phase with no target sends no move or attack order.
+- A phase with no target sends no move, orbit or attack order.
+- At each phase change the commander sends the orders of the new phase again, also one that equals an
+  order of an earlier phase.
 - Withdraw: the ships fly away from the contacts toward the location edge. A ship leaves the location
   `leave_distance_m` (doctrine, 6000 m) from where it started to withdraw, or at the edge. It does not
   fly the whole 100 km. Leaving is not a loss. The retreat condition is permanent.
@@ -162,6 +169,17 @@ Until pirate ships exist, hostile test groups use the placeholder raider (`axum-
 in), then all attack; retreat at 60 % losses. `ctu_convoy` (`trade`): escorted ships withdraw, the
 others form up on them, then attack a hostile inside 600 m; retreat when the seen hostiles have more
 than twice the group's strength.
+
+**Steppe Horde doctrine** `steppe_horde` (traffic type `warband`, `data/ai_profiles/warband.tres`).
+Signature: never hold still, bait the target into a chase (`docs/ideas/faction-pirate.md`). Tactic `feint`,
+a loop: (1) bait, 12 s: screen attacks, strikers orbit at 1100 m; (2) run, 8 s: screen flies 2000 m away
+from the target, strikers move to 90° off that line at 800 m; (3) strike, 20 s: all attack; then bait again.
+Tactic `harass` (no screen or no striker): all attack. Retreat for good at 50 % losses. Priorities: armed,
+nearest. No ramming, no boarding. No raid rules. Roles: scout, outrider, vanguard `screen`; horde, warlord,
+khanate `striker`. The strike starts on time, not on a proof that the target chases.
+
+**Test group.** `test_hub/horde_1`: one `traffic_path` site, owner `steppe_horde`, with `traffic_type`
+`warband` and 6 ships in the site params (2 scouts, outrider, vanguard, 2 Horde raiders).
 
 **C5.** Not tuned in play. A commander thinks once per second; groups are staggered. See decisions_log
 for the StressTest result.

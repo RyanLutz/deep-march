@@ -369,10 +369,10 @@ func _enter_phase(id: StringName) -> void:
 				phase = p
 	phase_time = 0.0
 	target_destroyed = false
+	_sent.clear()   # another phase may have given these ships other orders since
 	if phase == null:
 		tactic = null
 		var ids := _ids(members())
-		_sent.clear()
 		_leaving.clear()
 		_bus.request_tactical_stop.emit(ids)
 		return

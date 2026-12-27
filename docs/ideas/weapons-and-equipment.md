@@ -27,3 +27,18 @@ Talk of 2026-12-26. Not approved as a spec. Built-in turrets: `turrets.md`.
 - Radar follows the ranges in `../spec/system-sensors/system-ship_identification.md`.
 - One weapon kit file, built by a script like the ships, sizes small to capital.
 - Medium, large and capital weapons. Hardpoint and engine damage.
+
+## Grapple and tractor beam (user, 2026-12-26)
+
+- They are similar and can have similar uses, but they are different tools.
+- Grapple: a physical cable, fired. It pulls with a yank. Enough force breaks it, then it must be fired again.
+  It does not work while the target's shields are up. An electrified grapple can disable a ship.
+- Tractor beam: holds with a constant force. A ship with more thrust can escape, so EMP the ship first.
+- Targets: ships, wrecks and cargo, asteroids.
+- Break free: shoot the line or the launcher, or pull hard with thrust.
+- Player use, grapple: in a fire group, aimed with the mouse.
+- Player use, tractor beam (user, 2026-12-26): target a ship, then press a hotkey.
+
+Claude's notes: both can use one tether force (equal and opposite, physics only). It needs shields, EMP and
+disable effects; EMP does not exist yet. This also answers part of [towing](towing.md).
+

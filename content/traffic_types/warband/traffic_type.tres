@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="TrafficType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/TrafficType.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"warband"
+route = "patrol"
+ships = Array[Dictionary]([{
+"ship_class": "steppe_scout",
+"variant": "steppe_scout_a",
+"owner": "steppe_horde"
+}, {
+"ship_class": "steppe_scout",
+"variant": "steppe_scout_a",
+"owner": "steppe_horde"
+}, {
+"ship_class": "steppe_outrider",
+"variant": "steppe_outrider_a",
+"owner": "steppe_horde"
+}, {
+"ship_class": "steppe_vanguard",
+"variant": "steppe_vanguard_a",
+"owner": "steppe_horde"
+}, {
+"ship_class": "steppe_horde",
+"variant": "steppe_horde_a",
+"owner": "steppe_horde"
+}, {
+"ship_class": "steppe_horde",
+"variant": "steppe_horde_a",
+"owner": "steppe_horde"
+}])
+ai_profile = "warband"
+station_dwell_sec = 0.0
+node_dwell_sec = 0.0
