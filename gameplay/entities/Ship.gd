@@ -58,6 +58,7 @@ var time_since_last_hit: float = 999.0
 
 # ─── System disruption (system-tethers_and_disruption.md §3) ──────────────────
 var systems := SystemDisruption.new(_DISRUPTION)
+var _arcs: DisruptionArcs
 var _linear_drag: float = 0.0
 
 # ─── Unified Input Interface ─────────────────────────────────────────────────
@@ -264,6 +265,9 @@ func system_on(system: StringName) -> bool:
 ## The one call for every disruption source (EMP, electrified grapple, ...).
 func disrupt(system: StringName, amount: float) -> void:
 	systems.add(system, amount)
+	if _arcs == null and systems.is_disrupted() and DisplayServer.get_name() != "headless":
+		_arcs = DisruptionArcs.new()
+		add_child(_arcs)
 
 
 func disrupt_all(amount: float) -> void:

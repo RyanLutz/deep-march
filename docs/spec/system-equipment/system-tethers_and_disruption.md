@@ -134,6 +134,9 @@ Player input goes through `GameEventBus` requests and the `RequestRouter` owners
 
 - HUD: each disrupted system with its state; tether state and cable tension.
 - World: cable or beam line; electric arcs on a disrupted ship.
+- Arcs (built 2026-12-26, user): jagged, flickering lines over the hull while any system is sporadic or disabled.
+  More disruption gives more arcs. A raised shield that absorbs the EMP shows none. Visual only; tunables in
+  `data/disruption_config.tres` (`arc_*`). Code: `gameplay/effects/DisruptionArcs.gd`.
 
 ## 11. Build phases
 
