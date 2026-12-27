@@ -91,8 +91,9 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 			var d: LocationDefinition = locs[i]
 			var lkind: LocationKind = ContentRegistry.get_location_kind(d.kind)
 			var lpop := SiteGenerator.local_population(d, lkind, m, dens)
-			if lkind.owner != &"":   # S6: a kind with a fixed owner (pirate_hideout) has it in any system
-				if d.faction != lkind.owner:
+			var fixed := SiteGenerator.kind_owner(lkind, d.id, seed)
+			if fixed != &"":   # S6: a kind with a fixed owner (pirate_hideout) has it in any system
+				if d.faction != fixed:
 					owner_bad.append("%s faction '%s'" % [d.id, d.faction])
 			elif (is_pop and lpop > 0.0) != (d.faction != &"") or d.faction in SiteGenerator.config().hostile_owners:
 				owner_bad.append("%s faction '%s'" % [d.id, d.faction])
@@ -131,7 +132,7 @@ func _run(kind: LocationKind, ramp: Curve) -> void:
 					bad.append("%s %s at %s" % [d.id, s.site_id, p])
 				if def.category == "station":
 					large += 1 if def.size_class == "large" else 0
-					unpop_station += 0 if is_pop or lkind.owner != &"" else 1
+					unpop_station += 0 if is_pop or fixed != &"" else 1
 				if s.site_id == &"zz_hub_b":
 					hub_ok = false
 			if large > 1 or (is_pop and d.kind == &"planet_orbit" and large != 1):

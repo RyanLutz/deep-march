@@ -25,6 +25,7 @@ rim_tint = 0.5
 [resource]
 script = ExtResource("1")
 id = "maelstrom_syndicate"
+black_market = true
 name = "Maelstrom Syndicate"
 color_scheme = {"primary": "#5a648a", "secondary": "#2a2f45"}
 primary_surface = SubResource("surface_primary")

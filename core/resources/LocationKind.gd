@@ -53,6 +53,9 @@ class_name LocationKind
 ## Fixed owner faction of every generated location of this kind, in any system (system-sites.md
 ## §4.2, S6). Empty = the system owner rule.
 @export var owner: StringName = &""
+## When not empty, each location picks its owner from this pool (seeded by its id), in place of
+## `owner`. Such a kind is a hideout: never the arrival or a start (system-pirates.md).
+@export var owner_pool: Array[StringName] = []
 ## Exploration kind (system-exploration.md): never the arrival and never the search-start hub.
 @export var exploration: bool = false
 

@@ -37,6 +37,7 @@ func _check_generation() -> LocationDefinition:
 	var sampled := 0
 	var bad: Array = []
 	var picked: LocationDefinition = null
+	var owners: Dictionary = {}
 	for star: SFStarRecord in StarField.get_destinations():
 		if sampled >= systems:
 			break
@@ -53,10 +54,24 @@ func _check_generation() -> LocationDefinition:
 			found = true
 			if var_to_str(d.sites) != var_to_str(b[i].sites) or var_to_str(d.spawn_tables) != var_to_str(b[i].spawn_tables):
 				bad.append("%s not deterministic" % d.id)
-			if d.faction != &"pirate":
+			var pool: Array[StringName] = ContentRegistry.get_location_kind(d.kind).owner_pool
+			if not d.faction in pool or d.faction != b[i].faction or not SiteGenerator.is_hideout(d) \
+					or not FactionData.has_black_market(d.faction):
 				bad.append("%s owner '%s'" % [d.id, d.faction])
+			owners[d.faction] = true
+			# The station of the hideout is built from the owner's kit.
+			for e: Dictionary in LocationSpawner.tables_of(d):
+				if e.get("type") != "station":
+					continue
+				var inst := LocationInstance.create(self, d, LocationDirectory.config())
+				for planned: Dictionary in LocationSpawner._plan_stations(inst, e, int(e.station_index)):
+					var sdef: StationDefinition = planned["definition"]
+					if sdef.faction != d.faction or sdef.modules.any(func(m: Dictionary) -> bool:
+							return ContentRegistry.get_station_module(m["module_id"]).faction != d.faction):
+						bad.append("%s kit '%s' for owner '%s'" % [d.id, sdef.faction, d.faction])
+				inst.viewport.free()
 			var st := d.sites.filter(func(s: Dictionary) -> bool: return s.site_id == &"pirate_outpost")
-			if st.size() != 1 or st[0].owner != &"pirate":
+			if st.size() != 1 or st[0].owner != d.faction:
 				bad.append("%s pirate station %s" % [d.id, st])
 			if d.is_arrival:
 				bad.append("%s is the arrival" % d.id)
@@ -67,7 +82,8 @@ func _check_generation() -> LocationDefinition:
 		with_hideout += 1 if found else 0
 	_expect(with_hideout > 0 and with_hideout <= int(sampled * max_hideout_share),
 		"hideouts in %d of %d systems (rare: at most %d)" % [with_hideout, sampled, int(sampled * max_hideout_share)])
-	_expect(bad.is_empty(), "hideouts deterministic, owner pirate, one pirate station owned by pirate, never the arrival (bad %s)" % [bad.slice(0, 5)])
+	_expect(bad.is_empty(), "hideouts deterministic, owner from the pool, station in the owner kit, never the arrival (bad %s)" % [bad.slice(0, 5)])
+	_expect(owners.size() == 3, "all three pool owners found (%s)" % [owners.keys()])
 	_expect(picked != null, "a hideout with its raider entry found (%s)" % (picked.id if picked else "none"))
 	return picked
 

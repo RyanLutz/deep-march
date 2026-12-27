@@ -25,6 +25,7 @@ rim_tint = 0.5
 [resource]
 script = ExtResource("1")
 id = "rust_warlords"
+black_market = true
 name = "Rust Warlords"
 color_scheme = {"primary": "#a5603a", "secondary": "#8a8378"}
 primary_surface = SubResource("surface_primary")

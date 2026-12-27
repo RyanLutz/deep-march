@@ -78,4 +78,4 @@ spawn_tables = Array[Dictionary]([{
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
 site_table = Array[ExtResource("3")]([SubResource("site_pirate_outpost"), SubResource("site_black_market"), SubResource("site_minefield"), SubResource("site_asteroid_field"), SubResource("site_graveyard")])
 population_factor = 0.2
-owner = &"pirate"
+owner_pool = Array[StringName]([&"pirate", &"maelstrom_syndicate", &"rust_warlords"])

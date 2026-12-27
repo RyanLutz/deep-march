@@ -371,9 +371,11 @@ exception: the clan core has capacity 60, so one station can hold every part (pr
 Looks: Maelstrom is mirrored gunmetal industry with red lenses and lines and no windows. Rust is a welded
 scrap fort. Each module has less than 6000 triangles.
 
-No role lists a clan core in `core_choices`, so generated clan stations still use the fallback kit. Clan
-stations are authored: `content/stations/maelstrom_station_a` and `rust_station_a`, shown in `test_hub/maelstrom_1`
-and `test_hub/rust_1`.
+Generation (proposal): the `outpost` role lists both clan cores in `core_choices` and
+`core_sizes["outpost"]` names them, so a generated outpost owned by a clan uses the clan kit. A clan station of
+another role uses the fallback kit. A station whose faction has `FactionData.black_market` trades as a black
+market. Authored examples: `content/stations/maelstrom_station_a` and `rust_station_a`, shown in
+`test_hub/maelstrom_1` and `test_hub/rust_1`.
 
 ### 6.2 `StationDefinition` — `content/stations/<id>/station.tres`
 

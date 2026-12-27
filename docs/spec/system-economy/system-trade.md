@@ -74,7 +74,7 @@ Faction standing and news are a separate spec.
 
 - Contracts: can escorts carry contract cargo?
 - Shortages: can all players see and fill the same one (proposal: yes, first delivery counts)?
-- Pirates: may they demand cargo instead of attack?
+- Pirates: may they demand cargo instead of attack? Decided 2026-12-26: yes, see `system-cargo_demand.md` (draft).
 - Black market: which goods are illegal, and for which factions?
 
 ## 10. As built (2026-12-24)

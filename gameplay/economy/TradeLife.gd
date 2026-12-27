@@ -106,8 +106,8 @@ static func _stations_of(system: StringName, skip_location: String, far: bool) -
 			continue
 		for s: Dictionary in d.sites:
 			var sid := String(s.get("site_id", ""))
-			# Lawful stations only: pirate sites take no contracts.
-			if sid == "hub_station" or sid == "outpost":
+			# Lawful stations only: black market outposts take no contracts.
+			if sid == "hub_station" or (sid == "outpost" and not FactionData.has_black_market(String(s.get("owner", "")))):
 				out.append({"key": StationGenerator.site_key(d.id, 0), "far": far,
 					"name": "%s (%s)" % [d.display_name, String(system)] if far else d.display_name})
 				break

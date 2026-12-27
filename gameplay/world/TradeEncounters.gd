@@ -72,7 +72,7 @@ func danger() -> float:
 	var inst := get_parent() as LocationInstance
 	if inst == null or inst.definition == null:
 		return 0.5
-	if inst.definition.faction == &"pirate":
+	if SiteGenerator.is_hideout(inst.definition):
 		return 1.0
 	var system := String(LocationDirectory.system_of(inst.definition.id))
 	return clampf(1.0 - SiteGenerator.population_density(system, StarField.get_galaxy_seed()), 0.1, 1.0)

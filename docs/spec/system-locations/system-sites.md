@@ -297,7 +297,7 @@ Which sites a kind holds, not how many: the counts are data (curves, `base_count
 `content/location_kinds/pirate_hideout/`: placement `random`, `order` 50 (after every kind; random
 placement draws on its own kind RNG, so no other location moves), `count` 1, `chance` 0.1 (rare;
 placeholder for "far from civilization": `lawlessness` is not defined, §12 point 14, so there is no
-`any_of` yet), distance 30–90 km, `owner = pirate` (§4.2), `population_factor` 0.2, no hub. Site
+`any_of` yet), distance 30–90 km, owner from `owner_pool` (§4.2, `system-pirates.md` "Hideout owners"), `population_factor` 0.2, no hub. Site
 table (placeholder counts):
 
 | Site | Category | Count | Note |
@@ -309,7 +309,7 @@ table (placeholder counts):
 | `graveyard` | derelict | `base_count` 0.5, max 1 | S12: the dead ship graveyard (`system-sites_derelict.md`); replaced the `debris_field` stand-in in the same table slot |
 
 All sites are hidden until discovered (§6, S4): the pirate owner is not in `visible_owners`.
-`pick_arrival` never picks a hideout (`hostile_owners` has `pirate`), and the start location falls
+`pick_arrival` never picks a hideout (`SiteGenerator.is_hideout`), and the start location falls
 back to the arrival when the configured one has a hostile owner (`LocationManager._resolve_start`).
 
 ---

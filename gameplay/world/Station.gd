@@ -211,9 +211,9 @@ func announce_economy() -> void:
 		LocationEventBus.of(self).station_economy_changed.emit(station_key, market_role(), economy_lines())
 
 
-## A pirate station trades as a black market, whatever its build role (system-trade.md §7).
+## A station of a black market faction trades as one, whatever its build role (system-trade.md §7).
 func market_role() -> StringName:
-	return &"black_market" if definition != null and definition.faction == &"pirate" else role
+	return &"black_market" if definition != null and FactionData.has_black_market(definition.faction) else role
 
 
 ## Service functions of the working modules: the union of their functions, kept only when listed in

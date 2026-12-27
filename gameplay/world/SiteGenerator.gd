@@ -92,18 +92,31 @@ static func system_owner(manifest: Dictionary, system_id: String, galaxy_seed: i
 	return StringName(ids[posmod(hash(str(galaxy_seed) + system_id + "/owner"), ids.size())])
 
 
+## Fixed owner of a generated location of `kind`, "" when the kind has none. A pool is picked by
+## its own hash, so no generation stream moves (system-pirates.md).
+static func kind_owner(kind: LocationKind, location_id: StringName, galaxy_seed: int) -> StringName:
+	if kind.owner_pool.is_empty():
+		return kind.owner
+	return kind.owner_pool[posmod(hash(str(galaxy_seed) + String(location_id) + "/kind_owner"), kind.owner_pool.size())]
+
+
+## A location of a hostile owner, or of a kind with an owner pool: never the arrival or a start.
+static func is_hideout(def: LocationDefinition) -> bool:
+	var k: LocationKind = ContentRegistry.get_location_kind(def.kind)
+	return def.faction in config().hostile_owners or (k != null and not k.owner_pool.is_empty())
+
+
 ## Rule 10: flags one location as the system's arrival, picked on its own stream from the
 ## locations whose owner is not in SitesConfig.hostile_owners. An already flagged location
 ## (authored) keeps the flag and no other is picked. deep_space has no owner (rule 11).
 static func pick_arrival(locations: Array, system_id: String, galaxy_seed: int) -> void:
 	if locations.any(func(d: LocationDefinition) -> bool: return d.is_arrival):
 		return
-	var hostile := config().hostile_owners
 	# Gate locations (S9) and exploration kinds (S10a) are never the arrival, so the system
 	# keeps the arrival it had.
 	var safe := locations.filter(func(d: LocationDefinition) -> bool:
 		var k: LocationKind = ContentRegistry.get_location_kind(d.kind)
-		return not d.faction in hostile and (k == null or (k.galaxy_pass == "none" and not k.exploration)))
+		return not is_hideout(d) and (k == null or (k.galaxy_pass == "none" and not k.exploration)))
 	if safe.is_empty():
 		push_warning("SiteGenerator: no arrival candidate in %s" % system_id)
 		return
@@ -339,7 +352,7 @@ static func _ensure_start_hub(locations: Array[LocationDefinition], galaxy_seed:
 		var k: LocationKind = ContentRegistry.get_location_kind(loc.kind)
 		if k != null and k.exploration:   # S10a: never a forced hub
 			continue
-		if not (loc.faction in cfg.hostile_owners) and (best == null or loc.local_population > best.local_population):
+		if not is_hideout(loc) and (best == null or loc.local_population > best.local_population):
 			best = loc
 	var def: SiteDefinition = ContentRegistry.sites.get(String(cfg.start_hub_site))
 	if best == null or def == null:
@@ -427,8 +440,9 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 	stats["planet_type"] = _planet_type_of(loc, manifest)   # hazard conditions (any_of planet_type)
 	# Owner (§5): a kind's fixed owner first (S6); else a populated system owns every location
 	# with people (local population > 0).
-	if kind.owner != &"":
-		loc.faction = kind.owner
+	var fixed := kind_owner(kind, loc.id, galaxy_seed)
+	if fixed != &"":
+		loc.faction = fixed
 	elif owner != &"" and loc.faction == &"" and pop > 0.0:
 		loc.faction = owner
 	var rng := RandomNumberGenerator.new()
@@ -452,7 +466,7 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 		var count := _roll(rng, w, def, pop, stats, loc, picked)
 		# Step 6: an unpopulated system has no station or traffic sites, except in a location
 		# whose kind fixes its owner (S6: the pirate hideout).
-		if not stats.populated and kind.owner == &"" and def.category in ["station", "traffic"]:
+		if not stats.populated and fixed == &"" and def.category in ["station", "traffic"]:
 			count = 0
 		# Step 5 (rule 3): at most one large station; a second one is dropped.
 		if def.category == "station" and def.size_class == "large":
@@ -501,7 +515,7 @@ static func _generate_location(loc: LocationDefinition, manifest: Dictionary, st
 		var orng := RandomNumberGenerator.new()
 		orng.seed = hash(str(galaxy_seed) + String(loc.id) + "/sites/" + String(w.site_id))
 		var n := _roll(orng, w, def, pop, stats, loc, picked)
-		if not stats.populated and kind.owner == &"" and def.category in ["station", "traffic"]:
+		if not stats.populated and fixed == &"" and def.category in ["station", "traffic"]:
 			n = 0   # step 6 for own-stream weights too (mining_lane)
 		for _k in n:
 			picked.append(w.site_id)   # later own-stream weights may use has_site (minefield near a wreck)

@@ -324,29 +324,32 @@ func _check_spawner() -> void:
 	_expect(dumps[0].contains("|%s|" % plan[0]["key"]), "plan key %s is the spawner key" % plan[0]["key"])
 
 
-## Pirate kit (system-stations.md §6.1.3): a pirate outpost uses only pirate modules and meets the
-## role; other factions generate the same stations as without the pirate core in the data.
+## Pirate and clan kits (system-stations.md §6.1.3, §6.1.4): an outpost of the faction uses only its
+## own modules and meets the role; independent stations do not change with these cores in the data.
 func _check_pirate_kit() -> void:
 	var role: StationRoleDefinition = ContentRegistry.station_roles[&"outpost"]
 	var plain_role: StationRoleDefinition = role.duplicate(true)
+	var kit_cores: Array[StringName] = [&"pirate_core_outpost", &"maelstrom_core_outpost", &"rust_core_outpost"]
 	plain_role.core_choices = role.core_choices.filter(
-			func(c: Dictionary) -> bool: return c["module_id"] != &"pirate_core_outpost")
+			func(c: Dictionary) -> bool: return not c["module_id"] in kit_cores)
 	var plain_cores: Array = (_cfg.core_sizes["outpost"] as Array).filter(
-			func(id: StringName) -> bool: return id != &"pirate_core_outpost")
-	var bad := 0
+			func(id: StringName) -> bool: return not id in kit_cores)
 	var changed := 0
+	for faction: StringName in [&"pirate", &"maelstrom_syndicate", &"rust_warlords"]:
+		var bad := 0
+		for s in SEEDS_PER_ROLE:
+			var gen := StationGenerator.generate_station(_rng(s), role, faction, _cfg, _modules, _cfg.core_sizes["outpost"])
+			var sdef: StationDefinition = gen["definition"]
+			if sdef.faction != faction or not gen["unmet"].is_empty() or gen["radius_m"] > float(_cfg.core_footprint_m["outpost"]) \
+					or sdef.modules.any(func(m: Dictionary) -> bool: return _lookup(m["module_id"]).faction != faction):
+				bad += 1
+		_expect(bad == 0, "%s outpost: own modules only, nothing unmet, inside the footprint (%d bad)" % [faction, bad])
 	for s in SEEDS_PER_ROLE:
-		var gen := StationGenerator.generate_station(_rng(s), role, &"pirate", _cfg, _modules, _cfg.core_sizes["outpost"])
-		var sdef: StationDefinition = gen["definition"]
-		if sdef.faction != &"pirate" or not gen["unmet"].is_empty() or gen["radius_m"] > float(_cfg.core_footprint_m["outpost"]) \
-				or sdef.modules.any(func(m: Dictionary) -> bool: return _lookup(m["module_id"]).faction != &"pirate"):
-			bad += 1
 		var a := StationGenerator.generate_station(_rng(s), role, &"independent", _cfg, _modules, _cfg.core_sizes["outpost"])
 		var b := StationGenerator.generate_station(_rng(s), plain_role, &"independent", _cfg, _modules, plain_cores)
 		if _signature(a["definition"]) != _signature(b["definition"]):
 			changed += 1
-	_expect(bad == 0, "pirate outpost: pirate modules only, nothing unmet, inside the footprint (%d bad)" % bad)
-	_expect(changed == 0, "independent outposts do not change with the pirate core in the data")
+	_expect(changed == 0, "independent outposts do not change with the pirate and clan cores in the data")
 
 
 func _log(msg: String) -> void:

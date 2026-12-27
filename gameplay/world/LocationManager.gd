@@ -74,7 +74,7 @@ func _resolve_start(id: StringName) -> StringName:
 	if id == &"" and SiteGenerator.manual_start:   # --start without --start-location
 		id = StringName(SiteGenerator.hub_location(String(_start_system)))
 	var def: LocationDefinition = LocationDirectory.get_definition(id) if id != &"" else null
-	if def != null and not def.faction in SiteGenerator.config().hostile_owners:   # never a pirate hideout (S6)
+	if def != null and not SiteGenerator.is_hideout(def):   # never a pirate hideout (S6)
 		return id
 	if id != &"":
 		push_warning("[LocationManager] Start location '%s' not found or hostile; using arrival." % id)

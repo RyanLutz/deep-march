@@ -4679,3 +4679,12 @@ C5 measurement (headless, server only, 250 AI ships + 750 asteroids): ungrouped 
 ## 2026-12-26 — Maelstrom and Rust station module kits
 - Ten modules per clan, same footprints and sockets as the pirate kit; one authored station and one test_hub location per clan. Procedural generation unchanged.
 - Clan outpost core capacity is 60 (pirate: 24), so one station holds every part. Proposal, not approved. Spec updated: yes (system-stations 6.1.4).
+
+## 2026-12-26 — Clan stations in generated systems
+- A pirate hideout owner is picked from `owner_pool` (pirate, Maelstrom, Rust), seeded per location. Generated clan outposts use the clan kit. New `FactionData.black_market` replaces the `pirate` id checks in station trade.
+- Proposals, not approved: equal pool chance; hideout rules for every owner; black market outposts take no contracts. Hideout raiders stay faction `pirate`. Spec updated: yes (system-pirates, system-stations 6.1.4, system-sites).
+
+## 2026-12-26 — Crew, boarding, jamming, cargo demand (user)
+- Crew is a number per ship. Boarding can take cargo, capture the ship, take crew.
+- Jamming effects (radar, lock, orders, warp) scale with the jamming system.
+- Cargo demand is a timed choice. Specs are drafts, not approved. Spec updated: yes.

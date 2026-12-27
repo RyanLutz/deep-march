@@ -25,6 +25,7 @@ rim_tint = 0.8
 [resource]
 script = ExtResource("1")
 id = "pirate"
+black_market = true
 name = "Free Raiders"
 color_scheme = {"primary": "#8B4513", "secondary": "#A0522D"}
 primary_surface = SubResource("surface_primary")

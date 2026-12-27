@@ -49,6 +49,7 @@ Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, intervie
 [x] [Claude] Build tethers and system disruption, phases E1 to E4 (docs/spec/system-equipment/system-tethers_and_disruption.md)
 [ ] [Ryan] Test the EMP gun in game: disruption on each system, electric arcs, warp interrupt (approve before grapple phase E2)
 [ ] [Ryan] Test grapple and tractor beam (test/TetherLiveTest.tscn) and approve the (proposal) items in the tethers spec §7
+[ ] [Ryan] Approve the draft specs: crew and boarding, jamming, cargo demand
 [ ] [Ryan] Weapon builder and test tool: build, test and tune weapons and weapon effects (user, 2026-12-02)
 [ ] [Ryan] Weapon muzzle off the play plane, for looks only (user, 2026-12-12; docs/ideas/weapon-height-and-cant.md). Ships stay on Y = 0
 [x] Spec: core_spec Y = 0 exception and weapons spec §5 (Fixed Cant, Muzzle Height) written 2026-12-12. Open: real-height hits (no, per spec)

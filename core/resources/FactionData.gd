@@ -16,6 +16,13 @@ class_name FactionData
 @export var engine_color: Color = Color(0.5, 0.75, 1.0)
 @export var culture: String = ""
 @export var name_vocabulary: Dictionary = {}
+## Its stations trade as a black market and take no contracts (system-pirates.md).
+@export var black_market: bool = false
+
+
+static func has_black_market(faction_id: String) -> bool:
+	var f := ContentRegistry.get_faction(faction_id)
+	return f != null and f.black_market
 
 @export_group("AI")
 ## Stance to a faction that `stances` does not name: "hostile", "neutral" or "friendly".
