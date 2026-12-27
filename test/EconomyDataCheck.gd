@@ -30,7 +30,7 @@ func _ready() -> void:
 				for g in (line.get(side, {}) as Dictionary):
 					_expect(ContentRegistry.goods.has(String(g)) and int(line[side][g]) > 0, "module %s line good %s" % [m.id, g])
 					(made if side == "outputs" else used)[String(g)] = true
-	_expect(lines == 17, "17 lines on modules (%d)" % lines)
+	_expect(lines == 21, "21 lines on modules (%d)" % lines)
 	for g in GOODS:
 		_expect(made.has(g) or g == "scrap_metal", "good %s has a producer (scrap needs salvage, later)" % g)
 		_expect(used.has(g), "good %s has a user" % g)

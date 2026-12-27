@@ -360,6 +360,21 @@ the fallback kit (§13.7). A new pirate station site with another role needs tha
 this kit first. `StationGenerationCheck` proves that a pirate outpost uses pirate modules only, and
 that other factions generate the same stations as before.
 
+### 6.1.4 Clan kits: Maelstrom Syndicate and Rust Warlords (2026-12-26)
+
+Files: `content/station_modules/maelstrom_syndicate/` and `content/station_modules/rust_warlords/`. Scripts:
+`assets/blender/sitekit/build_maelstrom_station.py` and `build_rust_station.py` (`--force` overwrites; they
+use the helpers of `build_pirate_station.py`). Ids are `maelstrom_<part>` and `rust_<part>`.
+
+Each kit has the ten parts of §6.1.3 with the same footprints, sockets, berths and module data, with one
+exception: the clan core has capacity 60, so one station can hold every part (proposal, not approved).
+Looks: Maelstrom is mirrored gunmetal industry with red lenses and lines and no windows. Rust is a welded
+scrap fort. Each module has less than 6000 triangles.
+
+No role lists a clan core in `core_choices`, so generated clan stations still use the fallback kit. Clan
+stations are authored: `content/stations/maelstrom_station_a` and `rust_station_a`, shown in `test_hub/maelstrom_1`
+and `test_hub/rust_1`.
+
 ### 6.2 `StationDefinition` — `content/stations/<id>/station.tres`
 
 | Field | Type | Meaning |

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="StationModuleDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/resources/StationModuleDefinition.gd" id="1"]
+
+[ext_resource type="Script" path="res://core/resources/StationSocket.gd" id="2"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("2")
+cell = Vector3i(1, 0, 0)
+face = "nz"
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2")
+cell = Vector3i(1, 0, 3)
+face = "pz"
+
+[resource]
+script = ExtResource("1")
+id = &"rust_habitat_hulk"
+display_name = "Warband Barracks"
+faction = &"rust_warlords"
+role = "habitat"
+functions = Array[StringName]([&"habitat"])
+size_cells = Vector3i(3, 1, 4)
+sockets = Array[ExtResource("2")]([SubResource("s0"), SubResource("s1")])
+hull_hp = 4800.0
+load_cost = 8
+repair_cost = {}
+build_cost = {}
+salvage_yield = {}
+build_time = 360.0
+wreck_destroyed_chance = -1.0
+model = "res://content/station_modules/rust_warlords/habitat_hulk-3x4/habitat_hulk-3x4.glb"
+part = "rust_habitat_hulk"
+production = Array[Dictionary]([{"inputs": {"ration_packs": 3, "medical_kits": 1}, "outputs": {}, "cycles": 4}])

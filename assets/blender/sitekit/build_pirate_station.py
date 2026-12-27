@@ -802,6 +802,7 @@ def build(folder):
     print(f'MADE {p.name} {folder} tris={tris} hitboxes={len(p.hits)} sockets={len(p.socks)}')
 
 
-for folder in PARTS:
-    if ONLY is None or folder.startswith(ONLY):
-        build(folder)
+if __name__ == '__main__':   # the clan kits (build_maelstrom_station.py, ...) import the helpers
+    for folder in PARTS:
+        if ONLY is None or folder.startswith(ONLY):
+            build(folder)

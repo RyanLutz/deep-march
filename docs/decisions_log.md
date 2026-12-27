@@ -4675,3 +4675,7 @@ C5 measurement (headless, server only, 250 AI ships + 750 asteroids): ungrouped 
 - Keys: T (`tractor_toggle`), X (`tether_release`).
 - Build choices are marked (proposal) in spec §7 "As built". The user has not approved them.
 - Spec updated: yes
+
+## 2026-12-26 — Maelstrom and Rust station module kits
+- Ten modules per clan, same footprints and sockets as the pirate kit; one authored station and one test_hub location per clan. Procedural generation unchanged.
+- Clan outpost core capacity is 60 (pirate: 24), so one station holds every part. Proposal, not approved. Spec updated: yes (system-stations 6.1.4).
