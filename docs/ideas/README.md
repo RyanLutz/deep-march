@@ -41,3 +41,5 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Engine streamer profile](engine-streamer-profile.md) | raw | Streamer cross-section follows the nozzle outline from the mesh; full ring profile near, flat ribbon far (LOD) |
 | [Resource density and asteroids](resource-density-and-asteroids.md) | raw (asteroid generator in spec: `system-asteroids.md`, draft) | Galaxy resource map from noise (like the inverse of population), shared SDF asteroid meshes, richness varies inside a site, strange asteroids in strange systems |
 | [Item art](item-art.md) | raw | Cel shaded pictures for goods and modules; outline colour has a meaning, not defined yet |
+| [Asteroid and derelict dwellings](asteroid-dwellings.md) | raw | Fly into big asteroids and derelicts with dwellings; skull-island pirate homes (outside hideouts first) |
+| [Detection, scanning and evasion](detection-scanning-evasion.md) | raw | Sweeping radar that pings contacts; topics for the whole sensor and stealth suite |

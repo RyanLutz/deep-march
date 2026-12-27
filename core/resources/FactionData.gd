@@ -18,6 +18,9 @@ class_name FactionData
 @export var name_vocabulary: Dictionary = {}
 ## Its stations trade as a black market and take no contracts (system-pirates.md).
 @export var black_market: bool = false
+## Station ids of this faction's hideout layouts, one picked per location; empty = generated from
+## its kit (system-pirates.md).
+@export var hideout_stations: Array[StringName] = []
 
 
 static func has_black_market(faction_id: String) -> bool:

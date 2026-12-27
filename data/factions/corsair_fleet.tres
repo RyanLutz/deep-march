@@ -25,6 +25,8 @@ rim_tint = 0.5
 [resource]
 script = ExtResource("1")
 id = "corsair_fleet"
+black_market = true
+hideout_stations = Array[StringName]([&"corsair_station_a", &"corsair_station_b"])
 name = "Corsair Fleet"
 color_scheme = {"primary": "#8a4636", "secondary": "#c9b58c"}
 primary_surface = SubResource("surface_primary")

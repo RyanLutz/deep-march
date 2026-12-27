@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="StationModuleDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/StationModuleDefinition.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/StationSocket.gd" id="2"]
+[ext_resource type="Script" path="res://core/resources/BerthDefinition.gd" id="3"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("2")
+cell = Vector3i(3, 0, 4)
+face = "pz"
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2")
+cell = Vector3i(4, 0, 4)
+face = "pz"
+
+[resource]
+script = ExtResource("1")
+id = &"corsair_core_skull"
+display_name = "Skull Rock"
+faction = &"corsair_fleet"
+role = "core"
+functions = Array[StringName]([&"command"])
+size_cells = Vector3i(8, 1, 9)
+sockets = Array[ExtResource("2")]([SubResource("s0"), SubResource("s1")])
+cells = Array[Vector3i]([Vector3i(0, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, 2), Vector3i(0, 0, 3), Vector3i(0, 0, 4), Vector3i(1, 0, 0), Vector3i(1, 0, 1), Vector3i(1, 0, 2), Vector3i(1, 0, 3), Vector3i(1, 0, 4), Vector3i(2, 0, 0), Vector3i(2, 0, 1), Vector3i(2, 0, 2), Vector3i(2, 0, 3), Vector3i(2, 0, 4), Vector3i(3, 0, 0), Vector3i(3, 0, 1), Vector3i(3, 0, 2), Vector3i(3, 0, 3), Vector3i(3, 0, 4), Vector3i(4, 0, 0), Vector3i(4, 0, 1), Vector3i(4, 0, 2), Vector3i(4, 0, 3), Vector3i(4, 0, 4), Vector3i(5, 0, 0), Vector3i(5, 0, 1), Vector3i(5, 0, 2), Vector3i(5, 0, 3), Vector3i(5, 0, 4), Vector3i(6, 0, 0), Vector3i(6, 0, 1), Vector3i(6, 0, 2), Vector3i(6, 0, 3), Vector3i(6, 0, 4), Vector3i(7, 0, 0), Vector3i(7, 0, 1), Vector3i(7, 0, 2), Vector3i(7, 0, 3), Vector3i(7, 0, 4), Vector3i(0, 0, 5), Vector3i(0, 0, 6), Vector3i(0, 0, 7), Vector3i(0, 0, 8), Vector3i(1, 0, 5), Vector3i(1, 0, 6), Vector3i(1, 0, 7), Vector3i(1, 0, 8), Vector3i(6, 0, 5), Vector3i(6, 0, 6), Vector3i(6, 0, 7), Vector3i(6, 0, 8), Vector3i(7, 0, 5), Vector3i(7, 0, 6), Vector3i(7, 0, 7), Vector3i(7, 0, 8)])
+hull_hp = 40000.0
+capacity = 60
+load_cost = 0
+build_time = 600.0
+model = "res://content/station_modules/corsair_fleet/skull_core-8x9/skull_core-8x9.glb"
+part = "corsair_skull"

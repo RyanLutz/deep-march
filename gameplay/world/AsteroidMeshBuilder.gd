@@ -124,6 +124,25 @@ static func apply_look(mi: MeshInstance3D, type: String, richness: float, rock: 
 	mi.set_instance_shader_parameter(&"crystal_sink", sink)
 
 
+## The drawn surface of a generated mesh at unit radius, as a triangle list: for collision and for
+## fitting things to a very large asteroid. The two-shell metal shell is lifted as the shader does it.
+static func surface_faces(mesh: ArrayMesh, richness: float) -> PackedVector3Array:
+	var a := mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var mat := material()
+	if int(mat.get_shader_parameter(&"shell_mode")) == 1:
+		var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var lift := float(mat.get_shader_parameter(&"shell_lift")) * richness
+		for i in verts.size():
+			if col[i].a > 0.5 and col[i].b < 0.5:
+				verts[i] += verts[i].normalized() * lift * uv[i].x
+	var out := PackedVector3Array()
+	for i: int in a[Mesh.ARRAY_INDEX]:
+		out.append(verts[i])
+	return out
+
+
 # ─── Cache and worker threads ────────────────────────────────────────────────
 
 static func mesh_seed(galaxy_seed: int, system_id: String, i: int) -> int:

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="StationModuleDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/StationModuleDefinition.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/StationSocket.gd" id="2"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("2")
+cell = Vector3i(5, 0, 8)
+face = "pz"
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2")
+cell = Vector3i(6, 0, 8)
+face = "pz"
+
+[resource]
+script = ExtResource("1")
+id = &"corsair_core_flank"
+display_name = "Great Rock"
+faction = &"corsair_fleet"
+role = "core"
+functions = Array[StringName]([&"command"])
+size_cells = Vector3i(12, 1, 9)
+sockets = Array[ExtResource("2")]([SubResource("s0"), SubResource("s1")])
+hull_hp = 60000.0
+capacity = 60
+load_cost = 0
+build_time = 600.0
+rock_radius_m = 340.0
+rock_height_scale = 0.5
+rock_face = Vector3(300, 0, 450)
+rock_face_width_m = 300.0
+rock_face_heights = Vector2(-45, 65)
+rock_turns = 48
+rock_braces = Array[Dictionary]([{"from": Vector3(168, 1, 451), "dir": Vector3(0, 0, -1), "part": "brace_walk"}, {"from": Vector3(234, 1, 451), "dir": Vector3(0, 0, -1), "part": "brace_walk"}, {"from": Vector3(300, 1, 451), "dir": Vector3(0, 0, -1), "part": "brace_walk"}, {"from": Vector3(366, 1, 451), "dir": Vector3(0, 0, -1), "part": "brace_walk"}, {"from": Vector3(432, 1, 451), "dir": Vector3(0, 0, -1), "part": "brace_walk"}, {"from": Vector3(156, -8, 492), "dir": Vector3(0, -0.45, -1)}, {"from": Vector3(228, -8, 492), "dir": Vector3(0, -0.45, -1)}, {"from": Vector3(300, -8, 492), "dir": Vector3(0, -0.45, -1)}, {"from": Vector3(372, -8, 492), "dir": Vector3(0, -0.45, -1)}, {"from": Vector3(444, -8, 492), "dir": Vector3(0, -0.45, -1)}])
+rock_brace_model = "res://content/station_modules/corsair_fleet/flank_brace/flank_brace.glb"

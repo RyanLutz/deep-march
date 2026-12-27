@@ -31,6 +31,11 @@ static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -
 		index += 1
 		if visible.is_valid() and not visible.call(e["site_key"]):
 			e["hidden"] = true
+		# A hideout owner may have fixed layouts in place of the generated one (system-pirates.md).
+		var fd := ContentRegistry.get_faction(String(e["faction"]))
+		if fd != null and not fd.hideout_stations.is_empty() and SiteGenerator.is_hideout(def) and not e.has("station_id"):
+			# Own hash, the same on the server and a client; no generation stream moves.
+			e["station_id"] = fd.hideout_stations[posmod(hash([StarField.get_galaxy_seed(), String(def.id), "/hideout_layout"]), fd.hideout_stations.size())]
 		out.append(e)
 	for e: Dictionary in def.spawn_tables:
 		out.append(_resolve(e, def) if e.has("owner") or e.has("at_site") else e)
@@ -572,12 +577,13 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 				if factory == null:
 					continue
 				var radius := float(entry.get("radius", 500.0))
+				var min_radius := float(entry.get("min_radius", 0.0))   # keeps spawns off a solid centre
 				for _i in int(entry.get("count", 0)):
 					if entities >= max_entities or ships >= max_ships:
 						warned = _warn_once(warned, parent)
 						break
 					var ang := rng.randf() * TAU
-					var pos := center + Vector3(cos(ang), 0.0, sin(ang)) * rng.randf() * radius
+					var pos := center + Vector3(cos(ang), 0.0, sin(ang)) * lerpf(min_radius, radius, rng.randf())
 					var ship := factory.spawn_ship(
 						String(entry.get("ship_class", "axum-fighter-1")),
 						String(entry.get("variant", "axum_fighter_patrol")),
@@ -765,7 +771,7 @@ static func _warn_once(warned: bool, parent: Node) -> bool:
 ## Builds one station named Station_<n> with its key. Both server and client run this.
 static func _build_station(parent: Node3D, sdef: StationDefinition, at: Vector3, index: int,
 		role: StringName, key: String, site_key: String = "") -> void:
-	var st := Station.build(parent, sdef, at, "Station_%d" % index)
+	var st := Station.build(parent, sdef, at, "Station_%d" % index, key)
 	if st == null:
 		return
 	st.station_key = key

@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_hub/corsair_2"
+system_id = &"test_hub"
+kind = &"pirate_hideout"
+display_name = "Test Corsair Flank"
+faction = &"corsair_fleet"
+system_position = Vector3(-10000.0, 0, 115000.0)
+radius = 0.0
+entry_points = Array[Dictionary]([{
+"heading_deg": 0.0,
+"position": Vector3(0, 0, 1500)
+}])
+spawn_tables = Array[Dictionary]([{
+"ai_profile": "default",
+"at_site": "pirate_outpost",
+"count": 3,
+"faction": "corsair_fleet",
+"min_radius": 450.0,
+"radius": 800.0,
+"ship_class": "corsair_skiff",
+"type": "ships",
+"variant": "corsair_skiff_a"
+}, {
+"ai_profile": "default",
+"at_site": "pirate_outpost",
+"count": 2,
+"faction": "corsair_fleet",
+"min_radius": 450.0,
+"radius": 800.0,
+"ship_class": "corsair_cutter",
+"type": "ships",
+"variant": "corsair_cutter_a"
+}, {
+"ai_profile": "default",
+"at_site": "pirate_outpost",
+"count": 1,
+"faction": "corsair_fleet",
+"min_radius": 450.0,
+"radius": 800.0,
+"ship_class": "corsair_sloop",
+"type": "ships",
+"variant": "corsair_sloop_a"
+}])
+sites = Array[Dictionary]([{
+"heading_deg": 0.0,
+"owner": &"corsair_fleet",
+"params": {"station_id": "corsair_station_b"},
+"position": Vector3(0, 0, 0),
+"site_id": &"pirate_outpost"
+}, {
+"heading_deg": 200.0,
+"owner": &"",
+"position": Vector3(-6000, 0, -2000),
+"site_id": &"asteroid_field"
+}])

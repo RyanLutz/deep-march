@@ -525,9 +525,11 @@ First table (user, 2026-12-15: works for now, tuned later). Counts are data set 
   the entry only in a location with no owner; a faction id keeps it only for that owner. Resolved in
   `LocationSpawner.tables_of` on the server and client from `LocationDefinition.faction`. The belt
   pirate entry has `owner: "none"`, so owned belts spawn no pirates.
+- Optional `min_radius` (`ships` entries, m): ships spawn between `min_radius` and `radius` from the
+  centre (a solid rock at the centre, `system-pirates.md`).
 - Optional `at_site` (a site id): the entry's `center` becomes the position of the location's first
   site with that id (unchanged when there is none). Resolved in `tables_of`.
-- `pirate_hideout` spawn table: one `ships` entry, `chance` 0.8, 4 raiders (`axum-fighter-1`,
+- `pirate_hideout` spawn table: entries per owner (`system-pirates.md` "Guards"). The `pirate` owner has one `ships` entry, `chance` 0.8, 4 raiders (`axum-fighter-1`,
   variant `axum_fighter_patrol`, AI profile `default`, faction `pirate`, the belt raider), radius
   800 m, `at_site: "pirate_outpost"`. They are in `enemies` and detect the `player` group, like the
   belt raiders. The `default` profile wanders around the spawn point (loiter) and engages a player

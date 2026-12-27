@@ -170,3 +170,7 @@ ui/station/ShipPreview.gd:87: _camera.transform.origin = Vector3(centre.x, CAMER
 ui/station/StationScreen.gd:459: _hover_label.position = _column.get_global_mouse_position() + UITokens.STATION_HOVER_OFFSET
 ui/tactical/ContextMenu.gd:105: position = Vector2i(int(screen_pos.x), int(screen_pos.y))
 ```
+
+## F1: hideout asteroid placement (user approved 2026-12-27)
+
+`gameplay/world/StationRock.gd` places the rock, struts, plates and collision once, when the station is built. Nothing moves afterwards.

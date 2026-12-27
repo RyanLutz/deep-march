@@ -97,7 +97,8 @@ static func system_owner(manifest: Dictionary, system_id: String, galaxy_seed: i
 static func kind_owner(kind: LocationKind, location_id: StringName, galaxy_seed: int) -> StringName:
 	if kind.owner_pool.is_empty():
 		return kind.owner
-	return kind.owner_pool[posmod(hash(str(galaxy_seed) + String(location_id) + "/kind_owner"), kind.owner_pool.size())]
+	# Array hash: a String hash mod 4 is only the sum of its characters.
+	return kind.owner_pool[posmod(hash([galaxy_seed, String(location_id), "/kind_owner"]), kind.owner_pool.size())]
 
 
 ## A location of a hostile owner, or of a kind with an owner pool: never the arrival or a start.

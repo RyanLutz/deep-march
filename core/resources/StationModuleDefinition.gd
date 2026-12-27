@@ -37,6 +37,28 @@ class_name StationModuleDefinition
 @export var production: Array[Dictionary] = []
 ## Chance (0-1) that this module is destroyed in a derelict. Negative = use StationConfig.
 @export var wreck_destroyed_chance: float = -1.0
+@export_group("Generated rock")
+## Core only. > 0: this module is a generated asteroid of this bounding radius instead of a model
+## (system-pirates.md "Corsair hideout"). Built by StationRock.
+@export var rock_radius_m: float = 0.0
+## Vertical scale of the rock, so it stays under the camera.
+@export var rock_height_scale: float = 1.0
+## Middle of the back edge of the structures on the rock (module space). The rock lies toward -Z and
+## its surface stops here.
+@export var rock_face: Vector3 = Vector3.ZERO
+## Width (x) of those structures, and the heights (y) they use.
+@export var rock_face_width_m: float = 0.0
+@export var rock_face_heights: Vector2 = Vector2.ZERO
+## Turns tried; the one with the flattest face toward the structures is used.
+@export var rock_turns: int = 24
+## Struts from the structures into the rock. Each: {"from": Vector3 (module space), "dir": Vector3}.
+@export var rock_braces: Array[Dictionary] = []
+## Parts file with `brace_segment` (10 m toward -Z) and `brace_anchor` (outward +Z).
+@export var rock_brace_model: String = ""
+## Depth a strut end goes into the rock.
+@export var rock_embed_m: float = 2.0
+@export_group("")
+
 ## res:// path of the parts file, and the object name inside it.
 @export var model: String = ""
 @export var part: String = ""

@@ -10,11 +10,17 @@ extends Node
 ## Godot --headless --path . res://test/PhysicsMotionCheck.tscn -- --target res://test/PirateCheck.tscn
 ## Alone: Godot --headless --path . res://test/PirateCheck.tscn
 
-@export var systems: int = 80
+@export var systems: int = 160
 @export var max_hideout_share: float = 0.25   # "rare": at most this share of systems has a hideout
 @export var loiter_sec: float = 20.0
 @export var engage_timeout_sec: float = 15.0
 
+var guarded: Dictionary = {}   # clan id -> generated hideouts with a guard entry
+const CLAN_SHIPS := {
+	&"maelstrom_syndicate": ["maelstrom_spark", "maelstrom_splice", "maelstrom_overclock"],
+	&"rust_warlords": ["rust_scrapper", "rust_pursuer", "rust_war_rig"],
+	&"corsair_fleet": ["corsair_skiff", "corsair_cutter", "corsair_sloop"],
+}
 var _fail: int = 0
 
 
@@ -26,6 +32,7 @@ func _ready() -> void:
 	_check_belts(factory)
 	if hideout != null:
 		await _check_raiders(hideout, factory)
+	await _check_clan_guards(factory)
 	_log("RESULT %s (%d failures)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail > 0 else 0)
 
@@ -38,6 +45,7 @@ func _check_generation() -> LocationDefinition:
 	var bad: Array = []
 	var picked: LocationDefinition = null
 	var owners: Dictionary = {}
+	var layouts: Dictionary = {}
 	for star: SFStarRecord in StarField.get_destinations():
 		if sampled >= systems:
 			break
@@ -59,9 +67,15 @@ func _check_generation() -> LocationDefinition:
 					or not FactionData.has_black_market(d.faction):
 				bad.append("%s owner '%s'" % [d.id, d.faction])
 			owners[d.faction] = true
-			# The station of the hideout is built from the owner's kit.
+			# The station of the hideout is built from the owner's kit, or its fixed layout.
+			var fixed: Array[StringName] = ContentRegistry.get_faction(String(d.faction)).hideout_stations
 			for e: Dictionary in LocationSpawner.tables_of(d):
 				if e.get("type") != "station":
+					continue
+				if not fixed.is_empty():
+					if not e.get("station_id", &"") in fixed or e.station_id != LocationSpawner.tables_of(d)[0].station_id:
+						bad.append("%s station_id '%s', want one of %s" % [d.id, e.get("station_id", ""), fixed])
+					layouts[e.get("station_id", &"")] = true
 					continue
 				var inst := LocationInstance.create(self, d, LocationDirectory.config())
 				for planned: Dictionary in LocationSpawner._plan_stations(inst, e, int(e.station_index)):
@@ -75,17 +89,60 @@ func _check_generation() -> LocationDefinition:
 				bad.append("%s pirate station %s" % [d.id, st])
 			if d.is_arrival:
 				bad.append("%s is the arrival" % d.id)
-			if picked == null and d.spawn_tables.any(func(e: Dictionary) -> bool: return e.get("type") == "ships"):
-				picked = d
+			if d.spawn_tables.any(func(e: Dictionary) -> bool:
+					return e.get("type") == "ships" and e.get("owner") == String(d.faction)):
+				if d.faction != &"pirate":
+					guarded[d.faction] = guarded.get(d.faction, []) + [d]
+				elif picked == null:
+					picked = d
 		if a.filter(func(d: LocationDefinition) -> bool: return d.is_arrival).size() != 1:
 			bad.append("%s arrival count" % sys)
 		with_hideout += 1 if found else 0
 	_expect(with_hideout > 0 and with_hideout <= int(sampled * max_hideout_share),
 		"hideouts in %d of %d systems (rare: at most %d)" % [with_hideout, sampled, int(sampled * max_hideout_share)])
 	_expect(bad.is_empty(), "hideouts deterministic, owner from the pool, station in the owner kit, never the arrival (bad %s)" % [bad.slice(0, 5)])
-	_expect(owners.size() == 3, "all three pool owners found (%s)" % [owners.keys()])
+	_expect(layouts.size() == 2, "both Corsair layouts are picked (%s)" % [layouts.keys()])
+	_expect(owners.size() == 4, "all four pool owners found (%s)" % [owners.keys()])
 	_expect(picked != null, "a hideout with its raider entry found (%s)" % (picked.id if picked else "none"))
 	return picked
+
+
+## A clan hideout spawns only that clan's ships, all armed, hostile, at its station.
+func _check_clan_guards(factory: ShipFactory) -> void:
+	for clan: StringName in CLAN_SHIPS:
+		var ids: Array = CLAN_SHIPS[clan]
+		var seen: Dictionary = {}
+		var bad: Array = []
+		var real: Array = guarded.get(clan, [])
+		_expect(not real.is_empty(), "%s: a generated hideout with guards found" % clan)
+		if real.is_empty():
+			continue
+		# The generated one, then the same one with every entry of the kind (no chance roll):
+		# the owner filter must leave this clan's ships only, the rare medium one included.
+		var all: LocationDefinition = (real[0] as LocationDefinition).duplicate()
+		all.spawn_tables.assign(ContentRegistry.get_location_kind(all.kind).spawn_tables.duplicate(true))
+		for def: LocationDefinition in [real[0], all]:
+			var inst := _spawn(def, factory)
+			var guards := _pirates(inst)
+			for _f in 30:   # ShipFactory adds ships deferred
+				if guards.all(func(s: Node) -> bool: return s.is_inside_tree()):
+					break
+				await get_tree().physics_frame
+			var home: Vector3 = def.sites.filter(func(s: Dictionary) -> bool: return s.site_id == &"pirate_outpost")[0].position
+			var all_ships := inst.registry.query(&"ship")
+			if all_ships.size() != guards.size():
+				bad.append("%s has %d ships, %d guards" % [def.id, all_ships.size(), guards.size()])
+			for s: Ship in all_ships:
+				seen[s.class_id] = true
+				var ai := s.get_node("AIController") as AIController
+				if clan == &"corsair_fleet" and s.global_position.distance_to(home) < 440.0:
+					bad.append("%s guard %.0f m from the rock centre" % [def.id, s.global_position.distance_to(home)])
+				if s.faction != String(clan) or not s.class_id in ids or s.get_hardpoints().is_empty() \
+						or not "player" in ai.profile.detection_groups or s.global_position.distance_to(home) > 801.0:
+					bad.append("%s %s %s, %d weapons" % [def.id, s.faction, s.class_id, s.get_hardpoints().size()])
+			inst.viewport.free()
+		_expect(bad.is_empty() and seen.size() == ids.size(),
+			"%s hideouts spawn only its own armed ships %s (bad %s)" % [clan, seen.keys(), bad.slice(0, 5)])
 
 
 func _spawn(def: LocationDefinition, factory: ShipFactory) -> LocationInstance:

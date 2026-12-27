@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="StationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/StationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"corsair_station_b"
+display_name = "Corsair Roost"
+faction = &"corsair_fleet"
+modules = Array[Dictionary]([{
+"cell": Vector3i(0, 0, 0),
+"module_id": &"corsair_core_flank",
+"rotation": 0,
+"stage": 0
+}, {
+"cell": Vector3i(3, 0, 9),
+"module_id": &"corsair_flank_deck",
+"rotation": 0,
+"stage": 0
+}, {
+"cell": Vector3i(3, 0, 11),
+"module_id": &"corsair_cove_pier",
+"rotation": 0,
+"stage": 0
+}, {
+"cell": Vector3i(7, 0, 11),
+"module_id": &"corsair_cove_pier",
+"rotation": 0,
+"stage": 0
+}])
+stage_max = 0

@@ -36,7 +36,7 @@ var _berths_built: bool = false
 ## A replica builds the same shapes: its own projectile rays must stop at the station.
 ## Returns null on a bad definition.
 static func build(parent: Node3D, definition: StationDefinition, center: Vector3,
-		node_name: String = "Station") -> Station:
+		node_name: String = "Station", key: String = "") -> Station:
 	var cfg: StationConfig = ContentRegistry.get_station_config()
 	var layout: StationLayout = StationLayout.from_definition(definition,
 			func(id: StringName) -> StationModuleDefinition: return ContentRegistry.get_station_module(id), cfg)
@@ -48,6 +48,7 @@ static func build(parent: Node3D, definition: StationDefinition, center: Vector3
 	station.name = node_name
 	station.definition = definition
 	station.layout = layout
+	station.station_key = key   # seeds a generated rock
 	var core_centre: Vector3 = station._build_modules(cfg.grid_unit)
 	# Placed once, before the node enters the tree (the core centre lands on `center`).
 	station.position = Vector3(center.x - core_centre.x, 0.0, center.z - core_centre.z)
@@ -71,11 +72,13 @@ static func find_by_key(parent: Node, key: String) -> Station:
 ## One module visual with the faction material: no collision, no spin. For the builder.
 ## `faction` is the layout faction; a module with its own faction keeps it. Null if the part is missing.
 static func build_module_visual(def: StationModuleDefinition, faction: StringName) -> Node3D:
+	if def.model == "":
+		return null
 	var proto: Node = _load_model(def.model)["parts"].get(def.part)
 	if proto == null:
 		return null
 	var visual: Node3D = proto.duplicate()
-	_apply_material(visual, def.faction if def.faction != &"" else faction)
+	apply_material(visual, def.faction if def.faction != &"" else faction)
 	return visual
 
 
@@ -156,7 +159,7 @@ func landing_berths() -> Array[Dictionary]:
 			var mouth := _lane_mouth(entry, out, centre, circle)
 			_berths.append({"module": mi, "berth": bi, "def": bd, "rank": rank,
 				"entry": entry, "hold": hold, "exit": _flat(xf * bd.exit), "out": out,
-				"mouth": mouth, "reachable": _lane_clear(entry, mouth, occupied, unit)})
+				"mouth": mouth, "reachable": _lane_clear(entry - position, mouth - position, occupied, unit)})
 	return _berths
 
 
@@ -272,8 +275,14 @@ static func _box_of(cells: Array[Vector3i], unit: float) -> Dictionary:
 	return {"min": lo_m, "max": hi_m, "centre": (lo_m + hi_m) * 0.5}
 
 
+## Named visual prototypes of a parts file.
+static func load_parts(path: String) -> Dictionary:
+	return _load_model(path)["parts"]
+
+
 ## Adds visuals, shapes and spin nodes. Returns the core centre in the station frame.
 func _build_modules(unit: float) -> Vector3:
+	var rock := {}   # generated rock: centre (station frame) and reach
 	for m in layout.modules:
 		var def: StationModuleDefinition = m["def"]
 		var origin: Vector3i = StationLayout.module_origin(def, m["cell"], m["rotation"])
@@ -285,13 +294,18 @@ func _build_modules(unit: float) -> Vector3:
 		_module_xforms.append(xform)
 		_module_nodes.append(node)
 
+		if def.rock_radius_m > 0.0:
+			rock = StationRock.build(def, station_key, self, node, xform, def.faction)
+			rock["centre"] = xform * (rock["centre"] as Vector3)
+			continue
+
 		var model: Dictionary = _load_model(def.model)
 		var proto: Node = model["parts"].get(def.part)
 		if proto == null:
 			push_warning("Station: part '%s' not found in %s" % [def.part, def.model])
 		else:
 			var visual: Node3D = proto.duplicate()
-			_apply_material(visual, def.faction if def.faction != &"" else definition.faction)
+			apply_material(visual, def.faction if def.faction != &"" else definition.faction)
 			node.add_child(visual)
 			for s in def.spin:
 				var spin_node := visual.find_child(String(s.get("node", "")), true, false) as Node3D
@@ -311,6 +325,9 @@ func _build_modules(unit: float) -> Vector3:
 	# The nav circle is centred on the core centre and reaches the farthest module corner.
 	_nav_local = core_centre()
 	nav_radius = layout.radius_m(unit)
+	if not rock.is_empty():   # the rock may reach past its footprint cells
+		var d: Vector3 = (rock["centre"] as Vector3) - _nav_local
+		nav_radius = maxf(nav_radius, Vector2(d.x, d.z).length() + float(rock["reach"]))
 	return core_centre()
 
 
@@ -324,12 +341,13 @@ static func faction_material(faction: StringName) -> ShaderMaterial:
 	return _materials[faction]
 
 
-static func _apply_material(node: Node, faction: StringName) -> void:
+static func apply_material(node: Node, faction: StringName) -> void:
 	var mat := faction_material(faction)
 	var stack: Array[Node] = [node]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n is MeshInstance3D:
+		# A "_rock" mesh keeps its own vertex colours (system-pirates.md "Corsair hideout").
+		if n is MeshInstance3D and not String(n.name).ends_with("_rock"):
 			(n as MeshInstance3D).material_override = mat
 		stack.append_array(n.get_children())
 

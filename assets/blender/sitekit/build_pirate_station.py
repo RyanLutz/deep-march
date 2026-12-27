@@ -784,6 +784,12 @@ def build(folder):
         sob.parent = ob
         objs.append(sob)
         check_bounds(p, sob, origin)
+    for suffix, xm in getattr(p, 'extra', []):   # child meshes with their own name (the Corsair rock)
+        xob = finish(xm, p.name + suffix, True)
+        coll.objects.link(xob)
+        xob.parent = ob
+        objs.append(xob)
+        check_bounds(p, xob, (0, 0))
     counts = {}
     for cx, cz, face in p.socks:
         counts[face] = counts.get(face, 0) + 1

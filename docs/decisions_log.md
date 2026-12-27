@@ -4688,3 +4688,19 @@ C5 measurement (headless, server only, 250 AI ships + 750 asteroids): ungrouped 
 - Crew is a number per ship. Boarding can take cargo, capture the ship, take crew.
 - Jamming effects (radar, lock, orders, warp) scale with the jamming system.
 - Cargo demand is a timed choice. Specs are drafts, not approved. Spec updated: yes.
+
+## 2026-12-26 — Clan guards at clan hideouts
+- Maelstrom and Rust hideouts spawn their own fighters and interceptors, sometimes one medium ship, by owner-filtered `ships` entries. `pirate` keeps the axum placeholder. Counts and chances are proposals. Spec updated: yes (system-pirates).
+
+## 2026-12-26 — Corsair hideout: a skull rock with a cove
+- User: sea-style pirates make their homes on very large asteroids, like a skull island. Interiors are a later idea.
+- Corsair Fleet joins the hideout owner pool. It uses a fixed station layout (`FactionData.hideout_station`): the rock is the core module (U footprint), the pier is the only dock. Guards are Corsair Skiffs, Cutters, sometimes a Sloop, outside 450 m (`min_radius`). Module meshes named `*_rock` keep their own colours. Choices are proposals. Spec updated: yes (system-pirates, system-sites).
+- The hideout owner pick hashes an Array, not a String: String `hash() mod 4` depends only on the character sum. Hideout owners differ from before. Spec updated: yes.
+- Fix: `Station.landing_berths()` tested the berth lane against cells in the wrong frame, so `reachable` was wrong for a station away from the origin. Spec updated: no (code now agrees with the spec).
+
+## 2026-12-27 — Corsair hideout, second layout: a base on the flank of a plain rock
+- User: the skull cove is not quite what was meant but stays; add a variation stuck to the side of a very large asteroid. `FactionData.hideout_station` became `hideout_stations`; each hideout location picks one layout by hash. Sizes and layout are proposals. Spec updated: yes (system-pirates).
+- The flank rock is the game's generated asteroid (user: same technique as the current asteroids), not a Blender model. `StationRock` seats it behind the base and fits struts and gangways to its surface from module data. `AsteroidMeshBuilder.surface_faces` added. Spec updated: yes (system-pirates).
+
+## 2026-12-27 — Motion lines for StationRock approved
+User: "You can add those lines. No need for the lights". Six static placement lines added to test/motion_lines.txt (F1). No lamps at the flank gangways; the look is accepted. Spec updated: no.
