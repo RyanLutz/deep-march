@@ -12,6 +12,8 @@ const ORDERS: Array[StringName] = [&"request_tactical_move", &"request_tactical_
 	&"request_tactical_transport", &"request_tactical_unload"]
 const FLEET: Array[StringName] = [&"request_tactical_set_stance", &"request_tactical_set_escort_stance",
 	&"request_tactical_add_to_escort", &"request_tactical_remove_from_escort"]
+## Tether requests name one ship (system-tethers_and_disruption.md §9).
+const TETHER: Array[StringName] = [&"request_tractor_toggle", &"request_tether_release"]
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
 const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote",
 	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit", &"request_contract",
@@ -36,6 +38,7 @@ func _ready() -> void:
 	sigs.append(&"request_share_gate_code")
 	sigs.append(&"request_scan")
 	sigs.append(&"request_share_discovery")
+	sigs.append_array(TETHER)
 	for sig: StringName in sigs:
 		GameEventBus.connect(sig, func(...args: Array) -> void: _forward(sig, args))
 
@@ -129,6 +132,9 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 	if sig == &"request_tactical_set_escort_stance":
 		rec.escort.set_stance(int(args[0]))
 		return
+	if sig in TETHER and (args.size() != 1 or not args[0] is int):
+		_reject(peer_id, sig, "bad arguments")
+		return
 	var ids: Array = args[0] if sig in ORDERS else [args[0]]
 	for id in ids:
 		if not rec.owns(int(id)):
@@ -145,6 +151,8 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 				_reject(peer_id, sig, "bad target")
 				return
 			emit_server(sig, ids, args.slice(1))
+		&"request_tractor_toggle", &"request_tether_release":
+			emit_to_ship(sig, int(args[0]), [int(args[0])])
 		&"request_tactical_set_stance":
 			rec.stance.set_ship_stance(int(args[0]), int(args[1]))
 		&"request_tactical_add_to_escort":
@@ -312,7 +320,8 @@ func _ship_setting(rec: PlayerRecord, args: Array) -> void:
 		for g in args[1]:
 			if g is int and g >= 1 and g <= 3 and not groups.has(g):
 				groups.append(g)
-		if not weapons.has(at) or groups.size() != (args[1] as Array).size():
+		if not weapons.has(at) or groups.size() != (args[1] as Array).size() \
+				or (weapons[at] as HardpointComponent).get_weapon().archetype == "tractor":   # never in a fire group
 			_reject(rec.peer_id, &"request_ship_setting", "bad fire groups")
 			return
 		if not rec.loadout.has("fire_groups"):

@@ -153,6 +153,9 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 	for ship in rec.bus.registry.query(&"ship"):
 		_send_event(rec, &"ship_spawned", [ship])
 	for z in rec.bus.get_parent().get_children():   # zones built before this peer came (sites_hazard)
+		if z is TetherService:
+			for args: Array in (z as TetherService).announcements():
+				_send_event(rec, &"tether_attached", args)
 		if z is HazardZone:
 			_send_event(rec, &"hazard_zone_changed", [(z as HazardZone).announcement(), true])
 

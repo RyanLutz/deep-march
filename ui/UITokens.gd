@@ -129,6 +129,17 @@ const GATE_MENU_AREA      := Rect2(0.06, 0.20, 0.46, 0.64)   # Gate menu zoom: s
 const GATE_TEXT_VIA       := "VIA GATE"                       # Galaxy map: the selected star is a found gate partner
 const GATE_TEXT_GO        := "FLY THROUGH THE GATE TO %s"     # Toast after VIA GATE
 
+# ─── Tethers and disruption (system-tethers_and_disruption.md §10) ────────────
+const TETHER_PANEL_WIDTH  := 180.0
+const TETHER_PANEL_LEFT   := 176.0               # Right of the mode tag
+const TETHER_PANEL_TOP    := 16.0
+const TETHER_NAME         := {"grapple": "CABLE TENSION", "tractor": "TRACTOR LOCKED"}
+const TETHER_END_TEXT     := {"released": "TETHER RELEASED", "broken": "CABLE BROKE", "cut": "CABLE CUT",
+	"bounced": "HOOK BOUNCED OFF SHIELD", "no_power": "TETHER: NO POWER", "lost": "TETHER LOST", "warp": "TETHER LOST",
+	"out_of_range": "OUT OF TRACTOR RANGE", "out_of_arc": "OUTSIDE MOUNT ARC", "no_target": "NO TARGET UNDER CURSOR",
+	"sensors": "TRACTOR: SYSTEMS DOWN"}
+const SYSTEM_STATE_TEXT   := "%s  %s"            # system, state
+
 # ─── Dock panel (system-docking.md §12) ──────────────────────────────────────
 const DOCK_LANE_WIDTH     := 1.5                                   # Lane line width, UI px
 const DOCK_MARKER_RADIUS  := 5.0                                   # Wait point marker radius, UI px

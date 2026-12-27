@@ -133,7 +133,11 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `warp_requested` | G server | `peer_id: int, ship: Node, location_id: StringName`. `RequestRouter` → `LocationManager` after the ownership check |
 | `warp_retarget_requested` | G server | `peer_id: int, location_id: StringName`. `RequestRouter` → `LocationManager`; it checks that the sender has a transit (Q4) |
 | `ship_damaged` | I+M | |
-| `system_state_changed` | I | Reserved: no listener (HUD and arcs: tethers spec phase E4) |
+| `system_state_changed` | I+M owner | TetherPanel (HUD) |
+| `request_tether` | I | WeaponComponent → TetherService |
+| `request_tractor_toggle`, `request_tether_release` | G→I | InputManager → RequestRouter (ownership) → TetherService |
+| `tether_attached`, `tether_ended` | I+M | TetherService → EffectsService (TetherView), TetherPanel |
+| `tether_tension` | I+M owner | TetherService → TetherView, TetherPanel |
 | `warp_state_changed` | I+M | States `IDLE`, `CHARGING`, `IN_TRANSIT` (`system-warp_transition.md §3`) |
 | `warp_interrupted` | I+M | |
 | `warp_charge_started` | I+M | `ship, charge_time, jump`; WarpDrive on charge start → FoldCharge (Q5) |
@@ -250,7 +254,7 @@ shadowing GDScript's built-in `range()` function.
 | `ship_spawned` | `ship: Node` | ShipFactory | EffectsService (caches the explosion id per ship), PlayerState, Session, SnapshotServer |
 | `shield_depleted` | `ship: Node` | DamageResolver | Reserved: future AI, Audio, VFX |
 | `hull_critical` | `ship: Node, percent: float` | Ship | Reserved: future AI, UI (hull warning) |
-| `system_state_changed` | `ship: Node, system: StringName, state: StringName` | Ship (server) | Reserved: HUD and arcs (tethers spec phase E4) |
+| `system_state_changed` | `ship: Node, system: StringName, state: StringName` | Ship (server) | TetherPanel (HUD) |
 
 **`hull_critical` threshold:** Emitted when hull drops below `GameplayBalance.hull_critical_fraction`
 (default 0.25, `core/resources/default_balance.tres`) of max. `percent`

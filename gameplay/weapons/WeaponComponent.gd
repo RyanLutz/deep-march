@@ -6,7 +6,10 @@ class_name WeaponComponent
 
 # ─── Configuration (set at assembly time) ────────────────────────────────────
 var weapon_id: String = ""
-var archetype: String = ""  # ballistic, energy_beam, energy_pulse, missile_dumb, missile_guided
+var archetype: String = ""  # ballistic, energy_beam, energy_pulse, missile_dumb, missile_guided, grapple, tractor
+## True while this hardpoint holds a tether. Writer: TetherService.
+var tethered: bool = false
+var _reload_sec: float = 0.0
 
 # ─── Stats from weapon.json ──────────────────────────────────────────────────
 var damage: float = 0.0
@@ -121,6 +124,8 @@ func _weapon_update(delta: float) -> void:
 			_fire_beam(should_fire, delta)
 		"missile_guided":
 			_fire_guided(should_fire)
+		"grapple":
+			_fire_grapple(should_fire)
 
 
 # ─── Discrete Firing (Ballistic, Missile) ────────────────────────────────────
@@ -153,6 +158,26 @@ func _fire_discrete(should_fire: bool) -> void:
 	_fire_cooldown = cooldown
 
 	_event_bus.weapon_fired.emit(hardpoint.owner_ship, weapon_id, get_muzzle_pos())
+
+
+# ─── Grapple (system-tethers_and_disruption.md §6) ──────────────────────────
+
+## Fires the hook as a dumb projectile; TetherService attaches on its impact. While the cable holds,
+## fire reels it in (TetherService).
+func _fire_grapple(should_fire: bool) -> void:
+	if not should_fire or tethered or _fire_cooldown > 0.0 or not hardpoint.owner_ship.draw_power(power_per_shot):
+		return
+	_event_bus.request_tether.emit(EntityRegistry.id_of(hardpoint.owner_ship), hardpoint.hardpoint_id, weapon_id)
+	_spawn_dumb_projectile()
+	if _muzzle_flash != null:
+		_muzzle_flash.play()
+	_fire_cooldown = _reload_sec
+	_event_bus.weapon_fired.emit(hardpoint.owner_ship, weapon_id, get_muzzle_pos())
+
+
+## The launcher waits before it can fire again (after a release or a break).
+func reload(sec: float) -> void:
+	_fire_cooldown = maxf(_fire_cooldown, sec)
 
 
 # ─── Pulse Firing (Energy Pulse) ────────────────────────────────────────────
@@ -454,3 +479,4 @@ func initialize_from_data(weapon_data: WeaponDefinition) -> void:
 	power_per_second = stats.get("power_per_second", 0.0)
 	projectile_lifetime = stats.get("projectile_lifetime", _BALANCE.default_projectile_lifetime)
 	component_damage_ratio = stats.get("component_damage_ratio", _BALANCE.default_component_damage_ratio)
+	_reload_sec = stats.get("reload_sec", 0.0)

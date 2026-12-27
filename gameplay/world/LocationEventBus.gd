@@ -43,7 +43,15 @@ signal ship_spawned(ship: Node)                                                 
 signal shield_depleted(ship: Node)                                                # [I+M]
 signal hull_critical(ship: Node, percent: float)                                  # [I+M]
 signal ship_damaged(victim: Node, attacker: Node, amount: float)                  # [I+M]
-signal system_state_changed(ship: Node, system: StringName, state: StringName)    # [I] Ship (server): normal, sporadic, disabled (system-tethers_and_disruption.md §9)
+signal system_state_changed(ship: Node, system: StringName, state: StringName)    # [I+M owner] Ship (server): normal, sporadic, disabled (system-tethers_and_disruption.md §9)
+
+# ─── Tethers (system-tethers_and_disruption.md §5-§9) ──────────────────────────
+signal request_tether(owner_id: int, hardpoint_id: String, weapon_id: String)     # [I] WeaponComponent: a grapple hook was fired → TetherService
+signal request_tractor_toggle(ship_id: int)                                       # [I] RequestRouter (after the ownership check) → TetherService
+signal request_tether_release(ship_id: int)                                       # [I] RequestRouter (after the ownership check) → TetherService
+signal tether_attached(ship: Node, hardpoint_id: String, body: Node, anchor: Vector3, point: Vector3, weapon_id: String) # [I+M] TetherService; anchor in body space, point in world
+signal tether_ended(ship: Node, hardpoint_id: String, reason: StringName)         # [I+M] TetherService; also a bounce or a refused lock
+signal tether_tension(ship: Node, hardpoint_id: String, ratio: float)             # [I+M owner] TetherService; cable tension 0..1 of break_force
 
 # ─── AI ────────────────────────────────────────────────────────────────────────
 signal ai_state_changed(ship_id: int, old_state: String, new_state: String)       # [I]

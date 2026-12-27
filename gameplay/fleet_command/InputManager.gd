@@ -96,6 +96,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(CRUISE_ACTION) and not event.is_echo():
 		_event_bus.request_cruise_toggle.emit(not _cruise_on)
 		return
+	if event.is_action_pressed(&"tractor_toggle") or event.is_action_pressed(&"tether_release"):
+		if _player_ship != null and is_instance_valid(_player_ship):
+			var request: Signal = _event_bus.request_tractor_toggle if event.is_action_pressed(&"tractor_toggle") else _event_bus.request_tether_release
+			request.emit((_player_ship as Ship).net_id)
+		return
 	if event is InputEventMouseButton:
 		var e := event as InputEventMouseButton
 		var bit := -1

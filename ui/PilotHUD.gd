@@ -98,6 +98,7 @@ func _ready() -> void:
 	_build_radar()
 	_build_warp_panel()
 	add_child(DockPanel.new())
+	add_child(TetherPanel.new())
 	# On the HUD layer, not under this node: toasts also show in Tactical mode, and the station
 	# view stays while this HUD is hidden (docked, system-docking.md §12.3).
 	get_parent().add_child.call_deferred(ToastStack.new())

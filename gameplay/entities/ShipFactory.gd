@@ -560,6 +560,9 @@ func _configure_hardpoints(ship: RigidBody3D, discovered: Array[Node3D],
 		# Fire groups: convert from 1-based JSON to 0-based internal
 		var groups_1based: Array = group_map.get(hp_id, [1])
 		component.fire_groups.clear()
+		var fitted: WeaponDefinition = _content_registry.get_weapon(weapon_map.get(hp_id, ""))
+		if fitted != null and fitted.archetype == "tractor":
+			groups_1based = []   # a tractor beam is never in a fire group
 		for g in groups_1based:
 			component.fire_groups.append(int(g) - 1)
 

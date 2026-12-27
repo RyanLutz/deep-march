@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weapon_id = "grapple-small"
+display_name = "Grapple"
+archetype = "grapple"
+description = "Fires a hook on a cable. A raised shield stops the hook. Hold fire to reel in."
+size = "small"
+power_draw = 4.0
+price = 2000
+stats = {
+"range": 250,
+"muzzle_speed": 400,
+"projectile_lifetime": 0.625,
+"power_per_shot": 10,
+"reload_sec": 4.0,
+"line_hp": 60,
+"power_draw_per_sec": 4,
+"break_force": 100000,
+"stiffness": 4000,
+"damping": 2500,
+"reel_speed_mps": 15,
+"reel_force": 60000
+}
+assets = {
+"model": "../pulse_laser-small/pulse_laser-small.glb"
+}
+effects = {
+"muzzle_flash": {
+"color": Color(0.85, 0.8, 0.65, 1),
+"id": "muzzle_lazer",
+"size": 2.0,
+"sustained": false
+}
+}

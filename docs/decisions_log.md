@@ -4667,3 +4667,11 @@ C5 measurement (headless, server only, 250 AI ships + 750 asteroids): ungrouped 
 
 ## 2026-12-26 — Faction engine shapes
 - Each faction has 2 or 3 engine shapes and arrangements (user). All 22 Union and pirate classes rebuilt. Sol unchanged. Spec updated: no (style files hold the rule).
+
+## 2026-12-26 — Grapple, electrified grapple, tractor beam (phases E2 to E4)
+
+- Built from `system-tethers_and_disruption.md`: `TetherService` per location instance, forces only, equal and opposite.
+- The hook reuses `ProjectileManager`; no new motion lines.
+- Keys: T (`tractor_toggle`), X (`tether_release`).
+- Build choices are marked (proposal) in spec §7 "As built". The user has not approved them.
+- Spec updated: yes

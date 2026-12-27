@@ -1,5 +1,5 @@
 # Tethers and System Disruption — System Specification
-*Tier 2 — System Authority. Status: APPROVED 2026-12-26. Phase E1 built 2026-12-26; E2 to E4 not built.*
+*Tier 2 — System Authority. Status: APPROVED 2026-12-26. Phases E1 to E4 built 2026-12-26; the user test of E4 is open.*
 
 Related: `system-weapons_and_projectiles.md`, `phase-damage_resolution.md`, `system-physics`, `system-loadout.md`,
 `system-ship_identification.md`, `docs/ideas/weapons-and-equipment.md`, `docs/ideas/towing.md`.
@@ -113,6 +113,26 @@ same call: `disrupt(system, amount)`.
 - No tension break. A ship whose thrust is larger than `pull_force` moves away; beyond `range_m` the beam drops.
 - Shots on the beam do nothing. Break free by destroying the launcher (D-4) or by pulling away.
 
+**As built (E2, E3):** server node `gameplay/weapons/TetherService.gd`, one per location instance. The hook is a
+`ProjectileManager` shot; its impact is the attach point. Shared values: `data/tether_config.tres`. Items:
+`grapple-small`, `grapple_electric-small`, `tractor_beam-small`. Keys: `tractor_toggle` T, `tether_release` X.
+
+Choices made at build time, not yet approved:
+
+- **(proposal)** The tractor target is the detected ship or asteroid nearest the aim point, within
+  `pick_radius_m` (plus the body radius). Pilot mode has no other target selection. Stations are not targets.
+- **(proposal)** `tractor_toggle` releases only tractor beams. `tether_release` releases all tethers of the ship.
+- **(proposal)** A hook or lock counts as an attack (`ship_damaged` with amount 0).
+- **(proposal)** Cable length is the distance at attach, from `reel_min_m` to `range_m`.
+- **(proposal)** `reload_sec` also applies to a hook that misses.
+- **(proposal)** The owner's own lasers do not cut its cable. A laser passes through a cable. A hit within
+  `cut_end_margin_m` of a cable end does not count.
+- **(proposal)** `weapons` off: no fire, no reel, no new lock; an attached tether stays. `sensors` off also drops a
+  tractor beam (§3: the lock drops).
+- **(proposal)** The tractor pushes the target out when it is nearer than the hold distance. An asteroid holds at
+  the hold distance plus its radius.
+- **(proposal)** A warp ends a tether when the transit starts, not during the charge.
+
 ## 8. Data
 
 - Grapple, electrified grapple and tractor beam are items on a hardpoint, in `content/weapons/<id>/weapon.tres`, with
@@ -125,8 +145,12 @@ same call: `disrupt(system, amount)`.
 | Signal | Meaning |
 |---|---|
 | `tether_attached(owner, hardpoint_id, body)` | a hook or beam took hold |
-| `tether_ended(owner, hardpoint_id, reason)` | released, broken, no power, lost |
+| `tether_ended(owner, hardpoint_id, reason)` | released, broken, cut, bounced, no power, lost, warp, refused lock |
+| `tether_tension(owner, hardpoint_id, ratio)` | cable tension, to the owner, `tension_report_hz` |
 | `system_state_changed(ship, system, state)` | normal, sporadic or disabled |
+
+As built, `tether_attached` also carries the hook point and the weapon id. These signals and
+`system_state_changed` are mirrored to `GameEventBus` for the client.
 
 Player input goes through `GameEventBus` requests and the `RequestRouter` ownership check.
 
@@ -137,6 +161,8 @@ Player input goes through `GameEventBus` requests and the `RequestRouter` owners
 - Arcs (built 2026-12-26, user): jagged, flickering lines over the hull while any system is sporadic or disabled.
   More disruption gives more arcs. A raised shield that absorbs the EMP shows none. Visual only; tunables in
   `data/disruption_config.tres` (`arc_*`). Code: `gameplay/effects/DisruptionArcs.gd`.
+
+- As built (E4): line `gameplay/effects/TetherView.gd`; HUD panel `ui/pilot/TetherPanel.gd`, right of the mode tag.
 
 ## 11. Build phases
 

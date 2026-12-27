@@ -58,8 +58,26 @@ func _ready() -> void:
 	_event_bus.warp_state_changed.connect(_on_warp_state_changed)
 	_event_bus.ship_spawned.connect(_on_ship_spawned)
 	_event_bus.shown_location_changed.connect(_on_shown_location_changed)
+	_event_bus.tether_attached.connect(_on_tether_attached)
 
 	_build_pools()
+
+
+## Cable or beam line (system-tethers_and_disruption.md §10). The view frees itself on tether_ended.
+func _on_tether_attached(ship: Node, hp_id: String, body: Node, anchor: Vector3, point: Vector3, weapon_id: String) -> void:
+	if ship == null or DisplayServer.get_name() == "headless":
+		return
+	var old := ship.get_node_or_null("Tether_" + hp_id)
+	if old != null:   # sent again when this peer enters the location
+		old.free()
+	var view := TetherView.new()
+	view.name = "Tether_" + hp_id
+	view.hardpoint_id = hp_id
+	view.body = body as Node3D
+	view.anchor = anchor
+	view.point = point
+	view.setup(weapon_id)
+	ship.add_child(view)
 
 
 func _process(delta: float) -> void:

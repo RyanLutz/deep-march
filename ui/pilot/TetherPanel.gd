@@ -1,0 +1,97 @@
+extends PanelContainer
+class_name TetherPanel
+
+## Tether state, cable tension and disrupted systems of the controlled ship
+## (system-tethers_and_disruption.md §10). Child of PilotHUD, right of the mode tag. Client UI only.
+
+const _STATBAR := preload("res://ui/components/StatBar.tscn")
+
+var _ship: Node
+var _box: VBoxContainer
+var _tethers: Dictionary = {}   # hardpoint id -> StatBar (grapple) or Label (tractor)
+var _systems: Dictionary = {}   # system -> Label
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_stylebox_override("panel", UITokens.panel_style())
+	offset_left = UITokens.TETHER_PANEL_LEFT
+	offset_top = UITokens.TETHER_PANEL_TOP
+	custom_minimum_size = Vector2(UITokens.TETHER_PANEL_WIDTH, 0)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, UITokens.SPACE_MD)
+	add_child(margin)
+	_box = VBoxContainer.new()
+	_box.add_theme_constant_override("separation", UITokens.SPACE_XS)
+	margin.add_child(_box)
+	visible = false
+	GameEventBus.player_ship_changed.connect(_bind)
+	GameEventBus.tether_attached.connect(_on_attached)
+	GameEventBus.tether_ended.connect(_on_ended)
+	GameEventBus.tether_tension.connect(func(ship: Node, hp_id: String, ratio: float) -> void:
+		if ship == _ship and _tethers.get(hp_id) is StatBar:
+			(_tethers[hp_id] as StatBar).set_ratio(ratio))
+	GameEventBus.system_state_changed.connect(_on_system_state)
+	_bind(PlayerState.active_ship)
+
+
+func _bind(ship: Node) -> void:
+	_ship = ship
+	for node: Node in _tethers.values() + _systems.values():
+		node.queue_free()
+	_tethers.clear()
+	_systems.clear()
+	visible = false
+
+
+func _on_attached(ship: Node, hp_id: String, _body: Node, _anchor: Vector3, _point: Vector3, weapon_id: String) -> void:
+	if ship != _ship:
+		return
+	_drop(_tethers, hp_id)
+	var kind := ContentRegistry.get_weapon(weapon_id).archetype
+	if kind == "grapple":
+		var bar := _STATBAR.instantiate() as StatBar
+		_box.add_child(bar)
+		bar.set_header(UITokens.TETHER_NAME[kind])
+		bar.set_fill_color(UITokens.STATUS_WARNING)
+		bar.set_ratio(0.0)
+		_tethers[hp_id] = bar
+	else:
+		_tethers[hp_id] = _label(UITokens.TETHER_NAME[kind], UITokens.ACCENT)
+	visible = true
+
+
+func _on_ended(ship: Node, hp_id: String, why: StringName) -> void:
+	if ship != _ship:
+		return
+	_drop(_tethers, hp_id)
+	if why != &"released":
+		GameEventBus.toast_requested.emit(&"tether", &"warning", UITokens.TETHER_END_TEXT.get(String(why), "TETHER LOST"), false)
+
+
+func _on_system_state(ship: Node, system: StringName, state: StringName) -> void:
+	if ship != _ship:
+		return
+	_drop(_systems, system)
+	if state != SystemDisruption.NORMAL:
+		_systems[system] = _label(UITokens.SYSTEM_STATE_TEXT % [String(system).to_upper(), String(state).to_upper()],
+				UITokens.STATUS_DANGER if state == SystemDisruption.DISABLED else UITokens.STATUS_WARNING)
+		visible = true
+
+
+func _label(text: String, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", color)
+	UITokens.apply_font_label(label, UITokens.SIZE_LABEL)
+	_box.add_child(label)
+	return label
+
+
+func _drop(from: Dictionary, key: Variant) -> void:
+	if from.has(key):
+		from[key].queue_free()
+		from.erase(key)
+	visible = not _tethers.is_empty() or not _systems.is_empty()
+	reset_size.call_deferred()

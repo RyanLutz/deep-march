@@ -1,0 +1,305 @@
+extends Node3D
+
+## Headless check of the grapple, electrified grapple and tractor beam
+## (system-tethers_and_disruption.md §5-§7). Prints [TetherCheck] and quits 0 on PASS.
+
+const MOUNT := "donut_hp_wing_port"
+
+var _fails := 0
+var _ended: Array = []      # [ship, reason]
+var _attached: Array = []   # [ship, body]
+var _factory: ShipFactory
+var _bus: LocationEventBus
+var _service: TetherService
+
+
+func _expect(ok: bool, what: String) -> void:
+	if not ok:
+		_fails += 1
+		print("[TetherCheck] FAIL: ", what)
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _until(cond: Callable, max_frames: int) -> bool:
+	for i in max_frames:
+		if cond.call():
+			return true
+		await get_tree().physics_frame
+	return cond.call()
+
+
+## A fighter at `at`, AI off, no flight assist, no drag, no shield regen.
+func _ship(at: Vector3, weapon := "") -> Ship:
+	var loadout := {} if weapon == "" else {"weapons": {MOUNT: weapon}, "fire_groups": {MOUNT: [2]}}
+	var s: Ship = _factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", at, "independent", false, loadout, "default", self)
+	await _frames(3)
+	for c in s.get_children():
+		if c is AIController or c is AIPilot:
+			c.process_mode = Node.PROCESS_MODE_DISABLED
+	s.input_forward = 0.0   # the AI may have written inputs before it was stopped
+	s.input_strafe = 0.0
+	s.input_fire.fill(false)
+	s.alignment_drag_base = 0.0
+	s.alignment_drag_current = 0.0
+	s.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	s.linear_damp = 0.0
+	s.shield_regen_rate = 0.0
+	s.shield_hp = 0.0
+	s.input_aim_target = at + Vector3(0, 0, -1000)
+	return s
+
+
+func _gun(s: Ship) -> HardpointComponent:
+	for hp: HardpointComponent in s.get_hardpoints():
+		if hp.hardpoint_id == MOUNT:
+			return hp
+	return null
+
+
+## Fires the grapple of `s` at `at` and waits for the hook to hit or bounce.
+func _fire(s: Ship, at: Vector3) -> void:
+	_attached.clear()
+	_ended.clear()
+	_gun(s).get_weapon()._fire_cooldown = 0.0
+	s.power_current = s.power_capacity
+	s.input_aim_target = at
+	await _frames(20)   # the gimbal turns
+	s.input_fire[1] = true
+	await _frames(2)
+	s.input_fire[1] = false
+	await _until(func() -> bool: return not _attached.is_empty() or not _ended.is_empty(), 60)
+
+
+func _tether(s: Ship) -> TetherService.Tether:
+	return _service.tether_of(s, MOUNT)
+
+
+func _clear(ships: Array) -> void:
+	for s: Node in ships:
+		s.queue_free()
+	await _frames(5)
+
+
+func _ready() -> void:
+	_factory = ShipFactory.new()
+	add_child(_factory)
+	_bus = LocationEventBus.of(self)
+	_bus.tether_ended.connect(func(ship: Node, _hp: String, why: StringName) -> void: _ended.append([ship, why]))
+	_bus.tether_attached.connect(func(ship: Node, _hp: String, body: Node, _a: Vector3, _p: Vector3, _w: String) -> void: _attached.append([ship, body]))
+	await _frames(3)
+	_service = find_children("*", "TetherService", true, false)[0]
+
+	await _grapple()
+	await _cut()
+	await _electric()
+	await _tractor()
+	await _bodies()
+	await _ownership()
+
+	print("[TetherCheck] %s" % ("PASS" if _fails == 0 else "FAIL (%d)" % _fails))
+	get_tree().quit(1 if _fails else 0)
+
+
+func _grapple() -> void:
+	var a := await _ship(Vector3.ZERO, "grapple-small")
+	var b := await _ship(Vector3(0, 0, -120))
+
+	b.shield_hp = 50.0
+	await _fire(a, b.position)
+	_expect(_ended.size() == 1 and _ended[0][1] == &"bounced" and _tether(a) == null, "shield bounces the hook: %s" % [_ended])
+	b.shield_hp = 0.0
+
+	await _fire(a, b.global_position)
+	_expect(_tether(a) != null and _attached[0][1] == b, "hook attaches without a shield")
+	_expect(_gun(a).get_weapon().tethered, "launcher is busy")
+
+	# Equal and opposite: the total momentum stays while the cable pulls.
+	b.apply_central_impulse(Vector3(0, 0, -8) * b.mass)
+	await _frames(2)
+	var p0 := a.linear_velocity * a.mass + b.linear_velocity * b.mass
+	var pulled := await _until(func() -> bool: return a.linear_velocity.z < -1.0, 180)
+	_expect(pulled, "the cable drags the owner: %s" % a.linear_velocity)
+	await _frames(30)
+	var p1 := a.linear_velocity * a.mass + b.linear_velocity * b.mass
+	_expect(p0.distance_to(p1) < p0.length() * 0.02, "equal and opposite forces: %s -> %s" % [p0, p1])
+	_expect(a.position.y == 0.0 and b.position.y == 0.0, "Y stays 0")
+
+	# Reel: hold fire.
+	var length := _tether(a).length
+	a.input_fire[1] = true
+	await _frames(30)
+	a.input_fire[1] = false
+	_expect(_tether(a) != null and _tether(a).length < length, "hold fire reels in")
+
+	# Break.
+	_ended.clear()
+	b.apply_central_impulse((b.position - a.position).normalized() * 200.0 * b.mass)
+	await _until(func() -> bool: return not _ended.is_empty(), 180)
+	_expect(_ended.size() == 1 and _ended[0][1] == &"broken", "a hard pull breaks the cable: %s" % [_ended])
+	_expect(not _gun(a).get_weapon().tethered and _gun(a).get_weapon()._fire_cooldown > 3.0, "reload after a break")
+
+	# Release and power.
+	var c := await _ship(Vector3(0, 0, 2000), "grapple-small")
+	var d := await _ship(Vector3(0, 0, 1880))
+	await _fire(c, d.position)
+	_bus.request_tether_release.emit(c.net_id)
+	_expect(_tether(c) == null and _ended.back()[1] == &"released", "release")
+	await _fire(c, d.position)
+	c.power_current = 0.0
+	c.power_regen = 0.0
+	await _frames(3)
+	_expect(_tether(c) == null and _ended.back()[1] == &"no_power", "no power releases: %s" % [_ended])
+	c.power_regen = 40.0
+	await _fire(c, d.position)
+	d.queue_free()
+	await _frames(3)
+	_expect(_tether(c) == null and _ended.back()[1] == &"lost", "target gone")
+	await _clear([a, b, c])
+
+
+func _cut() -> void:
+	var a := await _ship(Vector3(4000, 0, 0), "grapple-small")
+	var b := await _ship(Vector3(4000, 0, -150))
+	var other := await _ship(Vector3(4100, 0, -75))
+	await _fire(a, b.position)
+	var mid := (a.position + b.position) * 0.5
+	var from := mid + Vector3(60, 0, 0)
+	var to := mid - Vector3(60, 0, 0)
+	var shooter := other.net_id
+	var hp := _tether(a).line_hp
+	for weapon: String in ["autocannon_light", "emp_pulse", "torpedo_launcher-small"]:
+		_bus.hitscan_resolved.emit(from, to, false, weapon, shooter, "")
+	_bus.hitscan_resolved.emit(from, to, false, "pulse_laser", a.net_id, "")
+	_bus.hitscan_resolved.emit(from + Vector3(0, 0, 500), to + Vector3(0, 0, 500), false, "pulse_laser", shooter, "")
+	_expect(_tether(a) != null and _tether(a).line_hp == hp, "bullets, EMP, own lasers and misses do not damage the cable")
+	for i in 3:
+		_bus.hitscan_resolved.emit(from, to, false, "pulse_laser", shooter, "")
+	_expect(_tether(a) != null and _tether(a).line_hp < hp, "a laser damages the cable")
+	_bus.hitscan_resolved.emit(from, to, false, "pulse_laser", shooter, "")
+	_expect(_tether(a) == null and _ended.back()[1] == &"cut", "lasers cut the cable: %s" % [_ended])
+	await _clear([a, b, other])
+
+
+func _electric() -> void:
+	var a := await _ship(Vector3(8000, 0, 0), "grapple_electric-small")
+	var b := await _ship(Vector3(8000, 0, -120))
+	await _fire(a, b.position)
+	var hull := b.hull_hp
+	await _frames(180)
+	_expect(_tether(a) != null and b.systems.is_disrupted() and b.systems.state(&"engines") != &"normal",
+			"the electrified grapple disrupts: %s" % b.systems.level(&"engines"))
+	_expect(b.hull_hp == hull and not a.systems.is_disrupted(), "no hull damage, owner not disrupted")
+	await _clear([a, b])
+
+
+func _tractor() -> void:
+	var a := await _ship(Vector3(12000, 0, 0), "tractor_beam-small")
+	var b := await _ship(Vector3(12000, 0, -180))
+	_expect(_gun(a).fire_groups.is_empty(), "a tractor beam has no fire group")
+	b.shield_hp = 40.0
+	a.input_aim_target = b.position + Vector3(400, 0, 0)
+	_ended.clear()
+	_bus.request_tractor_toggle.emit(a.net_id)
+	_expect(_tether(a) == null and _ended.back()[1] == &"no_target", "nothing under the cursor")
+	a.input_aim_target = b.global_position
+	_bus.request_tractor_toggle.emit(a.net_id)
+	_expect(_tether(a) != null, "the tractor locks through a shield: %s" % [_ended])
+	await _frames(1200)
+	var d := a.global_position.distance_to(b.global_position)
+	_expect(_tether(a) != null and absf(d - 40.0) < 8.0 and (a.linear_velocity - b.linear_velocity).length() < 3.0,
+			"pulls and holds at 40 m: %.1f m, %.1f m/s" % [d, (a.linear_velocity - b.linear_velocity).length()])
+
+	_bus.request_tractor_toggle.emit(a.net_id)
+	_expect(_tether(a) == null and _ended.back()[1] == &"released", "toggle releases")
+	_gun(a).get_weapon()._fire_cooldown = 0.0
+	a.input_aim_target = b.global_position
+	_bus.request_tractor_toggle.emit(a.net_id)
+	# Escape by thrust: the target turns away and burns.
+	_ended.clear()
+	b.input_aim_target = b.global_position + (b.global_position - a.global_position).normalized() * 10000.0
+	await _frames(90)
+	b.input_forward = 1.0
+	await _until(func() -> bool: return not _ended.is_empty(), 1800)
+	_expect(not _ended.is_empty() and _ended[0][1] == &"out_of_range", "more thrust escapes: %s at %.0f m" % [
+			_ended, a.global_position.distance_to(b.global_position)])
+
+	b.input_forward = 0.0
+	_gun(a).get_weapon()._fire_cooldown = 0.0
+	a.input_aim_target = b.global_position
+	_bus.request_tractor_toggle.emit(a.net_id)
+	_expect(_tether(a) == null and _ended.back()[1] == &"out_of_range", "no lock beyond range")
+	await _clear([a, b])
+	a = await _ship(Vector3(12000, 0, 3000), "tractor_beam-small")
+	b = await _ship(Vector3(12000, 0, 2850))
+	for i in 240:   # the ship turns to the new target (gimbal arc); both still drift
+		a.input_aim_target = b.global_position
+		await get_tree().physics_frame
+	_bus.request_tractor_toggle.emit(a.net_id)
+	_expect(_tether(a) != null, "locks again: %s" % [_ended.back()])
+	a.disrupt(&"sensors", 1.0)
+	await _frames(2)
+	_expect(_tether(a) == null and _ended.back()[1] == &"sensors", "sensors off drops the lock")
+	_bus.request_tractor_toggle.emit(a.net_id)
+	_expect(_tether(a) == null and _ended.back()[1] == &"sensors", "no lock with sensors off")
+	await _clear([a, b])
+
+
+## A static body and an asteroid.
+func _bodies() -> void:
+	var a := await _ship(Vector3(16000, 0, 0), "grapple-small")
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = Vector3(20, 20, 20)
+	wall.add_child(shape)
+	wall.position = Vector3(16000, 0, -120)
+	add_child(wall)
+	await _frames(3)
+	await _fire(a, wall.position)
+	_expect(_tether(a) != null, "hook on a static body")
+	a.apply_central_impulse(Vector3(0, 0, 10) * a.mass)
+	var back := await _until(func() -> bool: return a.linear_velocity.z < 0.0, 300)
+	_expect(back and wall.position == Vector3(16000, 0, -120) and _tether(a) != null, "only the ship moves on a static body: %s" % [_ended])
+	await _clear([a, wall])
+
+	a = await _ship(Vector3(20000, 0, 0), "tractor_beam-small")
+	var rock := Asteroid.new()
+	rock.spin_enabled = false
+	rock.position = Vector3(20000, 0, -150)
+	rock.setup_mesh(1.0)
+	add_child(rock)
+	await _frames(3)
+	a.input_aim_target = rock.position
+	_bus.request_tractor_toggle.emit(a.net_id)
+	await _frames(900)
+	var d := a.global_position.distance_to(rock.global_position)
+	_expect(_tether(a) != null and absf(d - 40.0 - rock.nav_radius) < 8.0, "tractor holds an asteroid: %.1f m" % d)
+	await _clear([a, rock])
+
+
+func _ownership() -> void:
+	var a := await _ship(Vector3(24000, 0, 0), "tractor_beam-small")
+	var b := await _ship(Vector3(24000, 0, -150))
+	var router: RequestRouter = Session.find_children("*", "RequestRouter", true, false)[0]
+	var rec := PlayerRecord.new()
+	rec.setup(99, {})
+	Session.records[99] = rec
+	a.input_aim_target = b.global_position
+	router.server_route(99, &"request_tractor_toggle", [a.net_id])
+	router.server_route(99, &"request_tractor_toggle", ["x"])
+	_expect(_tether(a) == null, "a toggle for a not-owned ship is refused")
+	rec.owned[a.net_id] = true
+	router.server_route(99, &"request_tractor_toggle", [a.net_id])
+	_expect(_tether(a) != null, "the owner's toggle works")
+	rec.owned.clear()
+	router.server_route(99, &"request_tether_release", [a.net_id])
+	_expect(_tether(a) != null, "a release for a not-owned ship is refused")
+	rec.owned[a.net_id] = true
+	router.server_route(99, &"request_tether_release", [a.net_id])
+	_expect(_tether(a) == null, "the owner's release works")
+	Session.records.erase(99)
+	rec.free()

@@ -72,6 +72,12 @@ signal request_undock(ship_ids: Array)                                          
 signal station_overview_requested(view_rect: Rect2)                                # [G] client: StationScreen → GameCamera (system-docking.md §12.3)
 signal station_window_toggled(open: bool)                                          # [G] client: StationScreen → GameCamera; no pan/zoom while open
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)      # [G owner] server DockingService → owner of the ship
+signal tether_attached(ship: Node, hardpoint_id: String, body: Node, anchor: Vector3, point: Vector3, weapon_id: String) # [mirror]
+signal tether_ended(ship: Node, hardpoint_id: String, reason: StringName)         # [mirror]
+signal tether_tension(ship: Node, hardpoint_id: String, ratio: float)             # [mirror owner]
+signal system_state_changed(ship: Node, system: StringName, state: StringName)    # [mirror owner]
+signal request_tractor_toggle(ship_id: int)                                       # [G→I] InputManager → RequestRouter
+signal request_tether_release(ship_id: int)                                       # [G→I] InputManager → RequestRouter
 signal toast_requested(id: StringName, tone: StringName, text: String, held: bool) # [G] client UI → ToastStack
 signal toast_cleared(id: StringName)                                              # [G] client UI → ToastStack
 # ─── Economy (system-economy.md §9) ────────────────────────────────────────────

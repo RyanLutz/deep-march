@@ -220,6 +220,7 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | One commander think (per group, about 1 per second) | `AI.commander` |
 | Raid director planning pass | `AI.director` |
 | Ship thruster allocation | `Physics.thruster_allocation` |
+| Grapple cables and tractor beams | `Physics.tethers` |
 | Active physics bodies (count; nodes in group `physics_bodies`, all instances, sampled 1 Hz by GameBootstrap) | `Physics.active_bodies` |
 | Mode switch (`game_mode_changed` emission with its listeners) | `FleetCommand.mode_switch` |
 | Tactical right-click classification and dispatch | `FleetCommand.right_click_dispatch` |
