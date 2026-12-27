@@ -80,8 +80,11 @@ func _on_dock_state_changed(ship_id: int, state: StringName, info: Dictionary) -
 ## Toast for a state change (§12.5). Called before `_state` takes the new value.
 func _toast_for(state: StringName, info: Dictionary) -> void:
 	match state:
-		&"requested":
-			if _state != &"requested":
+		&"requested", &"approaching":
+			if info.get("carrier", false):
+				if _state not in [&"requested", &"approaching"]:
+					_toast(&"dock_berth", &"info", UITokens.DOCK_TEXT_BAY % (int(info.get("berth", 0)) + 1))
+			elif state == &"requested" and _state != &"requested":
 				var text := UITokens.DOCK_TEXT_BERTH % (int(info.get("berth", 0)) + 1)
 				if _far_side(info):
 					text += UITokens.DOCK_TEXT_FAR_SIDE
@@ -131,6 +134,7 @@ func _update_prompt() -> void:
 	if _state == &"free" and PlayerState.game_mode == "pilot" and ship != null and ship.is_inside_tree():
 		key = nearest_station_key(ship.global_position, EntityRegistry.of(ship).query(&"station"),
 				ContentRegistry.get_station_config().dock_prompt_range_m)
+		key = _nearer_host(ship, key, nearest_carrier_key(ship, ContentRegistry.get_carrier_config().prompt_range_m))
 	if key == _prompt_key:
 		return
 	_prompt_key = key
@@ -138,12 +142,28 @@ func _update_prompt() -> void:
 		GameEventBus.toast_cleared.emit(&"dock_prompt")
 	else:
 		GameEventBus.toast_requested.emit(&"dock_prompt", &"info",
-				UITokens.DOCK_TEXT_PROMPT % [_dock_key_name(), _station_name(_station(key))], true)
+				UITokens.DOCK_TEXT_PROMPT % [_dock_key_name(), _host_name(key)], true)
 
 
 static func _dock_key_name() -> String:
 	var events := InputMap.action_get_events(&"dock")
 	return (events[0] as InputEventKey).as_text_physical_keycode() if not events.is_empty() else "?"
+
+
+## Shown name of a dock host: a station, or a carrier (its class name).
+func _host_name(key: String) -> String:
+	if not CarrierDock.is_key(key):
+		return _station_name(_station(key))
+	var c := _carrier(key)
+	var def := ContentRegistry.get_ship(c.class_id) if c != null else null
+	return def.display_name.to_upper() if def != null else ""
+
+
+## The carrier node (client replica or server ship) of a carrier dock key, or null.
+func _carrier(key: String) -> Ship:
+	var ship := _local_ship()
+	var reg := EntityRegistry.of(ship if ship != null else self)
+	return reg.get_entity(CarrierDock.id_of(key)) as Ship if reg != null else null
 
 
 static func _station_name(st: Node) -> String:
@@ -208,7 +228,7 @@ static func gate_prompt_text(key: String, dest: StringName, toll: int) -> String
 func _process(_delta: float) -> void:
 	_update_prompt()
 	_update_gate_prompt()
-	if _state == &"approaching":
+	if _state == &"approaching" or (_state == &"requested" and _info.get("carrier", false)):
 		_refresh()
 	if _state in [&"requested", &"approaching", &"undocking"]:
 		queue_redraw()
@@ -237,6 +257,8 @@ func on_dock_key() -> void:
 			var ship := PlayerState.get_active_ship()
 			var key := nearest_station_key(ship.global_position, EntityRegistry.of(ship).query(&"station")) \
 					if ship != null else ""
+			if ship != null:
+				key = _nearer_host(ship, key, nearest_carrier_key(ship, ContentRegistry.get_carrier_config().request_range_m))
 			var g := near_gate((ship.get_parent() as LocationInstance).definition, ship.position) \
 				if key == "" and ship != null and ship.get_parent() is LocationInstance else {}
 			if not g.is_empty() and g.get("ancient", false):
@@ -268,6 +290,37 @@ static func nearest_station_key(pos: Vector3, stations: Array, range_m: float = 
 	return best
 
 
+## The nearer of a station key and a carrier key ("" = none): station edge distance against carrier distance.
+func _nearer_host(ship: Ship, station_key: String, carrier_key: String) -> String:
+	if carrier_key == "" or station_key == "":
+		return station_key if carrier_key == "" else carrier_key
+	var st := _station(station_key)
+	var c := _carrier(carrier_key)
+	if st == null or c == null:
+		return station_key if c == null else carrier_key
+	var p := ship.global_position
+	var sc: Vector3 = st.nav_center()
+	var ds := Vector2(p.x - sc.x, p.z - sc.z).length() - float(st.nav_radius)
+	var dc := Vector2(p.x - c.global_position.x, p.z - c.global_position.z).length()
+	return carrier_key if dc < ds else station_key
+
+
+## Dock key of the nearest other ship with bays within `range_m` of `ship`, or "". The server
+## checks size, room and faction (system-carrier_docking.md §3).
+static func nearest_carrier_key(ship: Ship, range_m: float) -> String:
+	var best := ""
+	var best_d := INF
+	for s: Node in EntityRegistry.of(ship).query(&"ship"):
+		if s == ship or CarrierDock.bays_of(s).is_empty() or not (s as Node3D).is_inside_tree():
+			continue
+		var p: Vector3 = (s as Node3D).global_position
+		var d := Vector2(p.x - ship.global_position.x, p.z - ship.global_position.z).length()
+		if d <= range_m and d < best_d:
+			best_d = d
+			best = CarrierDock.key_of(EntityRegistry.id_of(s))
+	return best
+
+
 # ─── Text ────────────────────────────────────────────────────────────────────
 
 func _local_ship() -> Ship:
@@ -276,6 +329,10 @@ func _local_ship() -> Ship:
 
 func _refresh() -> void:
 	var out: Array[String] = []
+	if _info.get("carrier", false) and _state in [&"requested", &"approaching"]:
+		_lines = _carrier_lines()
+		_show(_lines)
+		return
 	match _state:
 		&"requested":
 			out.append(UITokens.DOCK_TEXT_HEAD % [String(_info.get("station_name", "")).to_upper(),
@@ -308,6 +365,31 @@ func _refresh() -> void:
 		&"undocking":
 			out.append(UITokens.DOCK_TEXT_UNDOCKING)
 	_lines = out
+	_show(out)
+
+
+## Text of a carrier approach (§3 rule 9): carrier, bay, then holding or distance and relative speed.
+func _carrier_lines() -> Array[String]:
+	var out: Array[String] = []
+	out.append(UITokens.DOCK_TEXT_BAY_HEAD % [String(_info.get("station_name", "")).to_upper(),
+			int(_info.get("berth", 0)) + 1, String(_info.get("class_max", "")).to_upper()])
+	var ship := _local_ship()
+	var carrier := _carrier(String(_info.get("station_key", "")))
+	if _state == &"requested":
+		out.append(UITokens.DOCK_TEXT_BAY_HOLD % int(_info.get("ahead", 1)))
+	else:
+		out.append(UITokens.DOCK_TEXT_BAY_CHASE)
+		if ship != null and carrier != null and carrier.is_inside_tree() and int(_info.get("berth", 0)) < CarrierDock.bays_of(carrier).size():
+			var f := CarrierDock.bay_frame(carrier, int(_info.get("berth", 0)))
+			var p := Vector3(ship.global_position.x, 0.0, ship.global_position.z)
+			out.append(UITokens.DOCK_TEXT_DIST % p.distance_to(f["point"]))
+			var rel := ship.get_display_velocity() - (f["vel"] as Vector3)
+			out.append(UITokens.DOCK_TEXT_REL_SPEED % Vector3(rel.x, 0.0, rel.z).length())
+	out.append(UITokens.DOCK_TEXT_AUTOPILOT)
+	return out
+
+
+func _show(out: Array[String]) -> void:
 	_panel.visible = not out.is_empty()
 	for i in MAX_LINES:
 		_labels[i].text = out[i] if i < out.size() else ""
@@ -328,6 +410,9 @@ func _screen(cam: Camera3D, p: Vector3) -> Vector2:
 func _draw() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null or PlayerState.game_mode != "pilot":
+		return
+	if _info.get("carrier", false):
+		_draw_bay(cam)
 		return
 	if _state in [&"requested", &"approaching"]:
 		_edge_arrow(cam, _info.get("hold", Vector3.ZERO))
@@ -352,6 +437,26 @@ func _draw() -> void:
 			var out := _lane_out(exit)
 			if out != Vector3.ZERO:
 				_lane(cam, exit, exit + out * ContentRegistry.get_station_config().undock_clear_m)
+
+
+## Carrier bay (§3 rule 9): the lane from its start to the bay point and a ring of the capture
+## distance, computed each frame from the carrier replica (the bay moves with the carrier).
+func _draw_bay(cam: Camera3D) -> void:
+	if _state not in [&"requested", &"approaching"]:
+		return
+	var carrier := _carrier(String(_info.get("station_key", "")))
+	var bay := int(_info.get("berth", 0))
+	if carrier == null or not carrier.is_inside_tree() or bay >= CarrierDock.bays_of(carrier).size():
+		return
+	var cfg := ContentRegistry.get_carrier_config()
+	var f := CarrierDock.bay_frame(carrier, bay)
+	var point: Vector3 = f["point"]
+	_edge_arrow(cam, point)
+	_lane(cam, point + (f["out"] as Vector3) * cfg.lane_length_m, point)
+	if not cam.is_position_behind(point):
+		var c := _screen(cam, point)
+		var r := c.distance_to(_screen(cam, point + Vector3(cfg.capture_distance_m, 0, 0)))
+		draw_arc(c, maxf(r, UITokens.DOCK_MARKER_RADIUS), 0.0, TAU, 32, UITokens.ACCENT, UITokens.DOCK_LANE_WIDTH)
 
 
 func _lane(cam: Camera3D, a: Vector3, b: Vector3) -> void:

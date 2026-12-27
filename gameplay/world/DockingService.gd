@@ -43,6 +43,8 @@ var _bus: LocationEventBus
 var _registry: EntityRegistry
 var _factory: ShipFactory
 var _perf: Node
+## Carrier bays (system-carrier_docking.md): dock keys "ship:<net_id>" go to this child.
+var _carrier: CarrierDock
 
 
 func _ready() -> void:
@@ -53,6 +55,9 @@ func _ready() -> void:
 	_factory = ShipFactory.new()
 	_factory.name = "ShipFactory"
 	add_child(_factory)
+	_carrier = CarrierDock.new()
+	_carrier.name = "CarrierDock"
+	add_child(_carrier)
 	_bus.dock_requested.connect(_on_dock_requested)
 	_bus.undock_requested.connect(_on_undock_requested)
 	_bus.market_requested.connect(_on_market_requested)
@@ -88,6 +93,8 @@ func _exit_tree() -> void:
 # ─── Test getters and queries ────────────────────────────────────────────────
 
 func state_of(ship_id: int) -> StringName:
+	if _carrier.state_of(ship_id) != FREE:
+		return _carrier.state_of(ship_id)
 	if _entries.has(ship_id):
 		return _entries[ship_id]["state"]
 	for key: String in _stored:
@@ -110,6 +117,8 @@ func lane_holder(station_key: String, berth: int) -> int:
 ## True while a stored ship belongs to a connected peer. LocationManager keeps such an
 ## instance alive (owner decision Q4, system-docking.md §3.5).
 func stores_ships_of_connected_peer() -> bool:
+	if _carrier.stores_ships_of_connected_peer():
+		return true
 	for key: String in _stored:
 		for rec: Dictionary in _stored[key]:
 			if Session.is_peer_connected(int(rec["owner_peer"])):
@@ -166,6 +175,9 @@ func _handle_dock_request(peer_id: int, ship_ids: Array, station_key: String) ->
 			ships.append(s)
 	if ships.is_empty():
 		return   # no leader in this instance
+	if CarrierDock.is_key(station_key):
+		_carrier.request(peer_id, ships, station_key)
+		return
 	var st := _station(station_key)
 	if st == null:
 		for s in ships:
@@ -237,6 +249,7 @@ func _refuse(peer_id: int, ship_id: int, reason: String) -> void:
 ## Stop, move and attack orders cancel a dock (N-20 comes through request_tactical_stop).
 ## A leader takes its procession with it; its ships already docked undock.
 func _on_stop(ship_ids: Array) -> void:
+	_carrier.on_stop(ship_ids)
 	for raw in ship_ids:
 		var id := int(raw)
 		var e: Dictionary = _entries.get(id, {})
@@ -255,6 +268,7 @@ func _on_stop(ship_ids: Array) -> void:
 
 
 func _on_ship_destroyed(ship: Node, _pos_: Vector3, _faction: String) -> void:
+	_carrier.on_ship_destroyed(ship)
 	var id := EntityRegistry.id_of(ship)
 	var e: Dictionary = _entries.get(id, {})
 	if not e.is_empty():
@@ -263,6 +277,7 @@ func _on_ship_destroyed(ship: Node, _pos_: Vector3, _faction: String) -> void:
 
 ## End of a peer's disconnect grace: its stored ships and dock entries are deleted.
 func _on_peer_ships_removed(peer_id: int) -> void:
+	_carrier.on_peer_removed(peer_id)
 	for key: String in _stored:
 		var keep: Array = []
 		for rec: Dictionary in _stored[key]:
@@ -279,6 +294,7 @@ func _on_peer_ships_removed(peer_id: int) -> void:
 
 func _on_undock_requested(_peer_id: int, ship_ids: Array) -> void:
 	_perf.begin("Docking.request")
+	_carrier.undock(ship_ids)
 	for raw in ship_ids:
 		for key: String in _stored:
 			for rec: Dictionary in _stored[key]:
@@ -297,7 +313,7 @@ func _on_undock_requested(_peer_id: int, ship_ids: Array) -> void:
 
 ## The stored record of ship `id` at `key` in this instance, {} when there is none.
 func _stored_rec(key: String, id: int) -> Dictionary:
-	for rec: Dictionary in _stored.get(key, []):
+	for rec: Dictionary in _recs_at(key):
 		if int(rec["net_id"]) == id:
 			return rec
 	return {}
@@ -308,6 +324,8 @@ func _service_reason(key: String, function: StringName, recs: Array) -> String:
 	for rec: Dictionary in recs:
 		if rec.get("undock", false):
 			return "busy"
+	if CarrierDock.is_key(key):   # a carrier refits from its hold; it sells and buys nothing (carrier spec §4)
+		return "" if function == &"outfitting" else "no_service"
 	var st := _station(key)
 	if st == null or not st.services(_cfg.service_functions).has(function):
 		return "no_service"
@@ -326,6 +344,22 @@ func _stats_of(rec: Dictionary) -> Dictionary:
 
 # ─── Outfitting requests (system-loadout.md §8) ──────────────────────────────
 
+## Item storage of a dock host: the player's station storage, or the carrier's hold (carrier spec §4).
+func _storage_of(prec: PlayerRecord, key: String) -> Dictionary:
+	return _carrier.items_at(key) if CarrierDock.is_key(key) else prec.storage.get(key, {})
+
+
+func _store_count(prec: PlayerRecord, key: String, item_id: String) -> int:
+	return int(_carrier.items_at(key).get(item_id, 0)) if CarrierDock.is_key(key) else prec.stored(key, item_id)
+
+
+func _store_add(prec: PlayerRecord, key: String, item_id: String, n: int) -> void:
+	if CarrierDock.is_key(key):
+		_carrier.add_item(key, item_id, n)
+	else:
+		prec.store(key, item_id, n)
+
+
 func _on_outfit_requested(peer_id: int, key: String, request: StringName, args: Array) -> void:
 	var prec: PlayerRecord = Session.records.get(peer_id)
 	var rec := _stored_rec(key, prec.controlled_id) if prec != null else {}
@@ -334,6 +368,8 @@ func _on_outfit_requested(peer_id: int, key: String, request: StringName, args: 
 	var kind := &"fit" if request == &"request_fit" else &"outfit"
 	var info := {}
 	var why := _service_reason(key, &"outfitting", [rec])
+	if why == "" and CarrierDock.is_key(key) and request != &"request_fit":
+		why = "no_service"   # a carrier only refits (carrier spec §4)
 	if why == "":
 		match request:
 			&"request_outfit_buy":
@@ -348,7 +384,7 @@ func _on_outfit_requested(peer_id: int, key: String, request: StringName, args: 
 	Session.economy.send_result(peer_id, kind, why == "", why, info)
 	if why != "":
 		return
-	var items: Dictionary = prec.storage.get(key, {})
+	var items: Dictionary = _storage_of(prec, key)
 	Session.to_peer(peer_id, Session.client_emit, [&"storage_changed", [key, items.duplicate()]], true, 24 + 24 * items.size())
 	Session.economy.send_wallet(peer_id)
 	_msg(peer_id, int(rec["net_id"]), &"docked", _docked_info(rec, _station(key)))   # FLEET tab refresh
@@ -438,7 +474,7 @@ func _fit(prec: PlayerRecord, rec: Dictionary, key: String, info: Dictionary) ->
 			return "wrong_part"
 		fit_id = item_id.trim_prefix(prefix)
 	# The item comes from storage first, then from the hold of this ship.
-	var from_hold := not item_id.is_empty() and prec.stored(key, item_id) < 1
+	var from_hold := not item_id.is_empty() and _store_count(prec, key, item_id) < 1
 	var cargo: Dictionary = rec.get("cargo", {}).duplicate()
 	if from_hold:
 		if int(cargo.get(item_id, 0)) < 1:
@@ -459,18 +495,19 @@ func _fit(prec: PlayerRecord, rec: Dictionary, key: String, info: Dictionary) ->
 	if from_hold:
 		rec["cargo"] = cargo
 	elif not item_id.is_empty():
-		prec.store(key, item_id, -1)
+		_store_add(prec, key, item_id, -1)
 	var removed: Dictionary = res["removed"]
 	for from: String in removed:
-		prec.store(key, removed[from], 1)
+		_store_add(prec, key, removed[from], 1)
 	if is_part:   # the old part itself
 		var slot_ids: Array = def.kit["slots"].filter(func(s: Dictionary) -> bool: return s["parts"].keys()[0] == position)[0]["ids"]
-		prec.store(key, "%s/%s/%s" % [rec["class_id"], position, loadout.get("parts", {}).get(position, slot_ids[0])], 1)
+		_store_add(prec, key, "%s/%s/%s" % [rec["class_id"], position, loadout.get("parts", {}).get(position, slot_ids[0])], 1)
 	var lost := float(old_stats.get("hp", 0.0)) - float(rec["hull"])
 	rec["hull"] = maxf(float(stats.get("hp", 0.0)) - lost, 1.0)
 	rec["shield"] = float(stats.get("shield_max", 0.0))
 	rec["power"] = float(stats.get("power_capacity", 0.0))
 	rec["loadout"] = next
+	rec.erase("hull_max")   # carrier repair recomputes it
 	prec.loadout = next
 	info["loadout"] = next.duplicate(true)
 	return ""
@@ -1175,7 +1212,7 @@ func _route_info(e: Dictionary, st: Station, b: Dictionary) -> Dictionary:
 func _docked_info(rec: Dictionary, st: Station) -> Dictionary:
 	var peer := int(rec["owner_peer"])
 	var ships: Array = []
-	for o: Dictionary in _stored.get(rec["station_key"], []):
+	for o: Dictionary in _recs_at(rec["station_key"]):
 		if int(o["owner_peer"]) == peer:
 			var def := ContentRegistry.get_ship(o["class_id"])
 			ships.append({"ship_id": int(o["net_id"]), "class_id": o["class_id"], "variant_id": o["variant_id"],
@@ -1183,12 +1220,18 @@ func _docked_info(rec: Dictionary, st: Station) -> Dictionary:
 				"cargo": (o.get("cargo", {}) as Dictionary).duplicate(), "hold": _hold_of(o),
 				"loadout": ShipFactory.resolve_loadout(def, o.get("loadout", {}), o["variant_id"]) if def != null else {}})
 	var prec: PlayerRecord = Session.records.get(peer)
-	return {"controlled": _is_controlled(peer, int(rec["net_id"])), "station_key": rec["station_key"],
+	var key: String = rec["station_key"]
+	if CarrierDock.is_key(key):   # carrier spec §3 rule 9, §4: refit from the carrier's hold only
+		return {"controlled": _is_controlled(peer, int(rec["net_id"])), "station_key": key,
+			"station_name": _carrier.host_name(key), "role": "", "services": [&"outfitting"], "carrier": true,
+			"carrier_id": CarrierDock.id_of(key), "fleet_docked": ships.size(), "ships": ships,
+			"waiting": false, "storage": _carrier.items_at(key), "goods": {}}
+	return {"controlled": _is_controlled(peer, int(rec["net_id"])), "station_key": key,
 		"station_name": _station_name(st), "role": String(st.role) if st != null and st.role != &"" else "",
 		"services": st.services(_cfg.service_functions) if st != null else [],
 		"fleet_docked": ships.size(), "ships": ships, "waiting": rec.get("waiting", false),
-		"storage": prec.storage.get(rec["station_key"], {}).duplicate() if prec != null else {},
-		"goods": prec.goods_storage.get(rec["station_key"], {}).duplicate() if prec != null else {}}
+		"storage": prec.storage.get(key, {}).duplicate() if prec != null else {},
+		"goods": prec.goods_storage.get(key, {}).duplicate() if prec != null else {}}
 
 
 static func _station_name(st: Station) -> String:
@@ -1200,6 +1243,11 @@ static func _station_name(st: Station) -> String:
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────
+
+## Stored records of a dock host: a station's list, or the carrier's bay records.
+func _recs_at(key: String) -> Array:
+	return _carrier.records_at(key) if CarrierDock.is_key(key) else _stored.get(key, [])
+
 
 static func _lane_key(station_key: String, berth: int) -> String:
 	return "%s/%d" % [station_key, berth]

@@ -4704,3 +4704,11 @@ C5 measurement (headless, server only, 250 AI ships + 750 asteroids): ungrouped 
 
 ## 2026-12-27 — Motion lines for StationRock approved
 User: "You can add those lines. No need for the lights". Six static placement lines added to test/motion_lines.txt (F1). No lamps at the flank gangways; the look is accepted. Spec updated: no.
+
+## 2026-12-27 — Carrier docking
+User: dock at any carrier speed with a margin of error; small ships by bay size; ride along, repair, rearm and refit, crew transfer; some escape when the carrier dies. Spec system-stations/system-carrier_docking.md written; user asked to build it. Spec updated: yes.
+
+## 2026-12-27 — Carrier docking built (C1 to C4)
+- A carrier is a dock host with the key `ship:<net_id>`; DockingService routes it to a new child `CarrierDock`. Request, undock, owner messages, loadout path and HUD are reused; no new signal. Docked records live in `Ship.bay_records` and ride through warps in the transfer record (`bays`).
+- Proposals, not approved: bays in class data only (kit parts have none); friendly = faction stance `friendly`; dock key takes the nearer of the nearest station and the nearest carrier (there is no Pilot-mode target selection); break-off when the ship is at the bay plane outside the margins; disrupted systems clear at launch (the record holds none); carrier hold volume not checked for removed items; first bays: Sovereign stern bay (fighter ×2), Man-o'-War two stern pads (fighter ×2 each), Doomsday stern deck (corvette ×3); all CarrierConfig values.
+- Not built: bay lights, crew transfer, a docked player following a carrier to another location, docking with a carrier in cruise. Spec updated: yes (system-carrier_docking.md §9 As built).

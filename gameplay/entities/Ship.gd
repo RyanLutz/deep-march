@@ -42,6 +42,9 @@ var cargo: Dictionary = {}
 var cargo_volume: float = 0.0
 var _stats_mass: float = 0.0
 var _gyration: float = 1.29
+## Server: records of the ships docked in this ship's bays (system-carrier_docking.md §3 rule 7).
+## They add no mass. CarrierDock owns the list; ShipTransfer carries it through warps.
+var bay_records: Array = []
 
 # ─── Combat resources ────────────────────────────────────────────────────────
 var hull_hp: float = 0.0

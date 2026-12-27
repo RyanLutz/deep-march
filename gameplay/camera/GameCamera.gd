@@ -384,6 +384,10 @@ func release() -> void:
 	_spring_velocity = Vector3.ZERO
 
 
+## Carrier the controlled ship is docked in (client view), or null.
+var _carrier: Node3D = null
+
+
 func get_follow_target() -> Node3D:
 	return _follow_target
 
@@ -395,6 +399,8 @@ func set_zoom_limits(min_h: float, max_h: float) -> void:
 
 
 func _on_player_ship_changed(ship: Node) -> void:
+	if ship == null and _carrier != null and is_instance_valid(_carrier):
+		ship = _carrier   # docked in a carrier: the camera stays on the carrier
 	if _sv_active or _tactical_mode:
 		# Don't re-follow during tactical — just remember for when we exit
 		_saved_pilot_target = ship as Node3D
@@ -1035,6 +1041,11 @@ static func clamp_look(look: Vector3, centre: Vector3, limit: float) -> Vector3:
 
 func _on_dock_state_changed(_ship_id: int, state: StringName, info: Dictionary) -> void:
 	if not info.get("controlled", false):
+		return
+	if info.get("carrier", false):   # docked in a carrier: follow the carrier (system-carrier_docking.md §3 rule 9)
+		_carrier = EntityRegistry.of(self).get_entity(int(info.get("carrier_id", 0))) as Node3D if state == &"docked" else null
+		if _carrier != null and not _tactical_mode:
+			follow(_carrier)
 		return
 	if state == &"docked":
 		if not _sv_active:

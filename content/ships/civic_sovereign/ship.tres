@@ -8,6 +8,7 @@ ship_class = "civic_sovereign"
 display_name = "Sovereign"
 class_type = "frigate"
 size_class = &"frigate"
+bays = [{"point": Vector3(0, 0, 32), "out": Vector3(0, 0, 1), "class_max": &"fighter", "capacity": 2}]
 roles = Array[StringName]([&"escorted"])
 base_value = 42000
 description = "Civic Transit Union superyacht frigate built from the kit (hull, bridge, promenade, engine, galleries, fantails). Each part has a role; numbers from assets/blender/shipgen/civic_sovereign.py."

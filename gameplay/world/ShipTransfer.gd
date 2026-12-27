@@ -32,6 +32,7 @@ static func capture(ship: Ship, lead: Ship) -> Dictionary:
 		"fleet": ship.is_in_group("player_fleet"),
 		"enemy": ship.is_in_group("enemies"),
 		"offset": lead.basis.inverse() * (ship.position - lead.position),
+		"bays": ship.bay_records,   # docked ships ride along (system-carrier_docking.md §3 rule 7)
 	}
 
 
@@ -55,6 +56,7 @@ static func rebuild(factory: ShipFactory, r: Dictionary, parent: Node, pos: Vect
 	ship.shield_hp = r["shield"]
 	ship.power_current = r["power"]
 	ship.set_cargo(r.get("cargo", {}))
+	ship.bay_records = r.get("bays", [])
 	if r["enemy"]:
 		ship.add_to_group("enemies")
 	if r["fleet"]:

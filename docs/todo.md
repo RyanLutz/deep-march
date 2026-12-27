@@ -16,6 +16,7 @@ Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, intervie
 [ ] [Ryan] Rogue body (Test Rogue Body): the ice shard field looks sparse
 [ ] [Ryan] Wrecks, props, natural wonder, spatial rift, jump gate (hole radius now 240 m) and pirate hideout: look and collision
 [ ] [Ryan] Docking at the pirate hideout: four station and docking tests reached their time limit and are not verified
+[ ] [Ryan] Carrier docking (built 2026-12-27, spec docs/spec/system-stations/system-carrier_docking.md §9): play `test/CarrierDockLiveTest.tscn -- --start test_hub`, judge the chase and launch; decide the proposals (bay places and sizes, CarrierConfig values, dock key target rule, a docked player when the carrier leaves the location)
 
 ## Asteroid fields and backdrop (2026-12-20, built; spec `docs/spec/system-asteroids/system-asteroid_fields.md`)
 [ ] [Ryan] Test the asteroid fields in play: density and rock size feel, activation radius (1000 m), shots passing through rocks over 1000 m away, local map showing only rocks with bodies

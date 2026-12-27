@@ -160,6 +160,14 @@ func _on_right_click(screen_pos: Vector2) -> void:
 
 	if not hit.is_empty():
 		var node: Node = hit.collider
+		var sel: Array = _selection_state.get_selection()
+		var nid := EntityRegistry.id_of(node)
+		if node is Ship and not CarrierDock.bays_of(node).is_empty() and not node.is_in_group("enemies") \
+				and not sel.is_empty() and nid not in sel:
+			# A ship with bays: the selection docks in it (system-carrier_docking.md §3 rule 3)
+			_event_bus.request_tactical_dock.emit(sel, CarrierDock.key_of(nid))
+			_perf.end("FleetCommand.right_click_dispatch")
+			return
 		if _is_own(node):
 			_event_bus.context_menu_requested.emit(
 				EntityRegistry.id_of(node), screen_pos)

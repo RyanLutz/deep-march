@@ -43,3 +43,4 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Item art](item-art.md) | raw | Cel shaded pictures for goods and modules; outline colour has a meaning, not defined yet |
 | [Asteroid and derelict dwellings](asteroid-dwellings.md) | raw | Fly into big asteroids and derelicts with dwellings; skull-island pirate homes (outside hideouts first) |
 | [Detection, scanning and evasion](detection-scanning-evasion.md) | raw | Sweeping radar that pings contacts; topics for the whole sensor and stealth suite |
+| [Docking bays on ships](carrier-docking.md) | in spec | Small ships dock on carriers at any speed, ride along, repair, refit, some escape if the carrier dies |

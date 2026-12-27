@@ -168,6 +168,14 @@ const DOCK_TEXT_DOCKED    := "DOCKED  %s"
 const DOCK_TEXT_FLEET     := "FLEET DOCKED: %d"
 const DOCK_TEXT_UNDOCK    := "G  UNDOCK"
 const DOCK_TEXT_UNDOCK_WAIT := "UNDOCK: WAITING FOR LANE"
+# Carrier bays (system-carrier_docking.md §3 rule 9, phase C3)
+const DOCK_TEXT_BAY       := "BAY %d"                               # Bay assigned toast
+const DOCK_TEXT_BAY_HEAD  := "DOCKING  %s · BAY %d · %s"            # Carrier, bay, largest class
+const DOCK_TEXT_BAY_HOLD  := "HOLDING · %d AHEAD"
+const DOCK_TEXT_BAY_CHASE := "MATCHING CARRIER"
+const DOCK_TEXT_REL_SPEED := "REL SPEED %.1f M/S"
+const STATION_TEXT_CARRIER := "CARRIER"
+const STATION_TEXT_HANGAR := "HANGAR"
 
 # ─── Station screen (system-docking.md §12.3) ────────────────────────────────
 const STATION_WINDOW_W    := 720.0                                 # Window size, UI px
@@ -209,6 +217,7 @@ const DOCK_REASON_TEXT := {
 	"no_landing_dock": "NO LANDING DOCK", "no_berth": "NO BERTH FOR THIS SHIP", "no_ship": "NO SHIP",
 	"docked": "ALREADY DOCKED", "cancelled": "CANCELLED", "timeout": "TIMED OUT", "destroyed": "SHIP DESTROYED",
 	"lost": "SHIP LOST", "berth_lost": "BERTH LOST",
+	"too_large": "SHIP TOO LARGE", "carrier_on_carrier": "CARRIERS DO NOT DOCK", "not_friendly": "NOT FRIENDLY",
 }
 # ─── Economy (system-economy.md §10) ─────────────────────────────────────────
 const ECON_TEXT_CREDITS   := "CREDITS %s"

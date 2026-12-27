@@ -22,6 +22,7 @@ var station_roles: Dictionary = {}    # id -> StationRoleDefinition (system-stat
 var goods: Dictionary = {}            # id -> GoodDefinition (system-economy.md §4.1)
 var doctrines: Dictionary = {}        # id -> Doctrine (system-ai_commander.md §5)
 var _station_config: StationConfig
+var _carrier_config: CarrierConfig
 var _economy_config: EconomyConfig
 var _mining_config: MiningConfig
 var _factions: Dictionary = {}   # id -> FactionData
@@ -250,6 +251,12 @@ func get_station_config() -> StationConfig:
 	if _station_config == null:
 		_station_config = load("res://data/station_config.tres")
 	return _station_config
+
+
+func get_carrier_config() -> CarrierConfig:
+	if _carrier_config == null:
+		_carrier_config = load("res://data/carrier_config.tres")
+	return _carrier_config
 
 
 func get_faction(id: String) -> FactionData:

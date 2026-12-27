@@ -32,6 +32,9 @@ class_name ShipDefinition
 @export var color_scheme: Dictionary = {}
 ## Default fleet stance (system-fleet_command.md §3): 0 Hold Fire, 1 Defensive, 2 Aggressive.
 @export_enum("Hold Fire", "Defensive", "Aggressive") var default_stance: int = 1
+## Docking bays (system-carrier_docking.md §2), ship space: [{point: Vector3, out: Vector3 (unit,
+## outward), class_max: StringName (a StationConfig.ship_size_order entry), capacity: int (ships)}].
+@export var bays: Array = []
 
 # ─── Assets & Effects ─────────────────────────────────────────────────────────
 @export var assets: Dictionary = {}

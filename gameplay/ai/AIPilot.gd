@@ -290,6 +290,8 @@ func _dock_fly(delta: float) -> void:
 			_dock_leg(delta, _dock["point"], facing, frac)
 		"leave":
 			_fly(_dock["point"], Vector3.ZERO, frac, facing, null, -1.0, false, cruise)
+		"bay":
+			_bay_fly(frac)
 		"lane":
 			var hold: Vector3 = _dock["hold"]
 			if not _dock_in:
@@ -297,6 +299,37 @@ func _dock_fly(delta: float) -> void:
 				_dock_in = _dock_leg(delta, _dock["mouth"], facing, frac, profile.arrival_distance, true)
 			if _dock_in:
 				_dock_drive_in(hold, facing, _dock["bands"], frac, int(_dock.get("ahead", 0)))
+
+
+## Carrier bay (system-carrier_docking.md §3 rule 4). The bay point and its velocity come from the
+## carrier each step. hold: keep a place behind the lane start (moving with the carrier). Else: to the
+## lane start, around the carrier when it is in the way, then in to the bay point matching its
+## velocity, nose in. CarrierDock decides capture, break-off and every end; this only writes input.
+func _bay_fly(frac: float) -> void:
+	var carrier := EntityRegistry.of(self).get_entity(int(_dock["carrier"])) as Ship
+	if carrier == null or carrier.is_queued_for_deletion() or int(_dock["bay"]) >= CarrierDock.bays_of(carrier).size():
+		_ship.input_forward = 0.0
+		_ship.input_strafe = 0.0
+		return
+	var cfg := ContentRegistry.get_carrier_config()
+	var f := CarrierDock.bay_frame(carrier, int(_dock["bay"]))
+	var out: Vector3 = f["out"]
+	var hold: bool = _dock.get("hold", false)
+	var centre := Vector3(carrier.global_position.x, 0.0, carrier.global_position.z)
+	var cv := Vector3(carrier.linear_velocity.x, 0.0, carrier.linear_velocity.z)
+	var w := carrier.angular_velocity
+	if hold or not _dock_in:
+		var back := cfg.lane_length_m + (cfg.wait_spacing_m * (int(_dock.get("slot", 0)) + 1) if hold else 0.0)
+		var lane: Vector3 = f["point"] + out * back
+		var lane_vel := cv + w.cross(lane - centre)
+		lane_vel.y = 0.0
+		var via := CarrierDock.route_point(_pos(), lane, centre, CarrierDock.carrier_radius(carrier, cfg))
+		if via != lane:   # the carrier is in the way: a point beside it first
+			_fly(via, cv, frac, Vector3.ZERO, null, -1.0)
+		elif _fly(lane, lane_vel, frac, -out, null, -1.0 if hold else cfg.lane_arrive_m, false, INF, cfg.lane_arrive_speed):
+			_dock_in = true
+		return
+	_fly(f["point"], f["vel"], frac, -out, null, -1.0, true)
 
 
 ## One step of the ring route to `dest` (system-docking.md §4.5): waypoints at ring speed, the last leg

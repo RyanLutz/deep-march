@@ -52,6 +52,8 @@ graphify update .
 - `test/DisruptionCheck.tscn` — headless check of system disruption (states, recovery, hysteresis, each system effect) and the EMP gun
 - `test/TetherCheck.tscn` — headless check of the grapple, electrified grapple and tractor beam (bounce, equal force, break, laser cut, disrupt, pull / hold / escape, refused requests)
 - `test/TetherLiveTest.tscn` — playable: a Civic Roadster with grapple, electric grapple and tractor beam, three target ships (`-- --start test_hub`); `--shots <dir>` drives it with mouse and keys and saves pictures (windowed)
+- `test/CarrierDockCheck.tscn` — headless (`--fixed-fps 60`): carrier docking refusals, capture margins, chase of a straight and a turning carrier, repair, refit from the carrier's hold, ride along in the transfer record, launch velocity, carrier loss with and without escape
+- `test/CarrierDockLiveTest.tscn` — playable: a Civic Roadster and an own Sovereign carrier flying a circle (`-- --start test_hub`); G docks and undocks; `--shots <dir>` saves approach, docked, hangar and launch pictures (windowed)
 - `test/TurretImportCheck.tscn` — headless check that turrets from a real parts.blend (`test/turret_parts/`, made by its `make_parts.py`) import under their hull parts, share meshes, carry weapons and aim
 - `test/MuzzleHeightCheck.tscn` — windowed check that a shot from a muzzle 1.6 m up is drawn there and falls to the plane
 - `test/GuidedHitCheck.tscn` — headless check that a guided missile hits and damages a ship

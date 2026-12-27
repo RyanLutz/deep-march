@@ -304,11 +304,18 @@ func _on_dock_state_changed(_ship_id: int, state: StringName, info: Dictionary) 
 			_station = null
 			_modules.clear()
 		_open = false
+		_overview_btn.visible = true
 		_set_shown(false)
 		return
 	var was_open := _open
 	_info = info
 	_open = true
+	if info.get("carrier", false):   # docked in a carrier: the HANGAR row opens the loadout (FLEET) tab only
+		if not was_open:
+			_build_hangar()
+		_set_shown(true)
+		_refresh()
+		return
 	if not was_open:
 		_find_station()
 		_build_directory()
@@ -323,6 +330,37 @@ func _set_shown(on: bool) -> void:
 	_column.visible = on
 	_window.visible = on and _module >= 0
 	_hover_label.visible = false
+
+
+## Carrier view (system-carrier_docking.md §3 rule 9, §4): no station, no outlines; one HANGAR row that
+## opens the window on the FLEET (outfitting) tab. Items come from the carrier's hold.
+func _build_hangar() -> void:
+	_station = null
+	_modules.clear()
+	_names.clear()
+	for c in _dir.get_children():
+		_dir.remove_child(c)
+		c.queue_free()
+	_overview_btn.visible = false
+	var b := Button.new()
+	b.text = "%s\n%s" % [UITokens.STATION_TEXT_HANGAR, tab_name(&"outfitting")]
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	UITokens.style_button(b)
+	b.pressed.connect(open_hangar)
+	_dir.add_child(b)
+
+
+## Opens the module window of a carrier on its FLEET tab.
+func open_hangar() -> void:
+	if not _info.get("carrier", false):
+		return
+	_module = 0
+	_names[0] = UITokens.STATION_TEXT_HANGAR
+	_tabs = [&"outfitting"]
+	_tab = &"outfitting"
+	_window.visible = true
+	GameEventBus.station_window_toggled.emit(true)
+	_refresh()
 
 
 func _find_station() -> void:
@@ -593,6 +631,8 @@ func _refresh() -> void:
 	var station_name := String(_info.get("station_name", "")).to_upper()
 	_title.text = station_name
 	_sub.text = "%s · %s" % [String(_info.get("role", "")).replace("_", " ").to_upper(), String(_info.get("station_key", "")).to_upper()]
+	if _info.get("carrier", false):
+		_sub.text = UITokens.STATION_TEXT_CARRIER
 	var fleet := int(_info.get("fleet_docked", 0))
 	_fleet.text = UITokens.DOCK_TEXT_FLEET % fleet if fleet > 0 else ""
 	_fleet.visible = fleet > 0

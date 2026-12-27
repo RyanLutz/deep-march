@@ -32,6 +32,7 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 | Flotsam count and last tick per location and type | `system-sites_flotsam.md` §4 | Store built (`SiteStateStore` row kind `flotsam`); flotsam not built |
 | Ship loadouts and hold items per ship, station item storage per player | `system-loadout.md` §11 | Decided; not built |
 | Goods storage per station per player (`PlayerRecord.goods_storage`) | `system-mining.md` §11 | Decided; save not built |
+| Ships docked in carrier bays (records kept with the carrier, `Ship.bay_records`) | `system-stations/system-carrier_docking.md` §3 rule 11 | Built in memory (rides with the carrier record); save not built |
 | Station stock and prices | `system-economy.md` | Open: check the economy spec |
 | AI group records (faction, ships, system, task, losses) | `system-ai_commander.md` §7 | Records built in memory (raid groups only); save not built |
 | Built or captured stations, claims (RTS, station construction) | `docs/ideas/station-construction.md` | Idea only |

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CarrierConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/CarrierConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+capture_distance_m = 12.0
+capture_rel_speed = 8.0
+capture_heading_deg = 20.0
+lane_length_m = 150.0
+lane_arrive_m = 40.0
+lane_arrive_speed = 25.0
+route_clearance_m = 40.0
+wait_spacing_m = 50.0
+chase_timeout_sec = 90.0
+repair_hull_per_sec = 5.0
+launch_speed = 30.0
+launch_clear_m = 15.0
+launch_done_m = 120.0
+launch_timeout_sec = 30.0
+escape_chance = 0.5
+escape_hull_fraction = 0.25
+request_range_m = 3000.0
+prompt_range_m = 800.0
