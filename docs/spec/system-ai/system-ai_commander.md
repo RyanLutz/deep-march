@@ -194,8 +194,9 @@ the only heavy chargers, and they never retreat (`docs/ideas/faction-pirate.md`)
 `fire_on_the_move`. Tactic `spearhead` (needs a striker): (1) run up, 8 s: strikers move to 1200 m from
 the target, all other ships attack; (2) charge: strikers charge to 900 m past the target, the others
 attack. The charge starts again when it is done (300 m from the point) or after 30 s, so the strikers
-turn and charge back. Tactic `swarm` (no striker): all attack. Priority: nearest. No ram damage,
-grapple or boarding (not built). Roles come from ship data: Thrall, Skirmisher, Longship `screen`;
+turn and charge back. The charge has `ram` on (2026-12-28): a striker with a ram (a whole part with armor of at
+least `ram_armor_min`, `phase-damage_resolution.md` §Ramming) charges into the target, not past it; ram damage is
+collision damage. Tactic `swarm` (no striker): all attack. Priority: nearest. No grapple or boarding. Roles come from ship data: Thrall, Skirmisher, Longship `screen`;
 Berserker, Jarl, Drakkar, Jormungandr `striker`.
 
 **Draugr test group.** `test_hub/draugr_1`: one `traffic_path` site, owner `draugr_raiders`, traffic type
@@ -227,7 +228,7 @@ nearest loot flotsam within `radius_m` of the last kill (else of the group centr
 **Conditions added (2026-12-27).** Interaction (`interaction` id, `results`: the last such interaction with the
 target ended with one of these results; `invert`), target cargo (`min_value`: the target's cargo value is at
 least this many credits), target
-disabled (`system`, default `engines`, is disabled), loot near (`radius_m`, same centre as collect).
+disabled (`system`, default `engines`, is disabled or broken by part damage), loot near (`radius_m`, same centre as collect).
 
 **Systems protocol answers (CLAUDE.md, 2026-12-27).** Orders and conditions are general: `interact` takes any
 interaction id, `interaction` any result list, `collect` any loot flotsam, `target disabled` any system; the

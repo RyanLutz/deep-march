@@ -45,11 +45,13 @@ Each system has a **disruption** value from 0 to 1. Disruption falls over time (
 | Normal | below `sporadic_from` (0.25) | full function |
 | Sporadic | from `sporadic_from` to 1 | the system cuts out in short random pulses; more disruption gives a larger off share |
 | Disabled | reaches 1 | off, until disruption falls below `restart_below` (0.5) |
+| Broken | every part that carries the system is broken (part damage, `phase-damage_resolution.md` §Part damage) | off until a repair; no recovery, no pulses; disruption cannot turn it on |
 
 - Pulse length is random between `pulse_min_sec` and `pulse_max_sec` (0.1 to 0.6 s). The server rolls it.
 - Sporadic `engines` stutter. Sporadic `steering` drifts. Sporadic `weapons` skip shots. Sporadic `shields` flicker.
 - Disruption never damages hull and never destroys a ship.
-- Disruption interrupts a warp charge while any system is sporadic or disabled (user, 2026-12-26).
+- Disruption interrupts a warp charge while any system is sporadic or disabled (user, 2026-12-26). A broken system
+  does not (proposal, 2026-12-28: the ship must be able to reach a repair).
 - A dead-engine ship keeps its momentum and drifts.
 - State lives in one component on the ship. `Ship` and `WeaponComponent` ask it "is this system on now?".
 - Not saved: disruption is zero after a load.
@@ -65,8 +67,8 @@ Each system has a **disruption** value from 0 to 1. Disruption falls over time (
 - A disrupting hit counts as an attack (`ship_damaged` with amount 0).
 - A warp to another location rebuilds the ship, so disruption becomes zero.
 
-Sources: EMP (§4), electrified grapple (§6). Later sources (component damage D-4, hazards, Null swarms) use the
-same call: `disrupt(system, amount)`.
+Sources: EMP (§4), electrified grapple (§6). Later sources (hazards, Null swarms) use the
+same call: `disrupt(system, amount)`. Part damage uses `set_broken(system, on)` (state `broken`).
 
 ## 4. EMP weapon
 
@@ -89,7 +91,8 @@ same call: `disrupt(system, amount)`.
 - One hardpoint holds one tether.
 - Only lasers (`energy_beam`, `energy_pulse`) damage a cable: it is a segment that laser hits test against.
   Bullets, missiles and EMP pass it. Nothing damages a tractor beam.
-- Destroying the launcher needs hardpoint damage (D-4, not built). Until then only a cable can be cut, and a tractor beam ends only by distance or power.
+- A launcher is destroyed when the ship part that carries it breaks (part damage, `phase-damage_resolution.md`
+  §Part damage, built 2026-12-28). The tether then ends with reason `lost`.
 
 ## 6. Grapple
 
@@ -142,7 +145,7 @@ weapon or faction cases.
 - It works through shields.
 - It pulls toward `hold_distance_m` with a constant force `pull_force`, with damping near the hold point.
 - No tension break. A ship whose thrust is larger than `pull_force` moves away; beyond `range_m` the beam drops.
-- Shots on the beam do nothing. Break free by destroying the launcher (D-4) or by pulling away.
+- Shots on the beam do nothing. Break free by destroying the launcher (its part, part damage) or by pulling away.
 
 **As built (E2, E3):** server node `gameplay/weapons/TetherService.gd`, one per location instance. The hook is a
 `ProjectileManager` shot; its impact is the attach point. Shared values: `data/tether_config.tres`. Items:
@@ -181,7 +184,7 @@ Choices made at build time, not yet approved:
 | `tether_ended(owner, hardpoint_id, reason)` | released, broken, cut, bounced, no power, lost, warp, refused lock |
 | `tether_tension(owner, hardpoint_id, ratio, length_m)` | cable tension and cable length, to all, `tension_report_hz` |
 | `tether_hook(owner, hardpoint_id, weapon_id, state, point, velocity)` | hook `fired` (point = muzzle, velocity = hook velocity), `bounced` (point = impact, velocity = glance velocity) or `retract` (point = where the hook stopped) |
-| `system_state_changed(ship, system, state)` | normal, sporadic or disabled |
+| `system_state_changed(ship, system, state)` | normal, sporadic, disabled or broken |
 
 As built, `tether_attached` also carries the hook point and the weapon id. These signals and
 `system_state_changed` are mirrored to `GameEventBus` for the client. A bounce sends `tether_hook` `bounced` (and

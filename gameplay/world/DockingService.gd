@@ -766,6 +766,7 @@ func _on_repair_requested(peer_id: int, key: String, ship_ids: Array) -> void:
 		return
 	for i in recs.size():
 		recs[i]["hull"] = ships[i]["hull_max"]
+		recs[i].erase("parts")   # every part whole again (phase-damage_resolution.md §Part damage)
 	eco.send_result(peer_id, &"repair", true, "", {"total": total})
 	_send_repair_quote(peer_id, key, mine)
 

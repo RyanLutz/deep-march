@@ -110,6 +110,8 @@ func spawn_ship(
 	_configure_turrets(ship, ship_visual)
 
 	var ship_script: Ship = ship as Ship
+	# Part armor and HP (phase-damage_resolution.md §Part damage).
+	ship_script.parts = ShipParts.build(ship, class_data, variant_data["parts"])
 
 	# 6. Shield mesh — only for ships with shields
 	if _resolve_stats(class_data, variant_id, loadout.merged({"off": []}, true)).get("shield_max", 0.0) > 0.0:
@@ -149,6 +151,9 @@ func spawn_ship(
 		ship.freeze = true
 		ship.set_physics_process(false)
 	else:
+		# Collision damage reads the contacts (phase-damage_resolution.md §Collision damage).
+		ship.contact_monitor = true
+		ship.max_contacts_reported = ShipParts.CFG.collision_contacts_max
 		# Player ship gets an AIPilot (tactical move orders, formation, emergency stop)
 		# and an attack-only AIController (tactical attack orders).
 		_attach_ai_components(ship, ai_profile_id, is_player)
@@ -352,6 +357,7 @@ func _assemble_parts(ship: RigidBody3D, ship_visual: Node3D, variant_data: Dicti
 			push_error("ShipFactory: part '%s' not found in parts.glb" % node_name)
 			continue
 		var part := part_node.duplicate()
+		part.set_meta(&"part_category", category)   # ShipParts finds the hardpoints of a part by it
 		ship_visual.add_child(part)
 		if placed.has(category):
 			(part as Node3D).position = placed[category]

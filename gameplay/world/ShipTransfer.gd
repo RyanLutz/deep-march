@@ -23,6 +23,7 @@ static func capture(ship: Ship, lead: Ship) -> Dictionary:
 		"variant_id": ship.variant_id,
 		"faction": ship.faction,
 		"hull": ship.hull_hp,
+		"parts": ship.part_damage(),   # category -> missing HP (phase-damage_resolution.md §Part damage)
 		"shield": ship.shield_hp,
 		"power": ship.power_current,
 		"cargo": ship.cargo.duplicate(),   # system-economy.md §4.4; a record without the key = empty hold
@@ -62,6 +63,8 @@ static func rebuild(factory: ShipFactory, r: Dictionary, parent: Node, pos: Vect
 	if r["fleet"]:
 		ship.add_to_group("player_fleet")
 	ship.ready.connect(restore_heat.bind(ship, r["heat"]), CONNECT_ONE_SHOT)
+	if not (r.get("parts", {}) as Dictionary).is_empty():
+		ship.ready.connect(ship.restore_parts.bind(r["parts"]), CONNECT_ONE_SHOT)
 	return ship
 
 

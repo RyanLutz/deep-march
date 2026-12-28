@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 	if _state != State.CHARGING:
 		return
 	for system in SystemDisruption.SYSTEMS:
-		if _ship.systems.state(system) != SystemDisruption.NORMAL:
+		if _ship.systems.state(system) in [SystemDisruption.SPORADIC, SystemDisruption.DISABLED]:   # broken does not (damage spec)
 			interrupt("disrupted")
 			return
 	if _ship.jammed_level >= 4:   # system-jamming.md §7

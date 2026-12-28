@@ -8,7 +8,7 @@ class_name Fit
 
 const SIZES: Array[String] = ["small", "medium", "large"]
 ## Keys of a part_stats entry that are not ship stats.
-const PART_KEYS: Array[String] = ["kind", "tier", "power_draw", "price", "module_slots", "hardpoints"]
+const PART_KEYS: Array[String] = ["kind", "tier", "power_draw", "price", "module_slots", "hardpoints", "armor", "systems"]
 
 
 ## position -> { category: node name } of the fitted part (a kit class; others have none).

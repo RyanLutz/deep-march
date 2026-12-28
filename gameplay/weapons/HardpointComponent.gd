@@ -202,6 +202,16 @@ func apply_damage(amount: float) -> void:
 		_event_bus.hardpoint_state_changed.emit(owner_ship, hardpoint_id, "destroyed")
 
 
+## The ship part that carries this hardpoint broke (phase-damage_resolution.md §Part damage).
+func destroy() -> void:
+	if damage_state == "destroyed":
+		return
+	hp_current = 0.0
+	damage_state = "destroyed"
+	if _event_bus:
+		_event_bus.hardpoint_state_changed.emit(owner_ship, hardpoint_id, "destroyed")
+
+
 func get_hp_current() -> float:
 	return hp_current
 

@@ -10,7 +10,7 @@ class_name InstanceRelay
 ## Mirrored signals: [I+M] and [I+M owner] in SIGNAL_CATALOG.md.
 const MIRRORED: Array[StringName] = [
 	&"projectile_hit", &"missile_detonated", &"ship_destroyed", &"weapon_fired",
-	&"hardpoint_state_changed", &"hardpoint_destroyed", &"shield_hit", &"effect_requested",
+	&"hardpoint_state_changed", &"hardpoint_destroyed", &"part_destroyed", &"shield_hit", &"effect_requested",
 	&"ship_spawned", &"shield_depleted", &"hull_critical", &"explosion_triggered",
 	&"ship_damaged", &"warp_state_changed", &"warp_interrupted", &"warp_charge_started",
 	&"warp_forming_changed", &"loadout_changed", &"location_boundary_warning",

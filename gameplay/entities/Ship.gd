@@ -69,6 +69,8 @@ var counter_level: int = 0
 var jammer_on: bool = false
 var jammed_level: int = 0
 var _arcs: DisruptionArcs
+## Part armor and HP (phase-damage_resolution.md §Part damage). Built by ShipFactory; null on a ship with no parts.
+var parts: ShipParts = null
 var _linear_drag: float = 0.0
 
 # ─── Unified Input Interface ─────────────────────────────────────────────────
@@ -428,6 +430,86 @@ func drain_power(rate: float, delta: float) -> bool:
 		power_current -= cost
 		return true
 	return false
+
+
+# ─── Collision contacts (phase-damage_resolution.md §Collision damage) ───────
+
+## Reads the contacts only; writes no motion. One `ship_collided` per collider above the minimum closing speed.
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	var count := state.get_contact_count()
+	if count == 0 or replica or _event_bus == null:
+		return
+	var best := {}   # collider -> [closing speed, own shape index]
+	for i in count:
+		var closing := (state.get_contact_local_velocity_at_position(i)
+				- state.get_contact_collider_velocity_at_position(i)).dot(-state.get_contact_local_normal(i))
+		if closing < ShipParts.CFG.collision_min_speed_mps:
+			continue
+		var other := state.get_contact_collider_object(i)
+		if other != null and (not best.has(other) or closing > best[other][0]):
+			best[other] = [closing, state.get_contact_local_shape(i)]
+	for other: Object in best:
+		var body := other as RigidBody3D
+		var mu := mass   # static, frozen or non-rigid collider: infinite mass
+		if body != null and not body.freeze:
+			mu = mass * body.mass / (mass + body.mass)
+		_event_bus.ship_collided.emit(self, other as Node, _part_of_shape(best[other][1]), best[other][0], mu)
+
+
+func _part_of_shape(index: int) -> StringName:
+	var owner_node := shape_owner_get_owner(shape_find_owner(index))
+	return StringName(owner_node.get_meta(&"part_category", "")) if owner_node != null else &""
+
+
+# ─── Part damage (phase-damage_resolution.md §Part damage) ───────────────────
+
+## Armor cuts `amount`; the part loses the cut damage. Returns the hull damage after armor.
+func hit_part(category: StringName, amount: float) -> float:
+	if parts == null:
+		return amount
+	var r := parts.hit(category, amount)
+	if r[1]:
+		_break_part(category)
+	return r[0]
+
+
+## A ram: a whole part with armor of at least ram_armor_min (§Ramming).
+func has_ram() -> bool:
+	return parts != null and parts.has_ram()
+
+
+## category -> missing HP, for the ship transfer record.
+func part_damage() -> Dictionary:
+	return parts.missing() if parts != null else {}
+
+
+## Restores the missing HP of a record after a rebuild (warp, undock). Broken parts break again.
+func restore_parts(missing: Dictionary) -> void:
+	if parts == null:
+		return
+	for category: String in missing:
+		var p: Dictionary = parts.parts.get(StringName(category), {})
+		if not p.is_empty():
+			p["hp"] = maxf(float(p["max"]) - float(missing[category]), 0.0)
+			if p["hp"] <= 0.0:
+				_break_part(StringName(category))
+
+
+func _break_part(category: StringName) -> void:
+	for hp: HardpointComponent in parts.parts[category]["hardpoints"]:
+		if is_instance_valid(hp) and hp.damage_state != "destroyed":
+			hp.destroy()
+			if _event_bus:
+				_event_bus.hardpoint_destroyed.emit(self, hp.hardpoint_id)
+	if _event_bus:
+		_event_bus.part_destroyed.emit(self, category)
+	var broken := parts.broken_systems()
+	for system in SystemDisruption.SYSTEMS:
+		var b := broken.has(system)
+		if b != (systems.state(system) == SystemDisruption.BROKEN):
+			systems.set_broken(system, b)
+			if _event_bus:
+				_event_bus.system_state_changed.emit(self, system, systems.state(system))
 
 
 # ─── Damage (SpaceBody contract) ─────────────────────────────────────────────

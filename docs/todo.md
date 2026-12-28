@@ -69,7 +69,9 @@ Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, intervie
 [ ] [Claude] Check what assumes Y = 0 for shots: WeaponComponent muzzle_pos.y (lines 289, 311, 363), ProjectileManager, guided pool, beams, snapshots
 [ ] [Claude] Missile barrage fan-out pattern: own spec, later
 [ ] [Claude] Develop the weapon system further: torpedo / dumb rocket area damage with falloff and explosion effect (spec review D-11, 2026-11-28)
-[ ] [Claude] Hardpoint and part damage: hits damage the hardpoint they strike (states, destroyed hardpoints, component_damage_ratio); today all hits are hull hits (spec review D-4)
+[x] Collision, part and ram damage (D-4): one damage path, per-part armor and HP, broken parts stop systems and hardpoints, Draugr strikers ram (phase-damage_resolution.md §Collision, part and ram damage; built 2026-12-28, test/DamageCheck.tscn)
+[ ] [Ryan] Play test collision, part and ram damage: collision_min_speed_mps 25, collision_damage_per_impulse 0.0015, ram armor 0.8, engine parts break early (data/damage_config.tres)
+[ ] [Claude] Part damage on the client HUD: per-part HP view (part of the larger UI update)
 [ ] [Claude] Guided weapon content and guidance modes track_cursor / click_lock (spec review D-10)
 
 [ ] [Ryan] Interview with the user, then update the weapons spec for heat damage: `plasma` and `fusion` damage types, and heat that collects on the target (user, 2026-12-08; notes: docs/ideas/faction-sol.md)
@@ -90,6 +92,7 @@ User 2026-12-08. Faction data built: data/factions/sol.tres. Colours not judged 
 
 ## UI
 [ ] [Ryan] Tune the UI: slightly larger text, antialiasing (user, 2026-12-02)
+[ ] [Claude] Larger UI update: fix panel overlap at 1280x720 (demand and docking panels cover other HUD panels) (user, 2026-12-28)
 [x] Figma component library: communicate UI ideas to agents and keep the UI of every game system consistent (user, 2026-12-02). Built 2026-12-04: https://www.figma.com/design/CdR82mRLW4ISNrFBiZQ3FS (foundations, atoms, one page per module)
 [x] UI code matches the Figma design system: general tokens in UITokens, one amber and one red, shared panel / button / field / menu styles (built 2026-12-04)
 [ ] [Claude] Tactical HUD panels: fleet selection, sector info, fleet roster, order toolbar (spec review D-15, 2026-11-28)

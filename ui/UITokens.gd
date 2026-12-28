@@ -139,6 +139,7 @@ const TETHER_END_TEXT     := {"released": "TETHER RELEASED", "broken": "CABLE BR
 	"out_of_range": "OUT OF TRACTOR RANGE", "out_of_arc": "OUTSIDE MOUNT ARC", "no_target": "NO TARGET UNDER CURSOR",
 	"sensors": "TRACTOR: SYSTEMS DOWN"}
 const SYSTEM_STATE_TEXT   := "%s  %s"            # system, state
+const PART_LOST_TEXT      := "%s DESTROYED"      # part category: toast when a part of the own ship breaks (phase-damage_resolution.md §Part damage)
 const JAM_TEXT            := "JAMMED  LEVEL %d"  # system-jamming.md §7: tether panel line while the own ship is jammed
 const JAM_UNKNOWN         := TEXT_MUTED          # Unknown pip: a masked ship or a decoy
 const JAM_BEARING_LENGTH  := 10.0                # Radar edge mark toward a running jammer, px

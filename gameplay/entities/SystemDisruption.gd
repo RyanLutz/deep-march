@@ -8,6 +8,8 @@ const SYSTEMS: Array[StringName] = [&"engines", &"steering", &"weapons", &"shiel
 const NORMAL := &"normal"
 const SPORADIC := &"sporadic"
 const DISABLED := &"disabled"
+## Off until a repair: every part that carries the system is broken (phase-damage_resolution.md §Part damage).
+const BROKEN := &"broken"
 
 var cfg: DisruptionConfig
 var _level := {}      # system -> 0..1; only disrupted systems have an entry
@@ -15,6 +17,7 @@ var _disabled := {}   # system -> true from level 1 until below restart_below
 var _off := {}        # system -> the current sporadic pulse is off
 var _pulse := {}      # system -> seconds left of the current pulse
 var _state := {}      # system -> last state that tick() reported
+var _broken := {}     # system -> true while broken (part damage); no recovery, no pulses
 
 
 func _init(config: DisruptionConfig) -> void:
@@ -33,14 +36,24 @@ func level(system: StringName) -> float:
 	return _level.get(system, 0.0)
 
 
+## Part damage: a broken system is off until set_broken(system, false) (a repair rebuilds the ship).
+func set_broken(system: StringName, on: bool) -> void:
+	if on:
+		_broken[system] = true
+	else:
+		_broken.erase(system)
+
+
 func state(system: StringName) -> StringName:
+	if _broken.has(system):
+		return BROKEN
 	if _disabled.has(system):
 		return DISABLED
 	return SPORADIC if level(system) >= cfg.sporadic_from else NORMAL
 
 
 func is_on(system: StringName) -> bool:
-	return not _disabled.has(system) and not _off.get(system, false)
+	return not _broken.has(system) and not _disabled.has(system) and not _off.get(system, false)
 
 
 func is_disrupted() -> bool:

@@ -21,6 +21,7 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 | State | Owner spec | Status |
 |---|---|---|
 | Player record: ship identity, loadout, credits, cargo, fleet layer | `system-netcode.md` (`PlayerRecord`), `system-economy.md` | Not saved |
+| Ship part damage (missing HP per part, in the ship transfer record `"parts"`) | `system-weapons/phase-damage_resolution.md` §Part damage | Not saved (like the hull) |
 | Discovered sites, visited locations, location pips, known gate codes | `system-discovery.md` (`PlayerRecord.discovered_sites`, `visited_locations`, `location_pips`), `system-sites_ancient_gate.md` | Built in memory (Build 10); not saved. Scanned objects and the scan in progress are not saved state |
 | Ancient mystery finds: technology ids, lore ids, lead places | `system-sites_ancient_gate.md` §5.1 (`PlayerRecord.known_technologies`, `known_lore`, `known_leads`) | Not saved |
 | Woken ancient gates (system ids, per player) | `system-sites_ancient_gate.md` §6.3 (`PlayerRecord.woken_gates`) | Not saved |

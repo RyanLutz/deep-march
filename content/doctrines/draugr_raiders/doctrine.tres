@@ -44,6 +44,7 @@ distance_m = 1200.0
 [sub_resource type="Resource" id="charge"]
 script = ExtResource("charge")
 through_m = 900.0
+ram = true
 
 [sub_resource type="Resource" id="end_dead"]
 script = ExtResource("end")

@@ -402,6 +402,8 @@ func _repair(delta: float) -> void:
 			if not rec.has("hull_max"):
 				rec["hull_max"] = float(_svc._stats_of(rec).get("hp", 0.0))
 			rec["hull"] = minf(float(rec["hull"]) + _cfg.repair_hull_per_sec * delta, maxf(float(rec["hull_max"]), float(rec["hull"])))
+			if float(rec["hull"]) >= float(rec["hull_max"]):
+				rec.erase("parts")   # a finished repair makes every part whole (phase-damage_resolution.md §Part damage)
 
 
 ## Marked records launch in dock order, one per bay while its point is clear (§3 rule 8).

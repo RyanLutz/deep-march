@@ -11,6 +11,7 @@ signal ship_destroyed(ship: Node, position: Vector3, faction: String)           
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
 signal hardpoint_state_changed(ship: Node, hardpoint_id: String, new_state: String) # [I+M]
 signal hardpoint_destroyed(ship: Node, hardpoint_id: String)                      # [I+M]
+signal part_destroyed(ship: Node, part: StringName)                               # [I+M] Ship (server): a part reached 0 HP and broke (phase-damage_resolution.md §Part damage) -> TetherPanel toast
 signal shield_hit(ship: Node3D, hit_position_local: Vector3)                      # [I+M]
 signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
 signal ship_spawned(ship: Node)                                                   # [I+M]

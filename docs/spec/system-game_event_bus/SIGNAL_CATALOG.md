@@ -31,6 +31,7 @@ signal ship_destroyed(ship: Node, position: Vector3, faction: String)           
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
 signal hardpoint_state_changed(ship: Node, hardpoint_id: String, new_state: String) # [I+M]
 signal hardpoint_destroyed(ship: Node, hardpoint_id: String)                      # [I+M]
+signal part_destroyed(ship: Node, part: StringName)                               # [I+M] Ship (server): a part reached 0 HP and broke (phase-damage_resolution.md §Part damage) -> TetherPanel toast
 signal shield_hit(ship: Node3D, hit_position_local: Vector3)                      # [I+M]
 signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
 signal ship_spawned(ship: Node)                                                   # [I+M]
@@ -156,6 +157,8 @@ signal ship_destroyed(ship: Node, position: Vector3, faction: String)           
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
 signal hardpoint_state_changed(ship: Node, hardpoint_id: String, new_state: String) # [I+M]
 signal hardpoint_destroyed(ship: Node, hardpoint_id: String)                      # [I+M]
+signal part_destroyed(ship: Node, part: StringName)                               # [I+M] Ship (server): a part reached 0 HP and broke (phase-damage_resolution.md §Part damage) -> TetherPanel toast
+signal ship_collided(ship: Node, other: Node, part: StringName, closing_mps: float, reduced_mass: float) # [I] Ship (server): a contact above collision_min_speed_mps (phase-damage_resolution.md §Collision damage) -> DamageResolver
 signal shield_hit(ship: Node3D, hit_position_local: Vector3)                      # [I+M]
 signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
 signal explosion_triggered(position: Vector3, radius: float, intensity: float)    # [I+M]
@@ -184,7 +187,7 @@ signal work_order_changed(ship: Node, status: StringName, units: int)           
 signal shield_depleted(ship: Node)                                                # [I+M]
 signal hull_critical(ship: Node, percent: float)                                  # [I+M]
 signal ship_damaged(victim: Node, attacker: Node, amount: float)                  # [I+M] amount = shield absorbed + hull damage of one impact; also for shield-only hits (F5)
-signal system_state_changed(ship: Node, system: StringName, state: StringName)    # [I+M owner] Ship (server): &"normal", &"sporadic", &"disabled" (system-tethers_and_disruption.md §9)
+signal system_state_changed(ship: Node, system: StringName, state: StringName)    # [I+M owner] Ship (server): &"normal", &"sporadic", &"disabled", &"broken" (system-tethers_and_disruption.md §9)
 signal request_tether(owner_id: int, hardpoint_id: String, weapon_id: String, origin: Vector3, velocity: Vector3) # [I] WeaponComponent: grapple hook fired (muzzle, hook velocity) → TetherService
 signal request_tractor_toggle(ship_id: int)                                       # [G→I] InputManager → RequestRouter (ownership) → TetherService
 signal request_tether_release(ship_id: int)                                       # [G→I] the same

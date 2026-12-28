@@ -1,8 +1,8 @@
 extends PanelContainer
 class_name TetherPanel
 
-## Tether state, cable tension and disrupted systems of the controlled ship
-## (system-tethers_and_disruption.md §10). Child of PilotHUD, right of the mode tag. Client UI only.
+## Tether state, cable tension, disrupted and broken systems of the controlled ship
+## (system-tethers_and_disruption.md §10, phase-damage_resolution.md §Part damage). Child of PilotHUD, right of the mode tag. Client UI only.
 
 const _STATBAR := preload("res://ui/components/StatBar.tscn")
 
@@ -33,6 +33,9 @@ func _ready() -> void:
 		if ship == _ship and _tethers.get(hp_id) is StatBar:
 			(_tethers[hp_id] as StatBar).set_ratio(ratio))
 	GameEventBus.system_state_changed.connect(_on_system_state)
+	GameEventBus.part_destroyed.connect(func(ship: Node, part: StringName) -> void:
+		if ship == _ship:
+			GameEventBus.toast_requested.emit(&"part", &"warning", UITokens.PART_LOST_TEXT % String(part).replace("_", " ").to_upper(), false))
 	GameEventBus.ship_jam_level_changed.connect(func(ship: Node, level: int) -> void:
 		if ship != _ship:
 			return
@@ -83,7 +86,7 @@ func _on_system_state(ship: Node, system: StringName, state: StringName) -> void
 	_drop(_systems, system)
 	if state != SystemDisruption.NORMAL:
 		_systems[system] = _label(UITokens.SYSTEM_STATE_TEXT % [String(system).to_upper(), String(state).to_upper()],
-				UITokens.STATUS_DANGER if state == SystemDisruption.DISABLED else UITokens.STATUS_WARNING)
+				UITokens.STATUS_DANGER if state in [SystemDisruption.DISABLED, SystemDisruption.BROKEN] else UITokens.STATUS_WARNING)
 		visible = true
 
 

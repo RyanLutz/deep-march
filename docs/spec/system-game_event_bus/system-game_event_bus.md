@@ -74,7 +74,9 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `ship_destroyed` | I+M | |
 | `weapon_fired` | I+M | Reserved listener (Audio). Client projectile visuals use the fire events (`request_spawn_*`, `hitscan_resolved`, `system-netcode.md`) |
 | `hardpoint_state_changed` | I+M | Reserved: hardpoint damage not built (todo, D-4) |
-| `hardpoint_destroyed` | I+M | Reserved: hardpoint damage not built (todo, D-4) |
+| `hardpoint_destroyed` | I+M | Reserved: no listener (emitted when a part breaks) |
+| `part_destroyed` | I+M | TetherPanel (toast, own ship) |
+| `ship_collided` | I | DamageResolver |
 | `shield_hit` | I+M | |
 | `effect_requested` | I+M | |
 | `request_spawn_dumb` | I | |
@@ -217,7 +219,9 @@ Argument contracts for these signals are in `system-locations/system-warp_transi
 | `ship_destroyed` | `ship: Node, position: Vector3, faction: String` | DamageResolver (hull 0), LocationBoundary (loss beyond the edge) | EffectsService, SelectionState, Session (fleet layer: EscortQueue, StanceController), future: Audio |
 | `weapon_fired` | `ship: Node, weapon_id: String, position: Vector3` | WeaponComponent | Reserved: future Audio |
 | `hardpoint_state_changed` | `ship: Node, hardpoint_id: String, new_state: String` | HardpointComponent (not emitted in play: hardpoint damage not built, todo) | Future: Ship (capability update), UI |
-| `hardpoint_destroyed` | `ship: Node, hardpoint_id: String` | DamageResolver (not emitted in play: hardpoint damage not built, todo) | Future: UI, Audio |
+| `hardpoint_destroyed` | `ship: Node, hardpoint_id: String` | Ship (a part broke, phase-damage_resolution.md §Part damage) | Future: UI, Audio |
+| `part_destroyed` | `ship: Node, part: StringName` | Ship (server) | TetherPanel (toast) |
+| `ship_collided` | `ship: Node, other: Node, part: StringName, closing_mps: float, reduced_mass: float` | Ship (server, `_integrate_forces`) | DamageResolver |
 | `shield_hit` | `ship: Node3D, hit_position_local: Vector3` | DamageResolver | ShieldEffectPlayer (per ship, self-subscribed), EffectsService |
 | `effect_requested` | `effect_id: String, position: Vector3, params: Dictionary` | Asteroid (destruction), any system | EffectsService |
 

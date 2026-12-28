@@ -277,11 +277,12 @@ static func _has_tractor(s: Ship) -> bool:
 
 # ─── Orders (the same instance-bus signals a player's fleet uses) ──────────
 
-func send_move(key: StringName, ships: Array, goal: Vector3) -> void:
+## `repath_m` < 0: the doctrine's repath_m (a goal that moved less is not sent again).
+func send_move(key: StringName, ships: Array, goal: Vector3, repath_m := -1.0) -> void:
 	var ids := _ids(ships)
 	var old: Array = _sent.get(key, [])
 	if ids.is_empty() or (not old.is_empty() and old[0] == &"move" and old[1] == ids
-			and (old[2] as Vector3).distance_to(goal) <= doctrine.repath_m):
+			and (old[2] as Vector3).distance_to(goal) <= (doctrine.repath_m if repath_m < 0.0 else repath_m)):
 		return
 	_sent[key] = [&"move", ids, goal]
 	var offsets: Array = [Vector3.ZERO]

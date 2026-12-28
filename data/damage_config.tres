@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DamageConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/DamageConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+collision_min_speed_mps = 25.0
+collision_damage_per_impulse = 0.0015
+collision_contacts_max = 8
+part_hp_default = 50.0
+part_armor_default = 0.0
+part_armor = {
+"plow": 0.8,
+"ram": 0.8
+}
+stat_systems = {
+"thruster_force": &"engines"
+}
+module_systems = {
+"sensor": &"sensors",
+"shield": &"shields"
+}
+ram_armor_min = 0.6
