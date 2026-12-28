@@ -54,7 +54,6 @@ class_name GameplayBalance
 @export var default_ai_fire_angle_threshold: float = 15.0
 @export var default_ai_aim_accuracy: float = 0.7
 @export var default_ai_emergency_stop_speed: float = 1.0
-@export var default_ai_primary_muzzle_speed: float = 600.0
 
 # ─── Fleet / Formation ───────────────────────────────────────────────────────
 @export_group("Fleet / Formation")

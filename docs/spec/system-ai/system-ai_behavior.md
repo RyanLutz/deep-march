@@ -298,6 +298,9 @@ target.
   the order again on every hit).
 - Fire when the ship's current facing is within `fire_angle_threshold` degrees of
   the predicted aim position. Set `input_fire` accordingly.
+- A fire group fires only when the target is within the longest `range` of the
+  weapons in that group (2026-12-28). A shot that cannot reach does not waste a
+  reload (a grapple reloads for 4 s).
 - Each frame, verify the threat is still valid.
 
 **Transition to IDLE:** Threat is destroyed, contact is lost (R1b, B-3: the target left
@@ -310,6 +313,15 @@ target.
 When a target is active, `AIController` computes a predicted aim position to account
 for target movement and projectile travel time. The ship aims where the target will
 be when the shot arrives, not where it is now.
+
+The prediction (2026-12-28):
+- Lead velocity = target velocity minus the shooter's velocity. A shot keeps the
+  velocity of the ship that fires it (weapons spec), so the shooter's own motion
+  must be taken out.
+- Travel time = distance / muzzle speed of the slowest travelling shot (ballistic,
+  dumb missile, grapple) in the fire groups of the current order. Slow shots need
+  the most lead. Weapons without a travelling shot (beams, pulses) need no lead.
+- Predicted position = target position + lead velocity × travel time × `aim_accuracy`.
 
 `aim_accuracy` scales how far ahead the prediction leads. At 1.0 the prediction is
 perfect. At 0.0 the ship aims at the target's current position with no lead — shots

@@ -41,7 +41,6 @@ default_ai_strafe_thrust_fraction = 0.3
 default_ai_fire_angle_threshold = 15.0
 default_ai_aim_accuracy = 0.7
 default_ai_emergency_stop_speed = 1.0
-default_ai_primary_muzzle_speed = 600.0
 warp_formup_interval_s = 0.25
 formation_engage_delay_s = 0.1
 formation_rest_speed_mps = 2.0

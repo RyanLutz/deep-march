@@ -56,7 +56,9 @@ Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, intervie
 [ ] [Ryan] Test grapple and tractor beam (test/TetherLiveTest.tscn) and approve the (proposal) items in the tethers spec §7
 [ ] [Ryan] Approve the draft spec: crew and boarding (jamming and cargo demand approved and built 2026-12-27)
 [ ] [Ryan] Play the pirate behaviors in test_hub (corsair_raid_1, maelstrom_trap_1, rust_swarm_1) and approve the (proposal) items in system-ship_interactions.md, system-cargo_demand.md, system-jamming.md §7, system-ai_commander.md §12
-[ ] [Claude] AI grapples often miss or hit their own ships in a swarm (own-faction hooks now bounce); AI fire discipline for tools (docs/spec/system-ai/system-ai_commander.md §12)
+[x] [Claude] AI grapples often miss: lead now uses the shooter-relative velocity and the slowest shot of the fire groups, no fire out of range (system-ai_behavior.md §7, §8; 0 % to about 20 % per hook shot)
+[ ] [Claude] AI fixed weapons still miss while the nose lags the aim point more than the ±2° cant (15° fire angle); proposal: fire a group only when its shot line passes the target (needs user approval)
+[ ] [Claude] PhysicsMotionCheck spin false positive at a cruise switch: the ship applies torque under the old max_torque in the frame its AIPilot turns cruise on (2 frames per ship); fix the check sample or the script order (user approval: it changes a bound)
 [ ] [Claude] Loot flotsam can be destroyed by shots still in flight when the target dies (Rust strip, Corsair collect)
 [ ] [Claude] Player jammer key (needs a project.godot InputMap action; editor must restart first) (system-jamming.md §7)
 [ ] [Ryan] Weapon builder and test tool: build, test and tune weapons and weapon effects (user, 2026-12-02)
@@ -201,7 +203,7 @@ Deferred (later):
 ## Cleanup
 [ ] [Claude] Docking autopilot stops short on some station layouts: leader at rest 54 m from the hold point, never docks (seen 2026-12-08 with a pointer-order shipyard layout; berth holds near (75, -217) in sol_start/station_1). Reproduce (2026-12-15): remove `params.seed_id` from the `sol_start/planet_2` hub site; the new layout stops the leader about 180 m from the station centre
 [ ] [Claude] PhysicsOnlyCheck fails on HEAD: core/starfield/StarField.gd has 4 motion writes, 3 reviewed
-[ ] [Claude] PhysicsMotionCheck fails on HEAD: over FlightCheck 320 small position-bound hits (0.01–0.13 m) when ships start from rest; re-derive the one-step bound for the explicit-inertia / braking-curve steering (commit f37514e). Docking adds 15 hits of the same kind
+[x] [Claude] PhysicsMotionCheck position hits on FlightCheck (361 on HEAD) were the automatic centre of mass: a turning ship's origin moves by ω × r; the check now samples the centre of mass (FlightCheck PASS, 2026-12-28)
 [ ] [Claude] Formation flight has no obstacle avoidance: an escort that undocks on the far side of a station cannot reach its slot (seen in DockingFlightCheck, corvette 914 m)
 [ ] [Claude] StressTest AI time after docking D2 (not measured)
 [x] EngineStreamer.gd:41 `is_visible_in_tree` on a null marker: seen 4× in one LocationWarpTest run (2026-12-02), not reproduced; probably a ship freed while its streamer still runs

@@ -3,7 +3,7 @@ extends Node
 ## Runtime physics-only guard (system-physics_and_movement.md §2.1). Runs another test scene
 ## (`-- --target res://test/X.tscn`, default FlightCheck) and samples every simulated ship once
 ## per physics frame. Between two samples a ship may only change by one physics step:
-##   position:  Δp ≈ v_now × dt   (Jolt symplectic Euler)     → a position write breaks this
+##   position:  Δp ≈ v_now × dt   (Jolt symplectic Euler; p = centre of mass) → a position write breaks this
 ##   yaw:       Δyaw ≈ ω_now × dt                              → a rotation write breaks this
 ##   velocity:  |Δv| ≤ (thrust / mass + (drag + align) × |v|) × dt × margin → a velocity write
 ##   spin:      |Δω| ≤ (max_torque / I + angular_drag × |ω|) × dt × margin
@@ -59,7 +59,11 @@ func _physics_process(delta: float) -> void:
 		if not s.contact_monitor:
 			s.contact_monitor = true
 			s.max_contacts_reported = 4
-		var now := [s.global_position, s.global_rotation.y, s.linear_velocity, s.angular_velocity.y,
+		# Centre of mass, not the origin: v is the velocity of the centre of mass, and the automatic
+		# centre of mass can lie metres from the origin (physics spec §4), so a turning ship's origin
+		# also moves by ω × r.
+		var com := s.global_position + PhysicsServer3D.body_get_direct_state(s.get_rid()).center_of_mass
+		var now := [com, s.global_rotation.y, s.linear_velocity, s.angular_velocity.y,
 			s.get_contact_count() > 0, s.thruster_force]
 		if _prev.has(id):
 			var p: Array = _prev[id]

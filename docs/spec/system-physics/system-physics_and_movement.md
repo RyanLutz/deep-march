@@ -119,7 +119,9 @@ not hold. Add a line that moves a physical object only after the user approves i
 **Runtime guard:** `test/PhysicsMotionCheck.tscn` runs another test scene (`-- --target <scene>`,
 `--max-sec <s>` for one that does not quit) and samples every simulated ship once per physics
 frame. Between two samples the ship may only change by one physics step: position by
-`v × dt`, yaw by `ω × dt`, velocity by at most `(thrust / mass + (drag + alignment drag) × |v|) × dt`,
+`v × dt` (the position of the centre of mass, which `v` belongs to; the centre of mass is
+automatic and can lie metres from the ship origin, so the origin also moves by `ω × r` while the
+ship turns, 2026-12-28), yaw by `ω × dt`, velocity by at most `(thrust / mass + (drag + alignment drag) × |v|) × dt`,
 spin by at most `(max_torque / I + angular_drag × |ω|) × dt` (25 % margin). Frames with contacts,
 a ship's first sample, replicas, frozen ships, ships in a sleeping instance and test-driven ships
 (meta `test_driven`, one-frame meta `test_teleport`) are skipped. It catches writes the source

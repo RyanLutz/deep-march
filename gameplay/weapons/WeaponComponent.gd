@@ -175,6 +175,11 @@ func _fire_grapple(should_fire: bool) -> void:
 	_event_bus.weapon_fired.emit(hardpoint.owner_ship, weapon_id, get_muzzle_pos())
 
 
+## The weapon fires a shot that travels at muzzle_speed (dumb projectile pool); beams and pulses hit at once.
+func shot_travels() -> bool:
+	return archetype in ["ballistic", "missile_dumb", "grapple"]
+
+
 ## The launcher waits before it can fire again (after a release or a break).
 func reload(sec: float) -> void:
 	_fire_cooldown = maxf(_fire_cooldown, sec)

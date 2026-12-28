@@ -42,7 +42,6 @@ var _dwell_left := -1.0            # < 0: not stopped yet at the current node
 
 # ─── Engage ────────────────────────────────────────────────────────────────
 var _circle_direction: float = 1.0
-var _primary_muzzle_speed: float = 0.0
 
 # ─── Cached services ──────────────────────────────────────────────────────
 var _perf: Node
@@ -81,7 +80,6 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	_perf = PerformanceMonitor
 	_event_bus = LocationEventBus.of(self)
-	_primary_muzzle_speed = _BALANCE.default_ai_primary_muzzle_speed
 
 	var ship := get_parent() as Ship
 	_pilot = ship.get_node_or_null("AIPilot") as AIPilot if ship != null else null
@@ -106,9 +104,6 @@ func _ready() -> void:
 				_stance = stance)
 		if not _is_player:
 			_event_bus.ship_damaged.connect(_on_ship_damaged)
-
-	if ship != null:
-		_cache_primary_muzzle_speed(ship)
 
 	# Combat-only init: detection, wander target.
 	if not _is_player:
@@ -380,14 +375,25 @@ func _attack(target: Node3D) -> void:
 		return
 	var ship_forward := -ship.transform.basis.z
 	_set_fire(to_predicted.length() > 0.001 \
-		and ship_forward.angle_to(to_predicted.normalized()) <= deg_to_rad(profile.fire_angle_threshold))
+		and ship_forward.angle_to(to_predicted.normalized()) <= deg_to_rad(profile.fire_angle_threshold),
+		to_predicted.length())
 
 
-## Fire (or stop) the fire groups of the current order; the other groups stay off.
-func _set_fire(on: bool) -> void:
+## Fire (or stop) the fire groups of the current order; the other groups stay off. With a target
+## distance, a group fires only when one of its weapons reaches it (system-ai_behavior.md §7).
+func _set_fire(on: bool, distance := 0.0) -> void:
 	var ship := get_parent() as Ship
 	for i in ship.input_fire.size():
-		ship.input_fire[i] = on and i in _fire_groups
+		ship.input_fire[i] = on and i in _fire_groups and distance <= _group_range(ship, i)
+
+
+## Longest weapon range of fire group `i` (0-based); INF when the group has no weapon.
+func _group_range(ship: Ship, i: int) -> float:
+	var r := -1.0
+	for hp: HardpointComponent in ship.get_hardpoints():
+		if i in hp.fire_groups:
+			r = maxf(r, hp.get_weapon().range_val)
+	return INF if r < 0.0 else r
 
 
 func _on_request_fire_groups(ship_ids: Array, groups: Array) -> void:
@@ -480,12 +486,14 @@ func _predict_aim_position(target: Node3D) -> Vector3:
 	to_target.y = 0.0
 	var distance := to_target.length()
 
-	if _primary_muzzle_speed <= 0.0:
+	var speed := _shot_speed(ship as Ship)
+	if speed <= 0.0:
 		return target.global_position
 
-	var travel_time := distance / _primary_muzzle_speed
-	var target_vel: Vector3 = target.linear_velocity if target is RigidBody3D else Vector3.ZERO
-	var predicted: Vector3 = target.global_position + target_vel * travel_time * float(profile.aim_accuracy)
+	# A shot keeps the shooter's velocity: lead with the velocity relative to the shooter (§8).
+	var travel_time := distance / speed
+	var rel_vel: Vector3 = _velocity_of(target) - ship.linear_velocity
+	var predicted: Vector3 = target.global_position + rel_vel * travel_time * float(profile.aim_accuracy)
 	predicted.y = 0.0
 	return predicted
 
@@ -559,21 +567,11 @@ func _on_exit_state(_state: State) -> void:
 
 # ─── Helpers ───────────────────────────────────────────────────────────────
 
-func _cache_primary_muzzle_speed(ship: Node) -> void:
-	# Find the first HardpointComponent in fire group 0 that has a weapon
-	var hardpoints := _find_hardpoints_recursive(ship, [])
-	for hp in hardpoints:
-		if hp is HardpointComponent and 0 in hp.fire_groups:
-			if hp._weapon_component != null:
-				_primary_muzzle_speed = hp._weapon_component.muzzle_speed
-				return
-	# Fallback — use balance default
-	_primary_muzzle_speed = _BALANCE.default_ai_primary_muzzle_speed
-
-
-func _find_hardpoints_recursive(node: Node, result: Array) -> Array:
-	if node is HardpointComponent:
-		result.append(node)
-	for child in node.get_children():
-		_find_hardpoints_recursive(child, result)
-	return result
+## Muzzle speed of the slowest travelling shot in the order's fire groups; 0 = no shot to lead (§8).
+func _shot_speed(ship: Ship) -> float:
+	var speed := INF
+	for hp: HardpointComponent in ship.get_hardpoints():
+		var w := hp.get_weapon()
+		if w.shot_travels() and _fire_groups.any(func(g: int) -> bool: return g in hp.fire_groups):
+			speed = minf(speed, w.muzzle_speed)
+	return 0.0 if speed == INF else speed
