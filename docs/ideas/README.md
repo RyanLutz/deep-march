@@ -16,6 +16,7 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Interactive station map](station-map.md) | raw | Top-down station view on landing, click a module to open its window, people give contracts or crew |
 | [On-foot station gameplay](on-foot-station.md) | raw | Walk the station as a person, fight in a hostile takeover; not core now |
 | [Follow camera and Tactical lock](camera-follow-and-lock.md) | raw | Pilot follow-behind camera that turns only under thrust; Tactical free camera, double-click lock, orbit |
+| [Formations and tactics](formations-and-tactics.md) | raw | Players discover formations and tactics (fights against factions, experience) and use them in battle |
 | [Ship destruction and salvage](ship-destruction-salvage.md) | raw | Destruction tiers (25 % lost minimum), cargo pods, husks to tow, reverse engineer or mine |
 | [Technology and research](technology-research.md) | raw | Technologies gained by research and by reverse engineering husks |
 | [Towing](towing.md) | raw | Ships tow husks to a station; must move by physics |
@@ -24,6 +25,8 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [AI part pipeline](ai-part-pipeline.md) | raw | Image to mesh for ship parts (local and hosted options), agent blocks low-poly parts over the dense mesh |
 | [Mining](mining.md) | in spec (Civic MVP) | Each faction mines its own way: drones, harvester + hauler, plasma vaporizing; on-ship processing |
 | [Iron Accord](faction-iron-accord.md) | raw | Brutalist look, cannons, heavy hull, imperial (WWII Germany feel, no atrocities) |
+| [Aurelian Empire](faction-aurelian-empire.md) | raw | Imperialistic faction, inspired by Alexander the Great; does not retreat |
+| [Aegis of Elysium](faction-aegis-of-elysium.md) | raw | Defends what it has, does not conquer; small, highly trained, effective military |
 | [Pirate factions](faction-pirate.md) | raw | Themed clans; Corsair Fleet (ghost galleons, ambush, boarding); Steppe Horde (horn rams, lamellar armour, hit and run); Maelstrom Syndicate (serrated cyber scrap, jamming, breaching); Draugr Raiders (viking longships, ramming); Rust Warlords (spiked war-rigs, plows, salvage) |
 | [Axum techno cult](faction-axum.md) | raw | Crazy techno cult; lasers, fast kinetic missiles, fast fragile agile ships; new name open |
 | [Location contents](location-contents.md) | in spec (draft, `system-sites.md`) | Site types, points of interest in each, what spawns around them |
