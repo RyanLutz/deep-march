@@ -52,6 +52,8 @@ graphify update .
 - `test/DisruptionCheck.tscn` — headless check of system disruption (states, recovery, hysteresis, each system effect) and the EMP gun
 - `test/TetherCheck.tscn` — headless check of the grapple, electrified grapple and tractor beam (bounce, equal force, break, laser cut, disrupt, pull / hold / escape, refused requests)
 - `test/TetherLiveTest.tscn` — playable: a Civic Roadster with grapple, electric grapple and tractor beam, three target ships (`-- --start test_hub`); `--shots <dir>` drives it with mouse and keys and saves pictures (windowed)
+- `test/BehaviorCheck.tscn` — headless check of jamming, ship interactions (cargo demand data) and the Corsair / Maelstrom / Rust doctrines (`-- --only jam|demand|corsair|maelstrom|rust`); wrap it in PhysicsMotionCheck for the physics-only rule
+- `test/BehaviorLiveTest.tscn` — windowed: `-- --start test_hub [--shots <dir>]`; a Corsair group demands cargo (message), then a Maelstrom group jams the player (pilot and Tactical pictures)
 - `test/CarrierDockCheck.tscn` — headless (`--fixed-fps 60`): carrier docking refusals, capture margins, chase of a straight and a turning carrier, repair, refit from the carrier's hold, ride along in the transfer record, launch velocity, carrier loss with and without escape
 - `test/CarrierDockLiveTest.tscn` — playable: a Civic Roadster and an own Sovereign carrier flying a circle (`-- --start test_hub`); G docks and undocks; `--shots <dir>` saves approach, docked, hangar and launch pictures (windowed)
 - `test/TurretImportCheck.tscn` — headless check that turrets from a real parts.blend (`test/turret_parts/`, made by its `make_parts.py`) import under their hull parts, share meshes, carry weapons and aim
@@ -161,6 +163,12 @@ Flow: idea, spec, todo, code. A small bug or tuning task can go directly to the 
 ## Protocols
 
 **Branch protocol:** Ask the user before you create a branch. Name the proposed branch and the reason. Do not run `git switch -c`, `git checkout -b` or `git worktree add` until the user agrees.
+
+**Systems protocol (user 2026-12-27):** Never build a one-off or a feature for one faction. Before you design or build any feature, ask two questions and state the answers:
+1. Could there be more things like this later? If yes, build a general, data-driven system, and make this feature its first use.
+2. Is there a similar system already? If yes, extend it so the feature fits into it. Do not add a second one.
+
+Document the general system in its spec, not only the first use.
 
 **Deviation protocol:** If a spec cannot be followed as written (Godot API limitation, logical conflict), stop and report in this format before writing any code:
 ```

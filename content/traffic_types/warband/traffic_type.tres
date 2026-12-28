@@ -58,6 +58,30 @@ ships = Array[Dictionary]([{
 "ship_class": "draugr_jarl",
 "variant": "draugr_jarl_a",
 "owner": "draugr_raiders"
+}, {
+"ship_class": "maelstrom_spark",
+"variant": "maelstrom_spark_a",
+"owner": "maelstrom_syndicate"
+}, {
+"ship_class": "maelstrom_spark",
+"variant": "maelstrom_spark_a",
+"owner": "maelstrom_syndicate"
+}, {
+"ship_class": "maelstrom_splice",
+"variant": "maelstrom_splice_a",
+"owner": "maelstrom_syndicate"
+}, {
+"ship_class": "maelstrom_gridrunner",
+"variant": "maelstrom_gridrunner_a",
+"owner": "maelstrom_syndicate"
+}, {
+"ship_class": "maelstrom_overclock",
+"variant": "maelstrom_overclock_a",
+"owner": "maelstrom_syndicate"
+}, {
+"ship_class": "maelstrom_breaker",
+"variant": "maelstrom_breaker_a",
+"owner": "maelstrom_syndicate"
 }])
 ai_profile = "warband"
 station_dwell_sec = 0.0

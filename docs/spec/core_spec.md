@@ -219,6 +219,7 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | Group path planning + avoidance checks (F4) | `AIPilot.path_plan` |
 | One commander think (per group, about 1 per second) | `AI.commander` |
 | Raid director planning pass | `AI.director` |
+| Jamming pass (every 0.25 s per instance, system-jamming.md §7) | `Sensors.jamming` |
 | Ship thruster allocation | `Physics.thruster_allocation` |
 | Grapple cables and tractor beams | `Physics.tethers` |
 | Active physics bodies (count; nodes in group `physics_bodies`, all instances, sampled 1 Hz by GameBootstrap) | `Physics.active_bodies` |

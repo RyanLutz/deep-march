@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Jammer (Small)"
+description = "Level 1 jammer: hostile ships inside the radius see unknown pips and decoys. Off until switched on; uses power while it runs."
+category = "sensor"
+size = "small"
+stats = {"jammer_level": 1, "jammer_radius_m": 2500.0, "jammer_power_per_sec": 4.0}
+power_draw = 3.0
+mass = 30.0
+price = 4000

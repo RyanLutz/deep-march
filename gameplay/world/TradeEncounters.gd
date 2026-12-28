@@ -3,6 +3,7 @@ class_name TradeEncounters
 
 ## Server, one per location instance (system-trade.md §6, §7): pirates come for valuable cargo,
 ## destroyed player ships drop cargo, player ships pick drops up, patrols scan for illegal goods.
+## Also the cargo jettison of an interaction outcome (system-cargo_demand.md §3) and loot pickup by looting groups.
 ## Moves no ship: pirates are spawned once and fly themselves.
 
 var _bus: LocationEventBus
@@ -19,6 +20,7 @@ func _ready() -> void:
 	_cfg = ContentRegistry.get_economy_config()
 	_bus = LocationEventBus.of(self)
 	_bus.ship_destroyed.connect(_on_ship_destroyed)
+	_bus.request_jettison.connect(_on_jettison)
 	_factory = ShipFactory.new()
 	add_child(_factory)
 	rng.randomize()
@@ -31,6 +33,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var dt := _step
 	_step = 0.0
+	for looter: Node in get_tree().get_nodes_in_group("looters"):
+		if looter.get_parent() == get_parent() and not looter.is_queued_for_deletion():
+			_pick_up(looter as Ship)
 	var ships := _player_ships()
 	if ships.is_empty():
 		return
@@ -100,7 +105,8 @@ func ambush(ship: Ship) -> Array:
 # ─── Drops and pickup ────────────────────────────────────────────────────────
 
 func _on_ship_destroyed(ship: Node, pos: Vector3, _faction: String) -> void:
-	if not ship is Ship or String(ship.get_meta(&"death_cause", "")) == "lost" or Session.record_of_ship((ship as Ship).net_id) == null:
+	# owner_peer, not the record: Session drops the ownership on this same signal first.
+	if not ship is Ship or String(ship.get_meta(&"death_cause", "")) == "lost" or (ship as Ship).owner_peer == 0:
 		return
 	var drops: Array = []
 	for key: String in (ship as Ship).cargo:
@@ -111,13 +117,15 @@ func _on_ship_destroyed(ship: Node, pos: Vector3, _faction: String) -> void:
 		_drop.call_deferred(pos, drops)   # ship_destroyed can come from a physics callback
 
 
-func _drop(pos: Vector3, drops: Array) -> void:
+func _drop(pos: Vector3, drops: Array, by: int = 0) -> void:
 	var fd: FlotsamDefinition = ContentRegistry.flotsam.get("cargo_drop")
 	if fd == null:
 		return
 	for i in drops.size():
 		var look := LocationSpawner._flotsam_look(fd, rng)
 		look["loot"] = drops[i]
+		if by != 0:
+			look["dropped_by"] = by
 		var at := pos + Vector3(cos(i * 2.4), 0.0, sin(i * 2.4)) * 8.0 * i
 		var body := LocationSpawner.spawn_asteroid(get_parent(), at, "medium",
 				ResourceLoader.load("res://data/world_config.tres"), 0, look, rng.randf() * TAU)
@@ -130,7 +138,8 @@ func _pick_up(ship: Ship) -> void:
 		if not body is SiteBody or body.is_queued_for_deletion():
 			continue
 		var loot: Dictionary = (body as SiteBody).look.get("loot", {})
-		if not loot.has("good") or ship.global_position.distance_to((body as Node3D).global_position) > _cfg.pickup_range:
+		if not loot.has("good") or ship.global_position.distance_to((body as Node3D).global_position) > _cfg.pickup_range \
+				or int((body as SiteBody).look.get("dropped_by", 0)) == ship.net_id:
 			continue
 		var key := String(loot["good"])
 		var good := ContentRegistry.get_good(StringName(Cargo.good_of(key)))
@@ -147,6 +156,41 @@ func _pick_up(ship: Ship) -> void:
 			body.queue_free()   # ponytail: remote clients keep the model until they leave the location
 		_send_cargo(ship)
 		_notice(ship, "PICKED UP %d %s" % [take, (good.display_name if good != null else Fit.item_name(key)).to_upper()])
+
+
+# ─── Cargo demand: jettison (system-cargo_demand.md §3) ─────────────────────
+
+## Cargo value a group can ask of a ship: its hold, else a set value for a trade ship with a cargo drop.
+static func ship_cargo_value(ship: Ship) -> int:
+	var v := cargo_value(ship.cargo)
+	if v <= 0 and ship.has_meta(&"cargo_drop"):
+		v = ContentRegistry.get_economy_config().demand_ai_cargo_value
+	return v
+
+
+## The goods leave the hold as flotsam behind the ship (an AI trade ship with no hold: its cargo drop).
+## Request from OutcomeJettison (InteractionService); the outcome checked the units.
+func _on_jettison(ship_id: int, goods: Dictionary) -> void:
+	var ship := _bus.registry.get_entity(ship_id) as Ship
+	if ship == null:
+		return
+	if goods.is_empty():
+		if ship.has_meta(&"cargo_drop"):
+			LocationSpawner._drop_cargo(ship, ship.global_position, ship.faction, get_parent())
+		return
+	var cargo := ship.cargo.duplicate()
+	var drops: Array = []
+	for key: String in goods:
+		var units := mini(int(goods[key]), int(cargo.get(key, 0)))
+		if units <= 0:
+			continue
+		cargo[key] = int(cargo[key]) - units
+		if cargo[key] <= 0:
+			cargo.erase(key)
+		drops.append({"good": key, "units": units})
+	ship.set_cargo(cargo)
+	_send_cargo(ship)
+	_drop(ship.global_position + ship.global_transform.basis.z * _cfg.jettison_offset_m, drops, ship_id)
 
 
 # ─── Patrol scan ─────────────────────────────────────────────────────────────

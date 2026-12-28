@@ -343,7 +343,7 @@ func _spawn_guided_projectile() -> void:
 	# Get guidance mode from weapon data (default to auto_lock)
 	var stats: Dictionary = _get_weapon_stats()
 	var guidance_mode: String = stats.get("guidance", "auto_lock")
-	if not hardpoint.owner_ship.system_on(&"sensors"):
+	if not hardpoint.owner_ship.has_lock():
 		guidance_mode = "track_cursor"   # no lock: the missile flies straight
 
 	# Build weapon data dictionary for the pool

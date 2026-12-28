@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sensor Suite (Small)"
+description = "Counter to jamming: lowers the jam level on this ship by 1."
+category = "sensor"
+size = "small"
+stats = {"counter_level": 1}
+power_draw = 3.0
+mass = 25.0
+price = 3000

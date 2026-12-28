@@ -20,6 +20,7 @@ var station_modules: Dictionary = {}  # id -> StationModuleDefinition (system-st
 var stations: Dictionary = {}         # id -> StationDefinition (system-stations.md §6.2)
 var station_roles: Dictionary = {}    # id -> StationRoleDefinition (system-stations.md §13.7)
 var goods: Dictionary = {}            # id -> GoodDefinition (system-economy.md §4.1)
+var interactions: Dictionary = {}     # id -> Interaction (system-ship_interactions.md §2)
 var doctrines: Dictionary = {}        # id -> Doctrine (system-ai_commander.md §5)
 var _station_config: StationConfig
 var _carrier_config: CarrierConfig
@@ -59,6 +60,7 @@ func _ready() -> void:
 	_scan_content_directory("res://content/station_roles", station_roles, "role.tres")
 	_scan_content_directory("res://content/goods", goods, "good.tres")
 	_scan_content_directory("res://content/doctrines", doctrines, "doctrine.tres")
+	_scan_content_directory("res://content/interactions", interactions, "interaction.tres")
 	_scan_data_directory("res://data/factions", _factions)
 	_scan_data_directory("res://data/ai_profiles", _ai_profiles)
 	_scan_data_directory("res://data/damage_types", _damage_types)
@@ -87,6 +89,10 @@ func _warn_size_classes() -> void:
 
 func get_doctrine(id: StringName) -> Doctrine:
 	return doctrines.get(String(id), null)
+
+
+func get_interaction(id: StringName) -> Interaction:
+	return interactions.get(String(id), null)
 
 
 ## Every role tag of every ship class.

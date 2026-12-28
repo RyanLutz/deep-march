@@ -1,0 +1,196 @@
+[gd_resource type="Resource" script_class="Doctrine" format=3]
+
+[ext_resource type="Script" path="res://gameplay/ai/commander/Doctrine.gd" id="doc"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/Tactic.gd" id="tac"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/TacticPhase.gd" id="pha"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/PhaseEnd.gd" id="end"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/orders/OrderAttack.gd" id="attack"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/orders/OrderInteract.gd" id="demand"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/orders/OrderCollect.gd" id="collect"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/orders/OrderWithdraw.gd" id="withdraw"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionHostileContact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionTargetCargo.gd" id="cargo"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionInteraction.gd" id="answer"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionTargetDisabled.gd" id="disabled"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionTargetDestroyed.gd" id="dead"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionTimeInPhase.gd" id="time"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionLootNear.gd" id="loot"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionOwnLosses.gd" id="losses"]
+
+[sub_resource type="Resource" id="contact"]
+script = ExtResource("contact")
+
+[sub_resource type="Resource" id="no_contact"]
+script = ExtResource("contact")
+invert = true
+
+[sub_resource type="Resource" id="cargo"]
+script = ExtResource("cargo")
+min_value = 500
+
+[sub_resource type="Resource" id="paid"]
+script = ExtResource("answer")
+interaction = &"cargo_demand"
+results = Array[StringName]([&"paid"])
+
+[sub_resource type="Resource" id="refused"]
+script = ExtResource("answer")
+interaction = &"cargo_demand"
+results = Array[StringName]([&"refused", &"timeout", &"shot", &"warp", &"no_terms"])
+
+[sub_resource type="Resource" id="disabled"]
+script = ExtResource("disabled")
+
+[sub_resource type="Resource" id="dead"]
+script = ExtResource("dead")
+
+[sub_resource type="Resource" id="t_disable"]
+script = ExtResource("time")
+seconds = 45.0
+
+[sub_resource type="Resource" id="t_collect"]
+script = ExtResource("time")
+seconds = 40.0
+
+[sub_resource type="Resource" id="no_loot"]
+script = ExtResource("loot")
+invert = true
+
+[sub_resource type="Resource" id="losses"]
+script = ExtResource("losses")
+fraction = 0.5
+
+[sub_resource type="Resource" id="o_demand"]
+script = ExtResource("demand")
+interaction = &"cargo_demand"
+distance_m = 600.0
+
+[sub_resource type="Resource" id="o_ultimatum"]
+script = ExtResource("demand")
+interaction = &"cargo_demand"
+distance_m = 300.0
+
+[sub_resource type="Resource" id="o_emp"]
+script = ExtResource("attack")
+fire_groups = Array[int]([2])
+
+[sub_resource type="Resource" id="o_all"]
+script = ExtResource("attack")
+fire_groups = Array[int]([1, 2])
+
+[sub_resource type="Resource" id="o_collect"]
+script = ExtResource("collect")
+radius_m = 1500.0
+
+[sub_resource type="Resource" id="o_leave"]
+script = ExtResource("withdraw")
+
+[sub_resource type="Resource" id="end_lost"]
+script = ExtResource("end")
+condition = SubResource("no_contact")
+
+[sub_resource type="Resource" id="dead_collect"]
+script = ExtResource("end")
+condition = SubResource("dead")
+next = &"collect"
+
+[sub_resource type="Resource" id="paid_collect"]
+script = ExtResource("end")
+condition = SubResource("paid")
+next = &"collect"
+
+[sub_resource type="Resource" id="refused_disable"]
+script = ExtResource("end")
+condition = SubResource("refused")
+next = &"disable"
+
+[sub_resource type="Resource" id="refused_plunder"]
+script = ExtResource("end")
+condition = SubResource("refused")
+next = &"plunder"
+
+[sub_resource type="Resource" id="disabled_ultimatum"]
+script = ExtResource("end")
+condition = SubResource("disabled")
+next = &"ultimatum"
+
+[sub_resource type="Resource" id="disabled_plunder"]
+script = ExtResource("end")
+condition = SubResource("disabled")
+next = &"plunder"
+
+[sub_resource type="Resource" id="late_plunder"]
+script = ExtResource("end")
+condition = SubResource("t_disable")
+next = &"plunder"
+
+[sub_resource type="Resource" id="loot_gone"]
+script = ExtResource("end")
+condition = SubResource("no_loot")
+next = &"leave"
+
+[sub_resource type="Resource" id="collect_done"]
+script = ExtResource("end")
+condition = SubResource("t_collect")
+next = &"leave"
+
+[sub_resource type="Resource" id="p_demand"]
+script = ExtResource("pha")
+id = &"demand"
+orders = {&"*": SubResource("o_demand")}
+ends = [SubResource("dead_collect"), SubResource("paid_collect"), SubResource("refused_disable"), SubResource("end_lost")]
+
+[sub_resource type="Resource" id="p_disable"]
+script = ExtResource("pha")
+id = &"disable"
+orders = {&"*": SubResource("o_emp")}
+ends = [SubResource("dead_collect"), SubResource("disabled_ultimatum"), SubResource("late_plunder"), SubResource("end_lost")]
+
+[sub_resource type="Resource" id="p_ultimatum"]
+script = ExtResource("pha")
+id = &"ultimatum"
+orders = {&"*": SubResource("o_ultimatum")}
+ends = [SubResource("dead_collect"), SubResource("paid_collect"), SubResource("refused_plunder"), SubResource("end_lost")]
+
+[sub_resource type="Resource" id="p_plunder"]
+script = ExtResource("pha")
+id = &"plunder"
+orders = {&"*": SubResource("o_all")}
+ends = [SubResource("dead_collect"), SubResource("end_lost")]
+
+[sub_resource type="Resource" id="p_collect"]
+script = ExtResource("pha")
+id = &"collect"
+orders = {&"*": SubResource("o_collect")}
+ends = [SubResource("loot_gone"), SubResource("collect_done")]
+
+[sub_resource type="Resource" id="p_leave"]
+script = ExtResource("pha")
+id = &"leave"
+orders = {&"*": SubResource("o_leave")}
+
+[sub_resource type="Resource" id="p_raid_disable"]
+script = ExtResource("pha")
+id = &"disable"
+orders = {&"*": SubResource("o_emp")}
+ends = [SubResource("dead_collect"), SubResource("disabled_plunder"), SubResource("late_plunder"), SubResource("end_lost")]
+
+[sub_resource type="Resource" id="shakedown"]
+script = ExtResource("tac")
+id = &"shakedown"
+weight = 10.0
+start = [SubResource("contact"), SubResource("cargo")]
+phases = [SubResource("p_demand"), SubResource("p_disable"), SubResource("p_ultimatum"), SubResource("p_plunder"), SubResource("p_collect"), SubResource("p_leave")]
+
+[sub_resource type="Resource" id="hold_up"]
+script = ExtResource("tac")
+id = &"hold_up"
+start = [SubResource("contact")]
+phases = [SubResource("p_raid_disable"), SubResource("p_plunder"), SubResource("p_collect"), SubResource("p_leave")]
+
+[resource]
+script = ExtResource("doc")
+tactics = [SubResource("shakedown"), SubResource("hold_up")]
+retreat = SubResource("losses")
+target_priorities = Array[String](["cargo", "nearest"])
+collects_loot = true

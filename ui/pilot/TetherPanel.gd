@@ -33,6 +33,13 @@ func _ready() -> void:
 		if ship == _ship and _tethers.get(hp_id) is StatBar:
 			(_tethers[hp_id] as StatBar).set_ratio(ratio))
 	GameEventBus.system_state_changed.connect(_on_system_state)
+	GameEventBus.ship_jam_level_changed.connect(func(ship: Node, level: int) -> void:
+		if ship != _ship:
+			return
+		_drop(_systems, &"jam")
+		if level > 0:
+			_systems[&"jam"] = _label(UITokens.JAM_TEXT % level, UITokens.STATUS_WARNING)
+			visible = true)
 	_bind(PlayerState.active_ship)
 
 

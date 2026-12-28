@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="Interaction" format=3]
+
+[ext_resource type="Script" path="res://gameplay/interactions/Interaction.gd" id="int"]
+[ext_resource type="Script" path="res://gameplay/interactions/InteractionChoice.gd" id="choice"]
+[ext_resource type="Script" path="res://gameplay/interactions/TermsCargoShare.gd" id="terms"]
+[ext_resource type="Script" path="res://gameplay/interactions/OutcomeJettison.gd" id="jettison"]
+[ext_resource type="Script" path="res://gameplay/interactions/AIRuleStrength.gd" id="strength"]
+
+[sub_resource type="Resource" id="terms"]
+script = ExtResource("terms")
+share = 0.5
+
+[sub_resource type="Resource" id="jettison"]
+script = ExtResource("jettison")
+
+[sub_resource type="Resource" id="pay"]
+script = ExtResource("choice")
+id = &"pay"
+label = "JETTISON"
+result = &"paid"
+outcome = SubResource("jettison")
+fail_result = &"refused"
+
+[sub_resource type="Resource" id="refuse"]
+script = ExtResource("choice")
+id = &"refuse"
+label = "REFUSE"
+result = &"refused"
+
+[sub_resource type="Resource" id="ai"]
+script = ExtResource("strength")
+choice_id = &"pay"
+ratio = 2.0
+side_radius_m = 2000.0
+no = &"refuse"
+
+[resource]
+script = ExtResource("int")
+title = "%s DEMANDS CARGO"
+timeout_sec = 20.0
+terms = SubResource("terms")
+choices = [SubResource("pay"), SubResource("refuse")]
+ai_rule = SubResource("ai")
+remember_result = &"paid"

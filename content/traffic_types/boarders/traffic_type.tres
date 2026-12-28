@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="TrafficType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/TrafficType.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"boarders"
+route = "patrol"
+ships = Array[Dictionary]([{
+"ship_class": "corsair_skiff",
+"variant": "corsair_skiff_a",
+"owner": "corsair_fleet"
+}, {
+"ship_class": "corsair_skiff",
+"variant": "corsair_skiff_a",
+"owner": "corsair_fleet"
+}, {
+"ship_class": "corsair_cutter",
+"variant": "corsair_cutter_a",
+"owner": "corsair_fleet"
+}, {
+"ship_class": "corsair_sloop",
+"variant": "corsair_sloop_a",
+"owner": "corsair_fleet"
+}, {
+"ship_class": "corsair_corsair",
+"variant": "corsair_corsair_a",
+"owner": "corsair_fleet"
+}, {
+"ship_class": "corsair_brigantine",
+"variant": "corsair_brigantine_a",
+"owner": "corsair_fleet"
+}, {
+"ship_class": "rust_scrapper",
+"variant": "rust_scrapper_a",
+"owner": "rust_warlords"
+}, {
+"ship_class": "rust_scrapper",
+"variant": "rust_scrapper_a",
+"owner": "rust_warlords"
+}, {
+"ship_class": "rust_pursuer",
+"variant": "rust_pursuer_a",
+"owner": "rust_warlords"
+}, {
+"ship_class": "rust_sandstorm",
+"variant": "rust_sandstorm_a",
+"owner": "rust_warlords"
+}, {
+"ship_class": "rust_war_rig",
+"variant": "rust_war_rig_a",
+"owner": "rust_warlords"
+}, {
+"ship_class": "rust_crusher",
+"variant": "rust_crusher_a",
+"owner": "rust_warlords"
+}])
+ai_profile = "boarder"
+station_dwell_sec = 0.0
+node_dwell_sec = 0.0

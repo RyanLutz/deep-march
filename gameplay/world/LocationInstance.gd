@@ -90,6 +90,8 @@ static func install_services(root: Node, reg: EntityRegistry, lost_radius: float
 		mining.name = "MiningOrders"
 		nodes.append(mining)
 		nodes.append(TetherService.new())   # system-tethers_and_disruption.md §5
+		nodes.append(JammingService.new())   # system-jamming.md §7
+		nodes.append(InteractionService.new())   # system-ship_interactions.md §3
 	else:
 		dr.free()
 	for n: Node in nodes:

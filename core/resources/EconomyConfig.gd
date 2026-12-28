@@ -63,6 +63,10 @@ class_name EconomyConfig
 @export var drop_share: float = 0.5
 @export var drop_max_bodies: int = 4
 @export var pickup_range: float = 50.0
+## Cargo jettison (system-cargo_demand.md §3): jettisoned goods appear this far behind the ship.
+@export var jettison_offset_m: float = 60.0
+## Cargo value of an AI trade ship with a cargo drop and an empty hold.
+@export var demand_ai_cargo_value: int = 2000
 @export var scan_range: float = 500.0
 @export var scan_seconds: float = 4.0
 @export var scan_cooldown_s: float = 180.0

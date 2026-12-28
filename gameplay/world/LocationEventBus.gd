@@ -53,6 +53,19 @@ signal tether_attached(ship: Node, hardpoint_id: String, body: Node, anchor: Vec
 signal tether_ended(ship: Node, hardpoint_id: String, reason: StringName)         # [I+M] TetherService; also a bounce or a refused lock
 signal tether_tension(ship: Node, hardpoint_id: String, ratio: float)             # [I+M owner] TetherService; cable tension 0..1 of break_force
 
+# ─── Jamming (system-jamming.md §7) ─────────────────────────────────────────────
+signal request_jammer_toggle(ship_id: int)                                        # [I] Commander → JammingService
+signal ship_jam_level_changed(ship: Node, level: int)                             # [I+M owner] JammingService: the ship's jammed level
+signal jammer_switched(ship: Node, on: bool, radius_m: float)                     # [I+M] JammingService: a jammer runs or stops (source bearing)
+
+# ─── Ship interactions (system-ship_interactions.md §3) ─────────────────────────
+signal request_interaction(group_id: int, sender_ids: Array, target_id: int, faction: String, interaction_id: StringName) # [I] Commander → InteractionService
+signal interaction_offered(ship: Node, group_id: int, faction: String, interaction_id: StringName, terms: Dictionary, timeout_sec: float) # [I+M owner] InteractionService → InteractionPanel
+signal interaction_resolved(ship: Node, group_id: int, interaction_id: StringName, result: StringName) # [I+M owner] InteractionService → Commander, InteractionPanel
+signal request_answer_interaction(ship_id: int, choice_id: StringName)            # [I] RequestRouter (after the ownership check) → InteractionService
+signal request_jettison(ship_id: int, goods: Dictionary)                          # [I] OutcomeJettison → TradeEncounters (system-cargo_demand.md §3)
+signal request_fire_groups(ship_ids: Array, groups: Array)                        # [I] Commander → AIController: 1-based fire groups under attack orders
+
 # ─── AI ────────────────────────────────────────────────────────────────────────
 signal ai_state_changed(ship_id: int, old_state: String, new_state: String)       # [I]
 signal ai_target_acquired(ship_id: int, target_id: int)                           # [I]

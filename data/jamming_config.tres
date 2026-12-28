@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="JammingConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/JammingConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+tick_sec = 0.25
+decoy_count = 5
+decoy_shift_sec = 2.0
+source_factor = 2.0

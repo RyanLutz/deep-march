@@ -79,6 +79,11 @@ signal tether_tension(ship: Node, hardpoint_id: String, ratio: float)           
 signal system_state_changed(ship: Node, system: StringName, state: StringName)    # [mirror owner]
 signal request_tractor_toggle(ship_id: int)                                       # [G→I] InputManager → RequestRouter
 signal request_tether_release(ship_id: int)                                       # [G→I] InputManager → RequestRouter
+signal ship_jam_level_changed(ship: Node, level: int)                             # [mirror owner] system-jamming.md §7
+signal jammer_switched(ship: Node, on: bool, radius_m: float)                     # [mirror]
+signal interaction_offered(ship: Node, group_id: int, faction: String, interaction_id: StringName, terms: Dictionary, timeout_sec: float) # [mirror owner] system-ship_interactions.md §3
+signal interaction_resolved(ship: Node, group_id: int, interaction_id: StringName, result: StringName) # [mirror owner]
+signal request_answer_interaction(ship_id: int, choice_id: StringName)            # [G→I] InteractionPanel → RequestRouter
 signal toast_requested(id: StringName, tone: StringName, text: String, held: bool) # [G] client UI → ToastStack
 signal toast_cleared(id: StringName)                                              # [G] client UI → ToastStack
 # ─── Economy (system-economy.md §9) ────────────────────────────────────────────

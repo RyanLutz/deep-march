@@ -107,4 +107,15 @@ func _draw() -> void:
 		# Clip to circle (already culled by range_sq but floating point safe)
 		if radar_x * radar_x + radar_y * radar_y > _radius * _radius:
 			continue
-		draw_circle(_center + Vector2(radar_x, radar_y), DOT_ENEMY_RADIUS, UITokens.STATUS_DANGER)
+		draw_circle(_center + Vector2(radar_x, radar_y), DOT_ENEMY_RADIUS,
+				UITokens.JAM_UNKNOWN if PlayerState.jam_masked(target) else UITokens.STATUS_DANGER)
+
+	# ── Jamming (system-jamming.md §7): decoy pips and source bearings ──────
+	for p: Vector3 in PlayerState.jam_decoys():
+		var d := p - player_pos
+		if d.x * d.x + d.z * d.z <= range_sq:
+			draw_circle(_center + Vector2(d.x, d.z) / radar_range * _radius, DOT_ENEMY_RADIUS, UITokens.JAM_UNKNOWN)
+	for j: Node3D in PlayerState.jam_sources():
+		var dir := Vector2(j.global_position.x - player_pos.x, j.global_position.z - player_pos.z).normalized()
+		draw_line(_center + dir * (_radius - UITokens.JAM_BEARING_LENGTH), _center + dir * _radius,
+				UITokens.STATUS_WARNING, UITokens.JAM_BEARING_WIDTH)

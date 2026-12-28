@@ -35,7 +35,7 @@ func _until(cond: Callable, max_frames: int) -> bool:
 ## A fighter at `at`, AI off, no flight assist, no drag, no shield regen.
 func _ship(at: Vector3, weapon := "") -> Ship:
 	var loadout := {} if weapon == "" else {"weapons": {MOUNT: weapon}, "fire_groups": {MOUNT: [2]}}
-	var s: Ship = _factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", at, "independent", false, loadout, "default", self)
+	var s: Ship = _factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", at, "independent" if weapon != "" else "civic_transit_union", false, loadout, "default", self)
 	await _frames(3)
 	for c in s.get_children():
 		if c is AIController or c is AIPilot:

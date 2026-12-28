@@ -37,3 +37,4 @@ engine_color = Color(1, 0.62, 0.28, 1)
 culture = "frontier"
 name_vocabulary = {}
 default_stance = "hostile"
+doctrines = {"boarders": "corsair_fleet"}

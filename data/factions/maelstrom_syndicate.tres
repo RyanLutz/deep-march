@@ -36,3 +36,4 @@ engine_color = Color(1, 0.22, 0.2, 1)
 culture = "frontier"
 name_vocabulary = {}
 default_stance = "hostile"
+doctrines = {"warband": "maelstrom_syndicate"}

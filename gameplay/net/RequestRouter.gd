@@ -14,6 +14,8 @@ const FLEET: Array[StringName] = [&"request_tactical_set_stance", &"request_tact
 	&"request_tactical_add_to_escort", &"request_tactical_remove_from_escort"]
 ## Tether requests name one ship (system-tethers_and_disruption.md §9).
 const TETHER: Array[StringName] = [&"request_tractor_toggle", &"request_tether_release"]
+## Answer to a ship interaction (system-ship_interactions.md §3): [ship_id: int, choice_id: StringName].
+const ANSWER := &"request_answer_interaction"
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
 const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote",
 	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit", &"request_contract",
@@ -39,6 +41,7 @@ func _ready() -> void:
 	sigs.append(&"request_scan")
 	sigs.append(&"request_share_discovery")
 	sigs.append_array(TETHER)
+	sigs.append(ANSWER)
 	for sig: StringName in sigs:
 		GameEventBus.connect(sig, func(...args: Array) -> void: _forward(sig, args))
 
@@ -132,7 +135,8 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 	if sig == &"request_tactical_set_escort_stance":
 		rec.escort.set_stance(int(args[0]))
 		return
-	if sig in TETHER and (args.size() != 1 or not args[0] is int):
+	if (sig in TETHER and (args.size() != 1 or not args[0] is int)) \
+			or (sig == ANSWER and (args.size() != 2 or not args[0] is int or not (args[1] is StringName or args[1] is String))):
 		_reject(peer_id, sig, "bad arguments")
 		return
 	var ids: Array = args[0] if sig in ORDERS else [args[0]]
@@ -140,6 +144,15 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		if not rec.owns(int(id)):
 			_reject(peer_id, sig, "not owner of ship %d" % int(id))
 			return
+	if sig in ORDERS:   # jammed at level 3: the order does not reach the ship (system-jamming.md §7)
+		var reach := ids.filter(func(id: Variant) -> bool:
+			var s := _live_ship(int(id))
+			return s == null or s.jammed_level < 3)
+		if reach.size() < ids.size():
+			_reject(peer_id, sig, "jammed")
+			if reach.is_empty():
+				return
+			ids = reach
 	match sig:
 		&"request_tactical_mine":   # only ships with a mining beam (system-mining.md §6)
 			var miners := ids.filter(func(id: int) -> bool: return not MiningOrders.beams(_live_ship(id)).is_empty())
@@ -153,6 +166,8 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 			emit_server(sig, ids, args.slice(1))
 		&"request_tractor_toggle", &"request_tether_release":
 			emit_to_ship(sig, int(args[0]), [int(args[0])])
+		ANSWER:
+			emit_to_ship(sig, int(args[0]), [int(args[0]), StringName(args[1])])
 		&"request_tactical_set_stance":
 			rec.stance.set_ship_stance(int(args[0]), int(args[1]))
 		&"request_tactical_add_to_escort":

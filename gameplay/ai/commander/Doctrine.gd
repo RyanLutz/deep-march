@@ -27,6 +27,10 @@ const PRIORITIES: Array[String] = ["nearest", "weakest", "armed", "cargo"]
 ## A ship under a move order fires at a contact ahead of its nose.
 @export var fire_on_the_move: bool = false
 
+@export_group("Loot")
+## The group's ships pick loot flotsam up like a player ship.
+@export var collects_loot: bool = false
+
 @export_group("Raid")
 ## Ships of one raid group: {ship_class, variant, count}. Empty = this doctrine does not raid.
 @export var raid_ships: Array[Dictionary] = []

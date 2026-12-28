@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Jammer (Large)"
+description = "Level 3 jammer: adds fleet orders that do not reach hostile ships inside the radius."
+category = "sensor"
+size = "large"
+stats = {"jammer_level": 3, "jammer_radius_m": 4000.0, "jammer_power_per_sec": 14.0}
+power_draw = 10.0
+mass = 120.0
+price = 18000

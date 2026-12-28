@@ -61,6 +61,13 @@ var time_since_last_hit: float = 999.0
 
 # ─── System disruption (system-tethers_and_disruption.md §3) ──────────────────
 var systems := SystemDisruption.new(_DISRUPTION)
+# Jamming (system-jamming.md §7): module stats, and state written only by the instance's JammingService.
+var jammer_level: int = 0
+var jammer_radius_m: float = 0.0
+var jammer_power_per_sec: float = 0.0
+var counter_level: int = 0
+var jammer_on: bool = false
+var jammed_level: int = 0
 var _arcs: DisruptionArcs
 var _linear_drag: float = 0.0
 
@@ -168,6 +175,10 @@ func initialize_stats(stats: Dictionary) -> void:
 	shield_regen_rate = stats.get("shield_regen_rate", 0.0)
 	shield_regen_delay = stats.get("shield_regen_delay", 4.0)
 	shield_regen_power_draw = stats.get("shield_regen_power_draw", 0.0)
+	jammer_level = int(stats.get("jammer_level", 0))
+	jammer_radius_m = stats.get("jammer_radius_m", 0.0)
+	jammer_power_per_sec = stats.get("jammer_power_per_sec", 0.0)
+	counter_level = int(stats.get("counter_level", 0))
 
 
 ## New stats on a live ship (in-flight ship menu): hull, shield and power keep their values.
@@ -263,6 +274,11 @@ func _physics_process(delta: float) -> void:
 
 func system_on(system: StringName) -> bool:
 	return systems.is_on(system)
+
+
+## A target lock is possible: sensors on and not jammed at level 2 or more (system-jamming.md §7).
+func has_lock() -> bool:
+	return system_on(&"sensors") and jammed_level < 2
 
 
 ## The one call for every disruption source (EMP, electrified grapple, ...).

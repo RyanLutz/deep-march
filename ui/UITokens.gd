@@ -112,7 +112,7 @@ const WARP_REASON_TEXT := {
 	"same_location": "ALREADY HERE", "out_of_range": "OUT OF RANGE", "full": "DESTINATION FULL",
 	"not_owner": "NOT YOUR SHIP", "not_in_transit": "NOT IN TRANSIT", "docked": "DOCKED",
 	"no_credits": "NOT ENOUGH CREDITS FOR THE TOLL", "gate_too_far": "GATE TOO FAR", "gate_opening": "GATE OPENING", "gate_unknown": "GATE NOT FOUND",
-	"no_gate": "NO GATE HERE",
+	"no_gate": "NO GATE HERE", "disrupted": "SYSTEMS DISRUPTED", "jammed": "JAMMED",
 }
 
 # ─── Common jump gates (system-sites_gate.md §3, §7) ─────────────────────────
@@ -139,6 +139,18 @@ const TETHER_END_TEXT     := {"released": "TETHER RELEASED", "broken": "CABLE BR
 	"out_of_range": "OUT OF TRACTOR RANGE", "out_of_arc": "OUTSIDE MOUNT ARC", "no_target": "NO TARGET UNDER CURSOR",
 	"sensors": "TRACTOR: SYSTEMS DOWN"}
 const SYSTEM_STATE_TEXT   := "%s  %s"            # system, state
+const JAM_TEXT            := "JAMMED  LEVEL %d"  # system-jamming.md §7: tether panel line while the own ship is jammed
+const JAM_UNKNOWN         := TEXT_MUTED          # Unknown pip: a masked ship or a decoy
+const JAM_BEARING_LENGTH  := 10.0                # Radar edge mark toward a running jammer, px
+const JAM_BEARING_WIDTH   := 2.0
+
+# ─── Ship interactions (system-ship_interactions.md §4) ─────────────────────
+const INTERACTION_PANEL_WIDTH := 360.0
+const INTERACTION_PANEL_TOP   := 72.0           # Top centre, below the arrival banner area
+const INTERACTION_TIME        := "%d S TO ANSWER"
+const INTERACTION_GOODS_LINE  := "%d  %s"       # units, good (TermsCargoShare)
+const INTERACTION_RESULT      := {"timeout": "NO ANSWER", "shot": "YOU FIRED", "warp": "WARP CHARGE",
+	"refused": "REFUSED", "paid": "DONE"}       # Toast for generic results; else the result id upper case
 
 # ─── Dock panel (system-docking.md §12) ──────────────────────────────────────
 const DOCK_LANE_WIDTH     := 1.5                                   # Lane line width, UI px

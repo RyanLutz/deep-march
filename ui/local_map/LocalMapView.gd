@@ -518,12 +518,16 @@ func _draw() -> void:
 			col = UITokens.ACCENT
 		elif _is_own(s):
 			col = UITokens.TAC_ACCENT
+		elif PlayerState.jam_masked(s):   # system-jamming.md §7
+			col = UITokens.JAM_UNKNOWN
 		elif s.is_in_group("enemies"):
 			col = UITokens.STATUS_DANGER
 		var p := world_to_view(s.global_position)
 		draw_circle(p, _marker(s), col)
 		if EntityRegistry.id_of(s) in _selected:
 			draw_arc(p, UITokens.MAP_RING_RADIUS, 0.0, TAU, 32, col, w, true)
+	for d: Vector3 in PlayerState.jam_decoys():
+		draw_circle(world_to_view(d), UITokens.MAP_DOT_RADIUS, UITokens.JAM_UNKNOWN)
 
 	# Name and distance: hovered, picked, and a single selected ship (a group would overprint).
 	var named: Array = [pick(_mouse), _picked if is_instance_valid(_picked) else null]

@@ -63,6 +63,10 @@ var group_id: int = 0
 var _fires_moving := false   # group doctrine fire_on_the_move
 var _scan_t := 0.0   # group ship: time to the next contact scan
 var _sensor_factor := 1.0   # share of detection_range: below 1 while the sensors are off
+## Fire groups (0-based) this ship fires under an attack order (system-ai_commander.md §12 Tools).
+var _fire_groups: Array[int] = [0]
+## Group ship: a commander move ended here; it holds and starts no fight until a stop (§12 Held ships).
+var _held := false
 
 ## Live non-player AI controllers. Feeds the canonical AIController.active_count metric.
 static var _active_ai_count: int = 0
@@ -92,6 +96,7 @@ func _ready() -> void:
 		_event_bus.request_tactical_attack.connect(_on_request_tactical_attack)
 		_event_bus.request_tactical_stop.connect(_on_request_tactical_stop)
 		_event_bus.request_tactical_move.connect(_on_request_tactical_move)
+		_event_bus.request_fire_groups.connect(_on_request_fire_groups)
 		_event_bus.request_cruise.connect(func(id: int, dest: Vector3) -> void: _on_request_tactical_move([id], dest, ""))
 		_event_bus.request_gate_pass.connect(func(id: int, _p: Array) -> void: _on_request_tactical_move([id], Vector3.ZERO, ""))
 		_event_bus.request_work_goal.connect(_on_dock_goal)   # a mining order ends an attack order too
@@ -155,7 +160,7 @@ func _scan_contacts() -> void:
 
 ## A group ship under a move order does not start a fight on its own: the order comes first.
 func _ordered() -> bool:
-	return group_id != 0 and _pilot != null and _pilot.has_tactical_order()
+	return group_id != 0 and (_held or (_pilot != null and _pilot.has_tactical_order()))
 
 
 # ─── Physics Process ───────────────────────────────────────────────────────
@@ -188,7 +193,7 @@ func _physics_process(delta: float) -> void:
 ## (system-tethers_and_disruption.md §3).
 func _apply_sensors() -> void:
 	var ship := get_parent() as Ship
-	var f := 1.0 if ship.system_on(&"sensors") else ship.systems.cfg.sensor_range_fraction
+	var f := 1.0 if ship.has_lock() else ship.systems.cfg.sensor_range_fraction
 	if f == _sensor_factor or profile == null:
 		return
 	_sensor_factor = f
@@ -212,6 +217,9 @@ func _idle_process(delta: float) -> void:
 	if _pilot.has_override():
 		return   # move order / formation flies the ship; IDLE only watches for contacts
 
+	if _held:
+		_pilot.set_reach(_spawn_position, profile.wander_thrust_fraction, profile.wander_arrival_distance)
+		return
 	if not route.is_empty():
 		_fly_route(delta)
 		return
@@ -237,7 +245,7 @@ func _fire_ahead() -> void:
 					and (-ship.transform.basis.z).angle_to(to) <= deg_to_rad(profile.fire_angle_threshold):
 				fire = true
 				break
-	ship.input_fire[0] = fire
+	_set_fire(fire)
 
 
 ## Route leg: detour waypoints are passed within the arrival distance; the stop point (the node,
@@ -362,17 +370,29 @@ func _attack(target: Node3D) -> void:
 	# An explicit attack order overrides Hold Fire (user 2026-11-28, system-ai_behavior.md §4.1):
 	# Hold Fire only stops the ship from starting a fight on its own.
 	if _should_hold_fire() and _current_state != State.TACTICAL_ATTACK:
-		ship.input_fire[0] = false
+		_set_fire(false)
 		return
 	var to_predicted := predicted_pos - ship.global_position
 	to_predicted.y = 0.0
 	# Sensors off: an ordered target outside the reduced range has no lock. The order stays.
-	if not ship.system_on(&"sensors") and to_predicted.length() > profile.detection_range * _sensor_factor:
-		ship.input_fire[0] = false
+	if not ship.has_lock() and to_predicted.length() > profile.detection_range * _sensor_factor:
+		_set_fire(false)
 		return
 	var ship_forward := -ship.transform.basis.z
-	ship.input_fire[0] = to_predicted.length() > 0.001 \
-		and ship_forward.angle_to(to_predicted.normalized()) <= deg_to_rad(profile.fire_angle_threshold)
+	_set_fire(to_predicted.length() > 0.001 \
+		and ship_forward.angle_to(to_predicted.normalized()) <= deg_to_rad(profile.fire_angle_threshold))
+
+
+## Fire (or stop) the fire groups of the current order; the other groups stay off.
+func _set_fire(on: bool) -> void:
+	var ship := get_parent() as Ship
+	for i in ship.input_fire.size():
+		ship.input_fire[i] = on and i in _fire_groups
+
+
+func _on_request_fire_groups(ship_ids: Array, groups: Array) -> void:
+	if EntityRegistry.id_of(get_parent()) in ship_ids:
+		_fire_groups.assign(groups.map(func(g: int) -> int: return g - 1))
 
 
 static func _velocity_of(n: Node3D) -> Vector3:
@@ -392,6 +412,7 @@ func _on_request_tactical_stop(ship_ids: Array) -> void:
 		_spawn_position = Vector3(ship.global_position.x, 0.0, ship.global_position.z)
 		if _current_state == State.IDLE:
 			_pick_new_wander_target()
+	_held = false
 	_end_tactical_attack()
 
 
@@ -404,6 +425,7 @@ func _end_tactical_attack() -> void:
 ## A move order replaces an attack order (system-ai_pilot.md §5 as built).
 func _on_request_tactical_move(ship_ids: Array, _destination: Vector3, _queue_mode: String) -> void:
 	if EntityRegistry.id_of(get_parent()) in ship_ids:
+		_held = group_id != 0
 		_end_tactical_attack()
 
 
@@ -529,9 +551,8 @@ func _on_enter_state(state: State) -> void:
 
 func _on_exit_state(_state: State) -> void:
 	# Clear fire inputs and the pilot goal on leaving any state
-	var ship := get_parent() as Ship
-	if ship != null:
-		ship.input_fire[0] = false
+	if get_parent() is Ship:
+		_set_fire(false)
 	if _pilot != null:
 		_pilot.clear_goal()
 

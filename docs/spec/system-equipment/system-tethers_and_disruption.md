@@ -96,6 +96,7 @@ same call: `disrupt(system, amount)`.
 - A hook projectile with a muzzle speed. It can miss.
 - It attaches only if the target's shield is 0 or off. A raised shield bounces the hook.
 - A shield that regenerates later does not release an attached hook **(proposal)**.
+- A hook that hits a ship of the owner's own faction does not attach; it ends as `bounced` **(proposal, 2026-12-27: AI swarms hooked their own ships)**.
 - Cable: slack when shorter than its length. When stretched, a stiff spring with damping pulls. This gives the yank.
 - Force applies at the hook point, so it can turn the target.
 - It breaks when tension passes `break_force`. Hard thrust and speed can do that.
@@ -177,6 +178,7 @@ Player input goes through `GameEventBus` requests and the `RequestRouter` owners
 
 ## 12. Not in this build
 
-- AI use of the tools and of EMP (Rust Warlords, Corsairs): commander ability tags later.
 - Boarding, towing to a station, salvage rules.
-- Cargo demand and drop.
+
+Built later (2026-12-27): AI use of EMP, grapples and the tractor beam through commander order tools
+(`system-ai_commander.md` §12 "Tools"); cargo demand (`system-economy/system-cargo_demand.md`).

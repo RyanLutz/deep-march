@@ -4739,3 +4739,20 @@ User approved the hollow asteroid spec and the build ("Just build it.", 2026-12-
 User chose the second hollow asteroid version (ring of modules, sky bridges) for now; tunnel tile study rejected, ideas in docs/ideas/mining-outposts.md. Spec updated: yes.
 
 User: only the small hollow asteroid generates for now; removed rust_hollow_large from Rust hideouts. Spec updated: yes.
+
+## 2026-12-27 — Systems protocol
+
+User rule added to CLAUDE.md: no one-off or single-faction builds; ask whether more such things will come and whether a similar system can be extended. Cargo demand becomes the first use of a general ship interaction system. Spec updated: pending (agent).
+
+## 2026-12-27 — Pirate behaviors, jamming, ship interactions (cargo demand)
+
+User chose "All signatures": jamming and cargo demand approved and built, then the Corsair, Maelstrom and Rust behaviors. Boarding and crew not in scope.
+- Ship interactions: general channel (user: "a ship sends a message with choices, a time limit and results, all from data"). `Interaction` data (`content/interactions/<id>/interaction.tres`: title, timeout, terms, choices with outcomes and fail results, AI rule, remembered result), `InteractionService` per instance, signals `request_interaction`, `interaction_offered`, `interaction_resolved`, request `request_answer_interaction` (shape and ownership check), `InteractionPanel`. Cargo demand is its first use (terms `TermsCargoShare`, outcome `OutcomeJettison` via `request_jettison`, AI rule `AIRuleStrength`). Spec updated: yes (new system-ai/system-ship_interactions.md; system-cargo_demand.md now data only).
+- Systems protocol answers: patrol scan (no choice), station contracts (station board) and trade notices not folded in; jamming kept apart from SystemDisruption (live area level, no recovery); commander orders and conditions are generic (`interact`, `interaction`, `collect`, `target disabled`, `target cargo` with `min_value`). Spec updated: yes.
+- Jamming: module stats (`jammer-small` … `jammer-capital`, `sensor_suite-small` counter), `JammingService`, levels 1–4 (HUD unknown pips, decoys, bearings; no lock; no fleet orders; no warp), `Ship.has_lock()`. No player jammer key (project.godot untouched while the editor runs). Spec updated: yes (system-jamming.md §7, §8).
+- Commander: order tool fields `fire_groups`, `tractor`, `jammer` (request_fire_groups, the player's tractor and jammer requests); held ships after a commander move (proposal); new orders `interact`, `collect`; conditions `interaction`, `target cargo`, `target disabled`, `loot near`; doctrine `collects_loot`. Spec updated: yes (§12).
+- Doctrines (data only): `corsair_fleet` (shakedown: demand, EMP disable, ultimatum, plunder, collect, leave; hold_up without cargo), `maelstrom_syndicate` (trap: lurk with jammers, spring within 1200 m), `rust_warlords` (swarm with guns, grapples and tractor, strip the wreck 40 s). Traffic type `boarders`, AI profile `boarder` (110 m). Fits: EMP on Corsair ships, grapples and tractor on Rust ships, jammers on Gridrunner and Overclock (sensor slot medium). Test locations test_hub/corsair_raid_1, maelstrom_trap_1, rust_swarm_1. Spec updated: yes.
+- Strip = collect loot flotsam at the wreck (no boarding). Spec updated: yes.
+- Fixes found on the way: a destroyed player ship never dropped cargo in play (Session drops the ownership on the same signal first; TradeEncounters now uses `owner_peer`); a grapple hook does not attach to a ship of its own faction (proposal, AI swarms hooked their own ships). Spec updated: yes (tethers §6 proposal).
+- Motion lines: none new.
+- Checks: BehaviorCheck 46 of 47 PASS (fails: "a grapple hooks the target"); under PhysicsMotionCheck 86 ship-frames over the bound (Corsair Sloop and Skiff while they collect, probably loot contacts). CommanderCheck, TetherCheck, DisruptionCheck, TradeLifeCheck, FitCheck, KitClassCheck, TestSystemCoverageCheck, UIStyleCheck PASS; PhysicsOnlyCheck only the 5 old GuidedProjectilePool lines. Spec updated: n/a.

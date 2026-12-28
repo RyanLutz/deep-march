@@ -138,6 +138,14 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `request_tractor_toggle`, `request_tether_release` | G→I | InputManager → RequestRouter (ownership) → TetherService |
 | `tether_attached`, `tether_ended` | I+M | TetherService → EffectsService (TetherView), TetherPanel |
 | `tether_tension` | I+M owner | TetherService → TetherView, TetherPanel |
+| `request_jammer_toggle` | I | Commander → JammingService (system-jamming.md §7) |
+| `ship_jam_level_changed` | I+M owner | JammingService → PlayerState, TetherPanel |
+| `jammer_switched` | I+M | JammingService → PlayerState |
+| `request_interaction` | I | Commander → InteractionService (system-ship_interactions.md §3) |
+| `interaction_offered`, `interaction_resolved` | I+M owner | InteractionService → InteractionPanel, Commander |
+| `request_answer_interaction` | G→I | InteractionPanel → RequestRouter (shape, ownership) → InteractionService |
+| `request_jettison` | I | OutcomeJettison → TradeEncounters |
+| `request_fire_groups` | I | Commander → AIController |
 | `warp_state_changed` | I+M | States `IDLE`, `CHARGING`, `IN_TRANSIT` (`system-warp_transition.md §3`) |
 | `warp_interrupted` | I+M | |
 | `warp_charge_started` | I+M | `ship, charge_time, jump`; WarpDrive on charge start → FoldCharge (Q5) |

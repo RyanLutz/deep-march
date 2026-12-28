@@ -48,7 +48,8 @@ A ship in a group obeys its commander's order. With no order it behaves as `syst
   target, target destroyed, time in phase. Added: charge done.
 - **Role:** a tag such as screen, striker, anchor or escorted. It comes from ship data (class or kit part), never
   from a class name in a tactic. A ship with no matching tag takes the doctrine's default role.
-- **Ability** (grapple, jammer and similar): a tag from a fitted module. Not in the first build.
+- **Ability** (grapple, jammer and similar): a tag from a fitted module. Built 2026-12-27 as tool fields on an
+  order (§12 "Tools"): a ship uses a tool only when it has it fitted.
 
 A phase ends when one of its conditions is true and names the next phase. A tactic with no matching role ships is
 not eligible. The commander selects the eligible tactic with the highest weight.
@@ -86,6 +87,9 @@ On `LocationEventBus`. Orders reuse the existing `request_tactical_*`, `request_
 |---|---|---|
 | `contact_changed(ship_id, target_id, seen)` | `AIController` | a ship gained or lost a hostile contact |
 | `group_withdrew(group_id, ship_ids)` | commander | the ships left the location |
+| `request_fire_groups(ship_ids, groups)` | commander | fire groups (1-based) under attack orders (§12 Tools) |
+| `request_interaction(...)` | commander | `system-ship_interactions.md` §3 |
+| `request_jammer_toggle(ship_id)` | commander | `system-jamming.md` §7 |
 
 ## 9. Performance
 
@@ -199,6 +203,69 @@ Berserker, Jarl, Drakkar, Jormungandr `striker`.
 
 **Test group.** `test_hub/horde_1`: one `traffic_path` site, owner `steppe_horde`, with `traffic_type`
 `warband` and 6 ships in the site params (2 scouts, outrider, vanguard, 2 Horde raiders).
+
+**Tools (2026-12-27, proposal).** Every order has three tool fields. The commander gives them like a player
+uses them, only to ships that have the tool fitted:
+- `fire_groups` (1-based, default `[1]`): the fire groups a ship fires under an attack order or `fire_on_the_move`.
+  Sent once per change with `request_fire_groups(ship_ids, groups)` [I] → `AIController`. Data puts EMP guns and
+  grapples in fire group 2, so an order picks guns, tools or both.
+- `tractor`: a ship with a tractor mount locks the group's target (`request_tractor_toggle`, the player's
+  request) and releases it under an order without the flag. The commander tracks the lock from
+  `tether_attached` / `tether_ended`.
+- `jammer`: a ship with a jammer switches it on (`request_jammer_toggle`, `system-jamming.md` §7); an order
+  without the flag switches it off.
+
+**Held ships (2026-12-27, proposal).** A group ship that got a move order from its commander stays where the
+order ended and starts no fight of its own until the commander sends a stop (the tactic ends). Before, it flew
+its traffic route again when the move ended. An attack order is not affected.
+
+**Orders added (2026-12-27).** Interact (`OrderInteract`, `interaction` id, `distance_m`): once per phase,
+sends the interaction to the target (`request_interaction`, `system-ship_interactions.md`), holds fire and closes
+to `distance_m` from the target on the line target → group. Collect (`OrderCollect`, `radius_m`): move to the
+nearest loot flotsam within `radius_m` of the last kill (else of the group centre); hold when there is none.
+
+**Conditions added (2026-12-27).** Interaction (`interaction` id, `results`: the last such interaction with the
+target ended with one of these results; `invert`), target cargo (`min_value`: the target's cargo value is at
+least this many credits), target
+disabled (`system`, default `engines`, is disabled), loot near (`radius_m`, same centre as collect).
+
+**Systems protocol answers (CLAUDE.md, 2026-12-27).** Orders and conditions are general: `interact` takes any
+interaction id, `interaction` any result list, `collect` any loot flotsam, `target disabled` any system; the
+tools are order fields, so a new tool is one field and one request. The three faction behaviors are data only
+(doctrines, fits, traffic types). Not folded in: a separate "ability" system for tools (the fire groups and the
+player requests already cover them).
+
+**Corsair Fleet doctrine** `corsair_fleet` (traffic type `boarders`, AI profile `boarder`: fights at 180 m, the
+range of EMP guns and grapples). Signature: disables the target and demands cargo (`docs/ideas/faction-pirate.md`).
+Interaction `cargo_demand` (`system-cargo_demand.md` §3) to targets with cargo from 500 CR; the ships collect loot
+(doctrine `collects_loot`).
+Tactic `shakedown` (target with cargo): (1) demand: interact `cargo_demand`, all close to 600 m and hold fire; result `paid` → collect, any
+other result →
+(2) disable: all attack with fire group 2 only (EMP); engines disabled → (3) ultimatum: a second demand from
+300 m; paid → collect, otherwise, or 45 s in (2), (4) plunder: all attack with fire groups 1 and 2; target
+destroyed → (5) collect the loot, up to 40 s → (6) leave: withdraw. Tactic `hold_up` (no cargo): disable,
+plunder, collect, leave. Retreat for good at 50 % losses. Priorities: cargo, nearest. Fits: EMP guns in fire
+group 2 on Skiff, Cutter, Sloop, Corsair, Brigantine.
+
+**Maelstrom Syndicate doctrine** `maelstrom_syndicate` (traffic type `warband`, AI profile `warband`). Signature:
+is not seen until the trap closes. Tactic `trap`, with no start condition: (1) lurk: all hold where they are,
+jammers on; a ship of the group within 1200 m of a target → (2) spring: all attack, jammers on; target
+destroyed or lost → lurk again. Retreat at 50 % losses. Fits: `jammer-small` on the Gridrunner,
+`jammer-medium` on the Overclock (its sensor slot is medium now). The jammer masks the lurking ships as unknown
+pips among decoys and takes the target lock at level 2.
+
+**Rust Warlords doctrine** `rust_warlords` (traffic type `boarders`, AI profile `boarder`). Signature: swarm with
+grapples and stay to strip the wreck. Tactic `swarm`: (1) swarm: all attack with fire groups 1 and 2, tractor on;
+target destroyed → (2) strip: collect the loot at the wreck and stay 40 s, then fly the route again. Retreat at
+75 % losses. Priorities: weakest, nearest. Fits: grapples in fire group 2 on Scrapper, Pursuer, Sandstorm;
+electrified grapples on War-Rig and Crusher; a tractor beam on the Crusher. Grapples bounce while the target's
+shield is up, so the guns take the shield down first. **(proposal)** Strip = take the loot flotsam (cargo drops)
+the wreck left; boarding and salvage of parts are not built.
+
+**Test groups (2026-12-27).** One `traffic_path` site each in `test_hub`, 6 ships:
+`test_hub/corsair_raid_1` (2 Skiffs, Cutter, Sloop, Corsair, Brigantine), `test_hub/maelstrom_trap_1` (2 Sparks,
+Splice, Gridrunner, Overclock, Breaker; one route point, so they wait there), `test_hub/rust_swarm_1`
+(2 Scrappers, Pursuer, Sandstorm, War-Rig, Crusher).
 
 **C5.** Not tuned in play. A commander thinks once per second; groups are staggered. See decisions_log
 for the StressTest result.

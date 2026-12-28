@@ -160,6 +160,9 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 		if z is TetherService:
 			for args: Array in (z as TetherService).announcements():
 				_send_event(rec, &"tether_attached", args)
+		if z is JammingService:
+			for args: Array in (z as JammingService).announcements():
+				_send_event(rec, &"jammer_switched", args)
 		if z is HazardZone:
 			_send_event(rec, &"hazard_zone_changed", [(z as HazardZone).announcement(), true])
 

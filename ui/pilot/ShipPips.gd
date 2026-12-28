@@ -104,6 +104,8 @@ func _draw() -> void:
 			r = own_pip_radius
 		elif ship.is_in_group("player_fleet"):
 			col = UITokens.TAC_ACCENT
+		elif PlayerState.jam_masked(ship):
+			col = UITokens.JAM_UNKNOWN
 		elif ship.is_in_group("enemies"):
 			col = UITokens.STATUS_DANGER
 		else:
@@ -121,6 +123,11 @@ func _draw() -> void:
 		if ring.a > 0.0:
 			ring.a *= _alpha
 			draw_arc(p, ring_radius, 0.0, TAU, 32, ring, ring_width, true)
+	for w: Vector3 in PlayerState.jam_decoys():   # system-jamming.md §7
+		if not cam.is_position_behind(w):
+			var dc := UITokens.JAM_UNKNOWN
+			dc.a *= _alpha
+			draw_circle(cam.unproject_position(w), pip_radius, dc)
 
 
 ## F4: leader → remaining waypoints → destination, full opacity at any zoom.

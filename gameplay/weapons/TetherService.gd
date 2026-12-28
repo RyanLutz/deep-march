@@ -76,7 +76,7 @@ func _on_impact(point: Vector3, weapon_id: String, owner_id: int, target: Node) 
 			return
 		for hp: HardpointComponent in ship.get_hardpoints():
 			if hp.hardpoint_id == h["hp_id"] and tether_of(ship, hp.hardpoint_id) == null:
-				if body is Ship and (body as Ship).active_shield() > 0.0:
+				if body is Ship and ((body as Ship).active_shield() > 0.0 or (body as Ship).faction == ship.faction):
 					_bus.tether_ended.emit(ship, hp.hardpoint_id, &"bounced")
 				else:
 					_attach(ship, hp, body, point, ContentRegistry.get_weapon(weapon_id))
@@ -117,7 +117,7 @@ func _on_tractor_toggle(ship_id: int) -> void:
 	if mounts.is_empty():
 		return
 	var why := &"sensors"
-	if ship.system_on(&"sensors") and ship.system_on(&"weapons"):
+	if ship.has_lock() and ship.system_on(&"weapons"):
 		why = &"no_target"
 		var body := _pick(ship)
 		if body != null:
@@ -217,8 +217,8 @@ func _physics_process(delta: float) -> void:
 		var why := _end_reason(t)
 		if why == &"" and not t.owner.drain_power(t.stat("power_draw_per_sec"), delta):
 			why = &"no_power"
-		if why == &"" and t.def.archetype == "tractor" and not t.owner.system_on(&"sensors"):
-			why = &"sensors"   # §3: sensors off drops the lock
+		if why == &"" and t.def.archetype == "tractor" and not t.owner.has_lock():
+			why = &"sensors"   # §3: sensors off (or jammed, system-jamming.md §7) drops the lock
 		if why == &"":
 			if t.body is Ship and t.stat("disruption_per_sec") > 0.0:
 				var target := t.body as Ship

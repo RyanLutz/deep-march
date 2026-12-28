@@ -37,3 +37,4 @@ engine_color = Color(1, 0.5, 0.15, 1)
 culture = "frontier"
 name_vocabulary = {}
 default_stance = "hostile"
+doctrines = {"boarders": "rust_warlords"}

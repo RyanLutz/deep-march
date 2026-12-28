@@ -44,6 +44,13 @@ var location_pips: Dictionary = {}
 var scanned_objects: Dictionary = {}
 ## Positions of the scans in this location: they mark ore bodies (SiteBody.is_scanned, system-mining.md §4.6).
 var ore_scans: Array = []
+## Jamming (system-jamming.md §7): the own ship's jammed level and the running jammers of the shown
+## location (ship → radius). Client HUD only.
+var jam_level: int = 0
+var jammers: Dictionary = {}
+var _decoys: Array = []      # world points of the decoy pips
+var _decoy_at := -1.0e9      # msec of the last decoy roll
+const _JAM_CFG: JammingConfig = preload("res://data/jamming_config.tres")
 
 func _ready() -> void:
 	_event_bus = GameEventBus
@@ -59,6 +66,17 @@ func _ready() -> void:
 	_event_bus.site_discovered.connect(func(_peer: int, _loc: StringName, key: String, _xp: int) -> void:
 		visible_sites[key] = true)
 	_event_bus.system_map_toggled.connect(func(open: bool) -> void: _map_open = open)
+	_event_bus.ship_jam_level_changed.connect(func(ship: Node, level: int) -> void:
+		if ship == active_ship:
+			jam_level = level)
+	_event_bus.jammer_switched.connect(func(ship: Node, on: bool, radius_m: float) -> void:
+		if on:
+			jammers[ship] = radius_m
+		else:
+			jammers.erase(ship))
+	_event_bus.player_ship_changed.connect(func(_s: Node) -> void:
+		jam_level = 0
+		jammers.clear())
 	_event_bus.ore_mined.connect(func(_ship: Node, body: Node, _good: StringName, left: int) -> void:
 		if body is SiteBody and (body as SiteBody).is_replica():
 			(body as SiteBody).look["units"] = left)
@@ -108,6 +126,47 @@ func client_set_controlled(net_id: int) -> void:
 		clear_active_ship()
 	else:
 		set_active_ship(ship)
+
+
+# ─── Jamming view (system-jamming.md §7) ─────────────────────────────────────
+
+## True when the HUD must draw `ship` as an unknown pip: the own ship is jammed and `ship` (not own)
+## is inside the radius of a running jammer.
+func jam_masked(ship: Node3D) -> bool:
+	if jam_level < 1 or ship == active_ship or ship.is_in_group("player_fleet"):
+		return false
+	for j in jammers.keys():
+		if is_instance_valid(j) and (j as Node3D).global_position.distance_to(ship.global_position) <= float(jammers[j]):
+			return true
+	return false
+
+
+## Decoy pips (world points) while the own ship is jammed: decoy_count per running jammer inside
+## its radius, rolled again every decoy_shift_sec.
+func jam_decoys() -> Array:
+	if jam_level < 1:
+		return []
+	var now := Time.get_ticks_msec()
+	if now - _decoy_at >= _JAM_CFG.decoy_shift_sec * 1000.0:
+		_decoy_at = now
+		_decoys.clear()
+		for j in jammers.keys():
+			if not is_instance_valid(j):
+				continue
+			for i in _JAM_CFG.decoy_count:
+				var a := randf() * TAU
+				_decoys.append((j as Node3D).global_position + Vector3(cos(a), 0.0, sin(a)) * sqrt(randf()) * float(jammers[j]))
+	return _decoys
+
+
+## Running jammers whose source the own ship can see as a bearing: [Node3D, ...].
+func jam_sources() -> Array:
+	var own := active_ship
+	if own == null:
+		return []
+	return jammers.keys().filter(func(j: Variant) -> bool:
+		return is_instance_valid(j) and j != own and not (j as Node).is_in_group("player_fleet") \
+			and (j as Node3D).global_position.distance_to(own.global_position) <= _JAM_CFG.source_factor * float(jammers[j]))
 
 
 # ─── Ship reference ──────────────────────────────────────────────────────────

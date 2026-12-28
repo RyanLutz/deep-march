@@ -22,6 +22,10 @@ var phase_time := 0.0
 var phase_dir := Vector3.BACK
 var retreating := false
 var charges: Dictionary = {}   # order key → fixed goal of an OrderCharge, this phase
+var memo: Dictionary = {}      # order key → anything an order keeps for this phase only
+var interaction_results: Dictionary = {}   # "<target net_id>/<interaction id>" → last result (system-ship_interactions.md)
+var kill_pos := Vector3.ZERO   # where the last target died (OrderCollect)
+var has_kill := false
 
 var _initial := 0
 var _bus: LocationEventBus
@@ -30,6 +34,8 @@ var _slots: Array = []
 var _t := 0.0
 var _sent: Dictionary = {}        # order key → [kind, ids, goal]
 var _leaving: Dictionary = {}     # ship_id → start position of its withdraw
+var _tractor: Dictionary = {}     # ship_id → hardpoint id of its locked tractor beam
+var _groups_sent: Dictionary = {} # ship_id → fire groups last sent
 var _perf: Node
 
 
@@ -55,6 +61,17 @@ func _ready() -> void:
 	_reg = EntityRegistry.of(self)
 	_bus.contact_changed.connect(_on_contact_changed)
 	_bus.ship_destroyed.connect(_on_ship_destroyed)
+	_bus.interaction_resolved.connect(func(ship: Node, gid: int, id: StringName, result: StringName) -> void:
+		if gid == group_id:
+			interaction_results["%d/%s" % [EntityRegistry.id_of(ship), id]] = result)
+	_bus.tether_attached.connect(func(ship: Node, hp_id: String, _b: Node, _a: Vector3, _p: Vector3, weapon_id: String) -> void:
+		var def := ContentRegistry.get_weapon(weapon_id)
+		if def != null and def.archetype == "tractor" and EntityRegistry.id_of(ship) in ship_ids:
+			_tractor[EntityRegistry.id_of(ship)] = hp_id)
+	_bus.tether_ended.connect(func(ship: Node, hp_id: String, _why: StringName) -> void:
+		var id := EntityRegistry.id_of(ship)
+		if _tractor.get(id, "") == hp_id:
+			_tractor.erase(id))
 	var path := "res://content/formations/%s/formation.tres" % doctrine.formation
 	if ResourceLoader.exists(path):
 		_slots = (ResourceLoader.load(path) as FormationData).slots
@@ -67,6 +84,8 @@ func _ready() -> void:
 		var ai := s.get_node_or_null("AIController") as AIController
 		if ai != null:
 			ai.join_group(group_id, doctrine.fire_on_the_move)
+		if doctrine.collects_loot:
+			s.add_to_group("looters")   # TradeEncounters picks loot up for them (system-cargo_demand.md §5)
 
 
 func _physics_process(delta: float) -> void:
@@ -113,7 +132,9 @@ func _think() -> void:
 	var groups := _by_role(tactic, phase)
 	for role: StringName in phase.orders:
 		if groups.has(role):
-			(phase.orders[role] as CommanderOrder).issue(self, role, groups[role])
+			var order := phase.orders[role] as CommanderOrder
+			order.issue(self, role, groups[role])
+			_tools(order, groups[role])
 
 
 ## Give up the fight and leave the location (retreat condition, or the director ends a raid).
@@ -121,6 +142,7 @@ func withdraw() -> void:
 	retreating = true
 	tactic = null
 	phase = null
+	_tools(null, members())
 
 
 # ─── Group state (read by orders and conditions) ───────────────────────────
@@ -198,6 +220,59 @@ func first_of_role(role: StringName) -> Ship:
 		if _role_of(s, tactic) == role:
 			return s
 	return null
+
+
+## Result of the last interaction `id` with the target (&"" = none yet).
+func interaction_result(id: StringName) -> StringName:
+	return interaction_results.get("%d/%s" % [focus_id, id], &"")
+
+
+## Cargo value of the target (ConditionTargetCargo).
+func focus_cargo_value() -> int:
+	var t := _reg.get_entity(focus_id) as Ship
+	return TradeEncounters.ship_cargo_value(t) if t != null else 0
+
+
+func focus_ship() -> Ship:
+	return _reg.get_entity(focus_id) as Ship
+
+
+## Loot flotsam within `radius` of the last kill (else of the group centre), nearest first.
+func loot_near(radius: float) -> Array:
+	var c := kill_pos if has_kill else center()
+	var out := _reg.query_radius(&"asteroid", c, radius).filter(func(b: Node) -> bool:
+		return b is SiteBody and not b.is_queued_for_deletion() and not ((b as SiteBody).look.get("loot", {}) as Dictionary).is_empty())
+	out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(c) < b.global_position.distance_to(c))
+	return out
+
+
+## Send the interaction `id` from `ships` to the target (OrderInteract, system-ship_interactions.md §3).
+func request_interaction(ships: Array, id: StringName) -> void:
+	interaction_results.erase("%d/%s" % [focus_id, id])
+	_bus.request_interaction.emit(group_id, _ids(ships), focus_id, faction, id)
+
+
+# ─── Tools (system-ai_commander.md §12): used like a player uses them ─────
+
+## Fire groups, tractor and jammer of `order` (null = all off) for `ships`, sent only on a change.
+func _tools(order: CommanderOrder, ships: Array) -> void:
+	var groups: Array = order.fire_groups if order != null else [1]
+	var change := ships.filter(func(s: Ship) -> bool: return _groups_sent.get(s.net_id, [1]) != groups)
+	if not change.is_empty():
+		for s: Ship in change:
+			_groups_sent[s.net_id] = groups
+		_bus.request_fire_groups.emit(_ids(change), groups)
+	for s: Ship in ships:
+		var jam := order != null and order.jammer
+		if s.jammer_level > 0 and s.jammer_on != jam:
+			_bus.request_jammer_toggle.emit(s.net_id)
+		var lock := order != null and order.tractor and focus_seen()
+		if _tractor.has(s.net_id) != lock and (not lock or _has_tractor(s)):
+			_bus.request_tractor_toggle.emit(s.net_id)   # locks the ship nearest its aim, or releases
+
+
+static func _has_tractor(s: Ship) -> bool:
+	return s.get_hardpoints().any(func(hp: HardpointComponent) -> bool: return hp.get_weapon().archetype == "tractor")
 
 
 # ─── Orders (the same instance-bus signals a player's fleet uses) ──────────
@@ -313,12 +388,16 @@ func _on_contact_changed(ship_id: int, target_id: int, seen: bool) -> void:
 		c.seen_by.erase(ship_id)
 
 
-func _on_ship_destroyed(ship: Node, _pos: Vector3, _faction: String) -> void:
+func _on_ship_destroyed(ship: Node, pos: Vector3, _faction: String) -> void:
+	if ship is Ship and (ship as Ship).net_id in ship_ids:
+		_tractor.erase((ship as Ship).net_id)
 	var id := EntityRegistry.id_of(ship)
 	for c: Dictionary in contacts.values():
 		c.seen_by.erase(id)   # a dead ship sees nothing
 	if contacts.erase(id) and id == focus_id:
 		target_destroyed = true
+		kill_pos = _xz(pos)
+		has_kill = true
 
 
 func _update_contacts() -> void:
@@ -385,11 +464,13 @@ func _enter_phase(id: StringName) -> void:
 	target_destroyed = false
 	_sent.clear()   # another phase may have given these ships other orders since
 	charges.clear()
+	memo.clear()
 	if phase == null:
 		tactic = null
 		var ids := _ids(members())
 		_leaving.clear()
 		_bus.request_tactical_stop.emit(ids)
+		_tools(null, members())
 		return
 	var from := center() - (focus_pos() if has_focus() else Vector3.ZERO)
 	phase_dir = from.normalized() if from.length() > 0.001 else Vector3.BACK

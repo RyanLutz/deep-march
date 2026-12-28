@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Jammer (Capital)"
+description = "Level 4 jammer: adds no warp charge for hostile ships inside the radius."
+category = "sensor"
+size = "large"
+stats = {"jammer_level": 4, "jammer_radius_m": 6000.0, "jammer_power_per_sec": 25.0}
+power_draw = 16.0
+mass = 200.0
+price = 40000
