@@ -24,6 +24,8 @@ stats = {
 "damping": 2500,
 "reel_speed_mps": 15,
 "reel_force": 60000,
+"brake_sec": 0.15,
+"retract_speed_mps": 100,
 "disruption_per_sec": 0.3
 }
 assets = {

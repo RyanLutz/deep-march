@@ -4,3 +4,9 @@
 
 [resource]
 script = ExtResource("1")
+hook_miss_grace_sec = 0.05
+cable_points = 32
+cable_iterations = 12
+cable_damping_per_sec = 6.0
+cable_kick_m = 0.03
+cable_smoothing = 0.5

@@ -23,7 +23,9 @@ stats = {
 "stiffness": 4000,
 "damping": 2500,
 "reel_speed_mps": 15,
-"reel_force": 60000
+"reel_force": 60000,
+"brake_sec": 0.15,
+"retract_speed_mps": 100
 }
 assets = {
 "model": "../pulse_laser-small/pulse_laser-small.glb"

@@ -59,25 +59,38 @@ func _ready() -> void:
 	_event_bus.ship_spawned.connect(_on_ship_spawned)
 	_event_bus.shown_location_changed.connect(_on_shown_location_changed)
 	_event_bus.tether_attached.connect(_on_tether_attached)
+	_event_bus.tether_hook.connect(_on_tether_hook)
 
 	_build_pools()
 
 
-## Cable or beam line (system-tethers_and_disruption.md §10). The view frees itself on tether_ended.
+## Cable or beam line (system-tethers_and_disruption.md §6, §10). One view per hardpoint: it flies with the hook,
+## holds on attach, and frees itself on tether_ended or at the end of a retract.
 func _on_tether_attached(ship: Node, hp_id: String, body: Node, anchor: Vector3, point: Vector3, weapon_id: String) -> void:
+	var view := _tether_view(ship, hp_id, weapon_id)
+	if view != null:
+		view.attach(body as Node3D, anchor, point)
+
+
+func _on_tether_hook(ship: Node, hp_id: String, weapon_id: String, state: StringName, point: Vector3, velocity: Vector3) -> void:
+	var view := _tether_view(ship, hp_id, weapon_id)
+	if view != null:
+		view.hook(state, point, velocity)
+
+
+func _tether_view(ship: Node, hp_id: String, weapon_id: String) -> TetherView:
 	if ship == null or DisplayServer.get_name() == "headless":
-		return
-	var old := ship.get_node_or_null("Tether_" + hp_id)
-	if old != null:   # sent again when this peer enters the location
-		old.free()
-	var view := TetherView.new()
-	view.name = "Tether_" + hp_id
-	view.hardpoint_id = hp_id
-	view.body = body as Node3D
-	view.anchor = anchor
-	view.point = point
-	view.setup(weapon_id)
-	ship.add_child(view)
+		return null
+	var view := ship.get_node_or_null("Tether_" + hp_id) as TetherView
+	if view == null or view.is_queued_for_deletion():
+		if view != null:
+			view.name = "Tether_old"   # frees this frame; the new view takes the name
+		view = TetherView.new()
+		view.name = "Tether_" + hp_id
+		view.hardpoint_id = hp_id
+		view.setup(weapon_id)
+		ship.add_child(view)
+	return view
 
 
 func _process(delta: float) -> void:

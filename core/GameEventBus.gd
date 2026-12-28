@@ -75,7 +75,8 @@ signal station_window_toggled(open: bool)                                       
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)      # [G owner] server DockingService → owner of the ship
 signal tether_attached(ship: Node, hardpoint_id: String, body: Node, anchor: Vector3, point: Vector3, weapon_id: String) # [mirror]
 signal tether_ended(ship: Node, hardpoint_id: String, reason: StringName)         # [mirror]
-signal tether_tension(ship: Node, hardpoint_id: String, ratio: float)             # [mirror owner]
+signal tether_tension(ship: Node, hardpoint_id: String, ratio: float, length_m: float) # [mirror]
+signal tether_hook(ship: Node, hardpoint_id: String, weapon_id: String, state: StringName, point: Vector3, velocity: Vector3) # [mirror]
 signal system_state_changed(ship: Node, system: StringName, state: StringName)    # [mirror owner]
 signal request_tractor_toggle(ship_id: int)                                       # [G→I] InputManager → RequestRouter
 signal request_tether_release(ship_id: int)                                       # [G→I] InputManager → RequestRouter

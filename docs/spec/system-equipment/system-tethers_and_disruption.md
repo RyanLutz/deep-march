@@ -1,5 +1,5 @@
 # Tethers and System Disruption — System Specification
-*Tier 2 — System Authority. Status: APPROVED 2026-12-26. Phases E1 to E4 built 2026-12-26; the user test of E4 is open.*
+*Tier 2 — System Authority. Status: APPROVED 2026-12-26. Phases E1 to E4 built 2026-12-26; the user test of E4 is open. Cable flight, retract and slack (§6) built 2026-12-28.*
 
 Related: `system-weapons_and_projectiles.md`, `phase-damage_resolution.md`, `system-physics`, `system-loadout.md`,
 `system-ship_identification.md`, `docs/ideas/weapons-and-equipment.md`, `docs/ideas/towing.md`.
@@ -105,6 +105,29 @@ same call: `disrupt(system, amount)`.
 - After a break or release it waits `reload_sec`, then it can fire again.
 - **Electrified grapple:** a second item. While attached it adds disruption per second to all systems of the target.
 
+**Cable flight, retract and slack (user, 2026-12-28).** General for every fired tether (`archetype` `grapple`); no
+weapon or faction cases.
+
+- While the hook flies, a cable pays out from the launcher to the hook and is visible.
+- The hook flies `projectile_lifetime` (the time to reach `range`). If it hits nothing, it stops there: max range.
+- A hook that stops at max range, bounces off a shield, or hits a body it cannot hold **reels back** at
+  `retract_speed_mps`. The launcher is busy from the shot until the hook is back. Then it can fire again (no
+  `reload_sec` for a miss). A miss costs the flight and the retract time.
+- On a hit the reel cannot brake at once: for `brake_sec` it keeps paying out, from `muzzle_speed` down to 0. The extra
+  cable is slack and bunches up. No reel while it brakes. The cable pulls only when it is stretched past its length.
+- Cable length never passes `range`. The player or AI reels in (hold fire) to take up the slack before it pulls.
+- The server holds the hook state. Clients see the flight and retract through `tether_hook` and the cable length
+  through `tether_tension` (§9).
+- The cable view is visual only: its own points on the XZ plane (Verlet, `data/tether_config.tres` `cable_*`), pinned
+  to the muzzle and the hook. No joints, no soft body, no physics bodies. The cable spring (above) stays the only
+  force. Godot has no rope node.
+
+| Stat (weapon) | Meaning |
+|---|---|
+| `brake_sec` | the reel pays out this long after a hit |
+| `retract_speed_mps` | reel-back speed of a hook that missed or bounced |
+| `projectile_lifetime` | hook flight time; `range` / `muzzle_speed` |
+
 ## 7. Tractor beam
 
 - The player selects a target and presses `tractor_toggle` (**(proposal)** key T). It locks at once.
@@ -125,7 +148,9 @@ Choices made at build time, not yet approved:
 - **(proposal)** `tractor_toggle` releases only tractor beams. `tether_release` releases all tethers of the ship.
 - **(proposal)** A hook or lock counts as an attack (`ship_damaged` with amount 0).
 - **(proposal)** Cable length is the distance at attach, from `reel_min_m` to `range_m`.
-- **(proposal)** `reload_sec` also applies to a hook that misses.
+- ~~`reload_sec` also applies to a hook that misses.~~ Replaced 2026-12-28 (user): a missed hook reels back (§6).
+- A hook miss is detected `hook_miss_grace_sec` (config) after its flight time, so an impact in the last physics step
+  still counts.
 - **(proposal)** The owner's own lasers do not cut its cable. A laser passes through a cable. A hit within
   `cut_end_margin_m` of a cable end does not count.
 - **(proposal)** `weapons` off: no fire, no reel, no new lock; an attached tether stays. `sensors` off also drops a
@@ -147,11 +172,14 @@ Choices made at build time, not yet approved:
 |---|---|
 | `tether_attached(owner, hardpoint_id, body)` | a hook or beam took hold |
 | `tether_ended(owner, hardpoint_id, reason)` | released, broken, cut, bounced, no power, lost, warp, refused lock |
-| `tether_tension(owner, hardpoint_id, ratio)` | cable tension, to the owner, `tension_report_hz` |
+| `tether_tension(owner, hardpoint_id, ratio, length_m)` | cable tension and cable length, to all, `tension_report_hz` |
+| `tether_hook(owner, hardpoint_id, weapon_id, state, point, velocity)` | hook `fired` (point = muzzle, velocity = hook velocity) or `retract` (point = where the hook stopped) |
 | `system_state_changed(ship, system, state)` | normal, sporadic or disabled |
 
 As built, `tether_attached` also carries the hook point and the weapon id. These signals and
-`system_state_changed` are mirrored to `GameEventBus` for the client.
+`system_state_changed` are mirrored to `GameEventBus` for the client. A bounce sends `tether_hook` `retract`, then
+`tether_ended` `bounced`; the cable view stays until its retract ends. A miss sends only `tether_hook` `retract`.
+`request_tether` carries the hook origin and velocity (2026-12-28).
 
 Player input goes through `GameEventBus` requests and the `RequestRouter` ownership check.
 

@@ -62,9 +62,24 @@ func _run() -> void:
 	if _shots == "":
 		return
 
+	# A miss: the cable pays out, the hook stops at max range and reels back. The HUD is hidden for these pictures.
+	_hud(false)
+	var empty := ship.global_position - ahead * 80.0   # behind: no target there, a miss
+	await _click_at(empty, MOUSE_BUTTON_LEFT)
+	_expect(_views() == 1, "the cable flies with the hook")
+	await _shot("0_flight")
+	await _sec(2.0)
+	_expect(_views() == 1, "a missed hook reels back")
+	await _shot("0_retract")
+	await _sec(3.0)
+	_expect(_views() == 0, "the cable is back")
+
 	await _click(_targets[0], MOUSE_BUTTON_LEFT)
-	await _sec(1.0)
+	await _sec(0.4)
+	await _shot("1_slack")
+	await _sec(0.6)
 	_expect(_views() == 1, "left mouse attaches the cable")
+	_hud(true)
 	_targets[0].apply_central_impulse(ahead * 25.0 * _targets[0].mass)
 	await _sec(1.0)
 	await _shot("1_cable")
@@ -97,6 +112,12 @@ func _run() -> void:
 	get_tree().quit(1 if _fail else 0)
 
 
+func _hud(on: bool) -> void:
+	for kind: String in ["PilotHUD", "NetPanel"]:
+		for hud: Control in get_tree().root.find_children("*", kind, true, false):
+			hud.visible = on
+
+
 func _views() -> int:
 	return PlayerState.get_active_ship().find_children("*", "TetherView", false, false).size()
 
@@ -111,6 +132,19 @@ func _aim(target: Ship) -> void:
 
 func _click(target: Ship, button: MouseButton) -> void:
 	await _aim(target)
+	await _press(button)
+
+
+## Puts the mouse on a world point, waits for the ship to turn, then clicks.
+func _click_at(at: Vector3, button: MouseButton) -> void:
+	var end := Time.get_ticks_msec() + 2500
+	while Time.get_ticks_msec() < end:
+		get_viewport().warp_mouse(get_viewport().get_camera_3d().unproject_position(at))
+		await get_tree().process_frame
+	await _press(button)
+
+
+func _press(button: MouseButton) -> void:
 	for pressed in [true, false]:
 		var e := InputEventMouseButton.new()
 		e.button_index = button

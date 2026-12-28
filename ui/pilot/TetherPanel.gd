@@ -29,7 +29,7 @@ func _ready() -> void:
 	GameEventBus.player_ship_changed.connect(_bind)
 	GameEventBus.tether_attached.connect(_on_attached)
 	GameEventBus.tether_ended.connect(_on_ended)
-	GameEventBus.tether_tension.connect(func(ship: Node, hp_id: String, ratio: float) -> void:
+	GameEventBus.tether_tension.connect(func(ship: Node, hp_id: String, ratio: float, _length: float) -> void:
 		if ship == _ship and _tethers.get(hp_id) is StatBar:
 			(_tethers[hp_id] as StatBar).set_ratio(ratio))
 	GameEventBus.system_state_changed.connect(_on_system_state)

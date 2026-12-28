@@ -4763,3 +4763,13 @@ User chose "All signatures": jamming and cargo demand approved and built, then t
 - AI fire (system-ai_behavior.md §7): a fire group fires only when the target is within the longest range of its weapons (before, grapples fired at 700 m and reloaded 4 s). Spec updated: yes.
 - PhysicsMotionCheck: the Corsair Sloop / Skiff hits were not loot contact (no overlap, no contact, loot 47 m away). The automatic centre of mass (physics spec §4) lies 3.12 m from the Sloop origin; the origin moves by ω × r while the ship turns (error = ω · 3.12 m · dt to 3 digits). The check now samples the centre of mass; tolerances unchanged. Also clears the FlightCheck hits (361 to 0). Spec updated: yes (physics spec runtime guard).
 - Not changed (needs user approval, it changes a bound): spin hits at a cruise switch (max_torque 4800 to 1200 in the frame the AIPilot turns cruise on; the torque of that frame was computed under the old cap). Spec updated: no.
+
+## 2026-12-28 — Grapple cable flight, retract and slack
+
+User approved (tethers spec §6 "Cable flight, retract and slack"), general for every fired tether:
+- The cable is visible and pays out while the hook flies. A hook that hits nothing stops at max range (`projectile_lifetime`), a bounced hook or one that hits nothing it can hold also reels back at `retract_speed_mps`; the launcher is busy until it is back. A miss no longer costs `reload_sec` (replaces the old proposal). Spec updated: yes.
+- On a hit the reel pays out for `brake_sec` (muzzle speed down to 0): slack that bunches up; no reel while it brakes; cable length never past `range`. Hold fire reels the slack in (player and AI, unchanged reel). Spec updated: yes.
+- Numbers in data: weapon stats `brake_sec` 0.15, `retract_speed_mps` 100 (both grapples); `data/tether_config.tres` `hook_miss_grace_sec` 0.05 (replaces the hard-coded `+ 0.1`), `cable_points` 32, `cable_iterations` 12, `cable_damping_per_sec` 6, `cable_kick_m` 0.03, `cable_smoothing` 0.5. The `1.0` lifetime default in TetherService is gone (it uses the weapon's resolved `projectile_lifetime`). Spec updated: yes.
+- Cable view: TetherView simulates its own Verlet points on the XZ plane, pinned to muzzle and hook, visual only (Godot has no rope node; no joints, soft bodies or new bodies). The cable spring stays the only force. Spec updated: yes.
+- Signals: new `tether_hook(ship, hardpoint_id, weapon_id, state, point, velocity)` [I+M] (`fired` / `retract`); `tether_tension` gains `length_m` and goes to all peers (was owner only) so replicas see slack; `request_tether` carries the hook origin and velocity. SIGNAL_CATALOG and game_event_bus spec updated. Spec updated: yes.
+- Motion lines: none new.

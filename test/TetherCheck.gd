@@ -8,6 +8,8 @@ const MOUNT := "donut_hp_wing_port"
 var _fails := 0
 var _ended: Array = []      # [ship, reason]
 var _attached: Array = []   # [ship, body]
+var _hooks: Array = []      # [ship, state, point]
+var _requests := 0          # request_tether count
 var _factory: ShipFactory
 var _bus: LocationEventBus
 var _service: TetherService
@@ -62,8 +64,10 @@ func _gun(s: Ship) -> HardpointComponent:
 
 ## Fires the grapple of `s` at `at` and waits for the hook to hit or bounce.
 func _fire(s: Ship, at: Vector3) -> void:
+	await _until(func() -> bool: return not _gun(s).get_weapon().tethered, 600)   # a missed hook reels back first
 	_attached.clear()
 	_ended.clear()
+	_hooks.clear()
 	_gun(s).get_weapon()._fire_cooldown = 0.0
 	s.power_current = s.power_capacity
 	s.input_aim_target = at
@@ -78,6 +82,22 @@ func _tether(s: Ship) -> TetherService.Tether:
 	return _service.tether_of(s, MOUNT)
 
 
+## Cable slack of `s` (m): length minus the muzzle-to-hook distance.
+func _slack(s: Ship) -> float:
+	var t := _tether(s)
+	var a := _gun(s).get_weapon().get_muzzle_pos()
+	var b := t.body.global_transform * t.anchor
+	return t.length - Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Holds fire until the cable of `s` is taut. True when it got there.
+func _take_slack(s: Ship) -> bool:
+	s.input_fire[1] = true
+	var ok := await _until(func() -> bool: return _tether(s) != null and _slack(s) <= 0.0, 600)
+	s.input_fire[1] = false
+	return ok
+
+
 func _clear(ships: Array) -> void:
 	for s: Node in ships:
 		s.queue_free()
@@ -90,10 +110,13 @@ func _ready() -> void:
 	_bus = LocationEventBus.of(self)
 	_bus.tether_ended.connect(func(ship: Node, _hp: String, why: StringName) -> void: _ended.append([ship, why]))
 	_bus.tether_attached.connect(func(ship: Node, _hp: String, body: Node, _a: Vector3, _p: Vector3, _w: String) -> void: _attached.append([ship, body]))
+	_bus.tether_hook.connect(func(ship: Node, _hp: String, _w: String, state: StringName, at: Vector3, _v: Vector3) -> void: _hooks.append([ship, state, at]))
+	_bus.request_tether.connect(func(_o: int, _hp: String, _w: String, _at: Vector3, _v: Vector3) -> void: _requests += 1)
 	await _frames(3)
 	_service = find_children("*", "TetherService", true, false)[0]
 
 	await _grapple()
+	await _miss()
 	await _cut()
 	await _electric()
 	await _tractor()
@@ -111,11 +134,24 @@ func _grapple() -> void:
 	b.shield_hp = 50.0
 	await _fire(a, b.position)
 	_expect(_ended.size() == 1 and _ended[0][1] == &"bounced" and _tether(a) == null, "shield bounces the hook: %s" % [_ended])
+	_expect(_hooks.size() == 2 and _hooks[1][1] == &"retract" and _gun(a).get_weapon().tethered,
+			"a bounced hook reels back, the launcher stays busy: %s" % [_hooks])
 	b.shield_hp = 0.0
 
 	await _fire(a, b.global_position)
 	_expect(_tether(a) != null and _attached[0][1] == b, "hook attaches without a shield")
 	_expect(_gun(a).get_weapon().tethered, "launcher is busy")
+
+	# Slack: the reel brakes after the hit, so the cable keeps paying out, never past range.
+	var at_hit := _tether(a).length
+	await _frames(int(ceilf(float(ContentRegistry.get_weapon("grapple-small").stats["brake_sec"]) * Engine.physics_ticks_per_second)) + 2)
+	_expect(_tether(a).length > at_hit + 5.0 and _slack(a) > 5.0 and _tether(a).tension == 0.0,
+			"the reel pays out after the hit: slack %.1f m (%.1f -> %.1f m)" % [_slack(a), at_hit, _tether(a).length])
+	_expect(_tether(a).length <= float(ContentRegistry.get_weapon("grapple-small").stats["range"]), "cable length within range")
+	var slack_len := _tether(a).length
+	await _frames(30)
+	_expect(_tether(a).length == slack_len, "the slack stays until the owner reels")
+	_expect(await _take_slack(a), "hold fire takes the slack in: %.1f m" % _slack(a))
 
 	# Equal and opposite: the total momentum stays while the cable pulls.
 	b.apply_central_impulse(Vector3(0, 0, -8) * b.mass)
@@ -159,6 +195,31 @@ func _grapple() -> void:
 	await _frames(3)
 	_expect(_tether(c) == null and _ended.back()[1] == &"lost", "target gone")
 	await _clear([a, b, c])
+
+
+## A hook that hits nothing stops at range and reels back; the launcher cannot fire until it is back.
+func _miss() -> void:
+	var a := await _ship(Vector3(-4000, 0, 0), "grapple-small")
+	var stats := ContentRegistry.get_weapon("grapple-small").stats
+	await _fire(a, a.position + Vector3(0, 0, -1000))
+	var flew := await _until(func() -> bool: return _hooks.size() == 2, 120)
+	var muzzle := _gun(a).get_weapon().get_muzzle_pos()
+	var reach: float = Vector2(_hooks.back()[2].x - muzzle.x, _hooks.back()[2].z - muzzle.z).length() if flew else 0.0
+	_expect(flew and _hooks[0][1] == &"fired" and _hooks[1][1] == &"retract" and absf(reach - float(stats["range"])) < 10.0,
+			"a miss stops at max range and reels back: %s, %.1f m" % [_hooks, reach])
+	_expect(_ended.is_empty() and _tether(a) == null, "a miss is not a tether")
+	# Refire is blocked while it reels back, even with no cooldown.
+	var requests := _requests
+	_gun(a).get_weapon()._fire_cooldown = 0.0
+	a.input_fire[1] = true
+	await _frames(10)
+	_expect(_requests == requests and _gun(a).get_weapon().tethered, "no refire while the hook reels back")
+	var back_frames := float(stats["range"]) / float(stats["retract_speed_mps"]) * Engine.physics_ticks_per_second
+	var back := await _until(func() -> bool: return _requests > requests, int(back_frames) + 30)
+	a.input_fire[1] = false
+	_expect(back, "it fires again once the hook is back")
+	await _frames(5)
+	await _clear([a])
 
 
 func _cut() -> void:
@@ -261,6 +322,8 @@ func _bodies() -> void:
 	await _frames(3)
 	await _fire(a, wall.position)
 	_expect(_tether(a) != null, "hook on a static body")
+	await _frames(15)
+	_expect(await _take_slack(a), "reel on a static body takes the slack")
 	a.apply_central_impulse(Vector3(0, 0, 10) * a.mass)
 	var back := await _until(func() -> bool: return a.linear_velocity.z < 0.0, 300)
 	_expect(back and wall.position == Vector3(16000, 0, -120) and _tether(a) != null, "only the ship moves on a static body: %s" % [_ended])

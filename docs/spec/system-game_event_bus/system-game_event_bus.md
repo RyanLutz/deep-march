@@ -137,7 +137,8 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `request_tether` | I | WeaponComponent → TetherService |
 | `request_tractor_toggle`, `request_tether_release` | G→I | InputManager → RequestRouter (ownership) → TetherService |
 | `tether_attached`, `tether_ended` | I+M | TetherService → EffectsService (TetherView), TetherPanel |
-| `tether_tension` | I+M owner | TetherService → TetherView, TetherPanel |
+| `tether_tension` | I+M | TetherService → TetherView, TetherPanel |
+| `tether_hook` | I+M | TetherService → EffectsService (TetherView) |
 | `request_jammer_toggle` | I | Commander → JammingService (system-jamming.md §7) |
 | `ship_jam_level_changed` | I+M owner | JammingService → PlayerState, TetherPanel |
 | `jammer_switched` | I+M | JammingService → PlayerState |

@@ -20,6 +20,7 @@ class Tether:
 	var length := 0.0        # cable only
 	var line_hp := 0.0
 	var tension := 0.0       # 0..1 of break_force
+	var brake_left := 0.0    # cable only: the reel still pays out (§6 slack)
 
 	func stat(key: String) -> float:
 		return float(def.stats.get(key, 0.0))
@@ -27,7 +28,8 @@ class Tether:
 
 var _bus: LocationEventBus
 var _tethers: Dictionary = {}   # "ship net_id:hardpoint id" -> Tether
-var _hooks: Array = []          # hooks in flight: {owner_id, hp_id, weapon_id, left}
+var _hooks: Array = []          # hooks in flight: {owner_id, hp, weapon_id, origin, velocity, t, life}
+var _retracts: Array = []       # hooks reeling back: {hp, left (m), speed}
 var _report := 0.0
 
 
@@ -57,10 +59,17 @@ func _args(t: Tether) -> Array:
 
 # ─── Attach ──────────────────────────────────────────────────────────────────
 
-func _on_request_tether(owner_id: int, hp_id: String, weapon_id: String) -> void:
-	var def := ContentRegistry.get_weapon(weapon_id)
-	_hooks.append({"owner_id": owner_id, "hp_id": hp_id, "weapon_id": weapon_id,
-		"left": float(def.stats.get("projectile_lifetime", 1.0)) + 0.1})
+func _on_request_tether(owner_id: int, hp_id: String, weapon_id: String, origin: Vector3, velocity: Vector3) -> void:
+	var ship := _bus.registry.get_entity(owner_id) as Ship
+	if ship == null:
+		return
+	for hp: HardpointComponent in ship.get_hardpoints():
+		if hp.hardpoint_id == hp_id:
+			hp.get_weapon().tethered = true   # busy until the hook holds and ends, or is back
+			_hooks.append({"owner_id": owner_id, "hp": hp, "weapon_id": weapon_id, "origin": origin,
+				"velocity": velocity, "t": 0.0, "life": hp.get_weapon().projectile_lifetime})
+			_bus.tether_hook.emit(ship, hp_id, weapon_id, &"fired", origin, velocity)
+			return
 
 
 ## The hook is a ProjectileManager shot: its impact is the attach point.
@@ -70,17 +79,31 @@ func _on_impact(point: Vector3, weapon_id: String, owner_id: int, target: Node) 
 		if h["owner_id"] != owner_id or h["weapon_id"] != weapon_id:
 			continue
 		_hooks.remove_at(i)
-		var ship := _bus.registry.get_entity(owner_id) as Ship
-		var body := target as PhysicsBody3D
-		if ship == null or body == null or body.is_queued_for_deletion():
+		var hp: HardpointComponent = h["hp"]
+		if not is_instance_valid(hp) or not is_instance_valid(hp.owner_ship):
 			return
-		for hp: HardpointComponent in ship.get_hardpoints():
-			if hp.hardpoint_id == h["hp_id"] and tether_of(ship, hp.hardpoint_id) == null:
-				if body is Ship and ((body as Ship).active_shield() > 0.0 or (body as Ship).faction == ship.faction):
-					_bus.tether_ended.emit(ship, hp.hardpoint_id, &"bounced")
-				else:
-					_attach(ship, hp, body, point, ContentRegistry.get_weapon(weapon_id))
+		var ship: Ship = hp.owner_ship
+		var body := target as PhysicsBody3D
+		if body == null or body.is_queued_for_deletion() or tether_of(ship, hp.hardpoint_id) != null:
+			_retract(hp, weapon_id, point)
+		elif body is Ship and ((body as Ship).active_shield() > 0.0 or (body as Ship).faction == ship.faction):
+			_retract(hp, weapon_id, point)
+			_bus.tether_ended.emit(ship, hp.hardpoint_id, &"bounced")
+		else:
+			_attach(ship, hp, body, point, ContentRegistry.get_weapon(weapon_id))
 		return
+
+
+## The hook stopped at `point` without a hold: it reels back; the launcher is busy until it is back (§6).
+func _retract(hp: HardpointComponent, weapon_id: String, point: Vector3) -> void:
+	var w := hp.get_weapon()
+	_bus.tether_hook.emit(hp.owner_ship, hp.hardpoint_id, weapon_id, &"retract", point, Vector3.ZERO)
+	var speed := float(ContentRegistry.get_weapon(weapon_id).stats.get("retract_speed_mps", 0.0))
+	var left := _flat(point - w.get_muzzle_pos()).length()
+	if speed <= 0.0 or left <= 0.0:
+		w.tethered = false
+		return
+	_retracts.append({"hp": hp, "left": left, "speed": speed})
 
 
 func _attach(ship: Ship, hp: HardpointComponent, body: PhysicsBody3D, point: Vector3, def: WeaponDefinition) -> void:
@@ -92,7 +115,8 @@ func _attach(ship: Ship, hp: HardpointComponent, body: PhysicsBody3D, point: Vec
 	t.anchor = body.global_transform.affine_inverse() * point
 	if def.archetype == "grapple":
 		t.line_hp = t.stat("line_hp")
-		t.length = clampf(_flat(point - hp.get_weapon().get_muzzle_pos()).length(), CFG.reel_min_m, maxf(t.stat("range"), CFG.reel_min_m))
+		t.length = clampf(_flat(point - hp.get_weapon().get_muzzle_pos()).length(), CFG.reel_min_m, _max_length(t))
+		t.brake_left = t.stat("brake_sec")
 	hp.get_weapon().tethered = true
 	_tethers["%d:%s" % [ship.net_id, hp.hardpoint_id]] = t
 	_bus.tether_attached.emit.callv(_args(t))
@@ -202,9 +226,21 @@ func _end(key: String, why: StringName) -> void:
 
 func _physics_process(delta: float) -> void:
 	for i in range(_hooks.size() - 1, -1, -1):
-		_hooks[i]["left"] -= delta
-		if _hooks[i]["left"] <= 0.0:
-			_hooks.remove_at(i)   # missed
+		var h: Dictionary = _hooks[i]
+		h["t"] += delta
+		if not is_instance_valid(h["hp"]) or not is_instance_valid((h["hp"] as HardpointComponent).owner_ship):
+			_hooks.remove_at(i)
+		elif h["t"] > h["life"] + CFG.hook_miss_grace_sec:
+			_hooks.remove_at(i)   # missed: it stopped at max range
+			_retract(h["hp"], h["weapon_id"], h["origin"] + h["velocity"] * h["life"])
+	for i in range(_retracts.size() - 1, -1, -1):
+		var r: Dictionary = _retracts[i]
+		r["left"] -= r["speed"] * delta
+		if not is_instance_valid(r["hp"]):
+			_retracts.remove_at(i)
+		elif r["left"] <= 0.0:
+			_retracts.remove_at(i)
+			(r["hp"] as HardpointComponent).get_weapon().tethered = false
 	if _tethers.is_empty():
 		return
 	PerformanceMonitor.begin("Physics.tethers")
@@ -227,7 +263,7 @@ func _physics_process(delta: float) -> void:
 		if why != &"":
 			_end(key, why)
 		elif report and t.def.archetype == "grapple":
-			_bus.tether_tension.emit(t.owner, t.hp.hardpoint_id, t.tension)
+			_bus.tether_tension.emit(t.owner, t.hp.hardpoint_id, t.tension, t.length)
 	PerformanceMonitor.end("Physics.tethers")
 
 
@@ -238,7 +274,10 @@ func _cable(t: Tether, delta: float) -> StringName:
 	var d := a.distance_to(b)
 	var n := (b - a) / maxf(d, 0.001)
 	var break_force := t.stat("break_force")
-	if t.owner.system_on(&"weapons") and t.tension * break_force < t.stat("reel_force") and t.hp.should_fire(t.owner.input_fire):
+	if t.brake_left > 0.0:   # §6: the reel still pays out after the hit, from muzzle speed down to 0
+		t.length = minf(_max_length(t), t.length + t.stat("muzzle_speed") * t.brake_left / t.stat("brake_sec") * delta)
+		t.brake_left -= delta
+	elif t.owner.system_on(&"weapons") and t.tension * break_force < t.stat("reel_force") and t.hp.should_fire(t.owner.input_fire):
 		t.length = maxf(CFG.reel_min_m, t.length - t.stat("reel_speed_mps") * delta)
 	var force := 0.0
 	if d > t.length:
@@ -253,6 +292,10 @@ func _cable(t: Tether, delta: float) -> StringName:
 		_push(t.owner, n * force, a)
 		_push(t.body, -n * force, b)
 	return &""
+
+
+static func _max_length(t: Tether) -> float:
+	return maxf(t.stat("range"), CFG.reel_min_m)
 
 
 ## Constant force toward the hold distance, damped near it. Returns an end reason.
