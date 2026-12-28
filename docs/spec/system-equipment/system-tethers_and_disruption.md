@@ -113,6 +113,13 @@ weapon or faction cases.
 - A hook that stops at max range, bounces off a shield, or hits a body it cannot hold **reels back** at
   `retract_speed_mps`. The launcher is busy from the shot until the hook is back. Then it can fire again (no
   `reload_sec` for a miss). A miss costs the flight and the retract time.
+- **Bounce (user, 2026-12-28).** A hook that hits a body and does not hold (raised shield, own faction, a body it
+  cannot hold, a hardpoint that already holds a tether) bounces off. It glances away at the reflected angle (normal =
+  from the body centre to the impact point), at `bounce_speed_ratio` x its impact speed. It coasts `bounce_sec`, its
+  speed falling linearly to 0; the reel pays out with it, so the cable is slack. Then it reels back as above. The
+  launcher stays busy from the shot until the hook is back. The hook never passes `range` from the muzzle. A shield
+  flashes through the normal hit path (`shield_hit`, `projectile_hit` `shield`); the bounce adds no effect of its own.
+  Values: `data/tether_config.tres` `bounce_*`. Visual and timing only: no physics body, no force.
 - On a hit the reel cannot brake at once: for `brake_sec` it keeps paying out, from `muzzle_speed` down to 0. The extra
   cable is slack and bunches up. No reel while it brakes. The cable pulls only when it is stretched past its length.
 - Cable length never passes `range`. The player or AI reels in (hold fire) to take up the slack before it pulls.
@@ -173,12 +180,13 @@ Choices made at build time, not yet approved:
 | `tether_attached(owner, hardpoint_id, body)` | a hook or beam took hold |
 | `tether_ended(owner, hardpoint_id, reason)` | released, broken, cut, bounced, no power, lost, warp, refused lock |
 | `tether_tension(owner, hardpoint_id, ratio, length_m)` | cable tension and cable length, to all, `tension_report_hz` |
-| `tether_hook(owner, hardpoint_id, weapon_id, state, point, velocity)` | hook `fired` (point = muzzle, velocity = hook velocity) or `retract` (point = where the hook stopped) |
+| `tether_hook(owner, hardpoint_id, weapon_id, state, point, velocity)` | hook `fired` (point = muzzle, velocity = hook velocity), `bounced` (point = impact, velocity = glance velocity) or `retract` (point = where the hook stopped) |
 | `system_state_changed(ship, system, state)` | normal, sporadic or disabled |
 
 As built, `tether_attached` also carries the hook point and the weapon id. These signals and
-`system_state_changed` are mirrored to `GameEventBus` for the client. A bounce sends `tether_hook` `retract`, then
-`tether_ended` `bounced`; the cable view stays until its retract ends. A miss sends only `tether_hook` `retract`.
+`system_state_changed` are mirrored to `GameEventBus` for the client. A bounce sends `tether_hook` `bounced` (and
+`tether_ended` `bounced` for a shield or own-faction ship), then `tether_hook` `retract` after `bounce_sec`; the cable
+view stays until its retract ends. A miss sends only `tether_hook` `retract`.
 `request_tether` carries the hook origin and velocity (2026-12-28).
 
 Player input goes through `GameEventBus` requests and the `RequestRouter` ownership check.

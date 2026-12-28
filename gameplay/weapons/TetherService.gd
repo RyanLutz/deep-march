@@ -29,6 +29,7 @@ class Tether:
 var _bus: LocationEventBus
 var _tethers: Dictionary = {}   # "ship net_id:hardpoint id" -> Tether
 var _hooks: Array = []          # hooks in flight: {owner_id, hp, weapon_id, origin, velocity, t, life}
+var _bounces: Array = []        # hooks glancing off: {hp, weapon_id, point, velocity, left (s)}
 var _retracts: Array = []       # hooks reeling back: {hp, left (m), speed}
 var _report := 0.0
 
@@ -85,13 +86,28 @@ func _on_impact(point: Vector3, weapon_id: String, owner_id: int, target: Node) 
 		var ship: Ship = hp.owner_ship
 		var body := target as PhysicsBody3D
 		if body == null or body.is_queued_for_deletion() or tether_of(ship, hp.hardpoint_id) != null:
-			_retract(hp, weapon_id, point)
+			_bounce(hp, weapon_id, point, h["velocity"], target)
 		elif body is Ship and ((body as Ship).active_shield() > 0.0 or (body as Ship).faction == ship.faction):
-			_retract(hp, weapon_id, point)
+			_bounce(hp, weapon_id, point, h["velocity"], target)
 			_bus.tether_ended.emit(ship, hp.hardpoint_id, &"bounced")
 		else:
 			_attach(ship, hp, body, point, ContentRegistry.get_weapon(weapon_id))
 		return
+
+
+## The hook hit `target` at `point` and does not hold: it glances off at the reflected angle, coasts
+## `bounce_sec` with slack cable, then reels back (§6 bounce). Timing only: no body, no force.
+func _bounce(hp: HardpointComponent, weapon_id: String, point: Vector3, velocity: Vector3, target: Node) -> void:
+	var v := _flat(velocity)
+	var n := _flat(point - (target as Node3D).global_position).normalized() if target is Node3D else Vector3.ZERO
+	if n.dot(v) >= 0.0:   # no usable normal: straight back
+		n = -v.normalized()
+	var glance := (v - 2.0 * v.dot(n) * n) * CFG.bounce_speed_ratio
+	_bus.tether_hook.emit(hp.owner_ship, hp.hardpoint_id, weapon_id, &"bounced", point, glance)
+	if CFG.bounce_sec <= 0.0:
+		_retract(hp, weapon_id, point)
+	else:
+		_bounces.append({"hp": hp, "weapon_id": weapon_id, "point": point, "velocity": glance, "left": CFG.bounce_sec})
 
 
 ## The hook stopped at `point` without a hold: it reels back; the launcher is busy until it is back (§6).
@@ -233,6 +249,21 @@ func _physics_process(delta: float) -> void:
 		elif h["t"] > h["life"] + CFG.hook_miss_grace_sec:
 			_hooks.remove_at(i)   # missed: it stopped at max range
 			_retract(h["hp"], h["weapon_id"], h["origin"] + h["velocity"] * h["life"])
+	for i in range(_bounces.size() - 1, -1, -1):
+		var g: Dictionary = _bounces[i]
+		var ghp: HardpointComponent = g["hp"]
+		if not is_instance_valid(ghp) or not is_instance_valid(ghp.owner_ship):
+			_bounces.remove_at(i)
+			continue
+		# Speed falls linearly to 0; never past range from the muzzle.
+		var m := ghp.get_weapon().get_muzzle_pos()
+		var p: Vector3 = g["point"] + g["velocity"] * (g["left"] / CFG.bounce_sec) * delta
+		var reach := float(ContentRegistry.get_weapon(g["weapon_id"]).stats.get("range", 0.0))
+		g["point"] = Vector3(m.x, p.y, m.z) + _flat(p - m).limit_length(reach)
+		g["left"] -= delta
+		if g["left"] <= 0.0:
+			_bounces.remove_at(i)
+			_retract(ghp, g["weapon_id"], g["point"])
 	for i in range(_retracts.size() - 1, -1, -1):
 		var r: Dictionary = _retracts[i]
 		r["left"] -= r["speed"] * delta

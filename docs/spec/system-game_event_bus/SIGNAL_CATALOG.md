@@ -191,7 +191,7 @@ signal request_tether_release(ship_id: int)                                     
 signal tether_attached(ship: Node, hardpoint_id: String, body: Node, anchor: Vector3, point: Vector3, weapon_id: String) # [I+M] TetherService → EffectsService, TetherPanel
 signal tether_ended(ship: Node, hardpoint_id: String, reason: StringName)         # [I+M] TetherService → TetherView, TetherPanel
 signal tether_tension(ship: Node, hardpoint_id: String, ratio: float, length_m: float) # [I+M] TetherService → TetherView, TetherPanel; tension 0..1 and cable length
-signal tether_hook(ship: Node, hardpoint_id: String, weapon_id: String, state: StringName, point: Vector3, velocity: Vector3) # [I+M] TetherService → EffectsService (TetherView): &"fired" (point = muzzle) or &"retract" (point = hook stop)
+signal tether_hook(ship: Node, hardpoint_id: String, weapon_id: String, state: StringName, point: Vector3, velocity: Vector3) # [I+M] TetherService → EffectsService (TetherView): &"fired" (point = muzzle), &"bounced" (point = impact, velocity = glance) or &"retract" (point = hook stop)
 
 # ─── Jamming (system-jamming.md §7) ─────────────────────────────────────────────
 signal request_jammer_toggle(ship_id: int)                                        # [I] Commander → JammingService (no player key yet)

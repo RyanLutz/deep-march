@@ -8,7 +8,7 @@ const MOUNT := "donut_hp_wing_port"
 var _fails := 0
 var _ended: Array = []      # [ship, reason]
 var _attached: Array = []   # [ship, body]
-var _hooks: Array = []      # [ship, state, point]
+var _hooks: Array = []      # [ship, state, point, velocity]
 var _requests := 0          # request_tether count
 var _factory: ShipFactory
 var _bus: LocationEventBus
@@ -110,7 +110,7 @@ func _ready() -> void:
 	_bus = LocationEventBus.of(self)
 	_bus.tether_ended.connect(func(ship: Node, _hp: String, why: StringName) -> void: _ended.append([ship, why]))
 	_bus.tether_attached.connect(func(ship: Node, _hp: String, body: Node, _a: Vector3, _p: Vector3, _w: String) -> void: _attached.append([ship, body]))
-	_bus.tether_hook.connect(func(ship: Node, _hp: String, _w: String, state: StringName, at: Vector3, _v: Vector3) -> void: _hooks.append([ship, state, at]))
+	_bus.tether_hook.connect(func(ship: Node, _hp: String, _w: String, state: StringName, at: Vector3, v: Vector3) -> void: _hooks.append([ship, state, at, v]))
 	_bus.request_tether.connect(func(_o: int, _hp: String, _w: String, _at: Vector3, _v: Vector3) -> void: _requests += 1)
 	await _frames(3)
 	_service = find_children("*", "TetherService", true, false)[0]
@@ -134,8 +134,7 @@ func _grapple() -> void:
 	b.shield_hp = 50.0
 	await _fire(a, b.position)
 	_expect(_ended.size() == 1 and _ended[0][1] == &"bounced" and _tether(a) == null, "shield bounces the hook: %s" % [_ended])
-	_expect(_hooks.size() == 2 and _hooks[1][1] == &"retract" and _gun(a).get_weapon().tethered,
-			"a bounced hook reels back, the launcher stays busy: %s" % [_hooks])
+	await _bounce(a)
 	b.shield_hp = 0.0
 
 	await _fire(a, b.global_position)
@@ -195,6 +194,41 @@ func _grapple() -> void:
 	await _frames(3)
 	_expect(_tether(c) == null and _ended.back()[1] == &"lost", "target gone")
 	await _clear([a, b, c])
+
+
+## The hook of `a` just bounced: it glances off at the reflected angle, coasts `bounce_sec`, then reels back;
+## the launcher is busy until it is back and the hook stays within range (§6 bounce).
+func _bounce(a: Ship) -> void:
+	var stats := ContentRegistry.get_weapon("grapple-small").stats
+	var cfg: TetherConfig = TetherService.CFG
+	var fired: Vector3 = _hooks[0][3] if _hooks.size() > 0 else Vector3.ZERO
+	var ok: bool = _hooks.size() == 2 and _hooks[0][1] == &"fired" and _hooks[1][1] == &"bounced"
+	var glance: Vector3 = _hooks[1][3] if ok else Vector3.ZERO
+	_expect(ok and glance.dot(fired) < 0.0 and absf(glance.length() - fired.length() * cfg.bounce_speed_ratio) < 1.0,
+			"the hook glances back at bounce_speed_ratio: %s" % [_hooks])
+	var frames := 0
+	while _hooks.size() < 3 and frames < 300:
+		await get_tree().physics_frame
+		frames += 1
+	var coast := frames / float(Engine.physics_ticks_per_second)
+	_expect(_hooks.size() == 3 and _hooks[2][1] == &"retract" and absf(coast - cfg.bounce_sec) < 0.05 and _gun(a).get_weapon().tethered,
+			"it coasts bounce_sec (%.2f s), then reels back, launcher busy: %s" % [coast, _hooks])
+	if _hooks.size() < 3:
+		return
+	var muzzle := _gun(a).get_weapon().get_muzzle_pos()
+	var stop: Vector3 = _hooks[2][2]
+	var dist := Vector2(stop.x - muzzle.x, stop.z - muzzle.z).length()
+	_expect(dist <= float(stats["range"]) and stop.distance_to(_hooks[1][2]) > 5.0,
+			"it coasted %.1f m, %.1f m from the muzzle (range %s)" % [stop.distance_to(_hooks[1][2]), dist, stats["range"]])
+	frames = 0
+	while _gun(a).get_weapon().tethered and frames < 600:
+		await get_tree().physics_frame
+		frames += 1
+	var back := frames / float(Engine.physics_ticks_per_second)
+	var want := dist / float(stats["retract_speed_mps"])
+	_expect(not _gun(a).get_weapon().tethered and absf(back - want) < 0.1,
+			"the launcher is free when the hook is back: %.2f s (want %.2f s)" % [back, want])
+	print("[TetherCheck] bounce: glance %.0f m/s, coast %.2f s, retract %.2f s" % [glance.length(), coast, back])
 
 
 ## A hook that hits nothing stops at range and reels back; the launcher cannot fire until it is back.

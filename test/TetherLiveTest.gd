@@ -104,10 +104,15 @@ func _run() -> void:
 	_expect(_views() == 0, "T releases")
 
 	await _sec(5.0)
+	_hud(false)
 	await _click(_targets[2], MOUSE_BUTTON_LEFT)
+	await _sec(0.1)
+	_expect(_views() == 1, "the shield bounces the hook; the cable stays while it coasts")
+	await _shot("4_bounce", true)
 	await _sec(0.3)
-	_expect(_views() == 0, "the shield bounces the hook")
-	await _shot("4_bounce")
+	await _shot("4_bounce_coast", true)
+	await _sec(3.0)
+	_expect(_views() == 0, "the bounced hook is back")
 	print("[TetherLive] RESULT %s (%d failed)" % ["PASS" if _fail == 0 else "FAIL", _fail])
 	get_tree().quit(1 if _fail else 0)
 
@@ -174,6 +179,13 @@ func _expect(ok: bool, what: String) -> void:
 	print("[TetherLive] %s: %s" % ["ok  " if ok else "FAIL", what])
 
 
-func _shot(what: String) -> void:
+## `zoom`: also a 3x crop of the middle, above the player ship (`<what>_zoom.png`).
+func _shot(what: String, zoom := false) -> void:
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_shots, what])
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("%s/%s.png" % [_shots, what])
+	if zoom:
+		var size := img.get_size() / 3
+		var crop := img.get_region(Rect2i((img.get_size() - size) / 2 - Vector2i(0, size.y / 4), size))   # the camera follows the ship
+		crop.resize(size.x * 3, size.y * 3, Image.INTERPOLATE_NEAREST)
+		crop.save_png("%s/%s_zoom.png" % [_shots, what])

@@ -5,6 +5,8 @@
 [resource]
 script = ExtResource("1")
 hook_miss_grace_sec = 0.05
+bounce_speed_ratio = 0.35
+bounce_sec = 0.5
 cable_points = 32
 cable_iterations = 12
 cable_damping_per_sec = 6.0

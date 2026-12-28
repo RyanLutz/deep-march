@@ -4773,3 +4773,12 @@ User approved (tethers spec §6 "Cable flight, retract and slack"), general for 
 - Cable view: TetherView simulates its own Verlet points on the XZ plane, pinned to muzzle and hook, visual only (Godot has no rope node; no joints, soft bodies or new bodies). The cable spring stays the only force. Spec updated: yes.
 - Signals: new `tether_hook(ship, hardpoint_id, weapon_id, state, point, velocity)` [I+M] (`fired` / `retract`); `tether_tension` gains `length_m` and goes to all peers (was owner only) so replicas see slack; `request_tether` carries the hook origin and velocity. SIGNAL_CATALOG and game_event_bus spec updated. Spec updated: yes.
 - Motion lines: none new.
+
+## 2026-12-28 — Grapple hook bounce
+
+User approved (tethers spec §6 "Bounce"), general for every fired tether and every reason a hook does not hold:
+- A hook that hits a body and does not hold glances away at the reflected angle (normal from the body centre to the impact point) at `bounce_speed_ratio` x its speed, coasts `bounce_sec` with its speed falling to 0 and slack cable, then reels back at `retract_speed_mps`. The launcher stays busy until it is back; the hook never passes `range` from the muzzle. Spec updated: yes.
+- The shield flash reuses the normal hit path (DamageResolver `shield_hit` ripple, ProjectileManager `projectile_hit` `shield` sparks); no new effect. Spec updated: yes.
+- Numbers in data: `data/tether_config.tres` `bounce_speed_ratio` 0.35, `bounce_sec` 0.5. Spec updated: yes.
+- Signals: `tether_hook` gains the state `bounced` (point = impact, velocity = glance velocity); signature unchanged. SIGNAL_CATALOG updated. Spec updated: yes.
+- Visual and timing only: no physics body, no force, no ship motion. Motion lines: none new.

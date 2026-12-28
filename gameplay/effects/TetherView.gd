@@ -13,10 +13,11 @@ var hardpoint_id := ""
 var body: Node3D              # null: a body this client does not have; `point` is used
 var anchor := Vector3.ZERO
 var point := Vector3.ZERO
-var _mode := &"hold"          # fly, hold, retract
+var _mode := &"hold"          # fly, bounce, hold, retract
 var _hook_vel := Vector3.ZERO # hook velocity in flight
 var _hook := Vector3.ZERO     # hook position in flight and retract
 var _length := -1.0           # cable length from the server; < 0: the distance
+var _bounce_left := 0.0       # bounce: coast time left (s)
 var _range := 0.0
 var _retract_speed := 0.0
 var _tractor := false
@@ -58,9 +59,11 @@ func attach(on: Node3D, at_anchor: Vector3, at_point: Vector3) -> void:
 	_length = -1.0
 
 
-## tether_hook: `fired` from the muzzle `at` with `velocity`, or `retract` from where it stopped.
+## tether_hook: `fired` from the muzzle `at` with `velocity`, `bounced` off at `at` with the glance velocity,
+## or `retract` from where it stopped.
 func hook(state: StringName, at: Vector3, velocity: Vector3) -> void:
-	_mode = &"fly" if state == &"fired" else &"retract"
+	_mode = {&"fired": &"fly", &"bounced": &"bounce"}.get(state, &"retract")
+	_bounce_left = _CFG.bounce_sec
 	_hook = at
 	_hook_vel = velocity
 	_length = -1.0
@@ -69,7 +72,7 @@ func hook(state: StringName, at: Vector3, velocity: Vector3) -> void:
 
 func _ready() -> void:
 	GameEventBus.tether_ended.connect(func(ship: Node, hp_id: String, _why: StringName) -> void:
-		if ship == get_parent() and hp_id == hardpoint_id and _mode != &"retract":
+		if ship == get_parent() and hp_id == hardpoint_id and not _mode in [&"bounce", &"retract"]:
 			queue_free())
 	GameEventBus.tether_tension.connect(func(ship: Node, hp_id: String, ratio: float, length: float) -> void:
 		if ship == get_parent() and hp_id == hardpoint_id and _mode == &"hold":
@@ -93,6 +96,14 @@ func _process(delta: float) -> void:
 			var next := _hook + _hook_vel * delta
 			if _flat(next - from).length() < _range:   # the server says where it stopped
 				_hook = next
+			to = _hook
+		&"bounce":   # §6: glances off, speed falling to 0; the reel pays out with it (slack), never past range
+			if _length < 0.0:
+				_length = _flat(_hook - from).length()
+			var step := _hook_vel * (maxf(_bounce_left, 0.0) / maxf(_CFG.bounce_sec, 0.001)) * delta
+			_bounce_left -= delta
+			_length = minf(_range, _length + step.length())
+			_hook = Vector3(from.x, _hook.y, from.z) + _flat(_hook + step - from).limit_length(_range)
 			to = _hook
 		&"retract":
 			_hook = _hook.move_toward(from, _retract_speed * delta)
@@ -139,7 +150,7 @@ func _simulate(a: Vector3, b: Vector3, length: float, delta: float) -> void:
 		_prev[i] = _pts[i]
 		_pts[i] += drift + v * keep
 		var chord := _pts[i + 1].distance_to(_pts[i - 1])
-		if _mode == &"hold" and chord < 2.0 * rest - _CFG.cable_kick_m:   # slack: a sideways kick lets it bunch, not fold on its line
+		if _mode in [&"hold", &"bounce"] and chord < 2.0 * rest - _CFG.cable_kick_m:   # slack: a sideways kick lets it bunch, not fold on its line
 			var dir := (_pts[i + 1] - _pts[i - 1]).normalized()
 			_pts[i] += Vector3(-dir.z, 0.0, dir.x) * randf_range(-_CFG.cable_kick_m, _CFG.cable_kick_m)
 	_drift = drift

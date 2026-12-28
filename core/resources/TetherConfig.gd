@@ -19,6 +19,10 @@ class_name TetherConfig
 @export var tension_report_hz: float = 10.0
 ## A hook counts as a miss this long after its flight time (an impact in the last physics step still counts).
 @export var hook_miss_grace_sec: float = 0.05
+## A hook that does not hold glances off at this share of its speed (§6 bounce).
+@export var bounce_speed_ratio: float = 0.35
+## It coasts this long (speed falling to 0, slack cable), then reels back.
+@export var bounce_sec: float = 0.5
 # ── Visuals. Width = the larger of width_m and camera distance x width_per_dist. ──
 @export var cable_color: Color = Color(0.85, 0.8, 0.65)
 @export var cable_tense_color: Color = Color(1.0, 0.35, 0.2)
