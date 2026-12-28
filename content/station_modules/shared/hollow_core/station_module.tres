@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StationModuleDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/StationModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hollow_core"
+display_name = "Hollow Asteroid"
+role = "core"
+functions = Array[StringName]([&"command"])
+size_cells = Vector3i(1, 1, 1)
+hull_hp = 80000.0
+capacity = 80
+load_cost = 0
+build_time = 900.0

@@ -62,6 +62,7 @@ signal request_cruise_toggle(on: bool)                                          
 signal cruise_changed(ship: Node, active: bool)                                        # [I+M owner] S7; mirror of the instance signal
 signal cruise_spool_changed(ship: Node, seconds_left: int)   # [I+M owner] mirror; PilotHUD shows the CRUISE countdown toast
 signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array)   # [I+M] mirror; the replica AsteroidField draws the rocks that exist
+signal hollow_gate_changed(station_key: String, gate: int, state: StringName)         # [I+M] mirror; the replica HollowGate follows the state
 signal ore_mined(ship: Node, body: Node, good: StringName, units_left: int)        # [I+M] DamageResolver: one ore unit went into the hold of `ship`; units_left of the body (PlayerState keeps replica bodies up to date)
 signal mining_hold_full(ship: Node)                                               # [I+M owner] DamageResolver: a mining beam hits ore and the hold has no room; at most once per second -> PilotHUD
 signal work_order_changed(ship: Node, status: StringName, units: int)            # [I+M owner] MiningOrders: mining, transport, unload, unloaded, done, hold_full, no_ore, no_refinery, lost (system-mining.md §6) -> PilotHUD toast

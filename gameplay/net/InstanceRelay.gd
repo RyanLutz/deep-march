@@ -16,7 +16,7 @@ const MIRRORED: Array[StringName] = [
 	&"warp_forming_changed", &"loadout_changed", &"location_boundary_warning",
 	&"group_path_changed", &"cruise_changed", &"cruise_spool_changed", &"hazard_zone_changed",
 	&"field_changed", &"ore_mined", &"mining_hold_full", &"work_order_changed",
-	&"tether_attached", &"tether_ended", &"tether_tension", &"system_state_changed",
+	&"tether_attached", &"tether_ended", &"tether_tension", &"system_state_changed", &"hollow_gate_changed",
 ]
 ## Sent only to the owner of the ship in the first argument.
 const OWNER_ONLY: Array[StringName] = [&"loadout_changed", &"location_boundary_warning",

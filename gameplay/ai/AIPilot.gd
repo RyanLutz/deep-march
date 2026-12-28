@@ -289,7 +289,17 @@ func _dock_fly(delta: float) -> void:
 		"wait":
 			_dock_leg(delta, _dock["point"], facing, frac)
 		"leave":
-			_fly(_dock["point"], Vector3.ZERO, frac, facing, null, -1.0, false, cruise)
+			# Out of a hollow asteroid (system-hollow_asteroid.md §5): through its entry first.
+			if not _dock_in:
+				_dock_in = true
+				_dock_path = PackedVector3Array(_dock.get("route", []))
+			while not _dock_path.is_empty() and _pos().distance_to(_dock_path[0]) <= _BALANCE.group_waypoint_radius:
+				_dock_path.remove_at(0)
+			if _dock_path.is_empty():
+				_fly(_dock["point"], Vector3.ZERO, frac, facing, null, -1.0, false, cruise)
+			else:
+				var leg := cruise * 0.6
+				_fly(_dock_path[0], (_dock_path[0] - _pos()).normalized() * leg, frac, Vector3.ZERO, null, -1.0, false, leg)
 		"bay":
 			_bay_fly(frac)
 		"lane":
@@ -348,9 +358,20 @@ func _dock_leg(delta: float, dest: Vector3, facing: Vector3, frac: float, arriva
 		if _dock_path.is_empty() or GroupPath.first_block(p, _dock_path[0], obs, m) >= 0:
 			_dock_path = PackedVector3Array()
 			var from := p
-			for w in GroupPath.ring(p, dest, centre, radius, ContentRegistry.get_station_config().dock_ring_step_deg):
-				_dock_path.append_array(GroupPath.plan(from, w, obs, m, _BALANCE.group_path_max_depth))
-				from = w
+			# Into a hollow asteroid: round the ring to the entry, then in (system-hollow_asteroid.md §5).
+			# Already inside, or in the entry: the plan alone.
+			var via := GroupPath.hollow_via(p, dest, obs)
+			var ring_to := dest
+			if GroupPath.in_cavity(p, obs) or (not via.is_empty() and (via[3] or not via[2])):
+				_dock_path = GroupPath.plan(p, dest, obs, m, _BALANCE.group_path_max_depth)
+			else:
+				if not via.is_empty():
+					ring_to = via[0]
+				for w in GroupPath.ring(p, ring_to, centre, radius, ContentRegistry.get_station_config().dock_ring_step_deg):
+					_dock_path.append_array(GroupPath.plan(from, w, obs, m, _BALANCE.group_path_max_depth))
+					from = w
+				if ring_to != dest:
+					_dock_path.append_array([via[1], dest])
 		_perf.end("AIPilot.path_plan")
 	while _dock_path.size() > 1 and p.distance_to(_dock_path[0]) <= _BALANCE.group_waypoint_radius:
 		_dock_path.remove_at(0)

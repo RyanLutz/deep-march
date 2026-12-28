@@ -17,6 +17,9 @@ Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, intervie
 [ ] [Ryan] Wrecks, props, natural wonder, spatial rift, jump gate (hole radius now 240 m) and pirate hideout: look and collision
 [ ] [Ryan] Docking at the pirate hideout: four station and docking tests reached their time limit and are not verified
 [ ] [Ryan] Carrier docking (built 2026-12-27, spec docs/spec/system-stations/system-carrier_docking.md §9): play `test/CarrierDockLiveTest.tscn -- --start test_hub`, judge the chase and launch; decide the proposals (bay places and sizes, CarrierConfig values, dock key target rule, a docked player when the carrier leaves the location)
+[ ] [Ryan] Hollow asteroid hideouts (built 2026-12-27, reworked small 2026-12-27, spec docs/spec/system-locations/system-hollow_asteroid.md §4, §10): fly into Test Hollow Small (`--start test_hub --start-location test_hub/hollow_1`); judge the closed rock with black cut faces, the arms and sky bridges, the floor layout; approve the small before medium and large get the ring layout
+[ ] [Claude] Hollow asteroids medium and large: ring layout (arms, sky bridges) after the user approves the small
+[ ] [Claude] Hollow asteroids: AI combat flight inside the cavity does not route through the entries; radar blocking by the shell (idea detection-scanning-evasion)
 
 ## Asteroid fields and backdrop (2026-12-20, built; spec `docs/spec/system-asteroids/system-asteroid_fields.md`)
 [ ] [Ryan] Test the asteroid fields in play: density and rock size feel, activation radius (1000 m), shots passing through rocks over 1000 m away, local map showing only rocks with bodies

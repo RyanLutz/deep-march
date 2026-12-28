@@ -23,8 +23,50 @@ static func obstacles(reg: EntityRegistry, min_radius: float) -> Array:
 		out.append_array((f as AsteroidField).virtual_obstacles(min_radius))
 	for s in reg.query(&"station"):
 		if s.nav_radius >= min_radius:
-			out.append([s.nav_center(), s.nav_radius])
+			out.append(_station_obstacle(s))
 	return out
+
+
+## A station circle. A hollow asteroid (system-hollow_asteroid.md §5) adds its ways in and its cavity:
+## [centre, radius, entries [[outer point, inner point, half width]], cavity radius].
+static func _station_obstacle(s: Station) -> Array:
+	if not s.is_hollow():
+		return [s.nav_center(), s.nav_radius]
+	return [s.nav_center(), s.nav_radius, s.hollow_points(), float(s.hollow["cavity_r"])]
+
+
+## True when `p` is inside the cavity of a hollow obstacle.
+static func in_cavity(p: Vector3, obs: Array) -> bool:
+	for o: Array in obs:
+		if o.size() > 3 and _d2(p, o[0]) < float(o[3]) * float(o[3]):
+			return true
+	return false
+
+
+## The way through a hollow obstacle when exactly one of a, b is in its cavity: [outer, inner, going in,
+## already in the entry (skip the outer point)], the entry with the shortest path. [] = none.
+static func hollow_via(a: Vector3, b: Vector3, obs: Array) -> Array:
+	for o: Array in obs:
+		if o.size() <= 3 or (o[2] as Array).is_empty():
+			continue
+		var r2 := float(o[3]) * float(o[3])
+		var ia := _d2(a, o[0]) < r2
+		var ib := _d2(b, o[0]) < r2
+		if ia == ib:
+			continue
+		var outside := b if ia else a
+		var inside := a if ia else b
+		var best: Array = []
+		var best_len := INF
+		for e: Array in o[2]:
+			var l := outside.distance_to(e[0]) + inside.distance_to(e[1])
+			if l < best_len:
+				best_len = l
+				best = e
+		var near := Geometry3D.get_closest_point_to_segment(outside, best[0], best[1]).distance_to(outside) < float(best[2]) \
+				and _d2(outside, o[0]) < float(o[1]) * float(o[1])
+		return [best[0], best[1], ib, near]
+	return []
 
 
 ## Index of the first obstacle (along a → b) whose inflated circle the segment crosses, or -1.
@@ -54,7 +96,14 @@ static func push_out(p: Vector3, obs: Array, margin: float) -> Vector3:
 		var r: float = o[1] + margin
 		var v := Vector3(p.x - c.x, 0.0, p.z - c.z)
 		if v.length_squared() < r * r:
-			p = c + (v.normalized() if v.length_squared() > 0.0001 else Vector3.RIGHT) * r
+			var u := v.normalized() if v.length_squared() > 0.0001 else Vector3.RIGHT
+			if o.size() > 3:   # a hollow asteroid: a point in the cavity stays; one in the rock goes to the nearer side
+				var inner := float(o[3]) - margin
+				if v.length() < inner:
+					continue
+				p = c + u * (inner if v.length() - inner < r - v.length() else r)
+			else:
+				p = c + u * r
 	return p
 
 
@@ -83,6 +132,21 @@ static func detour(a: Vector3, b: Vector3, o: Array, obs: Array, margin: float) 
 
 ## Path a → b around the obstacles: waypoints after a, last = b.
 static func plan(a: Vector3, b: Vector3, obs: Array, margin: float, depth: int) -> PackedVector3Array:
+	var via := hollow_via(a, b, obs)   # into or out of a hollow asteroid: through an entry
+	if not via.is_empty():
+		var out := PackedVector3Array()
+		if via[2]:
+			if not via[3]:
+				out.append_array(plan(a, via[0], obs, margin, depth))
+			out.append_array([via[1], b])
+		else:
+			out.append(via[1])
+			if via[3]:
+				out.append(b)
+			else:
+				out.append(via[0])
+				out.append_array(plan(via[0], b, obs, margin, depth))
+		return out
 	var i := first_block(a, b, obs, margin)
 	if i < 0 or depth <= 0:
 		return PackedVector3Array([b])

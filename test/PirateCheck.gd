@@ -101,7 +101,8 @@ func _check_generation() -> LocationDefinition:
 	_expect(with_hideout > 0 and with_hideout <= int(sampled * max_hideout_share),
 		"hideouts in %d of %d systems (rare: at most %d)" % [with_hideout, sampled, int(sampled * max_hideout_share)])
 	_expect(bad.is_empty(), "hideouts deterministic, owner from the pool, station in the owner kit, never the arrival (bad %s)" % [bad.slice(0, 5)])
-	_expect(layouts.size() == 2, "both Corsair layouts are picked (%s)" % [layouts.keys()])
+	# Factions list fixed layouts (Corsair 3, Rust 1); the sample need not hit all.
+	_expect(layouts.size() >= 2, "more than one fixed hideout layout is picked (%s)" % [layouts.keys()])
 	_expect(owners.size() == 4, "all four pool owners found (%s)" % [owners.keys()])
 	_expect(picked != null, "a hideout with its raider entry found (%s)" % (picked.id if picked else "none"))
 	return picked

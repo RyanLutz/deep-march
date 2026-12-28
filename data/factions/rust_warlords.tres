@@ -26,6 +26,7 @@ rim_tint = 0.5
 script = ExtResource("1")
 id = "rust_warlords"
 black_market = true
+hideout_stations = Array[StringName]([&"rust_station_a"])
 name = "Rust Warlords"
 color_scheme = {"primary": "#a5603a", "secondary": "#8a8378"}
 primary_surface = SubResource("surface_primary")

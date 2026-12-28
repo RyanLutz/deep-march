@@ -11,6 +11,7 @@ class_name LocationSpawner
 static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -> Array:
 	var out: Array = []
 	var index := 0
+	var clear := {}   # site centre -> radius its ships keep out of (a hollow asteroid, system-hollow_asteroid.md)
 	var hub_role := SiteGenerator.start_hub_role(def)   # search start: its first large station (system-start_systems.md)
 	for i in def.sites.size():
 		var s: Dictionary = def.sites[i]
@@ -36,9 +37,18 @@ static func tables_of(def: LocationDefinition, visible: Callable = Callable()) -
 		if fd != null and not fd.hideout_stations.is_empty() and SiteGenerator.is_hideout(def) and not e.has("station_id"):
 			# Own hash, the same on the server and a client; no generation stream moves.
 			e["station_id"] = fd.hideout_stations[posmod(hash([StarField.get_galaxy_seed(), String(def.id), "/hideout_layout"]), fd.hideout_stations.size())]
+		var sdef := ContentRegistry.get_station(StringName(e.get("station_id", ""))) if e.has("station_id") else null
+		if sdef != null and sdef.hollow_size != &"" and not HollowRock.config().size_info(sdef.hollow_size).is_empty():
+			clear[str(e["center"])] = float(HollowRock.config().size_info(sdef.hollow_size)["outer_radius_m"]) * 1.3 + 100.0
 		out.append(e)
 	for e: Dictionary in def.spawn_tables:
-		out.append(_resolve(e, def) if e.has("owner") or e.has("at_site") else e)
+		var x: Dictionary = _resolve(e, def) if e.has("owner") or e.has("at_site") else e
+		var ck := str(x.get("center", [0.0, 0.0]))
+		if String(x.get("type", "")) == "ships" and clear.has(ck):   # guards start outside the shell
+			x = x.duplicate()
+			x["min_radius"] = maxf(float(x.get("min_radius", 0.0)), clear[ck])
+			x["radius"] = maxf(float(x.get("radius", 500.0)), float(x["min_radius"]) + 400.0)
+		out.append(x)
 	out.append_array(traffic_of(def))
 	out.append_array(site_objects_of(def))
 	out.append_array(fields_of(def))
@@ -343,6 +353,10 @@ static func request_asteroid_meshes(parent: Node, tables: Array) -> void:
 	var inst := parent as LocationInstance
 	if inst == null or inst.definition == null:
 		return
+	for e: Dictionary in tables:   # hollow asteroid shells build on the worker threads meanwhile
+		var sdef := ContentRegistry.get_station(StringName(e.get("station_id", ""))) if e.get("type") == "station" and e.has("station_id") else null
+		if sdef != null and sdef.hollow_size != &"" and not e.get("hidden", false):
+			HollowRock.request(sdef, StationGenerator.site_key(inst.definition.id, int(e.get("station_index", 0))))
 	var wanted := false
 	for e: Dictionary in tables:
 		if String(e.get("type", "")) in ["asteroids", "asteroid_field"]:

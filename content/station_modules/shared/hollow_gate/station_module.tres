@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StationModuleDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/StationModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hollow_gate"
+display_name = "Rock Gate"
+role = "defense"
+functions = Array[StringName]([&"gate"])
+size_cells = Vector3i(4, 1, 1)
+hull_hp = 4000.0
+load_cost = 0
+build_time = 240.0
+model = "res://content/station_modules/shared/hollow_gate/hollow_gate.glb"
+part = "hollow_gate"

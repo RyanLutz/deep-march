@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_hub/hollow_1"
+system_id = &"test_hub"
+kind = &"deep_space"
+display_name = "Test Hollow Small"
+system_position = Vector3(115000.0, 0, 75000.0)
+radius = 0.0
+entry_points = Array[Dictionary]([{
+"heading_deg": 0.0,
+"position": Vector3(0, 0, 1800)
+}])
+sites = Array[Dictionary]([{
+"heading_deg": 0.0,
+"owner": &"corsair_fleet",
+"params": {"station_id": "corsair_hollow_small"},
+"position": Vector3(0, 0, 0),
+"site_id": &"pirate_outpost"
+}])

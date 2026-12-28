@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HollowAsteroidConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/HollowAsteroidConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sizes = {
+"large": {"class_max": &"capital", "grid": 84, "outer_radius_m": 900.0, "segments": 16},
+"medium": {"class_max": &"frigate", "grid": 68, "outer_radius_m": 600.0, "segments": 12},
+"small": {"class_max": &"corvette", "grid": 52, "outer_radius_m": 350.0, "segments": 8}
+}

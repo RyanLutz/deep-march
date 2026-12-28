@@ -174,3 +174,7 @@ ui/tactical/ContextMenu.gd:105: position = Vector2i(int(screen_pos.x), int(scree
 ## F1: hideout asteroid placement (user approved 2026-12-27)
 
 `gameplay/world/StationRock.gd` places the rock, struts, plates and collision once, when the station is built. Nothing moves afterwards.
+
+## F2: hollow asteroid rock and gate (user approved 2026-12-27)
+
+`HollowRock.gd` places the rock picture once at build. `HollowGate.gd` places the static gate body once and slides the door pictures. No physical object moves.

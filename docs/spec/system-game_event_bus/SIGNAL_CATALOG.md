@@ -35,6 +35,7 @@ signal shield_hit(ship: Node3D, hit_position_local: Vector3)                    
 signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
 signal ship_spawned(ship: Node)                                                   # [I+M]
 signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array) # [I+M] AsteroidField; replica field applies
+signal hollow_gate_changed(station_key: String, gate: int, state: StringName)     # [I+M] mirror; replica HollowGate follows the state
 signal ore_mined(ship: Node, body: Node, good: StringName, units_left: int)        # [I+M] DamageResolver: one ore unit went into the hold of `ship`; units_left of the body (PlayerState keeps replica bodies up to date)
 signal mining_hold_full(ship: Node)                                               # [I+M owner] DamageResolver: a mining beam hits ore and the hold has no room; at most once per second -> PilotHUD
 signal work_order_changed(ship: Node, status: StringName, units: int)            # [I+M owner] MiningOrders: mining, transport, unload, unloaded, done, hold_full, no_ore, no_refinery, lost (system-mining.md §6) -> PilotHUD toast
@@ -176,6 +177,7 @@ signal request_spawn_guided(position: Vector3, velocity: Vector3,
 signal ship_spawned(ship: Node)                                                   # [I+M]
 signal asteroid_spawned(asteroid: Node)                                           # [I] AsteroidField (body made on demand); SnapshotServer sends client_spawn to remote peers
 signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array) # [I+M] AsteroidField; replica field applies
+signal hollow_gate_changed(station_key: String, gate: int, state: StringName)     # [I+M] HollowGate (server): shut / open / destroyed; replica gate applies; SnapshotServer sends gates not shut to a joining peer
 signal ore_mined(ship: Node, body: Node, good: StringName, units_left: int)        # [I+M] DamageResolver: one ore unit went into the hold of `ship`; units_left of the body (PlayerState keeps replica bodies up to date)
 signal mining_hold_full(ship: Node)                                               # [I+M owner] DamageResolver: a mining beam hits ore and the hold has no room; at most once per second -> PilotHUD
 signal work_order_changed(ship: Node, status: StringName, units: int)            # [I+M owner] MiningOrders: mining, transport, unload, unloaded, done, hold_full, no_ore, no_refinery, lost (system-mining.md §6) -> PilotHUD toast

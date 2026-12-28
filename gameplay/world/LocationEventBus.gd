@@ -85,6 +85,7 @@ signal cruise_changed(ship: Node, active: bool)                                 
 signal cruise_spool_changed(ship: Node, seconds_left: int)   # [I+M owner] AIPilot; seconds left of the manual cruise countdown, 0 = off
 signal asteroid_spawned(asteroid: Node)                                   # [I] AsteroidField: a rock body made on demand; SnapshotServer sends client_spawn to remote peers
 signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array)   # [I+M] AsteroidField: repopulation count and destroyed rocks; the replica field applies
+signal hollow_gate_changed(station_key: String, gate: int, state: StringName)         # [I+M] HollowGate (server): shut / open / destroyed; the replica gate applies
 signal ore_mined(ship: Node, body: Node, good: StringName, units_left: int)        # [I+M] DamageResolver: one ore unit went into the hold of `ship`; units_left of the body (PlayerState keeps replica bodies up to date)
 signal mining_hold_full(ship: Node)                                               # [I+M owner] DamageResolver: a mining beam hits ore and the hold has no room; at most once per second -> PilotHUD
 signal work_order_changed(ship: Node, status: StringName, units: int)            # [I+M owner] MiningOrders: mining, transport, unload, unloaded, done, hold_full, no_ore, no_refinery, lost (system-mining.md §6) -> PilotHUD toast

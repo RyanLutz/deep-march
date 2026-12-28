@@ -22,6 +22,11 @@ var role: StringName = &""
 ## {"shape": Shape3D, "xform": Transform3D}}}. Loaded once, shared by all stations.
 static var _models: Dictionary = {}
 
+## Hollow asteroid shape (system-hollow_asteroid.md), set by HollowRock.build; empty otherwise. Keys:
+## centre (station frame), outer_r, radius_m, cavity_r, segments, kinds, walls, band_m, entry_h, class_max.
+var hollow: Dictionary = {}
+var _cap_fade: float = 1.0
+
 var _nav_local: Vector3 = Vector3.ZERO
 ## One entry per spin node: {"node": Node3D, "base": Basis, "axis": Vector3, "rate": float (rad/s)}.
 var _spins: Array[Dictionary] = []
@@ -157,9 +162,13 @@ func landing_berths() -> Array[Dictionary]:
 			var hold := _flat(xf * bd.hold)
 			var out := (entry - hold).normalized()
 			var mouth := _lane_mouth(entry, out, centre, circle)
+			var reachable := _lane_clear(entry - position, mouth - position, occupied, unit)
+			if is_hollow():   # lanes inside the cavity: the mouth is the lane entry (system-hollow_asteroid.md §5)
+				mouth = entry
+				reachable = Vector2(entry.x - centre.x, entry.z - centre.z).length() < float(hollow["cavity_r"])
 			_berths.append({"module": mi, "berth": bi, "def": bd, "rank": rank,
 				"entry": entry, "hold": hold, "exit": _flat(xf * bd.exit), "out": out,
-				"mouth": mouth, "reachable": _lane_clear(entry - position, mouth - position, occupied, unit)})
+				"mouth": mouth, "reachable": reachable})
 	return _berths
 
 
@@ -237,7 +246,7 @@ func services(shown: Array[StringName]) -> Array[StringName]:
 
 
 func _ready() -> void:
-	set_process(spin_wanted(not _spins.is_empty(), DisplayServer.get_name()))
+	set_process(spin_wanted(not _spins.is_empty() or not hollow.is_empty(), DisplayServer.get_name()))
 
 
 ## Spin runs only with a spin node and a display (a headless server skips it).
@@ -245,9 +254,85 @@ static func spin_wanted(has_spin: bool, display_name: String) -> bool:
 	return has_spin and display_name != "headless"
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	# No server clock exists yet, so spin runs on the local clock.
 	spin_to(Time.get_ticks_msec() / 1000.0)
+	if not hollow.is_empty():
+		_fade_cap(delta)
+
+
+# ─── Hollow asteroid (system-hollow_asteroid.md) ─────────────────────────────
+
+func is_hollow() -> bool:
+	return not hollow.is_empty()
+
+
+## True when the play-plane point `p` (global) is inside the cavity.
+func inside_hollow(p: Vector3) -> bool:
+	var c := nav_center()
+	return is_hollow() and Vector2(p.x - c.x, p.z - c.z).length() < float(hollow["cavity_r"])
+
+
+## The open ways in, for paths (GroupPath): [direction (y = 0), cavity radius] per gap or gate sector.
+func hollow_entries() -> Array:
+	var out: Array = []
+	if not is_hollow():
+		return out
+	var w := TAU / int(hollow["segments"])
+	for i in int(hollow["segments"]):
+		if String(hollow["kinds"][i]) in ["gap", "gate"]:
+			out.append([Vector3(cos(i * w), 0.0, sin(i * w)), float(hollow["cavity_r"])])
+	return out
+
+
+## The ways in as path points: [outer point, inner point, half width, direction] per entry (global, y = 0).
+## Outer: entry_outer_m outside the nav circle. Inner: entry_inner_ratio of the cavity radius.
+func hollow_points() -> Array:
+	var out: Array = []
+	if not is_hollow():
+		return out
+	var c := nav_center()
+	var hc := HollowRock.config()
+	var half := sin(PI / int(hollow["segments"])) * float(hollow["cavity_r"]) * 0.8
+	for e: Array in hollow_entries():
+		var dir: Vector3 = e[0]
+		out.append([c + dir * (nav_radius + hc.entry_outer_m), c + dir * float(e[1]) * hc.entry_inner_ratio, half, dir])
+	return out
+
+
+## The entry whose inner point is nearest `near` (global), as in hollow_points. [] when none.
+func hollow_exit(near: Vector3) -> Array:
+	var best: Array = []
+	for e: Array in hollow_points():
+		if best.is_empty() or near.distance_to(e[1]) < near.distance_to(best[1]):
+			best = e
+	return best
+
+
+## §7: the top cap fades out while the local player's ship or camera is inside the outer radius, or the
+## player is docked here. Client view only: the instance shader parameter `fade` and visibility.
+func _fade_cap(delta: float) -> void:
+	var cap := get_node_or_null("HollowRock/Cap") as MeshInstance3D
+	if cap == null:
+		return
+	var want := 0.0 if _local_inside() else 1.0
+	_cap_fade = move_toward(_cap_fade, want, delta / maxf(HollowRock.config().fade_sec, 0.01))
+	cap.set_instance_shader_parameter(&"fade", _cap_fade)
+	cap.visible = _cap_fade > 0.001
+
+
+func _local_inside() -> bool:
+	if station_key != "" and PlayerState.docked_at == station_key:
+		return true
+	var c := nav_center()
+	var r := float(hollow["outer_r"])
+	var ship := PlayerState.get_active_ship()
+	var looks: Array[Node3D] = [ship, get_tree().root.get_camera_3d()]   # the shown world is drawn by the root camera
+	for n in looks:
+		if n != null and n.is_inside_tree() and n.get_world_3d() == get_world_3d() \
+				and Vector2(n.global_position.x - c.x, n.global_position.z - c.z).length() < r:
+			return true
+	return false
 
 
 ## Sets every spin node to its angle at time `t` (seconds). Visual nodes only.
@@ -287,48 +372,84 @@ func _build_modules(unit: float) -> Vector3:
 		var def: StationModuleDefinition = m["def"]
 		var origin: Vector3i = StationLayout.module_origin(def, m["cell"], m["rotation"])
 		var xform := Transform3D(Basis(Vector3.UP, -int(m["rotation"]) * PI / 2.0), Vector3(origin) * unit)
-		var node := Node3D.new()
-		node.name = "Module_%d_%s" % [_module_nodes.size(), def.id]
-		node.transform = xform
-		add_child(node)
-		_module_xforms.append(xform)
-		_module_nodes.append(node)
+		var node := _module_node(def, xform)
 
 		if def.rock_radius_m > 0.0:
 			rock = StationRock.build(def, station_key, self, node, xform, def.faction)
 			rock["centre"] = xform * (rock["centre"] as Vector3)
 			continue
-
-		var model: Dictionary = _load_model(def.model)
-		var proto: Node = model["parts"].get(def.part)
-		if proto == null:
-			push_warning("Station: part '%s' not found in %s" % [def.part, def.model])
-		else:
-			var visual: Node3D = proto.duplicate()
-			apply_material(visual, def.faction if def.faction != &"" else definition.faction)
-			node.add_child(visual)
-			for s in def.spin:
-				var spin_node := visual.find_child(String(s.get("node", "")), true, false) as Node3D
-				if spin_node == null:
-					push_warning("Station: spin node '%s' not found in part '%s'" % [s.get("node", ""), def.part])
-					continue
-				_spins.append({"node": spin_node, "base": spin_node.basis,
-					"axis": (s.get("axis", Vector3.UP) as Vector3).normalized(),
-					"rate": deg_to_rad(float(s.get("rate_deg_sec", 0.0)))})
-		# Default layer and mask 1, the same as asteroids and ships.
-		for h: Dictionary in model["hitboxes"].get(def.part, []):
-			var cs := CollisionShape3D.new()
-			cs.shape = h["shape"]
-			cs.transform = xform * (h["xform"] as Transform3D)
-			add_child(cs)
+		_add_visual(def, node, xform, true)
 
 	# The nav circle is centred on the core centre and reaches the farthest module corner.
 	_nav_local = core_centre()
 	nav_radius = layout.radius_m(unit)
+	if definition.hollow_size != &"":   # a hollow asteroid round the core (system-hollow_asteroid.md)
+		rock = HollowRock.build(self, _nav_local)
+		for m: Dictionary in rock.get("modules", []):
+			var mi := add_free_module(m["def"], m["xform"], m["collide"], unit)
+			if m.has("gate"):
+				HollowGate.attach(self, _module_nodes[mi], m["gate"], (m["def"] as StationModuleDefinition).hull_hp)
 	if not rock.is_empty():   # the rock may reach past its footprint cells
 		var d: Vector3 = (rock["centre"] as Vector3) - _nav_local
 		nav_radius = maxf(nav_radius, Vector2(d.x, d.z).length() + float(rock["reach"]))
 	return core_centre()
+
+
+## The holder node of the next module, placed once at `xform` (station frame).
+func _module_node(def: StationModuleDefinition, xform: Transform3D) -> Node3D:
+	var node := Node3D.new()
+	node.name = "Module_%d_%s" % [_module_nodes.size(), def.id]
+	node.transform = xform
+	add_child(node)
+	_module_xforms.append(xform)
+	_module_nodes.append(node)
+	return node
+
+
+## Visual, spin nodes and (with `collide`) hitbox shapes of one module at `xform` under `node`.
+## A module with no model (a hollow asteroid core) adds nothing.
+func _add_visual(def: StationModuleDefinition, node: Node3D, xform: Transform3D, collide: bool) -> void:
+	if def.model == "":
+		return
+	var model: Dictionary = _load_model(def.model)
+	var proto: Node = model["parts"].get(def.part)
+	if proto == null:
+		push_warning("Station: part '%s' not found in %s" % [def.part, def.model])
+	else:
+		var visual: Node3D = proto.duplicate()
+		apply_material(visual, def.faction if def.faction != &"" else definition.faction)
+		node.add_child(visual)
+		for s in def.spin:
+			var spin_node := visual.find_child(String(s.get("node", "")), true, false) as Node3D
+			if spin_node == null:
+				push_warning("Station: spin node '%s' not found in part '%s'" % [s.get("node", ""), def.part])
+				continue
+			_spins.append({"node": spin_node, "base": spin_node.basis,
+				"axis": (s.get("axis", Vector3.UP) as Vector3).normalized(),
+				"rate": deg_to_rad(float(s.get("rate_deg_sec", 0.0)))})
+	if not collide:
+		return
+	# Default layer and mask 1, the same as asteroids and ships.
+	for h: Dictionary in model["hitboxes"].get(def.part, []):
+		var cs := CollisionShape3D.new()
+		cs.shape = h["shape"]
+		cs.transform = xform * (h["xform"] as Transform3D)
+		add_child(cs)
+
+
+## A module placed off the grid at `xform` (station frame): a part on a hollow asteroid wall or floor
+## (system-hollow_asteroid.md §4). It joins the layout (services, berths, picking): its "cell" and
+## "rotation" are the nearest grid cell and quarter turn, for picking only.
+func add_free_module(def: StationModuleDefinition, xform: Transform3D, collide: bool, unit: float) -> int:
+	_add_visual(def, _module_node(def, xform), xform, collide)
+	var fwd := xform.basis.z
+	var rot := posmod(roundi(-atan2(fwd.x, fwd.z) / (PI / 2.0)), 4)
+	var size := Vector3(def.size_cells.x, 0, def.size_cells.z) if rot % 2 == 0 else Vector3(def.size_cells.z, 0, def.size_cells.x)
+	var mid := xform * (Vector3(def.size_cells.x, 0, def.size_cells.z) * unit * 0.5)
+	var cell := Vector3i(roundi(mid.x / unit - size.x * 0.5), 0, roundi(mid.z / unit - size.z * 0.5))
+	layout.modules.append({"id": def.id, "def": def, "cell": cell, "rotation": rot, "stage": 0, "free": true})
+	_berths_built = false
+	return layout.modules.size() - 1
 
 
 ## One faction material per faction id, shared by all stations (no engine glow).

@@ -150,6 +150,10 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 					_send_spawn(rec, e, kind)
 	for f in rec.bus.registry.query(&"asteroid_field"):   # repopulation count and destroyed rocks (asteroid fields)
 		_send_event(rec, &"field_changed", (f as AsteroidField).state())
+	for st in rec.bus.registry.query(&"station"):   # hollow asteroid gates that are not shut
+		for g: HollowGate in (st as Station).find_children("Gate_*", "HollowGate", false, false):
+			if g.state != &"shut":
+				_send_event(rec, &"hollow_gate_changed", [g.station_key(), g.index, g.state])
 	for ship in rec.bus.registry.query(&"ship"):
 		_send_event(rec, &"ship_spawned", [ship])
 	for z in rec.bus.get_parent().get_children():   # zones built before this peer came (sites_hazard)

@@ -41,6 +41,7 @@ static func reload_config() -> void:
 static func clear() -> void:
 	wait_all()
 	_cache.clear()
+	_hollow.clear()
 	_shapes.clear()
 	_rock_colors.clear()
 	_material = null
@@ -234,6 +235,247 @@ static func _collect(key: String) -> Array:
 static func wait_all() -> void:
 	for k: String in _cache.keys():
 		_collect(k)
+	for k: String in _hollow.keys():
+		hollow_collect(k)
+
+
+# ─── Hollow asteroid shell (system-hollow_asteroid.md §3) ────────────────────
+
+static var _hollow: Dictionary = {}   # key -> {"task", "data", "out"}
+
+
+## Starts the build of a hollow shell on the WorkerThreadPool (a no-op when cached or running). Returns
+## the cache key for hollow_collect. `p`: see build_hollow. Seed: hash(galaxy seed, station key).
+static func hollow_request(station_key: String, galaxy_seed: int, p: Dictionary) -> String:
+	var key := "hollow|%s|%d|%s" % [station_key, galaxy_seed, var_to_str(p).hash()]
+	if _hollow.has(key):
+		return key
+	var cfg := config()
+	var entry := {"task": -1, "data": {}, "out": {}}
+	_hollow[key] = entry
+	var s := hash([galaxy_seed, station_key, "/hollow"]) & 0x7fffffff
+	entry.task = WorkerThreadPool.add_task(func() -> void:
+		entry.data = build_hollow(s, cfg, p), false, "HollowAsteroid")
+	return key
+
+
+## The pieces of a requested shell (waits for the build): {"meshes": {piece: ArrayMesh}, "faces": {piece:
+## PackedVector3Array (unit radius)}}. Pieces: "top", "bottom", "s<i>" (ring sector i). Mesh surfaces are
+## named "rock" and "cut"; the caller sets their materials.
+static func hollow_collect(key: String) -> Dictionary:
+	var entry: Dictionary = _hollow[key]
+	if int(entry.task) >= 0:
+		if PerformanceMonitor != null:
+			PerformanceMonitor.begin("Asteroids.build_meshes")
+		WorkerThreadPool.wait_for_task_completion(entry.task)
+		entry.task = -1
+		var meshes := {}
+		var faces := {}
+		for name: String in (entry.data as Dictionary):
+			var d: Dictionary = entry.data[name]
+			var m := ArrayMesh.new()   # surface 0 rock (may be missing), then the black cut faces
+			if not (d.arrays as Array).is_empty():
+				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d.arrays, [], d.lods)
+				m.surface_set_name(m.get_surface_count() - 1, "rock")
+			if not (d.cut as Array).is_empty():
+				m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d.cut)
+				m.surface_set_name(m.get_surface_count() - 1, "cut")
+			meshes[name] = m
+			faces[name] = d.faces
+		entry.out = {"meshes": meshes, "faces": faces}
+		entry.data = {}
+		if PerformanceMonitor != null:
+			PerformanceMonitor.end("Asteroids.build_meshes")
+	return entry.out
+
+
+## Pure and thread safe. The outer rock shape of the generator (flattened, round in plan) minus a cavity
+## and minus the openings. Each piece is a closed solid: that field cut by the piece's region (above `band`
+## the top cap, below -band the bottom cap, between them ring sector i: sector 0 centred on +X, turning
+## toward +Z), meshed by surface nets in its own box of one shared grid lattice. Faces on a cut plane
+## (deep in the rock) go to the piece's "cut" arrays (drawn flat black), the rest to "arrays".
+## Unit: the outer base radius is 1. `p`: segments, grid, height (outer half-height), cavity_r, cavity_h,
+## power, band, entry_h (all in radius units), outer_noise, cavity_noise, openings (sector indices).
+## Returns {piece: {"arrays", "cut", "lods", "faces"}} ("cut" is [] when the piece has no cut face).
+static func build_hollow(mesh_seed: int, cfg: AsteroidGenConfig, p: Dictionary) -> Dictionary:
+	var br := cfg.base_radius
+	var seg := int(p.segments)
+	var w := TAU / seg
+	var hy := float(p.height)
+	var f := Field.new(cfg, mesh_seed, false, 0.0, Vector3(1.0, hy, 1.0))
+	var cr := float(p.cavity_r) * br
+	var ch := float(p.cavity_h) * br
+	var pw := float(p.power)
+	var eh := float(p.entry_h) * br
+	var ok := float(p.outer_noise)
+	var ck := float(p.cavity_noise)
+	var band := float(p.band) * br
+	# A crater may not open the shell: at most 60 % of the thinner wall (ring or cap) deep.
+	var wall := minf(br - cr, br * hy - ch) * 0.6
+	for c: Array in f.craters:
+		c[1] = minf(float(c[1]), wall)
+	var ch_cos := cos(w * 0.5)
+	var ch_sin := sin(w * 0.5)
+	var dirs: Array[Vector2] = []
+	for i: int in p.openings:
+		dirs.append(Vector2(cos(i * w), sin(i * w)))
+	var ext := br * 1.5   # half extent of the grid box: the outer shape with its lumps fits
+	var exty := minf(ext, br * hy * 1.6 + 0.15)
+	var n := int(p.grid)
+	var h := 2.0 * ext / n
+	f.margin = cfg.rock_noise.bound() + 2.0 * h
+	var shell := func(q: Vector3) -> float:
+		var body := f.body(q)
+		var r := Vector2(q.x, q.z).length()
+		var cav := (pow(pow(r / cr, pw) + pow(absf(q.y) / ch, pw), 1.0 / pw) - 1.0) * minf(cr, ch)
+		var cut := -INF
+		for o in dirs:
+			var along := q.x * o.x + q.z * o.y
+			var side := absf(q.z * o.x - q.x * o.y)
+			cut = maxf(cut, -maxf(maxf(side * ch_cos - along * ch_sin, absf(q.y) - eh), cr * 0.3 - along))
+		var d := maxf(maxf(body, -cav), cut)
+		var nz := cfg.rock_noise.value(q, f.rock_a, f.rock_b) if absf(d) < f.margin else 0.0
+		return maxf(maxf(body + nz * ok, -cav + nz * ck), cut)
+	var ny := int(ceil(2.0 * exty / h))
+	var org := Vector3(-ext, -ny * h * 0.5, -ext)
+
+	# Pieces: region = the largest of its planes [normal, offset] (dot(n, q) - offset, negative inside) and
+	# its cell box on the shared lattice. Each piece reaches `lap` past its cut planes into its neighbours:
+	# there both meshes are the same triangles (same lattice, same field), so the seams close and a piece's
+	# cut faces lie hidden inside its neighbour. A cut face shows only where the neighbour is not drawn
+	# (the faded top cap).
+	var lap := 1.5 * h
+	var cell := func(v: float, o: float, top: int) -> int: return clampi(int(floor((v - o) / h)), 0, top)
+	var pieces := {}
+	pieces["top"] = {"planes": [[Vector3.DOWN, lap - band]],
+		"lo": Vector3i(0, cell.call(band, org.y, ny) - 4, 0), "hi": Vector3i(n, ny, n)}
+	pieces["bottom"] = {"planes": [[Vector3.UP, lap - band]],
+		"lo": Vector3i(0, 0, 0), "hi": Vector3i(n, cell.call(-band, org.y, ny) + 5, n)}
+	for i in seg:
+		var a0 := (i - 0.5) * w
+		var a1 := (i + 0.5) * w
+		var xs: Array[float] = [0.0, cos(a0) * ext * 1.5, cos(a1) * ext * 1.5]
+		var zs: Array[float] = [0.0, sin(a0) * ext * 1.5, sin(a1) * ext * 1.5]
+		for k in 4:   # an axis direction inside the wedge widens the box
+			var ak := k * PI * 0.5
+			if absf(wrapf(ak - i * w, -PI, PI)) < w * 0.5:
+				xs.append(cos(ak) * ext * 1.5)
+				zs.append(sin(ak) * ext * 1.5)
+		pieces["s%d" % i] = {"planes": [[Vector3.UP, band + lap], [Vector3.DOWN, band + lap],
+				[Vector3(sin(a0), 0.0, -cos(a0)), lap], [Vector3(-sin(a1), 0.0, cos(a1)), lap]],
+			"lo": Vector3i(cell.call(xs.min(), org.x, n) - 4, cell.call(-band, org.y, ny) - 4, cell.call(zs.min(), org.z, n) - 4),
+			"hi": Vector3i(cell.call(xs.max(), org.x, n) + 5, cell.call(band, org.y, ny) + 5, cell.call(zs.max(), org.z, n) + 5)}
+
+	var out := {}
+	for name: String in pieces:
+		var pc: Dictionary = pieces[name]
+		var planes: Array = pc.planes
+		var region := func(q: Vector3) -> float:
+			var r := -INF
+			for pl: Array in planes:
+				r = maxf(r, (pl[0] as Vector3).dot(q) - float(pl[1]))
+			return r
+		var lo: Vector3i = (pc.lo as Vector3i).clamp(Vector3i.ZERO, Vector3i(n, ny, n))
+		var hi: Vector3i = (pc.hi as Vector3i).clamp(Vector3i.ZERO, Vector3i(n, ny, n))
+		var sdf := func(q: Vector3) -> float: return maxf(shell.call(q), region.call(q))
+		var net := _nets(sdf, [org.x + lo.x * h, org.y + lo.y * h, org.z + lo.z * h], h, hi - lo)
+		var verts: PackedVector3Array = net.verts
+		var idx: PackedInt32Array = net.idx
+		if idx.is_empty():
+			continue
+		# A vertex in a cell the cut plane crosses goes onto the plane: the crease is sharp and the rock of two
+		# neighbouring pieces meets on the plane with no groove. Rock normals come from the shell alone, so
+		# both sides of a seam shade the same.
+		var normals := PackedVector3Array()
+		var colors := PackedColorArray()
+		var plane_of := PackedInt32Array()   # plane index the vertex lies on, -1 none
+		normals.resize(verts.size())
+		colors.resize(verts.size())
+		plane_of.resize(verts.size())
+		var e := h * 0.5
+		for k in verts.size():
+			var q := verts[k]
+			plane_of[k] = -1
+			var near: Array = []
+			for pl: Array in planes:
+				if (pl[0] as Vector3).dot(q) - float(pl[1]) > -0.6 * h:
+					near.append(pl)
+			if not near.is_empty():
+				plane_of[k] = 0
+				# Onto the plane(s); a crease vertex (near the rock surface) also onto the surface: a few
+				# alternating steps put it on the line where plane and surface meet, as on the neighbour.
+				for it in 4:
+					for pl: Array in near:
+						q -= (pl[0] as Vector3) * ((pl[0] as Vector3).dot(q) - float(pl[1]))
+					var sv: float = shell.call(q)
+					if sv < -0.3 * h or it == 3:
+						break
+					var g := Vector3(shell.call(q + Vector3(e, 0, 0)) - shell.call(q - Vector3(e, 0, 0)),
+							shell.call(q + Vector3(0, e, 0)) - shell.call(q - Vector3(0, e, 0)),
+							shell.call(q + Vector3(0, 0, e)) - shell.call(q - Vector3(0, 0, e))) / (2.0 * e)
+					for pl: Array in near:   # step along the surface gradient within the plane
+						g -= (pl[0] as Vector3) * (pl[0] as Vector3).dot(g)
+					if g.length_squared() > 1e-8:
+						q -= g * (sv / g.length_squared())
+			verts[k] = q
+			normals[k] = Vector3(shell.call(q + Vector3(e, 0, 0)) - shell.call(q - Vector3(e, 0, 0)),
+					shell.call(q + Vector3(0, e, 0)) - shell.call(q - Vector3(0, e, 0)),
+					shell.call(q + Vector3(0, 0, e)) - shell.call(q - Vector3(0, 0, e))).normalized()
+			colors[k] = _vertex_color(f, q, cfg, false, 0.0)   # shell 0: rock, never lifted as metal
+		var flip := normals.duplicate()   # orientation: the piece field's gradient (outward on cut faces too)
+		for k in verts.size():
+			var q := verts[k]
+			flip[k] = Vector3(sdf.call(q + Vector3(e, 0, 0)) - sdf.call(q - Vector3(e, 0, 0)),
+					sdf.call(q + Vector3(0, e, 0)) - sdf.call(q - Vector3(0, e, 0)),
+					sdf.call(q + Vector3(0, 0, e)) - sdf.call(q - Vector3(0, 0, e))).normalized()
+		_face_along_normals(verts, flip, idx)
+		var cut_t := PackedByteArray()   # per triangle: on a cut plane
+		cut_t.resize(idx.size() / 3)
+		for t in range(0, idx.size(), 3):
+			cut_t[t / 3] = 1 if _on_one_plane(planes, verts[idx[t]], verts[idx[t + 1]], verts[idx[t + 2]], h * 0.01) else 0
+		for k in verts.size():
+			verts[k] /= br
+		var split := [[PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedInt32Array(), {}],
+				[PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedInt32Array(), {}]]
+		var faces := PackedVector3Array()
+		for t in range(0, idx.size(), 3):
+			var cut_tri := cut_t[t / 3] == 1
+			var sp: Array = split[1 if cut_tri else 0]
+			var remap: Dictionary = sp[4]
+			for j in 3:
+				var v := idx[t + j]
+				if not remap.has(v):
+					remap[v] = (sp[0] as PackedVector3Array).size()
+					sp[0].append(verts[v])
+					sp[1].append(normals[v])
+					sp[2].append(colors[v])
+				sp[3].append(remap[v])
+				faces.append(verts[v])
+		var arrs: Array = []
+		for sp: Array in split:
+			if (sp[3] as PackedInt32Array).is_empty():
+				arrs.append([])
+				continue
+			var arrays: Array = []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = sp[0]
+			arrays[Mesh.ARRAY_NORMAL] = sp[1]
+			arrays[Mesh.ARRAY_COLOR] = sp[2]
+			arrays[Mesh.ARRAY_INDEX] = sp[3]
+			arrs.append(arrays)
+		out[name] = {"arrays": arrs[0], "cut": arrs[1], "lods": make_lods(arrs[0], cfg) if not (arrs[0] as Array).is_empty() else {},
+			"faces": faces}
+	return out
+
+
+## True when the three points lie on one of the planes [normal, offset].
+static func _on_one_plane(planes: Array, a: Vector3, b: Vector3, c: Vector3, eps: float) -> bool:
+	for pl: Array in planes:
+		var nn: Vector3 = pl[0]
+		var o := float(pl[1])
+		if absf(nn.dot(a) - o) < eps and absf(nn.dot(b) - o) < eps and absf(nn.dot(c) - o) < eps:
+			return true
+	return false
 
 
 ## Convex collision shape of `mesh` at world size `size` (mesh radius 1 x size), one per (mesh, size),
@@ -272,7 +514,8 @@ class Field extends RefCounted:
 	var use_spikes := true   # false: the SDF has no spikes (two-shell crystals are their own shell)
 	var margin := 0.0   # beyond this distance the noise cannot change the sign
 
-	func _init(c: AsteroidGenConfig, mesh_seed: int, strange: bool, cell: float) -> void:
+	## `shape` not zero: the base ellipsoid radii relative to base_radius (a hollow asteroid shell).
+	func _init(c: AsteroidGenConfig, mesh_seed: int, strange: bool, cell: float, shape := Vector3.ZERO) -> void:
 		cfg = c
 		var rng := RandomNumberGenerator.new()
 		rng.seed = mesh_seed
@@ -283,7 +526,7 @@ class Field extends RefCounted:
 			var tmp: float = perm[i]
 			perm[i] = perm[j]
 			perm[j] = tmp
-		radii = Vector3(perm[0], perm[1], perm[2]) * c.base_radius
+		radii = (Vector3(perm[0], perm[1], perm[2]) if shape == Vector3.ZERO else shape) * c.base_radius
 		var lump_n := rng.randi_range(1, c.lump_max) if c.lump_max > 0 else 0
 		for i in lump_n:
 			var dir := _dir(rng)
@@ -402,59 +645,9 @@ static func _build_nets(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool, n
 	var h := cfg.domain / n
 	var org := -0.5 * cfg.domain
 	var f := Field.new(cfg, mesh_seed, strange, h)
-	var m := n + 1
-	var vals := PackedFloat32Array()
-	vals.resize(m * m * m)
-	var i := 0
-	for z in m:
-		for y in m:
-			for x in m:
-				vals[i] = f.sdf(Vector3(org + x * h, org + y * h, org + z * h))
-				i += 1
-
-	var cell_vert := PackedInt32Array()
-	cell_vert.resize(n * n * n)
-	cell_vert.fill(-1)
-	var verts := PackedVector3Array()
-	var cv: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0]
-	for z in n:
-		for y in n:
-			for x in n:
-				var mask := 0
-				for c in 8:
-					var v := vals[(x + (c & 1)) + m * ((y + ((c >> 1) & 1)) + m * (z + ((c >> 2) & 1)))]
-					cv[c] = v
-					if v < 0.0:
-						mask |= 1 << c
-				if mask == 0 or mask == 255:
-					continue
-				var sum := Vector3.ZERO
-				var cnt := 0
-				for e in _EDGES:
-					var a := cv[e.x]
-					var b := cv[e.y]
-					if (a < 0.0) != (b < 0.0):
-						var t := a / (a - b)
-						var ca := Vector3(e.x & 1, (e.x >> 1) & 1, (e.x >> 2) & 1)
-						var cb := Vector3(e.y & 1, (e.y >> 1) & 1, (e.y >> 2) & 1)
-						sum += ca.lerp(cb, t)
-						cnt += 1
-				cell_vert[x + n * (y + n * z)] = verts.size()
-				verts.append(Vector3(org + x * h, org + y * h, org + z * h) + sum / cnt * h)
-
-	var idx := PackedInt32Array()
-	for z in range(1, n):
-		for y in range(1, n):
-			for x in range(0, n):   # edge along +X
-				_quad(vals, m, x, y, z, 0, n, cell_vert, verts, idx)
-	for z in range(1, n):
-		for y in range(0, n):
-			for x in range(1, n):   # edge along +Y
-				_quad(vals, m, x, y, z, 1, n, cell_vert, verts, idx)
-	for z in range(0, n):
-		for y in range(1, n):
-			for x in range(1, n):   # edge along +Z
-				_quad(vals, m, x, y, z, 2, n, cell_vert, verts, idx)
+	var net := _nets(f.sdf, [org, org, org], h, Vector3i(n, n, n))
+	var verts: PackedVector3Array = net.verts
+	var idx: PackedInt32Array = net.idx
 
 	# Normals from the gradient, material masks.
 	var normals := PackedVector3Array()
@@ -465,16 +658,7 @@ static func _build_nets(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool, n
 		var p := verts[k]
 		normals[k] = f.gradient(p, h * 0.5)
 		colors[k] = _vertex_color(f, p, cfg, strange, 1.0)
-
-	# A twisted quad can leave one triangle facing inward (a hole when back faces are culled): turn each
-	# triangle to face along the mean of its vertex normals.
-	for t in idx.size() / 3:
-		var i0 := idx[t * 3]
-		var i1 := idx[t * 3 + 1]
-		var i2 := idx[t * 3 + 2]
-		if (verts[i1] - verts[i0]).cross(verts[i2] - verts[i0]).dot(normals[i0] + normals[i1] + normals[i2]) > 0.0:
-			idx[t * 3 + 1] = i2
-			idx[t * 3 + 2] = i1
+	_face_along_normals(verts, normals, idx)
 
 	# Centre on the vertex mean, scale to bounding radius 1.
 	var mean := Vector3.ZERO
@@ -497,25 +681,103 @@ static func _build_nets(mesh_seed: int, cfg: AsteroidGenConfig, strange: bool, n
 	return arrays
 
 
+## A twisted quad can leave one triangle facing inward (a hole when back faces are culled): turn each
+## triangle to face along the mean of its vertex normals.
+static func _face_along_normals(verts: PackedVector3Array, normals: PackedVector3Array, idx: PackedInt32Array) -> void:
+	for t in idx.size() / 3:
+		var i0 := idx[t * 3]
+		var i1 := idx[t * 3 + 1]
+		var i2 := idx[t * 3 + 2]
+		if (verts[i1] - verts[i0]).cross(verts[i2] - verts[i0]).dot(normals[i0] + normals[i1] + normals[i2]) > 0.0:
+			idx[t * 3 + 1] = i2
+			idx[t * 3 + 2] = i1
+
+
+## Surface nets of `sdf` on a box grid: `d` cells per axis of size `h` from corner `o`. {verts, idx}.
+## `o`: the corner as three floats (kept in double precision, so the field meshes stay bit for bit).
+static func _nets(sdf: Callable, o: Array, h: float, d: Vector3i) -> Dictionary:
+	var ox := float(o[0])
+	var oy := float(o[1])
+	var oz := float(o[2])
+	var mx := d.x + 1
+	var my := d.y + 1
+	var mz := d.z + 1
+	var vals := PackedFloat32Array()
+	vals.resize(mx * my * mz)
+	var i := 0
+	for z in mz:
+		for y in my:
+			for x in mx:
+				vals[i] = sdf.call(Vector3(ox + x * h, oy + y * h, oz + z * h))
+				i += 1
+
+	var cell_vert := PackedInt32Array()
+	cell_vert.resize(d.x * d.y * d.z)
+	cell_vert.fill(-1)
+	var verts := PackedVector3Array()
+	var cv: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0]
+	for z in d.z:
+		for y in d.y:
+			for x in d.x:
+				var mask := 0
+				for c in 8:
+					var v := vals[(x + (c & 1)) + mx * ((y + ((c >> 1) & 1)) + my * (z + ((c >> 2) & 1)))]
+					cv[c] = v
+					if v < 0.0:
+						mask |= 1 << c
+				if mask == 0 or mask == 255:
+					continue
+				var sum := Vector3.ZERO
+				var cnt := 0
+				for e in _EDGES:
+					var a := cv[e.x]
+					var b := cv[e.y]
+					if (a < 0.0) != (b < 0.0):
+						var t := a / (a - b)
+						var ca := Vector3(e.x & 1, (e.x >> 1) & 1, (e.x >> 2) & 1)
+						var cb := Vector3(e.y & 1, (e.y >> 1) & 1, (e.y >> 2) & 1)
+						sum += ca.lerp(cb, t)
+						cnt += 1
+				cell_vert[x + d.x * (y + d.y * z)] = verts.size()
+				verts.append(Vector3(ox + x * h, oy + y * h, oz + z * h) + sum / cnt * h)
+
+	var idx := PackedInt32Array()
+	for z in range(1, d.z):
+		for y in range(1, d.y):
+			for x in range(0, d.x):   # edge along +X
+				_quad(vals, mx, my, x, y, z, 0, d, cell_vert, verts, idx)
+	for z in range(1, d.z):
+		for y in range(0, d.y):
+			for x in range(1, d.x):   # edge along +Y
+				_quad(vals, mx, my, x, y, z, 1, d, cell_vert, verts, idx)
+	for z in range(0, d.z):
+		for y in range(1, d.y):
+			for x in range(1, d.x):   # edge along +Z
+				_quad(vals, mx, my, x, y, z, 2, d, cell_vert, verts, idx)
+	return {"verts": verts, "idx": idx}
+
+
 ## A quad around the grid edge from sample (x,y,z) along `axis` when the surface crosses it.
-static func _quad(vals: PackedFloat32Array, m: int, x: int, y: int, z: int, axis: int, n: int,
+static func _quad(vals: PackedFloat32Array, mx: int, my: int, x: int, y: int, z: int, axis: int, d: Vector3i,
 		cell_vert: PackedInt32Array, verts: PackedVector3Array, idx: PackedInt32Array) -> void:
-	var a := vals[x + m * (y + m * z)]
+	var a := vals[x + mx * (y + my * z)]
 	var b: float
 	var c: Array   # the four cells around the edge
+	var nx := d.x
+	var ny := d.y
 	match axis:
 		0:
-			b = vals[(x + 1) + m * (y + m * z)]
-			c = [cell_vert[x + n * ((y - 1) + n * (z - 1))], cell_vert[x + n * (y + n * (z - 1))],
-					cell_vert[x + n * (y + n * z)], cell_vert[x + n * ((y - 1) + n * z)]]
+			b = vals[(x + 1) + mx * (y + my * z)]
+			c = [cell_vert[x + nx * ((y - 1) + ny * (z - 1))], cell_vert[x + nx * (y + ny * (z - 1))],
+					cell_vert[x + nx * (y + ny * z)], cell_vert[x + nx * ((y - 1) + ny * z)]]
 		1:
-			b = vals[x + m * ((y + 1) + m * z)]
-			c = [cell_vert[(x - 1) + n * (y + n * (z - 1))], cell_vert[(x - 1) + n * (y + n * z)],
-					cell_vert[x + n * (y + n * z)], cell_vert[x + n * (y + n * (z - 1))]]
+			b = vals[x + mx * ((y + 1) + my * z)]
+			c = [cell_vert[(x - 1) + nx * (y + ny * (z - 1))], cell_vert[(x - 1) + nx * (y + ny * z)],
+					cell_vert[x + nx * (y + ny * z)], cell_vert[x + nx * (y + ny * (z - 1))]]
 		_:
-			b = vals[x + m * (y + m * (z + 1))]
-			c = [cell_vert[(x - 1) + n * ((y - 1) + n * z)], cell_vert[x + n * ((y - 1) + n * z)],
-					cell_vert[x + n * (y + n * z)], cell_vert[(x - 1) + n * (y + n * z)]]
+			b = vals[x + mx * (y + my * (z + 1))]
+			c = [cell_vert[(x - 1) + nx * ((y - 1) + ny * z)], cell_vert[x + nx * ((y - 1) + ny * z)],
+					cell_vert[x + nx * (y + ny * z)], cell_vert[(x - 1) + nx * (y + ny * z)]]
 	if (a < 0.0) == (b < 0.0):
 		return
 	for v: int in c:

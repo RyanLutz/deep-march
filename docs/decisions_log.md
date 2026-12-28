@@ -4712,3 +4712,30 @@ User: dock at any carrier speed with a margin of error; small ships by bay size;
 - A carrier is a dock host with the key `ship:<net_id>`; DockingService routes it to a new child `CarrierDock`. Request, undock, owner messages, loadout path and HUD are reused; no new signal. Docked records live in `Ship.bay_records` and ride through warps in the transfer record (`bays`).
 - Proposals, not approved: bays in class data only (kit parts have none); friendly = faction stance `friendly`; dock key takes the nearer of the nearest station and the nearest carrier (there is no Pilot-mode target selection); break-off when the ship is at the bay plane outside the margins; disrupted systems clear at launch (the record holds none); carrier hold volume not checked for removed items; first bays: Sovereign stern bay (fighter ×2), Man-o'-War two stern pads (fighter ×2 each), Doomsday stern deck (corvette ×3); all CarrierConfig values.
 - Not built: bay lights, crew transfer, a docked player following a carrier to another location, docking with a carrier in cruise. Spec updated: yes (system-carrier_docking.md §9 As built).
+
+## 2026-12-27 — Hollow asteroid hideouts (draft spec)
+User: top and bottom shells plus ring segments, station parts inside, top cap fades, gap or gate entry, gates open for friends and can be shot open, system rock colour. Spec system-locations/system-hollow_asteroid.md (DRAFT, not approved). Spec updated: yes.
+
+User approved the hollow asteroid spec and the build ("Just build it.", 2026-12-27). Spec updated: yes.
+
+## 2026-12-27 — Hollow asteroid hideouts built (H1–H4)
+- The shell is made by the asteroid generator in a new hollow mode (outer body minus a cavity and entry wedges, surface nets on a box grid, cut into top cap, bottom cap and ring sectors by centroid). Seed from the galaxy seed and the station key; built on a worker thread. Spec updated: yes (system-hollow_asteroid §10).
+- Deviations (proposal): surface nets instead of the radial mesher; edges where two sheets touch are allowed; crater radii clamped to 60 % of the thinner wall; module grid cells of wall parts are approximate. Spec updated: yes.
+- Layout data on `StationDefinition` (`hollow_size`, `hollow_sectors`, `hollow_floor`); sizes and gate tunables in `data/hollow_asteroid_config.tres`. Wall modules may say `"facing": "nz"`. Spec updated: yes.
+- Gates: shared `hollow_gate` part (Blender command line), `HollowGate` body with hit points, server opens for owner, friendly factions and ships with a dock goal for the station; destroyed gates stay open and are not saved. New signal `hollow_gate_changed` [I+M]. Spec updated: yes; SIGNAL_CATALOG updated.
+- Generation: Corsair lists `corsair_hollow_small`, Rust lists `rust_station_a` and `rust_hollow_large`; guards at a hollow site start outside the shell. Spec updated: yes.
+- Motion lines (new, pending the user's approval, not in test/motion_lines.txt): HollowRock holder placement, HollowGate body placement, HollowGate door picture slide. Spec updated: pending (approval).
+
+## 2026-12-27 — Hollow asteroid small rework (after the user's review)
+
+- Rock pieces are closed solids: each top cap, bottom cap and ring sector is meshed alone (shell field max its region planes), overlaps its neighbours by 1.5 grid cells, and has its cut faces in a flat black surface drawn slightly back in depth. Applies to all sizes (generic fix). `ring_band` default 0.3 (= `entry_height`). Spec updated: yes (§3, §10).
+- Ring layout (`StationDefinition.hollow_ring`, small only until the user approves): module back edges on one ring, one reusable arm per module embedded `arm_embed_m` into the wall, reusable sky bridges between neighbours broken at the entry. Parts `content/station_modules/shared/hollow_parts/` (Blender script `assets/blender/sitekit/build_hollow_parts.py`). Arms and bridges are visual MultiMeshes (no motion line). Spec updated: yes (§4).
+- Small layout: 7 wall modules (pier opposite the gap, defense mounts flanking it), floor symmetric about the entry axis. Spec updated: yes.
+- `AsteroidMeshBuilder._nets` takes its corner as three floats so field asteroid meshes stay bit for bit the same as before (hash compare against HEAD, 4 meshers x 8 builds). Spec updated: no (no behavior change).
+- `HollowRock` preloads its config (no script load on the main thread while workers run). Spec updated: no.
+
+## 2026-12-27 — Hollow asteroid version chosen
+
+User chose the second hollow asteroid version (ring of modules, sky bridges) for now; tunnel tile study rejected, ideas in docs/ideas/mining-outposts.md. Spec updated: yes.
+
+User: only the small hollow asteroid generates for now; removed rust_hollow_large from Rust hideouts. Spec updated: yes.

@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="StationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/StationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rust_hollow_large"
+display_name = "Rust Maw"
+faction = &"rust_warlords"
+modules = Array[Dictionary]([{
+"cell": Vector3i(0, 0, 0),
+"module_id": &"hollow_core",
+"rotation": 0,
+"stage": 0
+}])
+stage_max = 0
+hollow_size = &"large"
+hollow_sectors = Array[Dictionary]([{
+"kind": "station",
+"modules": [{"along": 0.0, "module_id": &"rust_habitat_hulk", "y": 0.0}]
+}, {
+"kind": "rock"
+}, {
+"kind": "station",
+"modules": [{"along": 0.0, "facing": "nz", "module_id": &"rust_landing_pad", "y": 0.0}]
+}, {
+"kind": "rock"
+}, {
+"kind": "gate"
+}, {
+"kind": "rock"
+}, {
+"kind": "station",
+"modules": [{"along": -60.0, "module_id": &"rust_storage_depot", "y": 0.0}, {"along": 70.0, "module_id": &"rust_defense_mount", "y": 0.0}]
+}, {
+"kind": "rock"
+}, {
+"kind": "station",
+"modules": [{"along": 0.0, "module_id": &"rust_habitat_hulk", "y": 0.0}]
+}, {
+"kind": "rock"
+}, {
+"kind": "station",
+"modules": [{"along": 0.0, "facing": "nz", "module_id": &"rust_landing_pad", "y": 0.0}]
+}, {
+"kind": "rock"
+}, {
+"kind": "gate"
+}, {
+"kind": "rock"
+}, {
+"kind": "station",
+"modules": [{"along": -50.0, "module_id": &"rust_reactor", "y": 0.0}, {"along": 60.0, "module_id": &"rust_survey_array", "y": 0.0}]
+}, {
+"kind": "rock"
+}])
+hollow_floor = Array[Dictionary]([{
+"at": Vector3(-200, 0, 80),
+"module_id": &"rust_habitat_hulk",
+"yaw_deg": 35.0
+}, {
+"at": Vector3(180, 0, -120),
+"module_id": &"rust_storage_depot",
+"yaw_deg": -20.0
+}, {
+"at": Vector3(220, 0, 140),
+"module_id": &"rust_storage_depot",
+"yaw_deg": 70.0
+}, {
+"at": Vector3(-60, 0, -240),
+"module_id": &"rust_reactor",
+"yaw_deg": 10.0
+}, {
+"at": Vector3(40, 0, 230),
+"module_id": &"rust_survey_array",
+"yaw_deg": -45.0
+}])

@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="StationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/StationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"corsair_hollow_small"
+display_name = "Corsair Hollow"
+faction = &"corsair_fleet"
+modules = Array[Dictionary]([{
+"cell": Vector3i(0, 0, 0),
+"module_id": &"hollow_core",
+"rotation": 0,
+"stage": 0
+}])
+stage_max = 0
+hollow_size = &"small"
+hollow_sectors = Array[Dictionary]([{
+"kind": "station",
+"modules": [{"module_id": &"pirate_storage_depot"}]
+}, {
+"kind": "station",
+"modules": [{"module_id": &"pirate_defense_mount"}]
+}, {
+"kind": "gap"
+}, {
+"kind": "station",
+"modules": [{"module_id": &"pirate_defense_mount"}]
+}, {
+"kind": "station",
+"modules": [{"module_id": &"pirate_reactor"}]
+}, {
+"kind": "station",
+"modules": [{"module_id": &"pirate_survey_array"}]
+}, {
+"kind": "station",
+"modules": [{"module_id": &"corsair_cove_pier"}]
+}, {
+"kind": "station",
+"modules": [{"module_id": &"pirate_storage_depot"}]
+}])
+hollow_floor = Array[Dictionary]([{
+"at": Vector3(0, 0, -10),
+"module_id": &"pirate_habitat_hulk",
+"yaw_deg": 0.0
+}, {
+"at": Vector3(-135, 0, -20),
+"module_id": &"pirate_storage_depot",
+"yaw_deg": 90.0
+}, {
+"at": Vector3(135, 0, -20),
+"module_id": &"pirate_storage_depot",
+"yaw_deg": -90.0
+}, {
+"at": Vector3(-85, 0, 125),
+"module_id": &"pirate_survey_array",
+"yaw_deg": 0.0
+}, {
+"at": Vector3(85, 0, 125),
+"module_id": &"pirate_survey_array",
+"yaw_deg": 0.0
+}])
+hollow_ring = true

@@ -82,7 +82,9 @@ User: "another variation where is just stuck to the side of a very large asteroi
 ### Both layouts
 
 - **Fixed layout.** `corsair_fleet.tres` has `hideout_stations = [corsair_station_a,
-  corsair_station_b]` (`content/stations/`). In a hideout location, `LocationSpawner.tables_of` picks
+  corsair_station_b, corsair_hollow_small]` (`content/stations/`; the hollow layout is a hollow
+  asteroid, `system-hollow_asteroid.md`; `rust_warlords.tres` lists `rust_station_a` and
+  `rust_hollow_large`, 2026-12-27). In a hideout location, `LocationSpawner.tables_of` picks
   one with `hash([galaxy_seed, location id, "/hideout_layout"])` and puts it on the station entry (a
   site's own `station_id` wins). Outposts in Corsair-owned populated systems do not use it: no
   station role lists a Corsair core, so they keep the fallback kit. Code names no faction id.

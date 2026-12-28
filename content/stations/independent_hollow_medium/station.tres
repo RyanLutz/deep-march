@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="StationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/StationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"independent_hollow_medium"
+display_name = "Hollow Haven"
+faction = &"independent"
+modules = Array[Dictionary]([{
+"cell": Vector3i(0, 0, 0),
+"module_id": &"hollow_core",
+"rotation": 0,
+"stage": 0
+}])
+stage_max = 0
+hollow_size = &"medium"
+hollow_sectors = Array[Dictionary]([{
+"kind": "station",
+"modules": [{"along": 0.0, "module_id": &"independent_market_hub", "y": 0.0}]
+}, {
+"kind": "rock"
+}, {
+"kind": "station",
+"modules": [{"along": 0.0, "module_id": &"independent_repair_bay", "y": 0.0}]
+}, {
+"kind": "gate"
+}, {
+"kind": "station",
+"modules": [{"along": 0.0, "module_id": &"independent_defense_mount", "y": 0.0}]
+}, {
+"kind": "rock"
+}, {
+"kind": "station",
+"modules": [{"along": 0.0, "facing": "nz", "module_id": &"independent_hangar_bay", "y": 0.0}]
+}, {
+"kind": "rock"
+}, {
+"kind": "station",
+"modules": [{"along": 0.0, "module_id": &"independent_fuel_depot", "y": 0.0}]
+}, {
+"kind": "station",
+"modules": [{"along": 0.0, "facing": "nz", "module_id": &"independent_landing_pad", "y": 0.0}]
+}, {
+"kind": "station",
+"modules": [{"along": 0.0, "module_id": &"independent_reactor", "y": 0.0}]
+}, {
+"kind": "rock"
+}])
+hollow_floor = Array[Dictionary]([{
+"at": Vector3(-120, 0, 60),
+"module_id": &"independent_habitat_drum",
+"yaw_deg": 15.0
+}, {
+"at": Vector3(110, 0, -90),
+"module_id": &"independent_storage_depot",
+"yaw_deg": -30.0
+}, {
+"at": Vector3(150, 0, 40),
+"module_id": &"independent_storage_depot",
+"yaw_deg": 5.0
+}, {
+"at": Vector3(-60, 0, -150),
+"module_id": &"independent_survey_array",
+"yaw_deg": 60.0
+}, {
+"at": Vector3(20, 0, 170),
+"module_id": &"independent_solar_array",
+"yaw_deg": 0.0
+}])

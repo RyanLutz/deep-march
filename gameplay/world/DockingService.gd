@@ -1045,7 +1045,8 @@ func _clear_tests() -> void:
 		if e["state"] != UNDOCKING:
 			continue
 		var ship := _ship(int(e["id"]))
-		if ship != null and ship.is_inside_tree() and ship.global_position.distance_to(e["exit"]) >= _cfg.undock_clear_m:
+		if ship != null and ship.is_inside_tree() and ship.global_position.distance_to(e["exit"]) >= _cfg.undock_clear_m \
+				and not (e.get("hollow", false) and _inside_station(ship, e["station_key"])):
 			_end(int(e["id"]), "undocked")
 
 
@@ -1071,6 +1072,10 @@ func _refresh_goals() -> void:
 			var out: Vector3 = anchor["out"]
 			# One spacing to the side of the lane axis: leaving ships fly out along the axis (§4.4, §7.5).
 			var wait_point: Vector3 = anchor["mouth"] + (out * (k + 1) + out.cross(Vector3.UP)) * _cfg.procession_spacing_m
+			if st.is_hollow():   # outside the entry, not in the cavity (system-hollow_asteroid.md §5)
+				var x: Array = st.hollow_exit(anchor["hold"])
+				var dir: Vector3 = x[3]
+				wait_point = x[0] + (dir * (k + 1) + dir.cross(Vector3.UP)) * HollowRock.config().wait_spacing_m
 			var ahead := k + (1 if _lanes.has(_lane_key(e["station_key"], int(e["berth"]))) else 0)
 			var moved: bool = wait_point != e["wait_point"]
 			if not moved and ahead == int(e["ahead"]):
@@ -1139,6 +1144,15 @@ func _spawn_undocked(rec: Dictionary, st: Station) -> void:
 		"leader_id": rec["leader_id"], "index": 0, "anchor": rec["berth"], "seq": rec["seq"],
 		"state": UNDOCKING, "since_ms": Time.get_ticks_msec(), "goal": {}, "ahead": 0,
 		"wait_point": Vector3.ZERO, "exit": b["exit"]}
+	var goal := {"mode": "leave", "point": b["exit"] + out * (_cfg.undock_clear_m + _cfg.dock_tolerance_m), "facing": out,
+		"station_key": key}
+	var x: Array = st.hollow_exit(b["hold"])
+	if not x.is_empty():   # out of a hollow asteroid through its entry (system-hollow_asteroid.md §5)
+		e["exit"] = x[0]
+		e["hollow"] = true
+		goal["route"] = [x[1], x[0]]
+		goal["point"] = x[0] + (x[3] as Vector3) * (_cfg.undock_clear_m + _cfg.dock_tolerance_m)
+		goal["facing"] = x[3]
 	_entries[id] = e
 	_lanes[_lane_key(key, int(rec["berth"]))] = id
 	var prec: PlayerRecord = Session.records.get(peer)
@@ -1148,7 +1162,6 @@ func _spawn_undocked(rec: Dictionary, st: Station) -> void:
 	# The ship enters the tree deferred and its AIPilot connects in its own _ready: push the goal
 	# when the ship is ready.
 	# The point is a little past the clear distance: the ship brakes to it, so it passes the clear test.
-	var goal := {"mode": "leave", "point": b["exit"] + out * (_cfg.undock_clear_m + _cfg.dock_tolerance_m), "facing": out}
 	e["goal"] = goal
 	ship.ready.connect(func() -> void: _bus.request_dock_goal.emit(id, goal), CONNECT_ONE_SHOT)
 	_msg(peer, id, &"undocking", {"controlled": _is_controlled(peer, id), "station_key": key, "exit": b["exit"]})
@@ -1181,6 +1194,12 @@ func _release_lane(e: Dictionary) -> void:
 				_lanes[key] = int(o["id"])
 
 
+## A ship still within the nav circle of a station (a hollow asteroid: not out of the shell yet).
+func _inside_station(ship: Ship, key: String) -> bool:
+	var st := _station(key)
+	return st != null and _pos(ship).distance_to(st.nav_center()) < st.nav_radius
+
+
 func _push_goal(e: Dictionary, goal: Dictionary) -> void:
 	e["goal"] = goal
 	_bus.request_dock_goal.emit(int(e["id"]), goal)
@@ -1188,7 +1207,8 @@ func _push_goal(e: Dictionary, goal: Dictionary) -> void:
 
 ## The docking ring of a station (system-docking.md §4.5), as goal keys.
 func _ring(st: Station) -> Dictionary:
-	return {"centre": st.nav_center(), "radius": st.nav_radius + _cfg.dock_ring_clearance_m, "clear": st.nav_radius}
+	return {"centre": st.nav_center(), "radius": st.nav_radius + _cfg.dock_ring_clearance_m, "clear": st.nav_radius,
+		"station_key": st.station_key}
 
 
 # ─── Owner messages ──────────────────────────────────────────────────────────

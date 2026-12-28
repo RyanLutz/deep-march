@@ -165,3 +165,6 @@ F1	gameplay/world/StationRock.gd	holder.transform = Transform3D(Basis.looking_at
 F1	gameplay/world/StationRock.gd	seg.transform = Transform3D(Basis.from_scale(Vector3(1, 1, length / (count * 10.0))), Vector3(0, 0, -length * k / count))
 F1	gameplay/world/StationRock.gd	plate.transform = holder.transform.affine_inverse() * Transform3D(Basis.looking_at(-normal), from + dir * best)
 F1	gameplay/world/StationRock.gd	cs.transform = xform * holder.transform * Transform3D(Basis.IDENTITY, Vector3(0, -1, -length * 0.5))
+F2	gameplay/world/HollowRock.gd	holder.transform = Transform3D(Basis.from_scale(Vector3.ONE * r), centre)
+F2	gameplay/world/HollowGate.gd	g.transform = info["body"]
+F2	gameplay/world/HollowGate.gd	(d[0] as Node3D).transform = (d[1] as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(float(d[2]) * DOOR_TRAVEL * door_open, 0.0, 0.0))
