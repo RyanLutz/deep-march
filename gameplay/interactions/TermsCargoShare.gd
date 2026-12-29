@@ -7,7 +7,7 @@ class_name TermsCargoShare
 @export var share: float = 0.5
 
 
-func make(target: Ship) -> Dictionary:
+func make(target: Ship, _senders: Array = []) -> Dictionary:
 	if target.cargo.is_empty():
 		return {"cargo_drop": true} if target.has_meta(&"cargo_drop") and target.owner_peer == 0 else {}
 	return {"goods": goods_for(target.cargo, share)}

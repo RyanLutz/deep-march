@@ -73,6 +73,14 @@ var _arcs: DisruptionArcs
 var parts: ShipParts = null
 var _linear_drag: float = 0.0
 
+# ─── Crew (system-crew/system-crew_and_boarding.md §3) ───────────────────────
+## {sailors, marines}: heads aboard. Server; written only through set_crew.
+var crew: Dictionary = {}
+## {capacity, marines, required} from the stats and the size class (set_crew_limits).
+var crew_limits: Dictionary = {}
+## {sailors, marines} of a foreign boarding party aboard (BoardingService writes it; {} = none).
+var boarders: Dictionary = {}
+
 # ─── Unified Input Interface ─────────────────────────────────────────────────
 ## Player or AI writes these each frame. Ship.gd reads unconditionally.
 var input_forward: float = 0.0      # -1.0 to 1.0
@@ -107,6 +115,12 @@ func _ready() -> void:
 		# READY turns physics processing back on after ShipFactory turned it off (P7):
 		# a replica is driven by snapshots only (system-netcode.md §5.3).
 		set_physics_process(false)
+		GameEventBus.ship_captured.connect(_on_captured_replica)
+		GameEventBus.crew_changed.connect(func(ship: Node, sailors: int, marines: int) -> void:
+			if ship == self:   # the owner's replica knows its crew (board key party)
+				crew = {"sailors": sailors, "marines": marines})
+	elif _event_bus and not crew_limits.is_empty():
+		set_crew.call_deferred(crew)   # the owner's HUD learns the crew (crew_changed)
 
 	_active_ship_count += 1
 	if _perf:
@@ -187,6 +201,7 @@ func initialize_stats(stats: Dictionary) -> void:
 func apply_stats(stats: Dictionary) -> void:
 	var kept := [hull_hp, shield_hp, power_current]
 	initialize_stats(stats)
+	set_crew_limits(stats)
 	hull_hp = minf(kept[0], hull_max)
 	shield_hp = minf(kept[1], shield_max)
 	power_current = minf(kept[2], power_capacity)
@@ -275,7 +290,52 @@ func _physics_process(delta: float) -> void:
 # ─── System disruption ───────────────────────────────────────────────────────
 
 func system_on(system: StringName) -> bool:
-	return systems.is_on(system)
+	return systems.is_on(system) and not (is_derelict() and system in Boarding.CFG.derelict_systems)
+
+
+# ─── Crew ────────────────────────────────────────────────────────────────────
+
+## Limits from resolved stats; a ship with no crew yet gets a full crew, else its crew is cut to the limits.
+func set_crew_limits(stats: Dictionary) -> void:
+	crew_limits = Boarding.limits(stats, _size_class())
+	crew = Boarding.full(crew_limits) if crew.is_empty() else Boarding.clamp_crew(crew, crew_limits)
+
+
+func set_crew(c: Dictionary) -> void:
+	crew = Boarding.clamp_crew(c, crew_limits)
+	if _event_bus and not replica:
+		_event_bus.crew_changed.emit(self, int(crew["sailors"]), int(crew["marines"]))
+
+
+func crew_heads() -> int:
+	return Boarding.heads(crew)
+
+
+## A boarding capture (system-crew_and_boarding.md §4): the ship takes the side of `by` in place.
+## Faction, owner and groups only; no motion is written. Hull colours stay as they were.
+func change_side(by: Ship, peer: int) -> void:
+	faction = by.faction
+	owner_peer = peer
+	for g in [&"enemies", &"player_fleet", &"looters"]:
+		if by.is_in_group(g):
+			add_to_group(g)
+		else:
+			remove_from_group(g)
+
+
+func _on_captured_replica(ship: Node, by: Node, _faction: String, peer: int) -> void:
+	if ship == self and by is Ship:
+		change_side(by as Ship, peer)
+
+
+## Reload and disruption recovery factor (1 with crew_required aboard).
+func crew_factor() -> float:
+	return Boarding.factor(crew, crew_limits)
+
+
+## No crew aboard a ship with quarters: engines, steering and weapons are off.
+func is_derelict() -> bool:
+	return Boarding.derelict(crew, crew_limits)
 
 
 ## A target lock is possible: sensors on and not jammed at level 2 or more (system-jamming.md §7).
@@ -312,7 +372,7 @@ func _size_class() -> StringName:
 
 
 func _update_disruption(delta: float) -> void:
-	for system in systems.tick(delta, float(systems.cfg.recover_per_sec.get(_size_class(), 0.1))):
+	for system in systems.tick(delta, float(systems.cfg.recover_per_sec.get(_size_class(), 0.1)) * crew_factor()):
 		if _event_bus:
 			_event_bus.system_state_changed.emit(self, system, systems.state(system))
 	linear_damp = _linear_drag if system_on(&"engines") else 0.0

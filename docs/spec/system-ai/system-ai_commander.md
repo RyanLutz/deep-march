@@ -261,7 +261,15 @@ target destroyed → (2) strip: collect the loot at the wreck and stay 40 s, the
 75 % losses. Priorities: weakest, nearest. Fits: grapples in fire group 2 on Scrapper, Pursuer, Sandstorm;
 electrified grapples on War-Rig and Crusher; a tractor beam on the Crusher. Grapples bounce while the target's
 shield is up, so the guns take the shield down first. **(proposal)** Strip = take the loot flotsam (cargo drops)
-the wreck left; boarding and salvage of parts are not built.
+the wreck left; salvage of parts is not built. Boarding: see "Boarding (2026-12-28)" below.
+
+**Boarding (2026-12-28, `system-crew/system-crew_and_boarding.md` §5).** Order `OrderBoard`: attack the target with
+the order's fire groups; a group ship whose grapple holds the target sends `request_board` with the default party
+once the target is boardable. Condition `ConditionBoarding` (`results`, empty = any end): the last boarding of the
+group in this phase ended. The commander tracks its grapples (`tether_attached`), its boardings (`boarding_started`
+/ `boarding_ended`) and captures (`ship_captured`: a captured ship leaves its group; the winner's group takes it
+in). Rust Warlords: swarm → engines disabled or broken → board → boarding won and done, or kill → strip;
+boarding failed or 60 s → swarm. `OrderBoard.min_odds`: board only when the party is strong enough.
 
 **Test groups (2026-12-27).** One `traffic_path` site each in `test_hub`, 6 ships:
 `test_hub/corsair_raid_1` (2 Skiffs, Cutter, Sloop, Corsair, Brigantine), `test_hub/maelstrom_trap_1` (2 Sparks,

@@ -135,6 +135,7 @@ func spawn_ship(
 	ship_script.faction = faction
 	ship_script.display_name = display_name
 	ship_script.is_player = is_player
+	ship_script.set_crew_limits(resolved_stats)   # full crew (system-crew_and_boarding.md §3)
 
 	_perf.end("ShipFactory.assemble")
 

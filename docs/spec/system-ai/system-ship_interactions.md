@@ -48,6 +48,12 @@ text is the choice result text from `UITokens.INTERACTION_RESULT` (generic resul
 | Terms | `TermsCargoShare` (`share`) | Goods worth `share` × hold value, highest unit price first, whole units; lines "units  GOOD" |
 | Outcome | `OutcomeJettison` | Needs every asked unit in the hold; emits `request_jettison(ship_id, goods)` [I] (TradeEncounters drops them as flotsam behind the ship). AI trade ship without a hold: its cargo drop |
 | AI rule | `AIRuleStrength` (`ratio`, `side_radius_m`, `yes`, `no`) | `yes` when the senders' hull + shield ≥ `ratio` × the target side's (same faction within `side_radius_m`), else `no` |
+| Terms | `TermsBoarding` (2026-12-28) | The boarded ship's surrender: survivors, cargo, prize crew needed, which of take cargo / take crew / capture can be done (system-crew_and_boarding.md §4) |
+| Outcome | `OutcomeBoarding` (`action`) | Emits `request_boarding_outcome(ship_id, action)` [I] to BoardingService when the terms allow the action |
+| AI rule | `AIRuleBoarding` (`order`, `choice_id`) | The first action in `order` the terms allow, else `choice_id` (leave) |
+
+Signatures (2026-12-28): `InteractionTerms.make(target, senders)` and `InteractionAIRule.pick(bus, senders,
+target, terms)`; the senders are built first, so terms and AI rules can read them.
 
 ## 6. Systems protocol answers (CLAUDE.md, 2026-12-27)
 - More like this later: yes (surrender, tribute, trade offers). So this is a general channel.

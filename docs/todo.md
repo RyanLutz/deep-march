@@ -54,7 +54,7 @@ Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, intervie
 [x] [Claude] Build tethers and system disruption, phases E1 to E4 (docs/spec/system-equipment/system-tethers_and_disruption.md)
 [ ] [Ryan] Test the EMP gun in game: disruption on each system, electric arcs, warp interrupt (approve before grapple phase E2)
 [ ] [Ryan] Test grapple and tractor beam (test/TetherLiveTest.tscn) and approve the (proposal) items in the tethers spec §7
-[ ] [Ryan] Approve the draft spec: crew and boarding (jamming and cargo demand approved and built 2026-12-27)
+[x] [Ryan] Approve the draft spec: crew and boarding (approved and built 2026-12-28, test/BoardingCheck)
 [ ] [Ryan] Play the pirate behaviors in test_hub (corsair_raid_1, maelstrom_trap_1, rust_swarm_1) and approve the (proposal) items in system-ship_interactions.md, system-cargo_demand.md, system-jamming.md §7, system-ai_commander.md §12
 [x] [Claude] AI grapples often miss: lead now uses the shooter-relative velocity and the slowest shot of the fire groups, no fire out of range (system-ai_behavior.md §7, §8; 0 % to about 20 % per hook shot)
 [ ] [Claude] AI fixed weapons still miss while the nose lags the aim point more than the ±2° cant (15° fire angle); proposal: fire a group only when its shot line passes the target (needs user approval)

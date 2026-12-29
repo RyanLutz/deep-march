@@ -9,7 +9,7 @@ class_name AIRuleStrength
 @export var no: StringName = &"refuse"
 
 
-func pick(bus: LocationEventBus, senders: Array, target: Ship) -> StringName:
+func pick(bus: LocationEventBus, senders: Array, target: Ship, _terms: Dictionary = {}) -> StringName:
 	var side := bus.registry.query_radius(&"ship", target.global_position, side_radius_m) \
 		.filter(func(s: Node) -> bool: return s is Ship and (s as Ship).faction == target.faction)
 	return choice_id if _strength(senders) >= ratio * _strength(side) else no

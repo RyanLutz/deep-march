@@ -65,6 +65,7 @@ func _ready() -> void:
 	_bus.contract_requested.connect(_on_contract_requested)
 	_bus.refine_requested.connect(_on_refine_requested)
 	_bus.ship_purchase_requested.connect(_on_ship_purchase_requested)
+	_bus.crew_requested.connect(_on_crew_requested)
 	_bus.repair_requested.connect(_on_repair_requested)
 	_bus.outfit_requested.connect(_on_outfit_requested)
 	_bus.repair_quote_requested.connect(_on_repair_quote_requested)
@@ -713,11 +714,63 @@ func _buy_ship(prec: PlayerRecord, key: String, buyer: Dictionary, class_id: Str
 		"variant_id": variant, "faction": buyer["faction"], "hull": float(stats.get("hp", 0.0)),
 		"shield": float(stats.get("shield_max", 0.0)), "power": float(stats.get("power_capacity", 0.0)),
 		"cargo": {}, "heat": {}, "loadout": {}, "ai_profile": "fleet_default", "fleet": true, "enemy": false,
+		"crew": {"sailors": int(Boarding.limits(stats, def.size_class)["required"]), "marines": 0},   # crew spec §3
 		"station_key": key, "berth": berth, "leader_id": buyer["net_id"], "seq": _seq,
 		"docked_ms": Time.get_ticks_msec(), "n": _dock_n})
 	_perf.add_count("Docking.stored_count", 1)
 	prec.owned[id] = true
 	info.merge({"ship_id": id, "price": price})
+	return ""
+
+
+## Crew of a stored record ({sailors, marines}); a record without "crew" is full (crew spec §3).
+func _crew_of(rec: Dictionary) -> Dictionary:
+	var lim := _crew_limits_of(rec)
+	return Boarding.clamp_crew(rec["crew"], lim) if rec.has("crew") else Boarding.full(lim)
+
+
+func _crew_limits_of(rec: Dictionary) -> Dictionary:
+	var def := ContentRegistry.get_ship(rec["class_id"])
+	return Boarding.limits(_stats_of(rec), def.size_class if def != null else &"")
+
+
+## Hire (delta > 0) or dismiss (delta < 0) `kind` ("sailors" / "marines") on an own stored ship at a station
+## with a working habitat (crew spec §3). All or nothing; answer economy_result kind &"crew".
+func _on_crew_requested(peer_id: int, key: String, ship_id: int, kind: StringName, delta: int) -> void:
+	var rec := _stored_rec(key, ship_id)
+	if rec.is_empty():
+		if not _peer_recs(key, peer_id).is_empty():
+			Session.economy.send_result(peer_id, &"crew", false, "not_stored")
+		return   # nothing of this peer here: another instance answers
+	var info := {"ship_id": ship_id, "kind": kind, "delta": delta}
+	var why := _crew_change(peer_id, key, rec, String(kind), delta, info)
+	Session.economy.send_result(peer_id, &"crew", why == "", why, info)
+	if why == "":
+		_msg(peer_id, int(rec["net_id"]), &"docked", _docked_info(rec, _station(key)))
+
+
+func _crew_change(peer_id: int, key: String, rec: Dictionary, kind: String, delta: int, info: Dictionary) -> String:
+	if int(rec["owner_peer"]) != peer_id:
+		return "not_owner"
+	if not kind in ["sailors", "marines"] or delta == 0 or absi(delta) > 1000:
+		return "bad_amount"
+	var why := _service_reason(key, &"habitat", [rec])
+	if why != "":
+		return why
+	var lim := _crew_limits_of(rec)
+	var crew := _crew_of(rec)
+	var n := int(crew[kind]) + delta
+	if n < 0:
+		return "none"
+	if n > int(lim["capacity" if kind == "sailors" else "marines"]):
+		return "full"
+	var price := maxi(delta, 0) * int(Boarding.CFG.hire_price.get(kind, 0))
+	if price > 0 and not Session.economy.debit(EconomyService.account_of(peer_id), price, &"crew"):
+		return "no_credits"
+	crew[kind] = n
+	rec["crew"] = crew
+	info["price"] = price
+	info["crew"] = crew.duplicate()
 	return ""
 
 
@@ -1239,6 +1292,7 @@ func _docked_info(rec: Dictionary, st: Station) -> Dictionary:
 			ships.append({"ship_id": int(o["net_id"]), "class_id": o["class_id"], "variant_id": o["variant_id"],
 				"controlled": _is_controlled(peer, int(o["net_id"])), "faction": o.get("faction", ""),
 				"cargo": (o.get("cargo", {}) as Dictionary).duplicate(), "hold": _hold_of(o),
+				"crew": _crew_of(o), "crew_limits": _crew_limits_of(o),
 				"loadout": ShipFactory.resolve_loadout(def, o.get("loadout", {}), o["variant_id"]) if def != null else {}})
 	var prec: PlayerRecord = Session.records.get(peer)
 	var key: String = rec["station_key"]

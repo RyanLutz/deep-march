@@ -36,6 +36,10 @@ var _sent: Dictionary = {}        # order key → [kind, ids, goal]
 var _leaving: Dictionary = {}     # ship_id → start position of its withdraw
 var _tractor: Dictionary = {}     # ship_id → hardpoint id of its locked tractor beam
 var _groups_sent: Dictionary = {} # ship_id → fire groups last sent
+var _grapple: Dictionary = {}     # ship_id → {hardpoint id: net_id its grapple holds} (system-crew_and_boarding.md §5)
+var _boarding: Dictionary = {}    # ship_id → target net_id while it boards
+## Boarding results that are not an end (crew spec §4): the choice is open, or the request was refused.
+const _NOT_AN_END: Array[StringName] = [&"won", &"no_link", &"shielded", &"moving", &"no_crew", &"busy", &"bad_party", &"not_boardable"]
 var _perf: Node
 
 
@@ -71,7 +75,18 @@ func _ready() -> void:
 	_bus.tether_ended.connect(func(ship: Node, hp_id: String, _why: StringName) -> void:
 		var id := EntityRegistry.id_of(ship)
 		if _tractor.get(id, "") == hp_id:
-			_tractor.erase(id))
+			_tractor.erase(id)
+		if _grapple.has(id):
+			(_grapple[id] as Dictionary).erase(hp_id))
+	_bus.tether_attached.connect(func(ship: Node, hp_id: String, body: Node, _a: Vector3, _p: Vector3, weapon_id: String) -> void:
+		var def := ContentRegistry.get_weapon(weapon_id)
+		if def != null and def.archetype == "grapple" and EntityRegistry.id_of(ship) in ship_ids:
+			_grapple.get_or_add(EntityRegistry.id_of(ship), {})[hp_id] = EntityRegistry.id_of(body))
+	_bus.boarding_started.connect(func(ship: Node, target: Node, _s: int, _m: int) -> void:
+		if EntityRegistry.id_of(ship) in ship_ids:
+			_boarding[EntityRegistry.id_of(ship)] = EntityRegistry.id_of(target))
+	_bus.boarding_ended.connect(_on_boarding_ended)
+	_bus.ship_captured.connect(_on_ship_captured)
 	var path := "res://content/formations/%s/formation.tres" % doctrine.formation
 	if ResourceLoader.exists(path):
 		_slots = (ResourceLoader.load(path) as FormationData).slots
@@ -244,6 +259,56 @@ func loot_near(radius: float) -> Array:
 		return b is SiteBody and not b.is_queued_for_deletion() and not ((b as SiteBody).look.get("loot", {}) as Dictionary).is_empty())
 	out.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(c) < b.global_position.distance_to(c))
 	return out
+
+
+## True when a grapple of ship `id` holds the ship `target` (OrderBoard).
+func grapple_on(id: int, target: int) -> bool:
+	return (_grapple.get(id, {}) as Dictionary).values().has(target)
+
+
+func boarding(id: int) -> bool:
+	return _boarding.has(id)
+
+
+## End result of the group's last boarding in this phase (&"" = none yet; ConditionBoarding). A captured
+## target is no longer the focus, so the result is not keyed by target.
+func boarding_result() -> StringName:
+	return memo.get(&"_board_end", &"")
+
+
+## Board the target with `party` ({sailors, marines}) from `ship` (OrderBoard), as the player's board key does.
+func request_board(ship: Ship, party: Dictionary) -> void:
+	_boarding[ship.net_id] = focus_id   # until the server answers (started or refused)
+	_bus.request_board.emit(ship.net_id, int(party["sailors"]), int(party["marines"]))
+
+
+func _on_boarding_ended(ship: Node, _target: Node, result: StringName) -> void:
+	var id := EntityRegistry.id_of(ship)
+	if not id in ship_ids:
+		return
+	if result != &"won":
+		_boarding.erase(id)
+	if not result in _NOT_AN_END:
+		memo[&"_board_end"] = result
+
+
+## A captured ship leaves its old group; the winner's group takes it in (crew spec §4).
+func _on_ship_captured(ship: Node, by: Node, _faction: String, _peer: int) -> void:
+	var id := EntityRegistry.id_of(ship)
+	if id in ship_ids:
+		ship_ids.erase(id)
+		_initial -= 1   # taken, not lost
+		_tractor.erase(id)
+		_grapple.erase(id)
+	if EntityRegistry.id_of(by) in ship_ids and ship is Ship and not id in ship_ids:
+		contacts.erase(id)   # a friend now
+		ship_ids.append(id)
+		_initial += 1
+		var ai := ship.get_node_or_null("AIController") as AIController
+		if ai != null:
+			ai.join_group(group_id, doctrine.fire_on_the_move)
+		if doctrine.collects_loot:
+			ship.add_to_group("looters")
 
 
 ## Send the interaction `id` from `ships` to the target (OrderInteract, system-ship_interactions.md §3).

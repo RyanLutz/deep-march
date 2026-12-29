@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="Interaction" format=3]
+
+[ext_resource type="Script" path="res://gameplay/interactions/Interaction.gd" id="int"]
+[ext_resource type="Script" path="res://gameplay/interactions/InteractionChoice.gd" id="choice"]
+[ext_resource type="Script" path="res://gameplay/interactions/TermsBoarding.gd" id="terms"]
+[ext_resource type="Script" path="res://gameplay/interactions/OutcomeBoarding.gd" id="outcome"]
+[ext_resource type="Script" path="res://gameplay/interactions/AIRuleBoarding.gd" id="ai"]
+
+[sub_resource type="Resource" id="terms"]
+script = ExtResource("terms")
+
+[sub_resource type="Resource" id="o_cargo"]
+script = ExtResource("outcome")
+action = &"take_cargo"
+
+[sub_resource type="Resource" id="o_crew"]
+script = ExtResource("outcome")
+action = &"take_crew"
+
+[sub_resource type="Resource" id="o_capture"]
+script = ExtResource("outcome")
+action = &"capture"
+
+[sub_resource type="Resource" id="o_leave"]
+script = ExtResource("outcome")
+action = &"leave"
+
+[sub_resource type="Resource" id="c_cargo"]
+script = ExtResource("choice")
+id = &"take_cargo"
+label = "TAKE CARGO"
+result = &"take_cargo"
+outcome = SubResource("o_cargo")
+fail_result = &"cannot"
+
+[sub_resource type="Resource" id="c_crew"]
+script = ExtResource("choice")
+id = &"take_crew"
+label = "TAKE CREW"
+result = &"take_crew"
+outcome = SubResource("o_crew")
+fail_result = &"cannot"
+
+[sub_resource type="Resource" id="c_capture"]
+script = ExtResource("choice")
+id = &"capture"
+label = "CAPTURE"
+result = &"capture"
+outcome = SubResource("o_capture")
+fail_result = &"cannot"
+
+[sub_resource type="Resource" id="c_leave"]
+script = ExtResource("choice")
+id = &"leave"
+label = "LEAVE"
+result = &"left"
+outcome = SubResource("o_leave")
+fail_result = &"left"
+
+[sub_resource type="Resource" id="ai"]
+script = ExtResource("ai")
+choice_id = &"leave"
+order = Array[StringName]([&"take_cargo", &"capture", &"take_crew"])
+
+[resource]
+script = ExtResource("int")
+title = "%s CREW SURRENDERS"
+timeout_sec = 30.0
+terms = SubResource("terms")
+choices = [SubResource("c_cargo"), SubResource("c_crew"), SubResource("c_capture"), SubResource("c_leave")]
+ai_rule = SubResource("ai")

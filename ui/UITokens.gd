@@ -222,7 +222,7 @@ const STATION_INFO_PERSONNEL := "PERSONNEL  NONE YET"
 const STATION_SERVICE_NAMES := {
 	"repair": "REPAIR", "refuel": "REFUEL", "market": "MARKET", "storage": "STORAGE",
 	"construction": "SHIPYARD", "ore_processing": "REFINE", "manufacturing": "MANUFACTURING",
-	"survey": "SURVEY", "outfitting": "FLEET",
+	"survey": "SURVEY", "outfitting": "FLEET", "habitat": "CREW",
 }
 ## Dock refusal / end reason (system-docking.md §7.1, §8.1, §8.3) -> header text.
 const DOCK_REASON_TEXT := {
@@ -280,6 +280,34 @@ const SHIPYARD_TEXT_HOLD   := "HOLD"
 const SHIPYARD_TEXT_PRICE  := "PRICE"
 const SHIPYARD_TEXT_DELIVERY := "Default fit. Delivered to this station. Leaves the bay with your ship."
 const SHIPYARD_TEXT_BOUGHT := "BOUGHT %s · %d CR"
+# ─── Crew and boarding (system-crew/system-crew_and_boarding.md §7) ──────────
+const CREW_TEXT_SAILORS    := "SAILORS"
+const CREW_TEXT_MARINES    := "MARINES"
+const CREW_TEXT_COUNT      := "%d / %d"
+const CREW_TEXT_REQUIRED   := "NEEDS %d TO FLY AND FIGHT"
+const CREW_TEXT_PRICES     := "HIRE  SAILOR %d CR · MARINE %d CR  ·  DISMISS PAYS NOTHING"
+const CREW_BUTTON_HIRE     := "HIRE"
+const CREW_BUTTON_DISMISS  := "DISMISS"
+const CREW_TEXT_DONE       := "CREW %s · %d CR"
+const CREW_REASON_TEXT     := {"full": "NO ROOM ABOARD", "none": "NOBODY TO DISMISS"}
+const BOARD_PANEL_WIDTH    := 220.0
+const BOARD_PANEL_TOP      := 132.0              # Under the tether panel
+const BOARD_TEXT_CREW      := "CREW %d/%d  MARINES %d/%d"
+const BOARD_TEXT_HINT      := "B  BOARD"
+const BOARD_TEXT_FIGHT     := "BOARDING %s"
+const BOARD_TEXT_SIDES     := "US %d  ·  THEM %d"
+const BOARD_TEXT_WON       := "SHIP TAKEN · CHOOSE"
+const BOARD_BUTTON_RECALL  := "RECALL"
+const BOARD_TERMS_SHIP     := "SHIP  %s"
+const BOARD_TERMS_SURVIVORS := "SURRENDERED  %d"
+const BOARD_TERMS_CARGO    := "CARGO  %d CR"
+const BOARD_TERMS_PRIZE    := "PRIZE CREW  %d / %d NEEDED"
+## boarding_ended result -> toast text (the own ship is the boarder or the boarded ship).
+const BOARD_END_TEXT       := {"repelled": "BOARDERS REPELLED", "recalled": "BOARDERS RECALLED", "cut": "BOARDERS LOST: CABLE GONE",
+	"lost": "BOARDING ENDED", "left": "BOARDERS RETURNED", "take_cargo": "CARGO TAKEN", "take_crew": "CREW TAKEN",
+	"capture": "SHIP CAPTURED", "no_link": "BOARD: NO GRAPPLE ATTACHED", "shielded": "BOARD: SHIELD IS UP",
+	"moving": "BOARD: TARGET ENGINES WORK", "no_crew": "BOARD: NO CREW TO SEND", "busy": "BOARD: ALREADY BOARDING",
+	"bad_party": "BOARD: NO CREW TO SEND", "not_boardable": "BOARD: CANNOT BOARD THAT"}
 # ─── Fleet tab and loadout screen (system-loadout.md §9) ─────────────────────
 const FLEET_SIDE_W     := 220.0   # weapons column, UI px
 const FLEET_PARTS_W    := 270.0   # parts and picker column, UI px

@@ -86,6 +86,14 @@ signal jammer_switched(ship: Node, on: bool, radius_m: float)                   
 signal interaction_offered(ship: Node, group_id: int, faction: String, interaction_id: StringName, terms: Dictionary, timeout_sec: float) # [mirror owner] system-ship_interactions.md §3
 signal interaction_resolved(ship: Node, group_id: int, interaction_id: StringName, result: StringName) # [mirror owner]
 signal request_answer_interaction(ship_id: int, choice_id: StringName)            # [G→I] InteractionPanel → RequestRouter
+signal crew_changed(ship: Node, sailors: int, marines: int)                       # [mirror owner] system-crew_and_boarding.md §4
+signal boarding_started(ship: Node, target: Node, sailors: int, marines: int)     # [mirror]
+signal boarding_round(ship: Node, target: Node, boarders: int, defenders: int)    # [mirror]
+signal boarding_ended(ship: Node, target: Node, result: StringName)               # [mirror]
+signal ship_captured(ship: Node, by: Node, faction: String, owner_peer: int)      # [mirror] Ship replicas take the new side
+signal request_board(ship_id: int, sailors: int, marines: int)                    # [G→I] BoardingPanel → RequestRouter
+signal request_board_recall(ship_id: int)                                         # [G→I] BoardingPanel → RequestRouter
+signal request_crew(station_key: String, ship_id: int, kind: StringName, delta: int) # [G→I] CrewTab → RequestRouter (economy kind crew)
 signal toast_requested(id: StringName, tone: StringName, text: String, held: bool) # [G] client UI → ToastStack
 signal toast_cleared(id: StringName)                                              # [G] client UI → ToastStack
 # ─── Economy (system-economy.md §9) ────────────────────────────────────────────

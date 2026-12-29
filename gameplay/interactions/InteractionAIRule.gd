@@ -6,5 +6,5 @@ class_name InteractionAIRule
 @export var choice_id: StringName
 
 
-func pick(_bus: LocationEventBus, _senders: Array, _target: Ship) -> StringName:
+func pick(_bus: LocationEventBus, _senders: Array, _target: Ship, _terms: Dictionary = {}) -> StringName:
 	return choice_id

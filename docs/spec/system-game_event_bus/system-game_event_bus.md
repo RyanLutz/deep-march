@@ -77,6 +77,12 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `hardpoint_destroyed` | I+M | Reserved: no listener (emitted when a part breaks) |
 | `part_destroyed` | I+M | TetherPanel (toast, own ship) |
 | `ship_collided` | I | DamageResolver |
+| `crew_changed` | I+M (owner) | BoardingPanel, owner replica crew (system-crew_and_boarding.md) |
+| `request_board`, `request_board_recall` | G→I | RequestRouter → BoardingService |
+| `boarding_started`, `boarding_round`, `boarding_ended` | I+M | BoardingPanel, Commander, InputManager |
+| `request_boarding_outcome` | I | OutcomeBoarding → BoardingService |
+| `ship_captured` | I+M | Commander, Ship replicas |
+| `request_crew` / `crew_requested` | G→I / I | CrewTab → RequestRouter → DockingService |
 | `shield_hit` | I+M | |
 | `effect_requested` | I+M | |
 | `request_spawn_dumb` | I | |
@@ -222,6 +228,11 @@ Argument contracts for these signals are in `system-locations/system-warp_transi
 | `hardpoint_destroyed` | `ship: Node, hardpoint_id: String` | Ship (a part broke, phase-damage_resolution.md §Part damage) | Future: UI, Audio |
 | `part_destroyed` | `ship: Node, part: StringName` | Ship (server) | TetherPanel (toast) |
 | `ship_collided` | `ship: Node, other: Node, part: StringName, closing_mps: float, reduced_mass: float` | Ship (server, `_integrate_forces`) | DamageResolver |
+| `crew_changed` | `ship: Node, sailors: int, marines: int` | Ship (server, `set_crew`) | BoardingPanel, Ship replica |
+| `boarding_started` | `ship: Node, target: Node, sailors: int, marines: int` | BoardingService | BoardingPanel, Commander, InputManager |
+| `boarding_round` | `ship: Node, target: Node, boarders: int, defenders: int` | BoardingService | BoardingPanel |
+| `boarding_ended` | `ship: Node, target: Node, result: StringName` | BoardingService | BoardingPanel, Commander, InputManager |
+| `ship_captured` | `ship: Node, by: Node, faction: String, owner_peer: int` | BoardingService | Commander, Ship replica |
 | `shield_hit` | `ship: Node3D, hit_position_local: Vector3` | DamageResolver | ShieldEffectPlayer (per ship, self-subscribed), EffectsService |
 | `effect_requested` | `effect_id: String, position: Vector3, params: Dictionary` | Asteroid (destruction), any system | EffectsService |
 

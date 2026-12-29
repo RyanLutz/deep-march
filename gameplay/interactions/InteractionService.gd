@@ -49,16 +49,16 @@ func _on_request(group_id: int, sender_ids: Array, target_id: int, faction: Stri
 	if _remembered.has(key):
 		_bus.interaction_resolved.emit(t, group_id, interaction_id, _remembered[key])
 		return
-	var terms := def.terms.make(t) if def.terms != null else {}
+	var senders := sender_ids.map(func(id: int) -> Node: return _bus.registry.get_entity(id))
+	var terms := def.terms.make(t, senders) if def.terms != null else {}
 	if terms.is_empty():
 		_bus.interaction_resolved.emit(t, group_id, interaction_id, &"no_terms")
 		return
 	var entry := {"id": interaction_id, "group": group_id, "senders": sender_ids.duplicate(), "terms": terms,
 		"left": def.timeout_sec}
 	if Session.record_of_ship(target_id) == null:   # an AI ship answers at once
-		var senders := sender_ids.map(func(id: int) -> Node: return _bus.registry.get_entity(id))
 		open[target_id] = entry
-		_on_answer(target_id, def.ai_rule.pick(_bus, senders, t) if def.ai_rule != null else &"")
+		_on_answer(target_id, def.ai_rule.pick(_bus, senders, t, terms) if def.ai_rule != null else &"")
 		return
 	open[target_id] = entry
 	_bus.interaction_offered.emit(t, group_id, faction, interaction_id, terms, def.timeout_sec)

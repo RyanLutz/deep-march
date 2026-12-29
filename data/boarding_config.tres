@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BoardingConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/BoardingConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+crew_by_size = {
+&"capital": 120,
+&"corvette": 10,
+&"cruiser": 48,
+&"drone": 0,
+&"fighter": 2,
+&"frigate": 24,
+&"shuttle": 4
+}
+required_share = 0.5
+crew_effect_min = 0.25
+derelict_systems = Array[StringName]([&"engines", &"steering", &"weapons"])
+hire_price = {
+"marines": 600,
+"sailors": 200
+}
+round_sec = 2.0
+sailor_strength = 1.0
+marine_strength = 2.0
+defender_bonus = 1.25
+round_loss_share = 0.2
+surrender_share = 0.25
+max_relative_speed_mps = 15.0
+ransom_per_head = 250
+interaction_id = &"boarding"

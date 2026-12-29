@@ -127,6 +127,23 @@ func has_tactical_order() -> bool:
 	return (_pilot != null and _pilot.has_tactical_order()) or _current_state == State.TACTICAL_ATTACK
 
 
+## Captured by boarding (system-crew_and_boarding.md §4): out of the AI group. A player fleet ship scans with
+## its detection volume like every fleet ship and takes the fleet profile (`fleet` null = keep the profile).
+func leave_group(fleet: AIProfile) -> void:
+	group_id = 0
+	_held = false
+	_contacts.clear()
+	_attackers.clear()
+	if fleet != null:
+		profile = fleet
+		if _pilot != null:
+			_pilot.profile = fleet
+	var detection := get_parent().get_node_or_null("DetectionVolume") as Area3D
+	if detection and fleet != null:
+		detection.monitoring = true
+		detection.collision_mask = 1
+
+
 func join_group(id: int, fires_moving := false) -> void:
 	group_id = id
 	_fires_moving = fires_moving

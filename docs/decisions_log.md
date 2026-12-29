@@ -4795,3 +4795,17 @@ User request and approval (2026-12-28): ram damage is part of a general collisio
 - Signals: `part_destroyed` [I+M], `ship_collided` [I]; `hardpoint_destroyed` now emitted; `system_state_changed` gains `broken`. SIGNAL_CATALOG and game_event_bus spec updated. Spec updated: yes.
 - HUD (minimal): TetherPanel shows `<SYSTEM> BROKEN` in the danger colour and a toast `<PART> DESTROYED` (UITokens `PART_LOST_TEXT`). Spec updated: yes.
 - Motion lines: none new.
+
+## 2026-12-28 — Crew and boarding (B1-B4)
+
+User approved the crew and boarding spec (2026-12-28). Built all phases (`system-crew/system-crew_and_boarding.md`):
+- Systems protocol: crew is general for every ship (size table + part stats `crew_capacity`, `marines`); boarding reuses the grapple tether, the ship interaction system (interaction `boarding`, `TermsBoarding`, `OutcomeBoarding`, `AIRuleBoarding`), RequestRouter, the transfer record and the station services UI. Spec updated: yes.
+- Interaction system: `InteractionTerms.make(target, senders)` and `InteractionAIRule.pick(bus, senders, target, terms)` gain arguments (boarding terms need the boarded ship). Spec updated: yes.
+- Target "engines disabled" includes a broken engine part (`broken` state). Spec updated: yes.
+- Capture in place (no rebuild, physics-only rule): faction, owner and groups change; prize crew = surviving boarders. A player's controlled ship that is captured is lost through the death path **(proposal)**. Spec updated: yes.
+- Hire at a station with the new service function `habitat` (CREW tab); `data/station_config.tres` service list += `habitat`. Docking spec updated: yes.
+- AI: `OrderBoard` (`min_odds` 1.0: board only when the party is strong enough), `ConditionBoarding` (results); Rust board phase: won and done or kill → strip, failed or 60 s → swarm. Marine parts (data): `marines` 6 on the prows / ram / claws of Brigantine, Warlord, Breaker, Jarl, Crusher. Commander spec updated: yes.
+- Input: new action `board` (B) in project.godot (the only project.godot change).
+- Saved state: register row "Crew per ship" (built in memory, save not built). Spec updated: yes.
+- Signals: crew_changed, request_board, request_board_recall, boarding_started / round / ended, request_boarding_outcome, ship_captured, request_crew / crew_requested. SIGNAL_CATALOG updated. Spec updated: yes.
+- Motion lines: none new.

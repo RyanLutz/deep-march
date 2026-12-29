@@ -102,6 +102,7 @@ signal station_window_toggled(open: bool)                                       
 signal request_market(station_key: String)                                             # [G→I] docked sender; system-economy.md §9.1
 signal request_refine(station_key: String, source: int, ore: StringName, units: int) # [G→I] source 0 = storage, else own docked ship (system-mining.md §7)
 signal request_buy_ship(station_key: String, class_id: String)                    # [G→I] system-mining.md §8
+signal request_crew(station_key: String, ship_id: int, kind: StringName, delta: int) # [G→I] CrewTab → RequestRouter → crew_requested (system-crew_and_boarding.md §3)
 signal request_trade(station_key: String, good: StringName, units: int, side: StringName) # [G→I] side = &"buy" | &"sell"
 signal request_repair(station_key: String, ship_ids: Array)                            # [G→I]
 signal request_repair_quote(station_key: String)                                       # [G→I] docked sender; system-economy.md §9.1
@@ -208,6 +209,17 @@ signal interaction_resolved(ship: Node, group_id: int, interaction_id: StringNam
 signal request_answer_interaction(ship_id: int, choice_id: StringName)            # [G→I] InteractionPanel → RequestRouter (shape, ownership) → InteractionService
 signal request_jettison(ship_id: int, goods: Dictionary)                          # [I] OutcomeJettison → TradeEncounters
 signal request_fire_groups(ship_ids: Array, groups: Array)                        # [I] Commander → AIController (1-based fire groups, system-ai_commander.md §12)
+
+# ─── Crew and boarding (system-crew/system-crew_and_boarding.md §4) ────────────
+signal crew_changed(ship: Node, sailors: int, marines: int)                       # [I+M owner] Ship (server, set_crew) → BoardingPanel, owner replica crew
+signal request_board(ship_id: int, sailors: int, marines: int)                    # [G→I] BoardingPanel / InputManager (key board) → RequestRouter (shape, owner) → BoardingService; also [I] from Commander (OrderBoard)
+signal request_board_recall(ship_id: int)                                         # [G→I] the same; recall the boarders
+signal boarding_started(ship: Node, target: Node, sailors: int, marines: int)     # [I+M] BoardingService → BoardingPanel, Commander, InputManager
+signal boarding_round(ship: Node, target: Node, boarders: int, defenders: int)    # [I+M] BoardingService → BoardingPanel
+signal boarding_ended(ship: Node, target: Node, result: StringName)               # [I+M] BoardingService → BoardingPanel, Commander, InputManager; results in the crew spec §4
+signal request_boarding_outcome(ship_id: int, action: StringName)                 # [I] OutcomeBoarding (InteractionService) → BoardingService
+signal ship_captured(ship: Node, by: Node, faction: String, owner_peer: int)      # [I+M] BoardingService → Commander, Ship replicas (side change)
+signal crew_requested(peer_id: int, station_key: String, ship_id: int, kind: StringName, delta: int) # [I] RequestRouter (request_crew, economy kind crew) → DockingService; answer economy_result kind &"crew"
 
 # ─── AI ────────────────────────────────────────────────────────────────────────
 signal ai_state_changed(ship_id: int, old_state: String, new_state: String)       # [I]

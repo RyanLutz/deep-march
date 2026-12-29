@@ -16,10 +16,12 @@ const FLEET: Array[StringName] = [&"request_tactical_set_stance", &"request_tact
 const TETHER: Array[StringName] = [&"request_tractor_toggle", &"request_tether_release"]
 ## Answer to a ship interaction (system-ship_interactions.md §3): [ship_id: int, choice_id: StringName].
 const ANSWER := &"request_answer_interaction"
+## Boarding (system-crew_and_boarding.md §4): request_board [ship_id, sailors, marines: int], request_board_recall [ship_id: int].
+const BOARD: Array[StringName] = [&"request_board", &"request_board_recall"]
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
 const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote",
 	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit", &"request_contract",
-	&"request_refine", &"request_buy_ship"]
+	&"request_refine", &"request_buy_ship", &"request_crew"]
 
 
 func _ready() -> void:
@@ -42,6 +44,7 @@ func _ready() -> void:
 	sigs.append(&"request_share_discovery")
 	sigs.append_array(TETHER)
 	sigs.append(ANSWER)
+	sigs.append_array(BOARD)
 	for sig: StringName in sigs:
 		GameEventBus.connect(sig, func(...args: Array) -> void: _forward(sig, args))
 
@@ -136,7 +139,9 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		rec.escort.set_stance(int(args[0]))
 		return
 	if (sig in TETHER and (args.size() != 1 or not args[0] is int)) \
-			or (sig == ANSWER and (args.size() != 2 or not args[0] is int or not (args[1] is StringName or args[1] is String))):
+			or (sig == ANSWER and (args.size() != 2 or not args[0] is int or not (args[1] is StringName or args[1] is String))) \
+			or (sig in BOARD and not args.all(func(v: Variant) -> bool: return v is int)) \
+			or (sig == &"request_board" and args.size() != 3) or (sig == &"request_board_recall" and args.size() != 1):
 		_reject(peer_id, sig, "bad arguments")
 		return
 	var ids: Array = args[0] if sig in ORDERS else [args[0]]
@@ -164,8 +169,10 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 				_reject(peer_id, sig, "bad target")
 				return
 			emit_server(sig, ids, args.slice(1))
-		&"request_tractor_toggle", &"request_tether_release":
+		&"request_tractor_toggle", &"request_tether_release", &"request_board_recall":
 			emit_to_ship(sig, int(args[0]), [int(args[0])])
+		&"request_board":
+			emit_to_ship(sig, int(args[0]), args)
 		ANSWER:
 			emit_to_ship(sig, int(args[0]), [int(args[0]), StringName(args[1])])
 		&"request_tactical_set_stance":
@@ -194,6 +201,8 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 		kind = &"refine"
 	elif sig == &"request_buy_ship":
 		kind = &"buy_ship"
+	elif sig == &"request_crew":
+		kind = &"crew"
 	elif sig in [&"request_outfit_buy", &"request_outfit_sell", &"request_item_move"]:
 		kind = &"outfit"
 	if not _economy_args_ok(sig, args):   # client data: check shape before any use
@@ -224,6 +233,7 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 			&"request_contract": bus.contract_requested.emit(rec.peer_id, key, String(args[1]))
 			&"request_refine": bus.refine_requested.emit(rec.peer_id, key, int(args[1]), StringName(args[2]), int(args[3]))
 			&"request_buy_ship": bus.ship_purchase_requested.emit(rec.peer_id, key, String(args[1]))
+			&"request_crew": bus.crew_requested.emit(rec.peer_id, key, int(args[1]), StringName(args[2]), int(args[3]))
 			_: bus.outfit_requested.emit(rec.peer_id, key, sig, args.slice(1))
 
 
@@ -251,6 +261,8 @@ static func _economy_args_ok(sig: StringName, args: Array) -> bool:
 		&"request_item_move":
 			return args.size() == 5 and args[1] is int and args[2] is int and str_like.call(args[3]) and args[4] is int
 		&"request_refine":
+			return args.size() == 4 and args[1] is int and str_like.call(args[2]) and args[3] is int
+		&"request_crew":
 			return args.size() == 4 and args[1] is int and str_like.call(args[2]) and args[3] is int
 		&"request_contract", &"request_buy_ship":
 			return args.size() == 2 and str_like.call(args[1])

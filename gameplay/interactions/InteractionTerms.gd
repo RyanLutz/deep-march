@@ -5,7 +5,8 @@ class_name InteractionTerms
 
 
 ## Terms for `target` (Dictionary). Empty: the interaction is not offered (result no_terms).
-func make(_target: Ship) -> Dictionary:
+## `senders`: the sender ship nodes (some may be gone).
+func make(_target: Ship, _senders: Array = []) -> Dictionary:
 	return {"none": true}
 
 

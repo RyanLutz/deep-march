@@ -73,9 +73,9 @@ func _physics_process(delta: float) -> void:
 
 func _weapon_update(delta: float) -> void:
 
-	# Update cooldown
+	# Update cooldown; a short crew reloads slower (system-crew_and_boarding.md §3)
 	if _fire_cooldown > 0.0:
-		_fire_cooldown -= delta
+		_fire_cooldown -= delta * hardpoint.owner_ship.crew_factor()
 
 	# Update active pulse beam visual
 	if _pulse_beam_timer > 0.0:

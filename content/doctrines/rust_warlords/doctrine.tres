@@ -10,6 +10,9 @@
 [ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionTargetDestroyed.gd" id="dead"]
 [ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionTimeInPhase.gd" id="time"]
 [ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionOwnLosses.gd" id="losses"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/orders/OrderBoard.gd" id="board"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionTargetDisabled.gd" id="disabled"]
+[ext_resource type="Script" path="res://gameplay/ai/commander/conditions/ConditionBoarding.gd" id="boarding"]
 
 [sub_resource type="Resource" id="contact"]
 script = ExtResource("contact")
@@ -28,6 +31,48 @@ seconds = 40.0
 [sub_resource type="Resource" id="losses"]
 script = ExtResource("losses")
 fraction = 0.75
+
+[sub_resource type="Resource" id="disabled"]
+script = ExtResource("disabled")
+system = &"engines"
+
+[sub_resource type="Resource" id="boarding_over"]
+script = ExtResource("boarding")
+results = Array[StringName]([&"take_cargo", &"take_crew", &"capture", &"left"])
+
+[sub_resource type="Resource" id="boarding_failed"]
+script = ExtResource("boarding")
+results = Array[StringName]([&"repelled", &"cut", &"recalled"])
+
+[sub_resource type="Resource" id="t_board"]
+script = ExtResource("time")
+seconds = 60.0
+
+[sub_resource type="Resource" id="o_board"]
+script = ExtResource("board")
+fire_groups = Array[int]([1, 2])
+tractor = true
+min_odds = 1.0
+
+[sub_resource type="Resource" id="disabled_board"]
+script = ExtResource("end")
+condition = SubResource("disabled")
+next = &"board"
+
+[sub_resource type="Resource" id="board_done"]
+script = ExtResource("end")
+condition = SubResource("boarding_over")
+next = &"strip"
+
+[sub_resource type="Resource" id="board_failed_swarm"]
+script = ExtResource("end")
+condition = SubResource("boarding_failed")
+next = &"swarm"
+
+[sub_resource type="Resource" id="board_time"]
+script = ExtResource("end")
+condition = SubResource("t_board")
+next = &"swarm"
 
 [sub_resource type="Resource" id="o_swarm"]
 script = ExtResource("attack")
@@ -55,7 +100,7 @@ condition = SubResource("t_strip")
 script = ExtResource("pha")
 id = &"swarm"
 orders = {&"*": SubResource("o_swarm")}
-ends = [SubResource("dead_strip"), SubResource("end_lost")]
+ends = [SubResource("dead_strip"), SubResource("disabled_board"), SubResource("end_lost")]
 
 [sub_resource type="Resource" id="p_strip"]
 script = ExtResource("pha")
@@ -63,12 +108,18 @@ id = &"strip"
 orders = {&"*": SubResource("o_strip")}
 ends = [SubResource("strip_done")]
 
+[sub_resource type="Resource" id="p_board"]
+script = ExtResource("pha")
+id = &"board"
+orders = {&"*": SubResource("o_board")}
+ends = [SubResource("dead_strip"), SubResource("board_done"), SubResource("board_failed_swarm"), SubResource("board_time"), SubResource("end_lost")]
+
 [sub_resource type="Resource" id="swarm"]
 script = ExtResource("tac")
 id = &"swarm"
 weight = 10.0
 start = [SubResource("contact")]
-phases = [SubResource("p_swarm"), SubResource("p_strip")]
+phases = [SubResource("p_swarm"), SubResource("p_board"), SubResource("p_strip")]
 
 [resource]
 script = ExtResource("doc")

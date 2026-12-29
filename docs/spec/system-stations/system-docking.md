@@ -72,7 +72,7 @@ world save, interiors, a docking animation.
 | Field | Type | First value | Meaning |
 |---|---|---|---|
 | `ship_size_order` | `Array[StringName]` | `drone, shuttle, fighter, corvette, frigate, cruiser, capital` | Ordered size classes, small to large (`system-stations.md §10.2`) |
-| `service_functions` | `Array[StringName]` | `landing, repair, refuel, market, storage, construction, ore_processing, manufacturing, survey` | Module functions that the services screen shows. Other functions (`structure`, `power`, `command`, ...) are not services. |
+| `service_functions` | `Array[StringName]` | `landing, repair, refuel, market, storage, construction, ore_processing, manufacturing, survey, outfitting, habitat` (`habitat` = CREW tab, hire crew, system-crew_and_boarding.md §3) | Module functions that the services screen shows. Other functions (`structure`, `power`, `command`, ...) are not services. |
 | `dock_request_range_m` | `float` | 10000 | A dock request is refused when the leader is farther than this from the station edge (`nav_radius`) |
 | `dock_prompt_range_m` | `float` | 2000 | The dock prompt and the dock lights show within this distance of the station edge (§12.5, §12.6) |
 | `dock_tolerance_m` | `float` | 10 | The ship docks when it is this close to the hold point ... |

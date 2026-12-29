@@ -49,6 +49,7 @@ var _repair: RepairTab
 var _fleet_tab: FleetTab
 var _refine: RefineTab
 var _shipyard: ShipyardTab
+var _crew_tab: CrewTab
 
 var _balance: int = -1
 var _hold_used: float = -1.0
@@ -212,6 +213,8 @@ func _build_window(root: Control) -> void:
 	_content.add_child(_refine)
 	_shipyard = ShipyardTab.new()
 	_content.add_child(_shipyard)
+	_crew_tab = CrewTab.new()
+	_content.add_child(_crew_tab)
 
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", UITokens.SPACE_LG)
@@ -643,6 +646,7 @@ func _refresh() -> void:
 	_market.set_info(_info)
 	_refine.set_info(_info)
 	_shipyard.set_info(_info)
+	_crew_tab.set_info(_info)
 	_undock.disabled = waiting
 	_w_undock.disabled = waiting
 	_hint.text = UITokens.DOCK_TEXT_UNDOCK_WAIT if waiting else UITokens.DOCK_TEXT_UNDOCK
@@ -668,7 +672,7 @@ func _build_tabs() -> void:
 
 func _build_content() -> void:
 	for c in _content.get_children():
-		if c != _market and c != _repair and c != _fleet_tab and c != _refine and c != _shipyard:
+		if c != _market and c != _repair and c != _fleet_tab and c != _refine and c != _shipyard and c != _crew_tab:
 			_content.remove_child(c)
 			c.queue_free()
 	_market.visible = _tab == &"market"
@@ -676,7 +680,8 @@ func _build_content() -> void:
 	_fleet_tab.visible = _tab == &"outfitting"
 	_refine.visible = _tab == &"ore_processing"
 	_shipyard.visible = _tab == &"construction"
-	if _tab in [&"market", &"repair", &"outfitting", &"ore_processing", &"construction"]:
+	_crew_tab.visible = _tab == &"habitat"
+	if _tab in [&"market", &"repair", &"outfitting", &"ore_processing", &"construction", &"habitat"]:
 		return
 	if _tab == &"info":
 		for line in info_lines(_def(_module), _station.module_working(_module)):
