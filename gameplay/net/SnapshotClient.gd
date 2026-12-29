@@ -79,6 +79,9 @@ func _drive_replicas() -> void:
 			_held[id] = true
 		if &"hull_max" in e:
 			e.set(&"hull_hp", float(st[3]) * float(e.get(&"hull_max")))
+		if e is Missile:
+			(e as Missile).burning = float(st[7]) > 0.0
+			e.visible = true   # hidden until its first pose
 		if e is Ship:
 			var ship := e as Ship
 			ship.shield_hp = float(st[4]) * ship.shield_max
@@ -149,7 +152,7 @@ func state_of(net_id: int) -> Array:
 	return [] if h.is_empty() else (h[h.size() - 1] as Array).slice(3, 6)
 
 
-## Weapon state (system-netcode.md §5.1.3): weapon and turret yaws of every listed replica, heat of the
+## Weapon state (system-netcode.md §5.1.3): weapon and turret yaws of every listed replica, heat and rounds of the
 ## own ship's weapons. Applied on receipt.
 func client_weapons(b: PackedByteArray) -> void:
 	if b.size() < 4 or not Session.is_client():
@@ -181,5 +184,10 @@ func client_weapons(b: PackedByteArray) -> void:
 			for hp: HardpointComponent in hps:
 				if k < o + n:
 					hp.heat_current = b.decode_u8(k) / 255.0 * hp.heat_capacity
+					k += 1
+			for hp: HardpointComponent in hps:
+				if k < o + n:
+					var r := b.decode_u8(k)
+					hp.get_weapon().show_rounds(0 if r == SnapshotServer.ROUNDS_RELOADING else r, r == SnapshotServer.ROUNDS_RELOADING)
 					k += 1
 		o += n

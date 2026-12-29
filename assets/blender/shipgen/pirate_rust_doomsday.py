@@ -663,7 +663,7 @@ for part, (hp, mass, draw, price, extra, slots) in NUMBERS.items():
 power += LASER * len(weapon_ids)
 assert power + DEFAULT_EXTRAS <= CORE_FIT_POWER, f"power {power}"
 
-WEAPON = {"large": "autocannon_large", "medium": "autocannon_medium"}
+WEAPON = {"large": "autocannon-large", "medium": "autocannon-medium"}
 sizes = {h: z for s_ in stats.values() for h, z in s_.get("hardpoints", {}).items()}
 TYPE = {"full": "full_turret", "partial": "partial_turret", "fixed": "fixed"}
 types = {w: next(TYPE[t] for t in w.split("_") if t in TYPE) for w in weapon_ids}

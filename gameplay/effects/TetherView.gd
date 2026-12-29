@@ -41,12 +41,13 @@ func _init() -> void:
 	material_override = _mat
 
 
-func setup(weapon_id: String) -> void:
-	var def := ContentRegistry.get_weapon(weapon_id)
-	_tractor = def.archetype == "tractor"
-	_electric = float(def.stats.get("disruption_per_sec", 0.0)) > 0.0
-	_range = float(def.stats.get("range", 0.0))
-	_retract_speed = float(def.stats.get("retract_speed_mps", 0.0))
+func setup(source_id: String) -> void:
+	_tractor = TetherService.is_tractor(source_id)
+	if not _tractor:
+		var cable := ContentRegistry.get_projectile(source_id).cable()
+		_electric = cable.disruption_per_sec > 0.0
+		_range = cable.max_length
+		_retract_speed = cable.retract_speed
 	_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if _tractor or _electric else BaseMaterial3D.BLEND_MODE_MIX
 
 
@@ -83,7 +84,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_line.clear_surfaces()
 	var ship := get_parent() as Ship
-	var from := Vector3.INF
+	var from := ship.global_position if _tractor else Vector3.INF   # the beam is a module: no mount
 	for hp: HardpointComponent in ship.get_hardpoints():
 		if hp.hardpoint_id == hardpoint_id:
 			from = hp.get_weapon().get_muzzle_pos()

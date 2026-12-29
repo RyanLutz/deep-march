@@ -695,7 +695,7 @@ data = {
     "base_stats": base, "part_stats": part_stats, "core_size": "medium",
     "hardpoint_types": types, "turret_arcs": arcs,
     # mounts a part mix does not have are dropped (ShipFactory.resolve_loadout)
-    "default_loadout": {"weapons": {m: "pulse_laser" for m in types}, "fire_groups": {m: [1] for m in types},
+    "default_loadout": {"weapons": {m: "pulse_laser-small" for m in types}, "fire_groups": {m: [1] for m in types},
                         "core": "core_civic_medium", "modules": {"hull_shield": "shield_standard"}},
     "kit": kit,
     "variants": {"civic_grand_tourer_a": {"display_name": "Grand Tourer", "rarity": "common",

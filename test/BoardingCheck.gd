@@ -77,7 +77,7 @@ func _own(s: Ship) -> void:
 
 
 func _link(a: Ship, t: Ship) -> void:
-	_bus.tether_attached.emit(a, HP, t, Vector3.ZERO, t.global_position, "grapple-small")
+	_bus.tether_attached.emit(a, HP, t, Vector3.ZERO, t.global_position, "grapple_hook-small")
 
 
 func _unlink(a: Ship) -> void:

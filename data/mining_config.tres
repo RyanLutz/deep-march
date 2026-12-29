@@ -6,6 +6,11 @@
 script = ExtResource("1")
 grade_medium_min = 0.45
 grade_high_min = 0.75
+hardness = Dictionary[String, int]({
+"ice": 1,
+"rock": 1,
+"strange": 1
+})
 body_ore_types = {
 "ice": {"volatile": 1.0},
 "rock": {"crystalline": 0.35, "metallic": 0.65},

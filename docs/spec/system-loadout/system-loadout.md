@@ -2,13 +2,9 @@
 
 **Status: phases L1 to L3 built (user approved, L3 on 2026-12-24). L4, L5, the SHIPYARD tab is not built. The in-flight menu is built (2026-12-24). Open points in §12. Changed 2026-12-24 (decision 1): ship holds keep items too (built 2026-12-24).**
 
-> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
+> **Changed 2026-12-29 (user). Built in phase 1:** weapon `size` as a number (placeholder 1, 2, 3), ammunition as a hold item, the loaded projectile (`"projectiles"`: hardpoint id to projectile id) with its buttons in the ship menu (§9). **Built in phase 2:** one energy supply (§5), module tier and type, weapon modules (`system-weapon_data.md` §4b). **Not built:** the finer weapon size scale.
 >
-> - Fit power is removed (decisions 2 and 7, §3, §5, §6 rule 4, §9). One energy supply: the core makes it, the capacitor stores it, parts and modules that are on draw a constant amount. Empty: weapons cannot fire, modules stop. New draw values for parts and modules are open.
-> - Modules and module slots lose `size` and use `tier`. The slot's module type, given by the ship part, restricts the fit. Core size is not discussed.
-> - Weapons have `module_slots` and weapon modules (`../system-weapons/system-weapon_data.md` §2.8, §3).
-> - Weapon `size` becomes a finer scale; hardpoints use the same scale.
-> - Ammunition is a hold item (`../system-weapons/system-weapon_data.md` §2.5).
+> The notes of this date are now part of the sections below.
 
 ## 1. Overview
 
@@ -19,7 +15,7 @@ A player buys parts, cores, weapons and modules at stations, keeps spare ones in
 | # | Decision |
 |---|---|
 | 1 | Spare items are kept in **station storage** (per station and per player) **and in the cargo hold of a ship** (user, 2026-12-24). The **Sell** list combines the inventories of all the player's ships docked at the station, and station storage (storage in this list proposed by Claude). |
-| 2 | A fit is limited by **slot, size and power**. Mass changes handling. |
+| 2 | A fit is limited by **slot type**; a weapon by its hardpoint **size**; a core by the ship's core size. Mass changes handling. (2026-12-29: the power budget and module sizes are removed.) |
 | 3 | Refit at **stations**; also for a **smaller ship docked in a larger ship**. |
 | 4 | Modules give **stat changes and active abilities**. |
 | 5 | **All parts can be swapped** (hull, cab, engines, wings, nacelles, core). This replaces the old rule that a variant fixes the parts. |
@@ -40,11 +36,11 @@ A player buys parts, cores, weapons and modules at stations, keeps spare ones in
 | Kind | The role direction of a part. |
 | Tier | The grade of a part: stats and module slot count. |
 | Hardpoint | A weapon position on a ship (exists). |
-| Module slot | `{id, categories, size}`, given by a fitted part. `ShipDefinition.module_slots` (exists) goes away. |
+| Module slot | `{id, categories}`, given by a fitted part. `categories` are the module types it takes. `ShipDefinition.module_slots` (exists) goes away. |
 | Loadout | The parts, core, weapons and modules fitted to one ship. |
 | Storage | A count per item id, per station key, per player. |
 | Hold inventory | A count per item id in the cargo hold of one ship. |
-| Fit power | A fixed budget, given by the core, used only when fitting. It is not the capacitor (`power_capacity`, `power_regen`). |
+| Energy | One supply. The core (and the ship's generator stat) makes `power_regen` per second, the capacitor (`power_capacity`) stores it, parts and modules that are on draw `power_draw` per second. |
 
 ## 4. Current state (read from code, 2026-12-22)
 
@@ -59,15 +55,15 @@ A player buys parts, cores, weapons and modules at stations, keeps spare ones in
 
 | Field | Type | Meaning |
 |---|---|---|
-| `size` | String | `small` / `medium` / `large`. Weapons take it from the field, not only the folder name. |
-| `power_draw` | float | Fit power used. |
+| `tier` | int | Grade of the item. It does not restrict a fit. Weapons also have `size` (number); modules have none. |
+| `power_draw` | float | Modules only: energy per second while on. Weapons have no constant draw (`shot_power` per shot). |
 | `mass` | float | Added to ship mass, fitted or in a hold. |
 | `volume` | float | Hold space used when the item is in a hold (proposed by Claude). |
 | `price` | int | Credits at an outfitter. |
 | `ability` | Dictionary | Modules only. Empty = passive. |
 | `assets.icon` | String | Picture made with the `item-art` skill. |
 
-**Part entry** (per ship class, one for each part node): the `part_stats` entry. Stat keys (with `mass`) stay as before, plus `tier`, `kind`, `power_draw`, `price`, `module_slots: [{id, categories, size}]` and `hardpoints: {hardpoint id: size}`. A **position** is one kit slot, named by its first category (`wing_l` is the wing pair). A part id is the kit id (`A01`). The loadout is `{parts: {position: id}, core, modules: {slot id: module id}, weapons, fire_groups}`.
+**Part entry** (per ship class, one for each part node): the `part_stats` entry. Stat keys (with `mass`) stay as before, plus `tier`, `kind`, `power_draw` (energy per second), `price`, `module_slots: [{id, categories}]` and `hardpoints: {hardpoint id: size}`. A **position** is one kit slot, named by its first category (`wing_l` is the wing pair). A part id is the kit id (`A01`). The loadout is `{parts: {position: id}, core, modules: {slot id: module id}, weapons, fire_groups}`.
 
 **Kinds** (user, 2026-12-24: the variants are role based). `kind` is the role name of a part. All tiers of a shape have the same kind. The parts list shows it: `HULL LIMOUSINE B02`. Civic shuttle kinds (names proposed by Claude):
 
@@ -83,7 +79,15 @@ The civic shuttle numbers come from `assets/blender/shipgen/civic_stats.py`. Cha
 
 **Default of a kit variant** (2026-12-24): the parts of a kit variant count as fitted. `ShipFactory.resolve_loadout(def, override, variant_id)` takes them first, so the ship keeps the default weapons and modules of its own mounts and slots.
 
-**Core** (`content/cores/<id>/core.tres`): item fields plus `fit_power` (output). `ShipDefinition` gets `core_size`; a ship takes cores up to that size. The `powerplant` module slot goes away.
+**Core** (`content/cores/<id>/core.tres`): item fields plus `stats.power_regen` (energy it makes per second). `ShipDefinition` gets `core_size`; a ship takes cores up to that size. The `powerplant` module slot goes away.
+
+**Energy** (built 2026-12-29, `Ship._update_power` / `Ship.has_power`):
+- Each physics tick the capacitor gains `power_regen` (only while the `power` system is on) and loses `power_draw`.
+- Shots take `shot_power`; the tractor beam, cables, a running jammer and the warp charge take their own rates on top.
+- When the capacitor runs empty, weapons cannot fire and modules stop (module shields do not protect or recharge, the jammer switches off, the tractor beam drops, counter and command scan stop). Parts and modules draw nothing then. All return when the capacitor is at `power_restart_fraction` (`GameplayBalance`, 0.1, placeholder).
+- Placeholder values: core `power_regen` 15 / 20 / 30 (small, medium, large). Part and module `power_draw` keep their old fit numbers, now per second. No kit variant drains itself (`KitClassCheck`).
+
+**Module types that replace sizes:** `jammer_medium` (medium sensor slots), `jammer_large` (frigate medium sensor slots), `jammer_capital` (Civic Atlas sensor slots). The tractor beam is a `utility` module.
 
 **Passive stats:** `stats` is added to the ship stats, the same way as `part_stats`. Order: base, fitted parts, core, modules. Additive only in the first version.
 
@@ -95,8 +99,7 @@ The civic shuttle numbers come from `assets/blender/shipgen/civic_stats.py`. Cha
 
 1. The place (part position, core, module slot or hardpoint) exists.
 2. A part fits only its own ship class and position. A module's category must be in the slot's `categories` list. A weapon goes only to a hardpoint.
-3. Item size is not larger than the slot size; a core is not larger than `core_size`.
-4. Total `power_draw` of parts, modules and weapons after the change ≤ the core's `fit_power`.
+3. A weapon is not larger than the hardpoint; a core is not larger than `core_size`. A module needs no size: its type restricts it.
 
 A part swap that removes slots or hardpoints returns the items in them in `removed`; they go to station storage. A ship always has a core and one part in each position.
 
@@ -151,7 +154,7 @@ The list for a module, part or weapon swap shows owned items (storage and hold) 
 Built 2026-12-24 (L3):
 - The `outfitting` service tab of a module window is the FLEET tab.
 - The docked info carries `ships` (`ship_id`, `class_id`, `variant_id`, `faction`, `controlled`, resolved `loadout`) and `storage`. The server sends it again after each outfitting request.
-- Item lists replace the parts column. The lists use `Fit.check`; a part, weapon or core that the power budget refuses is listed with the reason.
+- Item lists replace the parts column. The lists use `Fit.check`; the header shows the energy balance per second; the in-flight menu shows it too.
 - LOADOUT is off for ships without a kit and core. A ship that the player does not fly shows its loadout but cannot be changed.
 - Ship pictures are drawn from the fitted parts (`ui/station/ShipPreview.gd`); there are no ship icon files.
 
@@ -166,7 +169,7 @@ Built 2026-12-24 (hold inventory):
 - Top: the fitted module: what it is, its description and its effects.
 - Bottom: 2 tabs. Left **OWNED**: owned modules that fit the slot. Right **FOR SALE**: modules that fit the slot and can be bought.
 
-**In-flight ship menu:** similar to the loadout screen, but with no swaps (parts, modules, weapons and their state). The one action: the player can switch each module that uses power on and off. A module that is off uses no power and gives no effect. The player can also change the fire group of each weapon.
+**In-flight ship menu:** similar to the loadout screen, but with no swaps (parts, modules, weapons and their state). The one action: the player can switch each module that uses power on and off. A module that is off uses no power and gives no effect. A module with no draw and no weapon change cannot be switched. The player can also change the fire group of each weapon.
 
 Built 2026-12-24 (in-flight menu, `ui/pilot/ShipMenu.gd`):
 - Key I opens it, I or Esc closes it (key proposed by Claude). The ship keeps flying.

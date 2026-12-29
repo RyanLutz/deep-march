@@ -1,13 +1,11 @@
 extends Node3D
 
-## Headless check (2026-11-26 Q0): a guided missile hits a ship and deals damage.
-## Fires one missile from ship A at ship B with the old 0b1110 mask (expect a miss),
-## then one with the pool's default mask (expect a hit). Prints [GuidedHitCheck] and quits.
+## Headless check: a guided missile flies by force, turns to a ship beside its launch direction, hits it once and
+## deals damage (system-guided_missiles.md). Prints [GuidedHitCheck] and quits.
 
-@export var weapon_id: String = "torpedo_launcher-small"
-@export var distance: float = 400.0
-@export var missile_speed: float = 600.0
-@export var wait_sec: float = 2.0
+@export var projectile_id: String = "test_missile_seeker"
+@export var target_at: Vector3 = Vector3(150, 0, -800)
+@export var wait_sec: float = 12.0
 
 
 func _ready() -> void:
@@ -15,7 +13,7 @@ func _ready() -> void:
 	add_child(factory)
 	var a := factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3.ZERO, "independent",
 		false, {}, "default", self)
-	var b := factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(0, 0, -distance), "pirate",
+	var b := factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", target_at, "pirate",
 		false, {}, "default", self)
 	for s in [a, b]:
 		s.set_physics_process(false)   # no AI flight: keep the geometry fixed
@@ -23,23 +21,21 @@ func _ready() -> void:
 			if c is AIController:
 				c.process_mode = Node.PROCESS_MODE_DISABLED
 	await get_tree().create_timer(0.5).timeout
-	var pool := get_node("GuidedProjectilePool") as GuidedProjectilePool
-	var default_mask := pool.collision_layer_mask
-	var dmg_old: float = await _fire(a, b, pool, 0b1110)
-	var dmg_new: float = await _fire(a, b, pool, default_mask)
-	var ok := dmg_old == 0.0 and dmg_new > 0.0
-	print("[GuidedHitCheck] old mask damage %.1f, new mask damage %.1f -> %s" % [dmg_old, dmg_new, "PASS" if ok else "FAIL"])
+	b.shield_max = 1.0e6
+	b.shield_hp = 1.0e6
+	var hits := []
+	var bus := LocationEventBus.of(self)
+	bus.projectile_impact.connect(func(_p: Vector3, _id: String, _o: int, target: Node, _n: Vector3, _v: Vector3, _s: float, _d: int) -> void:
+		hits.append(target))
+	var seen := [null, 0.0]   # missile, highest |Y|
+	bus.missile_launched.connect(func(m: Node) -> void: seen[0] = m)
+	bus.request_spawn_guided.emit(Vector3(0, 0, -30), Vector3.ZERO, 0, projectile_id, EntityRegistry.id_of(a), Vector3.FORWARD)
+	for i in int(wait_sec * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		if not is_instance_valid(seen[0]):
+			break
+		seen[1] = maxf(seen[1], absf((seen[0] as Node3D).global_position.y))
+	var damage: float = 1.0e6 - b.shield_hp
+	var ok: bool = hits == [b] and damage > 0.0 and seen[1] < 0.001
+	print("[GuidedHitCheck] hits %d, damage %.1f, max |Y| %.4f -> %s" % [hits.size(), damage, seen[1], "PASS" if ok else "FAIL"])
 	get_tree().quit(0 if ok else 1)
-
-
-func _fire(a: Ship, b: Ship, pool: GuidedProjectilePool, mask: int) -> float:
-	pool.collision_layer_mask = mask
-	var before := b.hull_hp + b.shield_hp
-	var dir := (b.position - a.position).normalized()
-	LocationEventBus.of(self).request_spawn_guided.emit(a.position + dir * 30.0, dir * missile_speed,
-		"auto_lock", { "weapon_id": weapon_id, "archetype": "missile_guided",
-			"stats": ContentRegistry.get_weapon(weapon_id).stats }, EntityRegistry.id_of(a))
-	await get_tree().create_timer(wait_sec).timeout
-	if not is_instance_valid(b) or b.is_queued_for_deletion():
-		return before   # destroyed by the hit
-	return before - (b.hull_hp + b.shield_hp)

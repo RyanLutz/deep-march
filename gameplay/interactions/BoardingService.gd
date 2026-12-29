@@ -43,9 +43,8 @@ func boarded(target_id: int) -> bool:
 
 # ─── Links ───────────────────────────────────────────────────────────────────
 
-func _on_attached(ship: Node, hp_id: String, body: Node, _anchor: Vector3, _point: Vector3, weapon_id: String) -> void:
-	var def := ContentRegistry.get_weapon(weapon_id)
-	if def != null and def.archetype == "grapple" and body is Ship:
+func _on_attached(ship: Node, hp_id: String, body: Node, _anchor: Vector3, _point: Vector3, source_id: String) -> void:
+	if not TetherService.is_tractor(source_id) and body is Ship:
 		_links["%d:%s" % [EntityRegistry.id_of(ship), hp_id]] = EntityRegistry.id_of(body)
 
 

@@ -4,6 +4,7 @@ extends Node3D
 ## (system-tethers_and_disruption.md §5-§7). Prints [TetherCheck] and quits 0 on PASS.
 
 const MOUNT := "donut_hp_wing_port"
+const TRACTOR_SHIP := "tractor"   # _ship: the tractor beam module values, no weapon
 
 var _fails := 0
 var _ended: Array = []      # [ship, reason]
@@ -36,9 +37,16 @@ func _until(cond: Callable, max_frames: int) -> bool:
 
 ## A fighter at `at`, AI off, no flight assist, no drag, no shield regen.
 func _ship(at: Vector3, weapon := "") -> Ship:
+	var tractor := weapon == TRACTOR_SHIP
+	if tractor:
+		weapon = ""
 	var loadout := {} if weapon == "" else {"weapons": {MOUNT: weapon}, "fire_groups": {MOUNT: [2]}}
-	var s: Ship = _factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", at, "independent" if weapon != "" else "civic_transit_union", false, loadout, "default", self)
+	var s: Ship = _factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", at, "independent" if weapon != "" or tractor else "civic_transit_union", false, loadout, "default", self)
 	await _frames(3)
+	if tractor:   # this class has no module slot: the module's ship stats, set directly
+		var module: Dictionary = ContentRegistry.get_module("tractor_beam").stats
+		for stat: String in module:
+			s.set(stat, module[stat])
 	for c in s.get_children():
 		if c is AIController or c is AIPilot:
 			c.process_mode = Node.PROCESS_MODE_DISABLED
@@ -79,7 +87,16 @@ func _fire(s: Ship, at: Vector3) -> void:
 
 
 func _tether(s: Ship) -> TetherService.Tether:
-	return _service.tether_of(s, MOUNT)
+	var t := _service.tether_of(s, MOUNT)
+	return t if t != null else _service.tether_of(s, TetherService.TRACTOR)
+
+
+## Selects the body at `at` as the target of `s` (the aim point moves only for the selection).
+func _select(s: Ship, at: Vector3) -> void:
+	var aim := s.input_aim_target
+	s.input_aim_target = at
+	_bus.request_select_target.emit(s.net_id, 0)
+	s.input_aim_target = aim
 
 
 ## Cable slack of `s` (m): length minus the muzzle-to-hook distance.
@@ -143,10 +160,10 @@ func _grapple() -> void:
 
 	# Slack: the reel brakes after the hit, so the cable keeps paying out, never past range.
 	var at_hit := _tether(a).length
-	await _frames(int(ceilf(float(ContentRegistry.get_weapon("grapple-small").stats["brake_sec"]) * Engine.physics_ticks_per_second)) + 2)
+	await _frames(int(ceilf(ContentRegistry.get_projectile("grapple_hook-small").cable().brake_sec * Engine.physics_ticks_per_second)) + 2)
 	_expect(_tether(a).length > at_hit + 5.0 and _slack(a) > 5.0 and _tether(a).tension == 0.0,
 			"the reel pays out after the hit: slack %.1f m (%.1f -> %.1f m)" % [_slack(a), at_hit, _tether(a).length])
-	_expect(_tether(a).length <= float(ContentRegistry.get_weapon("grapple-small").stats["range"]), "cable length within range")
+	_expect(_tether(a).length <= ContentRegistry.get_projectile("grapple_hook-small").cable().max_length, "cable length within range")
 	var slack_len := _tether(a).length
 	await _frames(30)
 	_expect(_tether(a).length == slack_len, "the slack stays until the owner reels")
@@ -199,7 +216,7 @@ func _grapple() -> void:
 ## The hook of `a` just bounced: it glances off at the reflected angle, coasts `bounce_sec`, then reels back;
 ## the launcher is busy until it is back and the hook stays within range (§6 bounce).
 func _bounce(a: Ship) -> void:
-	var stats := ContentRegistry.get_weapon("grapple-small").stats
+	var cable := ContentRegistry.get_projectile("grapple_hook-small").cable()
 	var cfg: TetherConfig = TetherService.CFG
 	var fired: Vector3 = _hooks[0][3] if _hooks.size() > 0 else Vector3.ZERO
 	var ok: bool = _hooks.size() == 2 and _hooks[0][1] == &"fired" and _hooks[1][1] == &"bounced"
@@ -218,14 +235,14 @@ func _bounce(a: Ship) -> void:
 	var muzzle := _gun(a).get_weapon().get_muzzle_pos()
 	var stop: Vector3 = _hooks[2][2]
 	var dist := Vector2(stop.x - muzzle.x, stop.z - muzzle.z).length()
-	_expect(dist <= float(stats["range"]) and stop.distance_to(_hooks[1][2]) > 5.0,
-			"it coasted %.1f m, %.1f m from the muzzle (range %s)" % [stop.distance_to(_hooks[1][2]), dist, stats["range"]])
+	_expect(dist <= cable.max_length and stop.distance_to(_hooks[1][2]) > 5.0,
+			"it coasted %.1f m, %.1f m from the muzzle (range %s)" % [stop.distance_to(_hooks[1][2]), dist, cable.max_length])
 	frames = 0
 	while _gun(a).get_weapon().tethered and frames < 600:
 		await get_tree().physics_frame
 		frames += 1
 	var back := frames / float(Engine.physics_ticks_per_second)
-	var want := dist / float(stats["retract_speed_mps"])
+	var want := dist / cable.retract_speed
 	_expect(not _gun(a).get_weapon().tethered and absf(back - want) < 0.1,
 			"the launcher is free when the hook is back: %.2f s (want %.2f s)" % [back, want])
 	print("[TetherCheck] bounce: glance %.0f m/s, coast %.2f s, retract %.2f s" % [glance.length(), coast, back])
@@ -234,12 +251,12 @@ func _bounce(a: Ship) -> void:
 ## A hook that hits nothing stops at range and reels back; the launcher cannot fire until it is back.
 func _miss() -> void:
 	var a := await _ship(Vector3(-4000, 0, 0), "grapple-small")
-	var stats := ContentRegistry.get_weapon("grapple-small").stats
+	var cable := ContentRegistry.get_projectile("grapple_hook-small").cable()
 	await _fire(a, a.position + Vector3(0, 0, -1000))
 	var flew := await _until(func() -> bool: return _hooks.size() == 2, 120)
 	var muzzle := _gun(a).get_weapon().get_muzzle_pos()
 	var reach: float = Vector2(_hooks.back()[2].x - muzzle.x, _hooks.back()[2].z - muzzle.z).length() if flew else 0.0
-	_expect(flew and _hooks[0][1] == &"fired" and _hooks[1][1] == &"retract" and absf(reach - float(stats["range"])) < 10.0,
+	_expect(flew and _hooks[0][1] == &"fired" and _hooks[1][1] == &"retract" and absf(reach - cable.max_length) < 10.0,
 			"a miss stops at max range and reels back: %s, %.1f m" % [_hooks, reach])
 	_expect(_ended.is_empty() and _tether(a) == null, "a miss is not a tether")
 	# Refire is blocked while it reels back, even with no cooldown.
@@ -248,7 +265,7 @@ func _miss() -> void:
 	a.input_fire[1] = true
 	await _frames(10)
 	_expect(_requests == requests and _gun(a).get_weapon().tethered, "no refire while the hook reels back")
-	var back_frames := float(stats["range"]) / float(stats["retract_speed_mps"]) * Engine.physics_ticks_per_second
+	var back_frames := cable.max_length / cable.retract_speed * Engine.physics_ticks_per_second
 	var back := await _until(func() -> bool: return _requests > requests, int(back_frames) + 30)
 	a.input_fire[1] = false
 	_expect(back, "it fires again once the hook is back")
@@ -266,15 +283,15 @@ func _cut() -> void:
 	var to := mid - Vector3(60, 0, 0)
 	var shooter := other.net_id
 	var hp := _tether(a).line_hp
-	for weapon: String in ["autocannon_light", "emp_pulse", "torpedo_launcher-small"]:
-		_bus.hitscan_resolved.emit(from, to, false, weapon, shooter, "")
-	_bus.hitscan_resolved.emit(from, to, false, "pulse_laser", a.net_id, "")
-	_bus.hitscan_resolved.emit(from + Vector3(0, 0, 500), to + Vector3(0, 0, 500), false, "pulse_laser", shooter, "")
+	for weapon: String in ["autocannon_shell-small", "emp_pulse-small", "rocket-small"]:
+		_bus.hitscan_resolved.emit(from, to, false, weapon, shooter, "", 1.0)
+	_bus.hitscan_resolved.emit(from, to, false, "laser_pulse-small", a.net_id, "", 1.0)
+	_bus.hitscan_resolved.emit(from + Vector3(0, 0, 500), to + Vector3(0, 0, 500), false, "laser_pulse-small", shooter, "", 1.0)
 	_expect(_tether(a) != null and _tether(a).line_hp == hp, "bullets, EMP, own lasers and misses do not damage the cable")
 	for i in 3:
-		_bus.hitscan_resolved.emit(from, to, false, "pulse_laser", shooter, "")
+		_bus.hitscan_resolved.emit(from, to, false, "laser_pulse-small", shooter, "", 1.0)
 	_expect(_tether(a) != null and _tether(a).line_hp < hp, "a laser damages the cable")
-	_bus.hitscan_resolved.emit(from, to, false, "pulse_laser", shooter, "")
+	_bus.hitscan_resolved.emit(from, to, false, "laser_pulse-small", shooter, "", 1.0)
 	_expect(_tether(a) == null and _ended.back()[1] == &"cut", "lasers cut the cable: %s" % [_ended])
 	await _clear([a, b, other])
 
@@ -292,17 +309,17 @@ func _electric() -> void:
 
 
 func _tractor() -> void:
-	var a := await _ship(Vector3(12000, 0, 0), "tractor_beam-small")
+	var a := await _ship(Vector3(12000, 0, 0), TRACTOR_SHIP)
 	var b := await _ship(Vector3(12000, 0, -180))
-	_expect(_gun(a).fire_groups.is_empty(), "a tractor beam has no fire group")
 	b.shield_hp = 40.0
-	a.input_aim_target = b.position + Vector3(400, 0, 0)
+	_select(a, b.position + Vector3(400, 0, 0))
 	_ended.clear()
 	_bus.request_tractor_toggle.emit(a.net_id)
-	_expect(_tether(a) == null and _ended.back()[1] == &"no_target", "nothing under the cursor")
-	a.input_aim_target = b.global_position
+	_expect(_tether(a) == null and _ended.back()[1] == &"no_target", "no selected target: %s" % [_ended])
+	_select(a, b.global_position)
+	a.input_aim_target = a.global_position + Vector3(0, 0, 500)   # aim away: the beam has no cursor aim
 	_bus.request_tractor_toggle.emit(a.net_id)
-	_expect(_tether(a) != null, "the tractor locks through a shield: %s" % [_ended])
+	_expect(_tether(a) != null, "the tractor locks on the selected target, through a shield: %s" % [_ended])
 	await _frames(1200)
 	var d := a.global_position.distance_to(b.global_position)
 	_expect(_tether(a) != null and absf(d - 40.0) < 8.0 and (a.linear_velocity - b.linear_velocity).length() < 3.0,
@@ -310,8 +327,6 @@ func _tractor() -> void:
 
 	_bus.request_tractor_toggle.emit(a.net_id)
 	_expect(_tether(a) == null and _ended.back()[1] == &"released", "toggle releases")
-	_gun(a).get_weapon()._fire_cooldown = 0.0
-	a.input_aim_target = b.global_position
 	_bus.request_tractor_toggle.emit(a.net_id)
 	# Escape by thrust: the target turns away and burns.
 	_ended.clear()
@@ -323,18 +338,20 @@ func _tractor() -> void:
 			_ended, a.global_position.distance_to(b.global_position)])
 
 	b.input_forward = 0.0
-	_gun(a).get_weapon()._fire_cooldown = 0.0
-	a.input_aim_target = b.global_position
 	_bus.request_tractor_toggle.emit(a.net_id)
 	_expect(_tether(a) == null and _ended.back()[1] == &"out_of_range", "no lock beyond range")
 	await _clear([a, b])
-	a = await _ship(Vector3(12000, 0, 3000), "tractor_beam-small")
+	a = await _ship(Vector3(12000, 0, 3000), TRACTOR_SHIP)
 	b = await _ship(Vector3(12000, 0, 2850))
-	for i in 240:   # the ship turns to the new target (gimbal arc); both still drift
-		a.input_aim_target = b.global_position
-		await get_tree().physics_frame
+	_select(a, b.global_position)
 	_bus.request_tractor_toggle.emit(a.net_id)
 	_expect(_tether(a) != null, "locks again: %s" % [_ended.back()])
+	a.power_current = 0.0
+	a.power_regen = 0.0
+	await _frames(2)
+	_expect(_tether(a) == null and _ended.back()[1] == &"no_power", "an empty capacitor drops the beam")
+	a.power_current = a.power_capacity
+	_bus.request_tractor_toggle.emit(a.net_id)
 	a.disrupt(&"sensors", 1.0)
 	await _frames(2)
 	_expect(_tether(a) == null and _ended.back()[1] == &"sensors", "sensors off drops the lock")
@@ -363,14 +380,14 @@ func _bodies() -> void:
 	_expect(back and wall.position == Vector3(16000, 0, -120) and _tether(a) != null, "only the ship moves on a static body: %s" % [_ended])
 	await _clear([a, wall])
 
-	a = await _ship(Vector3(20000, 0, 0), "tractor_beam-small")
+	a = await _ship(Vector3(20000, 0, 0), TRACTOR_SHIP)
 	var rock := Asteroid.new()
 	rock.spin_enabled = false
 	rock.position = Vector3(20000, 0, -150)
 	rock.setup_mesh(1.0)
 	add_child(rock)
 	await _frames(3)
-	a.input_aim_target = rock.position
+	_select(a, rock.position)
 	_bus.request_tractor_toggle.emit(a.net_id)
 	await _frames(900)
 	var d := a.global_position.distance_to(rock.global_position)
@@ -379,17 +396,21 @@ func _bodies() -> void:
 
 
 func _ownership() -> void:
-	var a := await _ship(Vector3(24000, 0, 0), "tractor_beam-small")
+	var a := await _ship(Vector3(24000, 0, 0), TRACTOR_SHIP)
 	var b := await _ship(Vector3(24000, 0, -150))
 	var router: RequestRouter = Session.find_children("*", "RequestRouter", true, false)[0]
 	var rec := PlayerRecord.new()
 	rec.setup(99, {})
 	Session.records[99] = rec
-	a.input_aim_target = b.global_position
+	_select(a, b.global_position)
 	router.server_route(99, &"request_tractor_toggle", [a.net_id])
 	router.server_route(99, &"request_tractor_toggle", ["x"])
 	_expect(_tether(a) == null, "a toggle for a not-owned ship is refused")
 	rec.owned[a.net_id] = true
+	a.target_id = 0
+	a.input_aim_target = b.global_position
+	router.server_route(99, &"request_select_target", [a.net_id, 0])
+	_expect(a.target_id == b.net_id, "the owner selects the ship at its aim")
 	router.server_route(99, &"request_tractor_toggle", [a.net_id])
 	_expect(_tether(a) != null, "the owner's toggle works")
 	rec.owned.clear()

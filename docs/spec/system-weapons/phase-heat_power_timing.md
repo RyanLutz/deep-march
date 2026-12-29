@@ -14,7 +14,7 @@ from the server weapon-state message (`system-netcode.md §5.1.3`).
 Heat tunables are per hardpoint from `GameplayBalance` (`core/resources/default_balance.tres`):
 `default_heat_capacity`, `default_passive_cooling`, `default_overheat_cooldown`, and the
 damage-state heat multipliers `damaged_heat_multiplier` / `critical_heat_multiplier` (D-27).
-`heat_per_shot` is copied from the weapon at assembly.
+`shot_heat` is weapon data; the loaded projectile multiplies it.
 
 **Design goals:**
 - Fire rate, heat, and power are deterministic at any framerate
@@ -38,7 +38,7 @@ damage-state heat multipliers `damaged_heat_multiplier` / `critical_heat_multipl
 ```
 WeaponComponent._physics_process (wrapped in Weapons.update)
     ├── fire cooldown -= delta
-    └── fire (per archetype): power draw, heat (HardpointComponent.apply_heat), request_* signal
+    └── fire (per fire_mode): power draw, heat (HardpointComponent.apply_heat), request_* signal
 HardpointComponent._physics_process
     ├── turret / gimbal aim
     ├── passive cooling (always, also during the lockout)
@@ -83,7 +83,7 @@ func apply_heat(amount: float) -> void:
 ### Beam Integration
 
 As built (D-3, 2026-11-28): there is no accumulator. While the beam fires, `WeaponComponent`
-draws `power_per_second × delta`, adds `heat_per_second × delta`, and sends one hitscan per
+draws `shot_power × delta`, adds `shot_heat × delta`, and sends one hitscan per
 physics tick; `DamageResolver` deals `damage_per_second × physics tick` per hit. So beam DPS does
 not depend on the frame rate.
 

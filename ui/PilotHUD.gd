@@ -124,6 +124,9 @@ func _ready() -> void:
 		_event_bus.mining_hold_full.connect(func(ship: Node) -> void:
 			if ship == _player_ship:
 				_event_bus.toast_requested.emit(&"mining_hold", &"warning", UITokens.MINING_HOLD_FULL, false))
+		_event_bus.mining_too_hard.connect(func(ship: Node, hardness: int) -> void:
+			if ship == _player_ship:
+				_event_bus.toast_requested.emit(&"mining_hard", &"warning", UITokens.MINING_TOO_HARD % hardness, false))
 		_event_bus.work_order_changed.connect(func(ship: Node, status: StringName, units: int) -> void:
 			var t: Array = UITokens.WORK_ORDER[status]
 			var who := (ship as Ship).display_name.to_upper()
@@ -412,7 +415,6 @@ func _update_weapon_slots() -> void:
 				break
 		slot.set_active(is_active)
 
-		# Ammo: no ammo tracking yet — energy weapons show ∞, others show --
 		slot.set_ammo_text(_get_ammo_text(hp))
 
 
@@ -545,32 +547,18 @@ func _on_ship_power_changed(_ship: Node, power_current: float, power_capacity: f
 # ─── Helpers ──────────────────────────────────────────────────────────────────
 
 func _get_weapon_display_name(hp: HardpointComponent) -> String:
-	if not hp.has_weapon():
-		return ""
-	var model := hp.get_weapon_model()
-	if model == null:
-		return ""
-	for child in model.get_children():
-		if child is WeaponComponent:
-			var wc := child as WeaponComponent
-			var def: WeaponDefinition = ContentRegistry.get_weapon(wc.weapon_id)
-			return (def.display_name if def != null else wc.weapon_id.replace("_", " ")).to_upper()
-	return ""
+	return hp.get_weapon().def.display_name.to_upper() if hp.has_weapon() else ""
 
 
+## Rounds left, ∞ for a weapon that uses none, -- for no weapon or a tractor beam.
 func _get_ammo_text(hp: HardpointComponent) -> String:
-	if not hp.has_weapon():
+	var gun := hp.get_weapon()
+	if gun == null or gun.projectile == null:
 		return "--"
-	var model := hp.get_weapon_model()
-	if model == null:
-		return "--"
-	for child in model.get_children():
-		if child is WeaponComponent:
-			var archetype := (child as WeaponComponent).archetype
-			if archetype in ["energy_beam", "energy_pulse"]:
-				return "\u221e"  # ∞
-			return "--"          # ballistic/missile ammo deferred
-	return "--"
+	if gun.is_reloading():
+		return UITokens.WEAPON_RELOADING
+	var left := gun.rounds_shown()
+	return "∞" if left < 0 else str(left)
 
 
 func _make_panel(_w: float, _h: float,

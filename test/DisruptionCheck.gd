@@ -86,7 +86,7 @@ func _ready() -> void:
 	b.shield_regen_power_draw = 0.0
 	b.disrupt(&"shields", 1.0)
 	var hull := b.hull_hp
-	bus.projectile_impact.emit(b.position, "autocannon_light", EntityRegistry.id_of(a), b)
+	bus.projectile_impact.emit(b.position, "autocannon_shell-small", EntityRegistry.id_of(a), b, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	await _frames(10)
 	_expect(b.shield_hp == 50.0, "shields off: value kept, no regen: %s" % b.shield_hp)
 	_expect(b.hull_hp < hull, "shields off: the hit reaches the hull")
@@ -189,35 +189,36 @@ func _ready() -> void:
 	b.shield_regen_rate = 0.0
 	hull = b.hull_hp
 	var shooter := EntityRegistry.id_of(a)
-	bus.projectile_impact.emit(b.position, "emp_pulse", shooter, b)
+	bus.projectile_impact.emit(b.position, "emp_pulse-small", shooter, b, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	_expect(b.shield_hp < 50.0 and not b.systems.is_disrupted(), "EMP on a shield only drains it")
-	bus.projectile_impact.emit(b.position, "emp_pulse", shooter, b)
+	bus.projectile_impact.emit(b.position, "emp_pulse-small", shooter, b, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	_expect(b.shield_hp == 0.0 and not b.systems.is_disrupted(), "the hit that strips the shield does not disrupt")
-	bus.projectile_impact.emit(b.position, "emp_pulse", shooter, b)
-	var per_hit := float(ContentRegistry.get_weapon("emp_pulse").stats["disruption_per_hit"])
+	bus.projectile_impact.emit(b.position, "emp_pulse-small", shooter, b, Vector3.UP, Vector3.ZERO, 1.0, 0)
+	var emp := ContentRegistry.get_damage_type("emp")
+	var per_hit := ContentRegistry.get_projectile("emp_pulse-small").impact_damage("hull", func(_type: String) -> float: return emp.vs_systems)
 	for system in SystemDisruption.SYSTEMS:
 		_expect(is_equal_approx(b.systems.level(system), per_hit * b.disruption_scale()),
 			"EMP disrupts %s: %s" % [system, b.systems.level(system)])
 	for i in 20:
-		bus.projectile_impact.emit(b.position, "emp_pulse", shooter, b)
+		bus.projectile_impact.emit(b.position, "emp_pulse-small", shooter, b, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	_expect(b.hull_hp == hull, "EMP never damages the hull")
 	_expect(ts.disruption_scale() == float(cfg.hit_scale[&"shuttle"]) \
 		and float(cfg.hit_scale[&"frigate"]) < float(cfg.hit_scale[&"fighter"]), "larger ships take less")
 
 	# ─── The gun itself fires like a pulse laser ─────────────────────────────
-	for id: String in ["emp_pulse", "emp_pulse_medium"]:
+	for id: String in ["emp_pulse-small", "emp_pulse-medium"]:
 		var w := ContentRegistry.get_weapon(id)
-		_expect(w != null and w.price > 0 and ResourceLoader.exists(ContentRegistry.get_asset_path(w, "model")),
+		_expect(w != null and w.price > 0 and ResourceLoader.exists(w.model),
 			"price and model of " + id)
 	var gun: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(0, 0, -3000), "pirate",
-		false, {"weapons": {"donut_hp_wing_port": "emp_pulse", "donut_hp_wing_stbd": "emp_pulse"}}, "default", self)
+		false, {"weapons": {"donut_hp_wing_port": "emp_pulse-small", "donut_hp_wing_stbd": "emp_pulse-small"}}, "default", self)
 	var prey: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(0, 0, -3120), "independent",
 		false, {}, "default", self)
 	await _frames(5)
 	_freeze_ai(gun)
 	_freeze_ai(prey)
 	for h: HardpointComponent in gun.get_hardpoints():   # only the EMP guns fire
-		if h.get_weapon().damage != 12.0:
+		if h.get_weapon().weapon_id != "emp_pulse-small":
 			h.get_weapon().process_mode = Node.PROCESS_MODE_DISABLED
 	prey.shield_max = 30.0
 	prey.shield_hp = 30.0

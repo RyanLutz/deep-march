@@ -1,0 +1,95 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "explode"
+amount = 20.0
+damage_type = "missile"
+radius = 40.0
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "effect"
+effect = "explosion"
+effect_scale = 0.4
+
+[sub_resource type="Resource" id="t0_r2"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+condition = "proximity"
+value = 30.0
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1"), SubResource("t0_r2")])
+
+[sub_resource type="Resource" id="t1_r0"]
+script = ExtResource("r")
+kind = "explode"
+amount = 20.0
+damage_type = "missile"
+radius = 40.0
+
+[sub_resource type="Resource" id="t1_r1"]
+script = ExtResource("r")
+kind = "effect"
+effect = "explosion"
+effect_scale = 0.4
+
+[sub_resource type="Resource" id="t1_r2"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t1_r0"), SubResource("t1_r1"), SubResource("t1_r2")])
+
+[sub_resource type="Resource" id="t2_r0"]
+script = ExtResource("r")
+kind = "explode"
+amount = 20.0
+damage_type = "missile"
+radius = 40.0
+
+[sub_resource type="Resource" id="t2_r1"]
+script = ExtResource("r")
+kind = "effect"
+effect = "explosion"
+effect_scale = 0.4
+
+[sub_resource type="Resource" id="t2_r2"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t2"]
+script = ExtResource("t")
+condition = "time"
+value = 1.5
+results = Array[ExtResource("r")]([SubResource("t2_r0"), SubResource("t2_r1"), SubResource("t2_r2")])
+
+[resource]
+script = ExtResource("d")
+id = "test_shell_flak"
+display_name = "Test Flak Shell"
+description = "TEST DATA. Explodes near a ship or a projectile."
+hits_projectiles = true
+hit_radius = 1.0
+look_color = Color(1, 0.4, 0.2, 1)
+ammo_type = "test_shell"
+uses_ammo = true
+volume = 0.05
+mass = 2.0
+movement = "coast"
+launch_speed = 700.0
+range = 700.0
+muzzle_flash = {
+"color": Color(1, 0.75, 0.3, 1),
+"id": "muzzle_autocannon",
+"scale": 1.0
+}
+test_data = true
+triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2")])

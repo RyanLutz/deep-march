@@ -21,7 +21,7 @@ CORE_FIT_POWER, DEFAULT_EXTRAS = 240, 8
 # turret per size (metres): ring radius, gun height, gun x offsets, mantlet face y, roof height, gun model scale
 GUNS = {"small": (1.4, .95, (0,), 1.5, 1.6, 1.0), "medium": (2.2, 1.4, (-.75, .75), 2.3, 2.35, 1.6),
         "large": (3.1, 1.95, (-1.15, 1.15), 3.1, 3.3, 2.4)}
-WEAPON = {"small": "autocannon_light", "medium": "autocannon_medium", "large": "autocannon_large"}
+WEAPON = {"small": "autocannon-small", "medium": "autocannon-medium", "large": "autocannon-large"}
 
 
 # ── mesh helpers ─────────────────────────────────────────────────────────────

@@ -1,42 +1,17 @@
 [gd_resource type="Resource" script_class="WeaponDefinition" format=3]
 
-[ext_resource type="Script" uid="uid://c47wqtl05os7r" path="res://core/resources/WeaponDefinition.gd" id="1"]
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
-weapon_id = "mining_beam-small"
+id = "mining_beam-small"
 display_name = "Mining Beam"
-archetype = "energy_beam"
 description = "Cuts ore from asteroids into the ship's hold. Weak against ships."
-size = "small"
+model = "res://content/weapons/mining_beam-small/mining_beam-small.glb"
+icon = "res://content/weapons/mining_beam-small/icon.png"
 power_draw = 6.0
 price = 1500
-stats = {
-"component_damage_ratio": 0.1,
-"damage_per_second": 5,
-"heat_per_second": 8,
-"linger_duration": 0.15,
-"mine_units_per_sec": 0.5,
-"power_per_second": 4,
-"range": 300
-}
-assets = {
-"icon": "icon.png",
-"model": "mining_beam-small.glb"
-}
-effects = {
-"beam": {
-"color": Color(0.35, 1, 0.3, 0.55),
-"flicker_hz": 6.0,
-"flicker_intensity": 0.3,
-"id": "beam_laser",
-"width": 1.6
-},
-"muzzle_flash": {
-"color": Color(0.4, 1, 0.35, 1),
-"energy": 4.0,
-"id": "muzzle_lazer",
-"size": 4.0,
-"sustained": true
-}
-}
+fire_mode = "continuous"
+shot_power = 4.0
+shot_heat = 8.0
+default_projectile = "mining_beam-small"

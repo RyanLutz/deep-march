@@ -121,7 +121,7 @@ func pick_items(sale: bool) -> Array[String]:
 		if (sale and Fit.price(id) <= 0) or (not sale and not owned):
 			continue
 		var why: String = Fit.check(def, ship["loadout"], _pick, _fit_id(id))["reason"]
-		if why == "" or why == "not_enough_power":   # listed with the reason, not hidden
+		if why == "":
 			out.append(id)
 	return out
 
@@ -144,10 +144,8 @@ func _rebuild() -> void:
 		return
 	var def := ContentRegistry.get_ship(ship["class_id"])
 	var loadout: Dictionary = ship["loadout"]
-	var core := ContentRegistry.get_core(loadout.get("core", ""))
-	_head.text = def.display_name.to_upper()
-	if core != null:
-		_head.text += "  ·  " + UITokens.FLEET_TEXT_POWER % [str(Fit.power_used(def, loadout)), str(core.fit_power)]
+	_head.text = def.display_name.to_upper() + "  ·  " + \
+			Fit.energy_text(_factory.stats_of(ship["class_id"], ship["variant_id"], loadout))
 	_preview.show_ship(ship["class_id"], ship["variant_id"], ship["faction"], loadout)
 	_build_weapons(def, loadout)
 	_clear(_side)
@@ -216,6 +214,12 @@ func _build_weapons(def: ShipDefinition, loadout: Dictionary) -> void:
 		var id: String = loadout.get("weapons", {}).get(hp_id, "")
 		var text := "%d  %s\n%s" % [n, String(mounts[hp_id]).to_upper(), _name_of(id)]
 		_weapons.add_child(_button(text, _open_pick.bind("weapon:" + hp_id), _pick == "weapon:" + hp_id))
+		var weapon := ContentRegistry.get_weapon(id)
+		for slot: Dictionary in (weapon.module_slots if weapon != null else []):
+			var place := "wmod:%s/%s" % [hp_id, slot["id"]]
+			var fitted: String = loadout.get("weapon_modules", {}).get(place.get_slice(":", 1), "")
+			_weapons.add_child(_button("  %s: %s" % [String(slot["type"]).to_upper(), _name_of(fitted)],
+					_open_pick.bind(place), _pick == place))
 
 
 func _build_parts(def: ShipDefinition, loadout: Dictionary) -> void:
@@ -267,7 +271,7 @@ func _build_picker(def: ShipDefinition, loadout: Dictionary) -> void:
 		_side.add_child(_label(about, UITokens.TEXT_SECONDARY))
 	var kind := _pick.get_slice(":", 0)
 	var flown: bool = _ship()["controlled"]
-	if fitted != "" and (kind == "module" or kind == "weapon"):
+	if fitted != "" and kind in ["module", "weapon", "wmod"]:
 		var remove := _button(UITokens.FLEET_TEXT_REMOVE, _fit.bind(""))
 		remove.disabled = not flown
 		_side.add_child(remove)
@@ -309,7 +313,7 @@ func _candidates(def: ShipDefinition, loadout: Dictionary) -> Array:
 	var at := _pick.get_slice(":", 1)
 	var out: Array = []
 	match kind:
-		"module":
+		"module", "wmod":
 			out = ContentRegistry.modules.keys()
 		"weapon":
 			out = ContentRegistry.weapons.keys()
@@ -331,6 +335,8 @@ func _fitted(def: ShipDefinition, loadout: Dictionary) -> String:
 			return loadout.get("modules", {}).get(at, "")
 		"weapon":
 			return loadout.get("weapons", {}).get(at, "")
+		"wmod":
+			return loadout.get("weapon_modules", {}).get(at, "")
 		"core":
 			return loadout.get("core", "")
 	var node := String(Fit.parts(def, loadout).get(at, {}).values()[0])
@@ -370,24 +376,26 @@ func _icon_of(id: String) -> Texture2D:
 func _about(def: ShipDefinition, id: String) -> String:
 	var lines: Array[String] = []
 	var stats := {}
-	var power := 0.0
 	var item := _item(id)
 	if item != null:
 		if "description" in item and item.description != "":
 			lines.append(item.description)
-		stats = item.get("stats") if item.get("stats") != null else {}
-		power = item.get("power_draw") if item.get("power_draw") != null else 0.0
+		var own: Variant = item.get("stats")
+		if own != null:
+			stats = own.duplicate()
+		if item is ModuleDefinition:
+			if item.power_draw > 0.0:
+				stats["power_draw"] = item.power_draw
+			for c: Dictionary in item.changes:
+				lines.append("%s %s %s" % [String(c["value"]).replace("_", " ").to_upper(), String(c["operation"]).to_upper(), str(c["amount"])])
 	elif id.count("/") == 2:
 		for node_name: String in Fit.parts(def, {"parts": {id.get_slice("/", 1): id.get_slice("/", 2)}})[id.get_slice("/", 1)].values():
 			var entry: Dictionary = def.part_stats.get(node_name, {})
-			power += float(entry.get("power_draw", 0.0))
 			for stat: String in entry:
 				if not Fit.PART_KEYS.has(stat):
 					stats[stat] = float(stats.get(stat, 0.0)) + float(entry[stat])
 	for stat: String in stats:
 		lines.append("%s %s" % [stat.replace("_", " ").to_upper(), str(stats[stat])])
-	if power > 0.0:
-		lines.append("POWER DRAW %s" % str(power))
 	return "\n".join(lines)
 
 
@@ -397,12 +405,11 @@ func _change(def: ShipDefinition, old: Dictionary, next: Dictionary) -> String:
 	var a := _factory.stats_of(ship["class_id"], ship["variant_id"], old)
 	var b := _factory.stats_of(ship["class_id"], ship["variant_id"], next)
 	var lines: Array[String] = []
-	for stat: String in b:
-		if (b[stat] is float or b[stat] is int) and not is_equal_approx(float(a.get(stat, 0.0)), float(b[stat])):
-			lines.append("%s %s → %s" % [stat.replace("_", " ").to_upper(), str(a.get(stat, 0)), str(b[stat])])
-	var used := Fit.power_used(def, next)
-	if not is_equal_approx(Fit.power_used(def, old), used):
-		lines.append("POWER %s → %s" % [str(Fit.power_used(def, old)), str(used)])
+	for stat: String in b.merged(a):
+		var was: Variant = a.get(stat, 0.0)
+		var now: Variant = b.get(stat, 0.0)
+		if (now is float or now is int) and not is_equal_approx(float(was), float(now)):
+			lines.append("%s %s → %s" % [stat.replace("_", " ").to_upper(), str(was), str(now)])
 	return "\n".join(lines)
 
 

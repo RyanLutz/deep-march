@@ -1,21 +1,13 @@
 # Weapons & Projectiles System
 *Tier 2 — System Spec. No code. No internal variable names.*
 
-> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
->
-> - New data: `system-weapon_data.md`, `system-projectile_data.md` (both drafts).
-> - §1, §6 archetypes: removed. A weapon has no type; the projectile sets movement, guidance and triggers.
-> - §4 resource model: typed weapon and projectile files; no `stats` dictionary, no `weapon_id`, no `archetype`.
-> - §7 power: one energy supply; a weapon has only `shot_power` and `shot_heat`.
-> - §8, §9, §10: blast, pellets, pierce, reflect and attach are projectile triggers.
-> - §11: damage types gain `vs_rock` and `vs_systems`; a mining type is added.
-> - §5 hardpoints and built-in turrets: unchanged, except that the `size` scale becomes finer (values open).
+> **Changed 2026-12-29 (user). Phase 1 built 2026-12-29:** weapon and projectile data. `system-weapon_data.md` and `system-projectile_data.md` are the authority for the data, triggers, guidance and damage. This spec keeps hardpoints, heat, power, shields and the pools. Not built: one energy supply (§7), the finer `size` scale (§5).
 
 ---
 
 ## 1. Overview
 
-A data-driven weapon system built around hardpoints on ships, five weapon archetypes,
+A data-driven weapon system built around hardpoints on ships, weapons with projectile data,
 a dual heat/power resource model, and a high-performance projectile pipeline. Everything
 that controls how a weapon behaves — damage, fire rate, heat, power draw, guidance mode
 — lives in `.tres` Resource files. No weapon behavior is hardcoded.
@@ -26,7 +18,7 @@ Detection and trigger volumes use `Area3D`. One exception, for looks only: a sho
 from the real muzzle height (§5, Muzzle Height). The simulation stays on the plane.
 
 **Design Goals:**
-- Weapon archetypes feel meaningfully different to use
+- Weapons and projectiles feel meaningfully different to use
 - Hardpoint type and fire group assignment create real tactical decisions
 - Heat and power create interesting tradeoffs under sustained fire
 - Damage types reward mixed loadouts and punish lazy ones
@@ -49,8 +41,8 @@ Ship (RigidBody3D)
             └── [other part MeshInstance3D]
                     └── HardpointEmpty_{part}_{id}_{size} (Node3D)
 
-ProjectileManager.cs        ← C# — dumb pool for ballistic, pulse, dumb rocket, hitscan beam
-GuidedProjectilePool.gd     ← GDScript — missile pool
+ProjectileManager.cs        ← C# — `coast` pool and `instant` resolution
+GuidedProjectilePool.gd     ← GDScript — runs the `thrust` projectiles (Missile bodies)
 ```
 
 `HardpointComponent.gd` is the behavioral owner of each hardpoint. It knows the type
@@ -66,21 +58,17 @@ is no separate player weapon path or AI weapon path.
 
 ## 3. Content Structure
 
-Each weapon lives in its own folder under `/content/weapons/`. The folder name is the
-weapon's content ID. Four weapons exist:
+Each weapon and each projectile has its own folder. The folder name is the id.
 
 ```
-/content/weapons/
-    /autocannon-small/        weapon.tres (ballistic),     autocannon-small.glb (+ .blend)
-    /beam_laser-small/        weapon.tres (energy_beam),   beam_laser-small.glb
-    /pulse_laser-small/       weapon.tres (energy_pulse),  pulse_laser-small.glb
-    /torpedo_launcher-small/  weapon.tres (missile_dumb),  torpedo_launcher-small.glb
+/content/weapons/<id>/weapon.tres           + model GLB
+/content/projectiles/<id>/projectile.tres
+/data/surfaces/<id>.tres, /data/damage_types/<id>.tres
 ```
 
-There is no `missile_guided` weapon content; `test/GuidedHitCheck.tscn` spawns a guided
-missile directly. `ContentRegistry.gd` scans `/content/weapons/` at startup and indexes
-every folder with a `weapon.tres`. Weapon Resources and asset paths are always resolved
-through `ContentRegistry` — no path is ever hardcoded in GDScript.
+`ContentRegistry.gd` scans both content folders at startup. It reports an id that differs from the
+folder name, a missing default projectile and each error of `ProjectileDefinition.errors()`.
+Files with `test_data = true` (names `test_*`) hold test numbers: one example of each feature.
 
 **Adding a new weapon requires only creating a new content folder with a `weapon.tres` file
 and its model. No code changes.**
@@ -89,23 +77,9 @@ and its model. No code changes.**
 
 ## 4. Resource Model
 
-One Resource class for every archetype: `WeaponDefinition` (`core/resources/WeaponDefinition.gd`).
-
-| Field | Type | Content |
-|---|---|---|
-| `weapon_id`, `display_name`, `description` | String | Identity |
-| `archetype` | String | `ballistic`, `energy_beam`, `energy_pulse`, `missile_dumb`, `missile_guided` |
-| `stats` | Dictionary | Archetype stats: `damage` or `damage_per_second`, `fire_rate`, `muzzle_speed`, `range`, `heat_per_shot` / `heat_per_second`, `power_per_shot` / `power_per_second`, `projectile_lifetime`, `component_damage_ratio`, `ammo_capacity`, `blast_radius` (only the keys the archetype uses) |
-| `assets` | Dictionary | `model` (GLB file in the folder), `icon` |
-| `effects` | Dictionary | Effect ids, colours and scales (muzzle flash, trail, beam) |
-
-**Damage tuning:** `DamageTypeData` (`vs_shields`, `vs_hull`), one file per damage type in
-`/data/damage_types/` (`ballistic`, `energy_beam`, `energy_pulse`, `missile`, `emp`), loaded by
-`ContentRegistry.get_damage_type(id)` (§11).
-
-Missile tunables `turn_rate`, `fuel`, `lock_cone_degrees`, `blast_radius` and the guidance
-mode do not come from the weapon: `WeaponComponent` sends the `GameplayBalance` defaults
-(`default_missile_*`) and `"auto_lock"` (§9).
+`WeaponDefinition` (`system-weapon_data.md` §2) and `ProjectileDefinition` with `ProjectileTrigger` and
+`ProjectileResult` (`system-projectile_data.md`). All values are typed `@export` fields. There is no
+`stats` dictionary, no `weapon_id` field and no `archetype`.
 
 ---
 
@@ -276,60 +250,24 @@ colours are applied, weapons inherit them automatically.
 
 ---
 
-## 6. Weapon Archetypes
+## 6. Weapon types
 
-### Ballistic
+A weapon has no type. Its projectile sets how a shot moves (`instant`, `coast`, `thrust`) and what it does.
+The converted weapons keep their numbers of 2026-12-28:
 
-Physical projectiles with travel time. Momentum inherited from the firing ship.
+| Weapon | Projectile | Movement |
+|---|---|---|
+| `autocannon-small`, `-medium`, `-large` | `autocannon_shell-small`, `-medium`, `-large` | coast |
+| `beam_laser-small` (`continuous`) | `laser_beam-small` | instant |
+| `pulse_laser-small` | `laser_pulse-small` | instant |
+| `emp_pulse-small`, `-medium` | `emp_pulse-small`, `-medium` | instant |
+| `mining_beam-small` (`continuous`) | `mining_beam-small` | instant |
+| `torpedo_launcher-small` | `rocket-small` | coast |
+| `grapple-small`, `grapple_electric-small` | `grapple_hook-small`, `grapple_hook_electric-small` | coast, with a cable |
+| `tractor_beam-small` | none (`TractorData`, until phase 2) | |
 
-- **Damage profile:** Low vs shields; high vs hull. Kinetic energy dissipates on shield
-  surfaces but punches through unshielded armor.
-- High ammo count; low power draw; moderate heat per shot
-- Subtype — Autocannon: high fire rate, moderate damage per shot
-- Subtype — Mass Driver: low fire rate, very high damage, armor penetration (deferred)
-- Projectiles managed by `ProjectileManager.cs` dumb pool
-- Y component of velocity is always 0
-
-### Energy — Continuous Beam
-
-Instant hitscan raycast, active while fire input is held.
-
-- **Damage profile:** Very high vs shields; low vs hull. Heat absorbed by armor plating.
-- High power draw per second and heat per second — the primary limiting factors
-- Ray cast from `Muzzle` marker in the weapon's forward direction, once per physics tick
-  while the trigger is held. Damage per hit = `damage_per_second` × physics tick
-  (`DamageResolver`, D-3 2026-11-28), so 1 s of beam deals `damage_per_second` before the
-  damage type multipliers
-- Beam visual endpoint from `hitscan_resolved` → `WeaponComponent` → its local `BeamRenderer`
-- Stops firing automatically when `power_current` reaches zero (brownout)
-
-### Energy — Rapid Pulse
-
-High-rate discrete hitscan shots. Not a continuous beam — each shot is independent.
-
-- **Damage profile:** High vs shields; moderate vs hull. Less extreme than beam.
-- Moderate power draw and heat per shot
-- Managed by `ProjectileManager.cs` hitscan path (not pooled structs)
-
-### Missile — Dumb Rocket
-
-Travels in a straight line after launch. No guidance.
-
-- **Damage profile:** Moderate vs shields; high vs hull. Full explosion damage only
-  reaches hull after shields are stripped.
-- No area damage, no `missile_detonated` and no explosion effect on impact: the rocket hits
-  like a ballistic round (area damage is out of scope, docs/todo.md, D-11). Ammo is not
-  tracked; no power draw
-- Managed by `ProjectileManager.cs` dumb pool (same struct as ballistic; no steering)
-
-### Missile — Guided
-
-Steered after launch by its defined guidance mode. See Section 9.
-
-- **Damage profile:** Same as dumb rocket
-- Slower than dumb rockets; higher damage; longer range
-- Heat generated at launch only, not during flight
-- Managed by `GuidedProjectilePool.gd`
+A `continuous` weapon sends one hitscan per physics tick. Its hit has `scale` = the physics tick, so 1 s of
+beam gives the `amount` before the multipliers (D-3).
 
 ---
 
@@ -365,13 +303,13 @@ against the same pool:
 
 | Consumer | Draw Type |
 |---|---|
-| Energy beam weapons | Continuous per second while active |
-| Energy pulse weapons | Per-shot draw |
+| `continuous` weapons | `shot_power` × `power_multiplier` per second while active |
+| Other weapons with `shot_power` | Per-shot draw |
 | Shield regen | Continuous per second while regenerating |
 | Engine boost (deferred) | Spike draw |
 
 **Brownout behavior:** When the ship's power pool reaches zero, energy weapons cannot
-fire and shield regen pauses. Ballistic weapons and missiles are unaffected. This is the
+fire and shield regen pauses. A weapon with `shot_power` 0 is unaffected. This is the
 natural consequence of an all-energy loadout under sustained fire — no explicit brownout
 flag is needed. `WeaponComponent` checks available power before firing and suppresses
 the shot if the draw cannot be satisfied.
@@ -400,74 +338,30 @@ module (Ship spec). They are not weapon properties.
 
 ### ProjectileManager (C#)
 
-Handles all non-guided projectiles: ballistic rounds, pulse shots, dumb rockets, and
-hitscan beams. C# is used here for the tight update loops over large projectile counts.
+Handles all `coast` and `instant` projectiles. C# is used here for the tight update loops.
 
-**Dumb Pool — Ballistic and Dumb Rocket**
-
-Pre-allocated pool of projectile structs updated in a tight loop per frame. Each struct
-tracks position, velocity, lifetime, weapon Resource reference, and owner ship ID.
-Collision detection per projectile uses a sweep raycast from last position to current
-position — catches fast projectiles that would tunnel through targets between frames.
-All Y components of position and velocity are always 0.
-
-`WeaponComponent.gd` requests a spawn via the instance bus signal `request_spawn_dumb`,
-providing muzzle position, aim direction, inherited ship velocity, lifetime, weapon ID,
-and owner ID. `ProjectileManager.cs` subscribes to this signal and populates a slot in
-the pool.
-
-**Hitscan — Beam and Pulse**
-
-Not pooled — resolved immediately on fire. A raycast is fired from the `Muzzle` marker
-position in the weapon's forward direction, up to the weapon's range. A hit emits
-`projectile_impact` (damage by `DamageResolver`) and `projectile_hit`. Every hitscan emits
-`hitscan_resolved(origin, end, hit, weapon_id, owner_id, hardpoint_id)`; the firing
-`WeaponComponent` uses it for the beam / pulse visual endpoint.
-
-Hitscan is requested via the instance bus signal `request_fire_hitscan`.
+- **Coast:** a pre-allocated pool of structs. Each step moves the shot, runs its `time`, `distance`, `interval`
+  and `proximity` triggers, and sweeps a ray from the last position to the current one. Y is always 0.
+- **Instant:** a ray from the muzzle up to `range`, resolved in the next physics step. Every shot emits
+  `hitscan_resolved`; the firing `WeaponComponent` draws the beam to its end point.
+- **Hits:** `projectile_impact` for a hit, `projectile_triggered` for the other conditions. `DamageResolver` runs
+  the results. The pool itself does `end`, `pierce` (up to 8 bodies per step) and `reflect`.
+- **Projectiles as targets:** a projectile with `hits_projectiles` meets those with `hit_points`, in both pools.
+- The projectile data is cached per id. The `changed` signal of the resource empties the cache (weapon lab).
 
 ### GuidedProjectilePool (GDScript)
 
-Smaller pool of guided missile objects managed in GDScript — missiles are far less
-numerous than bullets, so per-object overhead is acceptable. Each active missile
-updates its steering per frame toward its resolved target position, clamped to
-`turn_rate`. Velocity Y is zeroed after every update. Fuel decreases each frame;
-the missile self-destructs at zero.
-
-Hits use a swept ray per physics frame and blast damage a sphere query, both with
-`collision_layer_mask` = all layers, the same as dumb projectiles (ships and asteroids are on
-layer 1; ray and shape queries skip Areas). The earlier `0b1110` mask missed every ship
-(fixed 2026-11-26 Q0).
-
-Guided missiles are spawned via the instance bus signal `request_spawn_guided`.
+Runs the `thrust` projectiles. Each one is a `Missile` (`gameplay/weapons/Missile.gd`), a `SpaceBody` that moves
+by force and torque only. The pool exists on the server only. Clients get missiles as replicated bodies
+(`system-netcode.md` §5). Details: `system-guided_missiles.md`.
 
 ---
 
-## 9. Missile Guidance Modes
+## 9. Missile Guidance
 
-The pool knows three modes. As built, `WeaponComponent` always sends `"auto_lock"` (D-10);
-the mode is not read from the weapon.
+`guidance` in the projectile data: `none`, `cursor` or `target` (`system-projectile_data.md` §4, §9a).
 
-### `auto_lock` (built)
-
-At launch, the missile scans for the nearest enemy within a forward cone
-(`lock_cone_degrees`, `GameplayBalance.default_missile_lock_cone_degrees`). It locks that
-target and tracks it until impact, self-destruct, or target destruction.
-
-**No-target fallback:** when a missile has no valid target, it steers at a point
-`GameplayBalance.missile_fallback_lead_distance` (default 1000) ahead along its velocity
-(dumb-fire continuation).
-
-### `track_cursor` (not built yet)
-
-Planned: the missile steers toward the owner's aim point each frame. As built it uses the
-no-target fallback. See docs/todo.md.
-
-### `click_lock` (not built yet)
-
-Planned: the player designates a lock target before firing; the missile tracks it. As built it
-behaves as `auto_lock` without the launch scan (fallback only). The lock panel is not built
-either (UI spec). See docs/todo.md.
+---
 
 ---
 
@@ -488,13 +382,16 @@ file structure, signal wiring, and success criteria.
 All values are placeholder starting points. Tune after first combat playtest. Each row is
 a `DamageTypeData` file in `/data/damage_types/`.
 
-| Archetype | vs Shields | vs Hull | Design Intent |
+| Damage type | vs Shields | vs Hull | Design Intent |
 |---|---|---|---|
 | Ballistic | 0.4× | 1.5× | Kinetic energy dissipates on shield surfaces |
 | Energy beam | 1.8× | 0.5× | Heat absorbed by armor plating |
 | Energy pulse | 1.5× | 0.6× | Slightly less extreme than continuous beam |
 | Missile (explosion) | 0.6× | 1.4× | Full hull damage only after shields are stripped |
-| EMP (`emp`, set by `WeaponDefinition.damage_type`) | 2.5× | 0× | Drains shields; disrupts systems without a shield |
+| EMP (`emp`) | 2.5× | 0× | Drains shields; `vs_systems` 0.01 disrupts systems without a shield |
+| Mining (`mining`) | 0.1× | 0.1× | `vs_rock` 3.0; test data |
+
+`vs_rock` of the other types equals their `vs_hull`: rocks take the same damage as before.
 
 ---
 
@@ -504,14 +401,17 @@ All weapon signals are on the instance `LocationEventBus` (`system-game_event_bu
 
 | Signal | Payload | Description |
 |---|---|---|
-| `request_spawn_dumb` | position, velocity, lifetime, weapon_id, owner_id | `WeaponComponent` → `ProjectileManager.cs`. Spawns a ballistic round or dumb rocket |
-| `request_fire_hitscan` | origin, direction, range_val, weapon_id, owner_id, hardpoint_id | `WeaponComponent` → `ProjectileManager.cs`. Resolves beam or pulse immediately |
-| `hitscan_resolved` | origin, end, hit, weapon_id, owner_id, hardpoint_id | `ProjectileManager.cs` → `WeaponComponent` (visual endpoint), `SnapshotServer` (fire event) |
-| `request_spawn_guided` | position, velocity, guidance_mode, weapon_data, owner_id | `WeaponComponent` → `GuidedProjectilePool` |
-| `weapon_fired` | ship, weapon_id, position | `WeaponComponent` on each shot (beam: on start). No listener yet |
-| `projectile_impact` | position, weapon_id, owner_id, target | Pools → `DamageResolver`. Hit confirmed |
-| `projectile_hit` | position, normal, surface_type | Pools → `EffectsService` (impact VFX) |
-| `missile_detonated` | position, explosion_id | `GuidedProjectilePool` → `EffectsService` |
+| `request_spawn_dumb` | position, velocity, depth, projectile_id, owner_id | `DamageResolver.launch` → `ProjectileManager.cs` (`coast`) |
+| `request_fire_hitscan` | origin, direction, range_val, projectile_id, owner_id, hardpoint_id, scale, depth | the same (`instant`) |
+| `request_spawn_guided` | position, ship_velocity, depth, projectile_id, owner_id, heading | the same → `GuidedProjectilePool` (`thrust`) |
+| `hitscan_resolved` | origin, end, hit, projectile_id, owner_id, hardpoint_id, scale | `ProjectileManager.cs` → `WeaponComponent`, `TetherService`, `SnapshotServer` |
+| `weapon_fired` | ship, weapon_id, position | `WeaponComponent` on each shot (`continuous`: on start) |
+| `projectile_impact` | position, projectile_id, owner_id, target, normal, velocity, scale, depth | Pools → `DamageResolver`, `TetherService` |
+| `projectile_triggered` | position, projectile_id, trigger, owner_id, target, velocity, depth | Pools → `DamageResolver` |
+| `projectile_hit` | position, normal, effect_id, scale, sound | `DamageResolver` (`effect` result) → `EffectsService` |
+| `missile_launched` | missile | `GuidedProjectilePool` → `SnapshotServer` |
+| `projectile_loaded` | ship, hardpoint_id, projectile_id | `WeaponComponent` (server) → replica |
+| `mining_too_hard` | ship, hardness | `DamageResolver` → `PilotHUD` |
 | `hardpoint_destroyed` | ship node, hardpoint_id | Not emitted in play (hardpoint damage not built, §5) |
 
 Local signals within a ship scene (between `Ship.gd` and its components) use Godot
@@ -552,13 +452,15 @@ each pool with `add_count` (each instance adds its share, N-07).
 
 ```
 /core/resources/
-    WeaponDefinition.gd
-    DamageTypeData.gd
-    GameplayBalance.gd, default_balance.tres   ← heat, missile and fallback defaults
+    WeaponDefinition.gd, TractorData.gd
+    ProjectileDefinition.gd, ProjectileTrigger.gd, ProjectileResult.gd, CableData.gd
+    DamageTypeData.gd, SurfaceData.gd
+    GameplayBalance.gd, default_balance.tres   ← heat and missile defaults
 
 /gameplay/weapons/
     ProjectileManager.cs                ← C# only; per-instance service
-    GuidedProjectilePool.gd             ← per-instance service
+    GuidedProjectilePool.gd             ← per-instance service, server only
+    Missile.gd                          ← one `thrust` projectile
     DamageResolver.gd                   ← per-instance service (phase-damage_resolution.md)
     WeaponComponent.gd                  ← firing logic; attached to the weapon model node
     HardpointComponent.gd               ← type, arc, heat, damage state, fire groups
@@ -596,14 +498,6 @@ each pool with `add_count` (each instance adds its share, N-07).
 - All damage values and multipliers are placeholder starting points; tune after first
   combat playtest
 - Heat values are one set of `GameplayBalance` defaults for every hardpoint; tune in-editor
-- `component_damage_ratio` values are conservative defaults — increase if hardpoint
-  destruction feels too rare (unused until hardpoint damage is built, §5)
-- Missile `turn_rate` of 90°/s is an initial estimate — too high makes missiles
-  unavoidable, too low makes them useless; treat as the primary missile difficulty knob
-- `lock_cone_degrees` for `auto_lock` defaults to 60°; tune per missile type
-- Ammo capacity is defined in Resources but assumed unlimited during development;
-  ammo tracking and reload are deferred to a later phase
-- Area explosion damage is not built (docs/todo.md, D-11) — every missile hit is a point hit
 - Weapon model GLBs are placeholder geometry until the art pass; `Muzzle` marker
   placement is what matters for correct projectile origin
 - AI lead prediction lives in AI profiles (AI spec), not in weapon Resources
@@ -627,14 +521,14 @@ each pool with `add_count` (each instance adds its share, N-07).
       fire
 - [ ] Overheat lockout occurs and is visible to the player
 - [ ] Shield regen starts after delay, pauses when taking hits, competes for power
-- [ ] Guided missile tracks its target (`auto_lock`; `track_cursor` / `click_lock` not built)
-- [ ] `auto_lock` missile acquires the nearest enemy in its forward cone at launch
+- [x] A guided missile turns to its target and hits it (`test/GuidedHitCheck.tscn`)
+- [x] Every trigger condition and result works (`test/ProjectileTriggerCheck.tscn`)
 - [ ] A hardpoint in damaged state exhibits reduced fire rate and increased heat (not built yet, §5)
 - [ ] A destroyed hardpoint is non-functional; `hardpoint_destroyed` emitted (not built yet, §5)
 - [x] Heat cools during the overheat lockout; the weapon fires again after it with the trigger
       held (`test/CombatRulesCheck.tscn`, D-1)
 - [x] A shield-only hit resets the shield regen delay (`test/CombatRulesCheck.tscn`, D-2)
-- [x] 1 s of beam deals `damage_per_second` × vs_hull within 5 % (`test/CombatRulesCheck.tscn`, D-3)
+- [x] 1 s of beam deals `amount` × vs_hull within 5 % (`test/CombatRulesCheck.tscn`, D-3)
 - [ ] All simulated projectile positions and velocities maintain Y = 0 at all times (drawn height is visual only, §5 Muzzle Height)
 - [ ] A fixed hardpoint turns up to ±2° toward the aim point
 - [ ] A shot from a hardpoint off the plane is drawn from the real muzzle height and reaches Y = 0 after `h / tan(2°)` metres

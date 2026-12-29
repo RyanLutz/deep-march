@@ -2,13 +2,23 @@ extends RefCounted
 class_name Fit
 
 ## Fit rules of a ship loadout (system-loadout.md §6). Server and UI use the same functions.
-## loadout: { parts: {position: part id}, core: id, modules: {slot id: module id}, weapons: {hardpoint id: weapon id} }
-## place: "core", "part:<position>", "module:<slot id>" or "weapon:<hardpoint id>". Empty item id = remove.
+## loadout: { parts: {position: part id}, core: id, modules: {slot id: module id}, weapons: {hardpoint id: weapon id},
+##   weapon_modules: {"<hardpoint id>/<slot id>": module id}, off: [slot id or "<hardpoint id>/<slot id>"] }
+## place: "core", "part:<position>", "module:<slot id>", "weapon:<hardpoint id>" or
+## "wmod:<hardpoint id>/<slot id>". Empty item id = remove.
 ## A position is one kit slot, named by its first category (wing_l covers both wings).
 
 const SIZES: Array[String] = ["small", "medium", "large"]
+
+
+## Weapon size scale of a hardpoint size: small 1, medium 2, large 3. Placeholder until the user defines the
+## scale (system-weapon_data.md §5).
+static func size_number(mount_size: String) -> float:
+	return SIZES.find(mount_size) + 1.0
+
+
 ## Keys of a part_stats entry that are not ship stats.
-const PART_KEYS: Array[String] = ["kind", "tier", "power_draw", "price", "module_slots", "hardpoints", "armor", "systems"]
+const PART_KEYS: Array[String] = ["kind", "tier", "price", "module_slots", "hardpoints", "armor", "systems"]
 
 
 ## position -> { category: node name } of the fitted part (a kit class; others have none).
@@ -38,10 +48,8 @@ static func price(item_id: String) -> int:
 					total += int(def.part_stats.get(String(slot["parts"][category]) % bits[2], {}).get("price", 0))
 				return total
 		return 0
-	for found: Resource in [ContentRegistry.modules.get(item_id), ContentRegistry.weapons.get(item_id), ContentRegistry.cores.get(item_id)]:
-		if found != null:
-			return int(found.price)
-	return 0
+	var item := _item(item_id)
+	return int(item.price) if item != null else 0
 
 
 ## Display name of an item id, upper case.
@@ -56,13 +64,22 @@ static func item_name(item_id: String) -> String:
 
 static func item_icon(item_id: String) -> Texture2D:
 	var item := _item(item_id)
-	var path := ContentRegistry.get_asset_path(item, "icon") if item != null else ""
+	var path := ""
+	if item != null:
+		path = String(item.icon) if "icon" in item else ContentRegistry.get_asset_path(item, "icon")
 	return load(path) if path != "" and ResourceLoader.exists(path) else null
 
 
 static func item_text(item_id: String) -> String:
 	var item := _item(item_id)
 	return String(item.description) if item != null and "description" in item else ""
+
+
+## "ENERGY / S" line of resolved ship stats: what the ship makes, what is on draws, the balance.
+static func energy_text(stats: Dictionary) -> String:
+	var made := float(stats.get("power_regen", 0.0))
+	var used := float(stats.get("power_draw", 0.0))
+	return UITokens.FLEET_TEXT_ENERGY % [str(made), str(used), ("+" if made >= used else "") + str(made - used)]
 
 
 ## Hold space of one item (system-loadout.md §5).
@@ -88,7 +105,8 @@ static func mass(item_id: String) -> float:
 
 
 static func _item(item_id: String) -> Resource:
-	for found: Resource in [ContentRegistry.modules.get(item_id), ContentRegistry.weapons.get(item_id), ContentRegistry.cores.get(item_id)]:
+	for found: Resource in [ContentRegistry.modules.get(item_id), ContentRegistry.weapons.get(item_id),
+			ContentRegistry.projectiles.get(item_id), ContentRegistry.cores.get(item_id)]:
 		if found != null:
 			return found
 	return null
@@ -110,7 +128,7 @@ static func _entries(def: ShipDefinition, loadout: Dictionary) -> Array:
 	return out
 
 
-## slot id -> {id, categories, size} of the fitted parts.
+## slot id -> {id, categories} of the fitted parts.
 static func module_slots(def: ShipDefinition, loadout: Dictionary) -> Dictionary:
 	var out := {}
 	for entry: Dictionary in _entries(def, loadout):
@@ -127,17 +145,46 @@ static func hardpoints(def: ShipDefinition, loadout: Dictionary) -> Dictionary:
 	return out
 
 
-static func power_used(def: ShipDefinition, loadout: Dictionary) -> float:
-	var used := 0.0
-	for entry: Dictionary in _entries(def, loadout):
-		used += float(entry.get("power_draw", 0.0))
-	for id: String in loadout.get("modules", {}).values():
-		var module := ContentRegistry.get_module(id)
-		used += module.power_draw if module else 0.0
-	for id: String in loadout.get("weapons", {}).values():
-		var weapon := ContentRegistry.get_weapon(id)
-		used += weapon.power_draw if weapon else 0.0
-	return used
+## "<hardpoint id>/<slot id>" -> {id, type} of the fitted weapons.
+static func weapon_module_slots(loadout: Dictionary) -> Dictionary:
+	var out := {}
+	for hp_id: String in loadout.get("weapons", {}):
+		var weapon := ContentRegistry.get_weapon(loadout["weapons"][hp_id])
+		for slot: Dictionary in (weapon.module_slots if weapon != null else []):
+			out["%s/%s" % [hp_id, slot["id"]]] = slot
+	return out
+
+
+## `weapon` with the changes of the modules that are on at `hp_id`: all `set`, then all `add`, then all
+## `percent` (system-weapon_data.md §3). The same resource when nothing changes it.
+static func modded(weapon: WeaponDefinition, hp_id: String, loadout: Dictionary) -> WeaponDefinition:
+	var changes: Array = []
+	var fitted: Dictionary = loadout.get("weapon_modules", {})
+	for slot: Dictionary in weapon.module_slots:
+		var place := "%s/%s" % [hp_id, slot["id"]]
+		var module := ContentRegistry.get_module(fitted.get(place, ""))
+		if module != null and module.category == slot["type"] and not loadout.get("off", []).has(place):
+			changes.append_array(module.changes)
+	if changes.is_empty():
+		return weapon
+	var out: WeaponDefinition = weapon.duplicate()
+	for operation: String in ["set", "add", "percent"]:
+		for c: Dictionary in changes:
+			if c["operation"] != operation:
+				continue
+			var key: String = c["value"]
+			var old: Variant = out.get(key)
+			var number := old is int or old is float
+			if old == null or (operation != "set" and not number):
+				push_warning("Fit: cannot %s weapon value '%s'" % [operation, key])
+				continue
+			var value: Variant = c["amount"]
+			if operation == "add":
+				value = old + value
+			elif operation == "percent":
+				value = old * (1.0 + float(value) / 100.0)
+			out.set(key, roundi(value) if old is int else value)
+	return out
 
 
 ## {ok, reason, loadout, removed}: `loadout` is the result when ok, `removed` = {place: item id} that goes to storage.
@@ -174,13 +221,14 @@ static func check(def: ShipDefinition, loadout: Dictionary, place: String, item_
 			var slots := module_slots(def, next)
 			for slot_id: String in next.get("modules", {}).keys():
 				var module := ContentRegistry.get_module(next["modules"][slot_id])
-				if not slots.has(slot_id) or module == null or not _takes(slots[slot_id], module):
+				if not slots.has(slot_id) or module == null or not slots[slot_id]["categories"].has(module.category):
 					removed["module:" + slot_id] = next["modules"][slot_id]
 					next["modules"].erase(slot_id)
 			var mounts := hardpoints(def, next)
 			for hp_id: String in next.get("weapons", {}).keys():
 				var weapon := ContentRegistry.get_weapon(next["weapons"][hp_id])
-				if not mounts.has(hp_id) or weapon == null or SIZES.find(weapon.size) > SIZES.find(mounts[hp_id]):
+				if not mounts.has(hp_id) or weapon == null or weapon.size > size_number(mounts[hp_id]):
+					_take_weapon_modules(next, hp_id, removed)
 					removed["weapon:" + hp_id] = next["weapons"][hp_id]
 					next["weapons"].erase(hp_id)
 		"module":
@@ -197,8 +245,6 @@ static func check(def: ShipDefinition, loadout: Dictionary, place: String, item_
 					return _no("unknown_item")
 				if not slots[at]["categories"].has(module.category):
 					return _no("wrong_category")
-				if SIZES.find(module.size) > SIZES.find(slots[at]["size"]):
-					return _no("too_large")
 				_put(next["modules"], at, item_id, removed, place)
 		"weapon":
 			var mounts := hardpoints(def, next)
@@ -207,28 +253,48 @@ static func check(def: ShipDefinition, loadout: Dictionary, place: String, item_
 			if not next.has("weapons"):
 				next["weapons"] = {}
 			if item_id.is_empty():
+				_take_weapon_modules(next, at, removed)
 				_take(next["weapons"], at, removed, place)
 			else:
 				var weapon := ContentRegistry.get_weapon(item_id)
 				if weapon == null:
 					return _no("unknown_item")
-				if SIZES.find(weapon.size) > SIZES.find(mounts[at]):
+				if weapon.size > size_number(mounts[at]):
 					return _no("too_large")
+				_take_weapon_modules(next, at, removed)
 				_put(next["weapons"], at, item_id, removed, place)
+		"wmod":
+			var slots := weapon_module_slots(next)
+			if not slots.has(at):
+				return _no("unknown_place")
+			if not next.has("weapon_modules"):
+				next["weapon_modules"] = {}
+			if next.has("off"):   # a new module starts switched on
+				next["off"].erase(at)
+			if item_id.is_empty():
+				_take(next["weapon_modules"], at, removed, place)
+			else:
+				var module := ContentRegistry.get_module(item_id)
+				if module == null:
+					return _no("unknown_item")
+				if module.category != slots[at]["type"]:
+					return _no("wrong_category")
+				_put(next["weapon_modules"], at, item_id, removed, place)
 		_:
 			return _no("unknown_place")
 
-	var fitted_core := ContentRegistry.get_core(next.get("core", ""))
-	if fitted_core == null:
+	if ContentRegistry.get_core(next.get("core", "")) == null:
 		return _no("no_core")
-	# Removing an item is always allowed, also on a ship that is over budget.
-	if not item_id.is_empty() and power_used(def, next) > fitted_core.fit_power:
-		return _no("not_enough_power")
 	return {"ok": true, "reason": "", "loadout": next, "removed": removed}
 
 
-static func _takes(slot: Dictionary, module: ModuleDefinition) -> bool:
-	return slot["categories"].has(module.category) and SIZES.find(module.size) <= SIZES.find(slot["size"])
+## The modules of the weapon at `hp_id` leave with it.
+static func _take_weapon_modules(next: Dictionary, hp_id: String, removed: Dictionary) -> void:
+	for place: String in next.get("weapon_modules", {}).keys():
+		if place.get_slice("/", 0) == hp_id:
+			_take(next["weapon_modules"], place, removed, "wmod:" + place)
+			if next.has("off"):
+				next["off"].erase(place)
 
 
 static func _put(into: Dictionary, key: String, item_id: String, removed: Dictionary, place: String) -> void:

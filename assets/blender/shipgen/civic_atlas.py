@@ -797,7 +797,7 @@ def write(made):
         "core_size": "large",
         "hardpoint_types": dict(HP_TYPE),
         "turret_arcs": {i: (360 if t == "full_turret" else 120) for i, t in HP_TYPE.items() if t.endswith("turret")},
-        "default_loadout": {"weapons": {i: "pulse_laser" for i in ids}, "fire_groups": {i: [1] for i in ids},
+        "default_loadout": {"weapons": {i: "pulse_laser-small" for i in ids}, "fire_groups": {i: [1] for i in ids},
                             "core": "core_civic_large", "modules": {"hull_shield": "shield_standard"}},
         "kit": {"parts_file": "kit.blend",
                 "slots": [{"parts": p, "ids": IDS} for p in

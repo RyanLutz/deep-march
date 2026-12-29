@@ -10,6 +10,11 @@ Status: raw. Not for build.
 - Talk about the whole detection, scanning and evasion suite. All of it goes in the
   ideas folder over time.
 
+## User (2026-12-29)
+
+- Ships need a sensor range data point, so that ship parts can change it. The first
+  use is an exploration cab on the test shuttle.
+
 ## Claude suggestions (not decided)
 
 - Use a turning sweep angle, not one thin ray: a thin ray can pass between ships.

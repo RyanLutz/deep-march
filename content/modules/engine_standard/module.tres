@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Standard Engine"
 category = "engine"
-size = "medium"
+tier = 1
 stats = {"max_speed": 50, "thruster_force": 2000, "reverse_thrust": 444, "left_thrust": 500, "right_thrust": 500, "power_capacity": 0}
 mass = 80.0
 assets = {"icon": "icon.png"}

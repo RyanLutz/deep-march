@@ -5,8 +5,8 @@ extends Node
 ## Instance signals live on LocationEventBus. Block A of SIGNAL_CATALOG.md.
 
 # ─── Client mirror of the shown instance (re-emitted by InstanceRelay) ────────
-signal projectile_hit(position: Vector3, normal: Vector3, surface_type: String)   # [I+M]
-signal missile_detonated(position: Vector3, explosion_id: String)                 # [I+M]
+signal projectile_hit(position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String) # [I+M]
+signal projectile_loaded(ship: Node, hardpoint_id: String, projectile_id: String) # [I+M]
 signal ship_destroyed(ship: Node, position: Vector3, faction: String)             # [I+M]
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
 signal hardpoint_state_changed(ship: Node, hardpoint_id: String, new_state: String) # [I+M]
@@ -66,6 +66,7 @@ signal field_changed(site_key: String, population: int, gone_cells: PackedInt32A
 signal hollow_gate_changed(station_key: String, gate: int, state: StringName)         # [I+M] mirror; the replica HollowGate follows the state
 signal ore_mined(ship: Node, body: Node, good: StringName, units_left: int)        # [I+M] DamageResolver: one ore unit went into the hold of `ship`; units_left of the body (PlayerState keeps replica bodies up to date)
 signal mining_hold_full(ship: Node)                                               # [I+M owner] DamageResolver: a mining beam hits ore and the hold has no room; at most once per second -> PilotHUD
+signal mining_too_hard(ship: Node, hardness: int)                                 # [I+M owner] DamageResolver: `mine_tier` of the beam is below the hardness of the rock (the needed tier); at most once per second -> PilotHUD
 signal work_order_changed(ship: Node, status: StringName, units: int)            # [I+M owner] MiningOrders: mining, transport, unload, unloaded, done, hold_full, no_ore, no_refinery, lost (system-mining.md §6) -> PilotHUD toast
 
 # ─── Docking (system-docking.md §8) ────────────────────────────────────────────
@@ -74,12 +75,14 @@ signal request_undock(ship_ids: Array)                                          
 signal station_overview_requested(view_rect: Rect2)                                # [G] client: StationScreen → GameCamera (system-docking.md §12.3)
 signal station_window_toggled(open: bool)                                          # [G] client: StationScreen → GameCamera; no pan/zoom while open
 signal dock_state_changed(ship_id: int, state: StringName, info: Dictionary)      # [G owner] server DockingService → owner of the ship
-signal tether_attached(ship: Node, hardpoint_id: String, body: Node, anchor: Vector3, point: Vector3, weapon_id: String) # [mirror]
+signal tether_attached(ship: Node, hardpoint_id: String, body: Node, anchor: Vector3, point: Vector3, source_id: String) # [mirror]
 signal tether_ended(ship: Node, hardpoint_id: String, reason: StringName)         # [mirror]
 signal tether_tension(ship: Node, hardpoint_id: String, ratio: float, length_m: float) # [mirror]
-signal tether_hook(ship: Node, hardpoint_id: String, weapon_id: String, state: StringName, point: Vector3, velocity: Vector3) # [mirror]
+signal tether_hook(ship: Node, hardpoint_id: String, projectile_id: String, state: StringName, point: Vector3, velocity: Vector3) # [mirror]
 signal system_state_changed(ship: Node, system: StringName, state: StringName)    # [mirror owner]
 signal request_tractor_toggle(ship_id: int)                                       # [G→I] InputManager → RequestRouter
+signal request_select_target(ship_id: int, target_id: int)                       # [G→I] InputManager → RequestRouter; target_id 0 = nearest the aim point
+signal target_selected(ship: Node, body: Node)                                     # [mirror] owner only; body null = no target
 signal request_tether_release(ship_id: int)                                       # [G→I] InputManager → RequestRouter
 signal ship_jam_level_changed(ship: Node, level: int)                             # [mirror owner] system-jamming.md §7
 signal jammer_switched(ship: Node, on: bool, radius_m: float)                     # [mirror]

@@ -9,7 +9,7 @@ extends Node
 const _MAIN := preload("res://Main.tscn")
 const _HELP := """[TetherLive] Grapple and tractor test:
   - Left mouse: grapple. Right mouse: electric grapple. Aim with the mouse. Hold to reel in.
-  - T: tractor beam on the target under the cursor (again: off). X: release all tethers.
+  - R: select the target under the cursor. T: tractor beam on it (again: off). X: release all tethers.
   - Targets: two without shields, one with a shield (the hook bounces off it)."""
 
 var _shots := ""
@@ -27,8 +27,9 @@ func _ready() -> void:
 	rec.ship_class = "civic_roadster"
 	rec.ship_variant = "civic_roadster_a"
 	rec.loadout = {
-		"weapons": {"flank_l_gimbal": "grapple-small", "flank_r_gimbal": "grapple_electric-small", "spine_full": "tractor_beam-small"},
-		"fire_groups": {"flank_l_gimbal": [1], "flank_r_gimbal": [2]}}
+		"weapons": {"flank_l_gimbal": "grapple-small", "flank_r_gimbal": "grapple_electric-small", "spine_full": "autocannon-small"},
+		"fire_groups": {"flank_l_gimbal": [1], "flank_r_gimbal": [2]},
+		"modules": {"hull_shield": "shield_standard", "tail_utility": "tractor_beam"}}
 	add_child(_MAIN.instantiate())
 	_run()
 
@@ -95,9 +96,10 @@ func _run() -> void:
 
 	await _sec(1.0)
 	await _aim(_targets[2])
+	await _key(KEY_R)
 	await _key(KEY_T)
 	await _sec(2.0)
-	_expect(_views() == 1, "T locks the tractor beam")
+	_expect(_views() == 1, "R selects, T locks the tractor beam")
 	await _shot("3_tractor")
 	await _key(KEY_T)
 	await _sec(0.5)

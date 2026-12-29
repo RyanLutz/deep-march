@@ -6,8 +6,8 @@ extends Node3D
 ## D-1: heat cools during the overheat lockout; with the trigger held the weapon fires again
 ##      after the lockout.
 
-@export var beam_id: String = "beam_laser-small"
-@export var hit_id: String = "autocannon-small"
+@export var beam_id: String = "laser_beam-small"
+@export var hit_id: String = "autocannon_shell-small"
 @export var distance: float = 300.0
 
 var _fired_at: Array[float] = []   # seconds since the D-1 start, ship A weapon_fired
@@ -36,7 +36,7 @@ func _ready() -> void:
 	b.shield_hp = 1000.0
 	b.time_since_last_hit = 100.0
 	var hull_before := b.hull_hp
-	bus.projectile_impact.emit(b.position, hit_id, EntityRegistry.id_of(a), b)
+	bus.projectile_impact.emit(b.position, hit_id, EntityRegistry.id_of(a), b, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	var d2 := b.time_since_last_hit == 0.0 and b.shield_hp < 1000.0 and b.hull_hp == hull_before
 	_log("D-2 shield-only hit: delay timer %.1f, shield %.1f, hull change %.1f -> %s" % [
 		b.time_since_last_hit, b.shield_hp, hull_before - b.hull_hp, _pf(d2)])
@@ -47,13 +47,13 @@ func _ready() -> void:
 	b.shield_hp = 0.0
 	b.hull_max = 1.0e6
 	b.hull_hp = 1.0e6
-	var dps: float = float(ContentRegistry.get_weapon(beam_id).stats.get("damage_per_second", 0.0))
+	var dps: float = ContentRegistry.get_projectile(beam_id).impact_damage("hull", func(_type: String) -> float: return 1.0)
 	var vs_hull: float = ContentRegistry.get_damage_type("energy_beam").vs_hull
 	var dir := (b.position - a.position).normalized()
 	var ticks := Engine.physics_ticks_per_second
 	for i in ticks:   # 1 s of beam: one hitscan per physics tick, as WeaponComponent fires it
 		bus.request_fire_hitscan.emit(a.position + dir * 20.0, dir, 600.0, beam_id,
-			EntityRegistry.id_of(a), "")
+			EntityRegistry.id_of(a), "", 1.0 / ticks, 0)
 		await get_tree().physics_frame
 	await get_tree().physics_frame
 	var dealt := 1.0e6 - b.hull_hp

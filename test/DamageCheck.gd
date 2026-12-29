@@ -81,18 +81,18 @@ func _ready() -> void:
 	_expect(not stats.has("armor") and not stats.has("systems"), "armor and systems never sum into ship stats")
 
 	# ─── Weapon hit on a part ────────────────────────────────────────────────
-	var w := ContentRegistry.get_weapon("autocannon_light")
+	var shell := ContentRegistry.get_projectile("autocannon_shell-small")
 	var dt := ContentRegistry.get_damage_type("ballistic")
-	var raw := float(w.stats["damage"]) * dt.vs_hull
+	var raw := shell.impact_damage("hull", func(_type: String) -> float: return dt.vs_hull)
 	_expect(b.parts.at(b.to_local(_part_world(b, &"ram"))) == &"ram", "a hit point on the ram box finds the ram")
 	var hull0 := b.hull_hp
-	bus.projectile_impact.emit(_part_world(b, &"ram"), "autocannon_light", 0, b)
+	bus.projectile_impact.emit(_part_world(b, &"ram"), "autocannon_shell-small", 0, b, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	_expect(is_equal_approx(hull0 - b.hull_hp, raw * 0.2) and is_equal_approx(200.0 - bp[&"ram"]["hp"], raw * 0.2),
 			"ram hit: hull and part lose raw x (1 - 0.8): %.2f / %.2f (raw %.2f)" % [hull0 - b.hull_hp, 200.0 - bp[&"ram"]["hp"], raw])
 	hull0 = b.hull_hp
 	var sp_max: float = bp[&"sponson_l"]["max"]
 	_expect(b.parts.at(b.to_local(_part_world(b, &"sponson_l"))) == &"sponson_l", "a hit point on the port sponson finds it")
-	bus.projectile_impact.emit(_part_world(b, &"sponson_l"), "autocannon_light", 0, b)
+	bus.projectile_impact.emit(_part_world(b, &"sponson_l"), "autocannon_shell-small", 0, b, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	_expect(is_equal_approx(hull0 - b.hull_hp, raw) and is_equal_approx(sp_max - bp[&"sponson_l"]["hp"], raw),
 			"sponson hit (armor 0): full damage to hull and part")
 

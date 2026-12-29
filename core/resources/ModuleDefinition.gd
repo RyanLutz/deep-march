@@ -4,11 +4,18 @@ class_name ModuleDefinition
 ## Typed resource for module data. Replaces raw JSON module definitions.
 
 @export var display_name: String = ""
-## One category; a module slot lists the categories it takes (system-loadout.md §6).
+@export_multiline var description: String = ""
+## Empty: any shop can sell it.
+@export var faction: String = ""
+@export var tier: int = 1
+## The module type. A ship module slot lists the types it takes (system-loadout.md §6); a weapon module slot has
+## one type (system-weapon_data.md §2.8).
 @export var category: String = ""
-@export var size: String = ""
+## Ship stats it adds (a ship module).
 @export var stats: Dictionary = {}
-## Fit power it uses.
+## Weapon value changes (a weapon module, system-weapon_data.md §3): [{value, operation: set|add|percent, amount}].
+@export var changes: Array[Dictionary] = []
+## Constant energy per second while on.
 @export var power_draw: float = 0.0
 @export var mass: float = 0.0
 ## Hold space when the item is in a ship hold.
@@ -17,6 +24,8 @@ class_name ModuleDefinition
 ## Active ability, empty = passive (not built yet).
 @export var ability: Dictionary = {}
 @export var assets: Dictionary = {}
+## Content for tests only: placeholder numbers, no shop.
+@export var test_data: bool = false
 
 # ─── Internal (set by ContentRegistry at load time) ───────────────────────────
 var _id: String = ""

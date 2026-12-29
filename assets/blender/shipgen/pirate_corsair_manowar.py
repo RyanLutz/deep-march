@@ -565,7 +565,7 @@ stats = {
 }
 weapon_ids = [w for e in stats.values() for w in e.get("hardpoints", {})]
 size_of = {w: z for e in stats.values() for w, z in e.get("hardpoints", {}).items()}
-GUN = {"small": "autocannon_light", "medium": "autocannon_medium", "large": "autocannon_large"}
+GUN = {"small": "autocannon-small", "medium": "autocannon-medium", "large": "autocannon-large"}
 power = sum(e["power_draw"] for e in stats.values()) + 6 * len(weapon_ids) + 16
 assert power <= 240, power
 TYPE = {"full": "full_turret", "partial": "partial_turret", "gimbal": "gimbal", "fixed": "fixed"}

@@ -54,7 +54,6 @@ GameEventBus
     ├── projectile_hit ─────────────────────────────► EffectsService.gd
     ├── shield_hit ─────────────────────────────────► EffectsService.gd → ShieldEffectPlayer
     ├── ship_destroyed ─────────────────────────────► EffectsService.gd
-    ├── missile_detonated ──────────────────────────► EffectsService.gd
     └── warp_state_changed ─────────────────────────► EffectsService.gd (world-space warp field)
                                                        └─► CameraEffects.gd (screen-space; separate system)
 
@@ -451,11 +450,10 @@ of the shown instance, `core_spec.md §5.1`).
 | Signal | Payload | Source | `EffectsService` action |
 |---|---|---|---|
 | `effect_requested` | `effect_id: String, position: Vector3, params: Dictionary` | Any system (Asteroid) | Spawns the composite at `position` with `params` |
-| `projectile_hit` | `position: Vector3, normal: Vector3, surface_type: String` | ProjectileManager, GuidedProjectilePool | `impact_hull` / `impact_shield`, oriented to `normal` |
+| `projectile_hit` | `position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String` | DamageResolver (`effect` result) | Spawns `effect_id` at `scale`, oriented to `normal`. The sound is not played yet |
 | `shield_hit` | `ship: Node3D, hit_position_local: Vector3` | DamageResolver | None (the ship's `ShieldEffectPlayer` listens itself) |
 | `ship_spawned` | `ship: Node` | ShipFactory | Caches the ship's `explosion` slot by `net_id` |
 | `ship_destroyed` | `ship: Node, position: Vector3, faction: String` | DamageResolver, LocationBoundary | Spawns the cached explosion; a null ship is found through `InstanceRelay.event_net_ids` |
-| `missile_detonated` | `position: Vector3, explosion_id: String` | GuidedProjectilePool | Spawns `explosion_id` |
 | `warp_state_changed` | `ship: Node, old_state: String, new_state: String` | WarpDrive | Starts the ship's `warp_field` on `CHARGING`, stops it on other states |
 | `shown_location_changed` | `location_id: StringName` | LocationManager | Stops every warp field |
 
@@ -605,7 +603,7 @@ The screen-space companion (`CameraEffects`) remains out of scope for this syste
 - `ShipFactory.gd` — attaches and initializes `EnginePlumePlayer`, `ShieldEffectPlayer`
   from the ship class's effect fields during assembly
 - `ProjectileManager.cs` — projectile trails not wired (see Migration status);
-  `GuidedProjectilePool` emits `missile_detonated`
+  a `Missile` starts its own `trail` composite
 - Camera system — must add `CameraEffects.gd` to own the screen-space side; out of scope
   for this spec beyond the contract that it subscribes to the same bus signals
 - `EffectsUtils.gd` — must exist before `BeamRenderer` or any oriented `MeshAtom` is built

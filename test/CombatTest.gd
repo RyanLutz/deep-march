@@ -388,8 +388,8 @@ func _spawn_player() -> void:
 	# Mixed loadout: port = autocannon (group 1), stbd = pulse laser (group 2)
 	var loadout := {
 		"weapons": {
-			"sharps_hp_wing_port": "pulse_laser",
-			"sharps_hp_wing_stbd": "beam_laser"
+			"sharps_hp_wing_port": "pulse_laser-small",
+			"sharps_hp_wing_stbd": "beam_laser-small"
 		},
 		"fire_groups": {
 			"sharps_hp_wing_port": [1],   # Group 1 (LMB): kinetic — 1-based per JSON convention
@@ -425,8 +425,8 @@ func _spawn_enemies() -> void:
 	# Enemy 1: 2x autocannon on donut hardpoints (gimbal tracking)
 	var enemy1_loadout := {
 		"weapons": {
-			"donut_hp_wing_port": "autocannon_light",
-			"donut_hp_wing_stbd": "autocannon_light"
+			"donut_hp_wing_port": "autocannon-small",
+			"donut_hp_wing_stbd": "autocannon-small"
 		},
 		"fire_groups": {
 			"donut_hp_wing_port": [1],
@@ -437,8 +437,8 @@ func _spawn_enemies() -> void:
 	# Enemy 2: 2x pulse laser on donut hardpoints (shield stripper with tracking)
 	var enemy2_loadout := {
 		"weapons": {
-			"donut_hp_wing_port": "pulse_laser",
-			"donut_hp_wing_stbd": "pulse_laser"
+			"donut_hp_wing_port": "pulse_laser-small",
+			"donut_hp_wing_stbd": "pulse_laser-small"
 		},
 		"fire_groups": {
 			"donut_hp_wing_port": [1],
@@ -507,12 +507,13 @@ func _on_weapon_fired(ship: Node, weapon_id: String, pos: Vector3) -> void:
 		print("[CombatTest] Player weapon fired: %s at (%.1f, %.1f, %.1f)" % [weapon_id, pos.x, pos.y, pos.z])
 
 
-func _on_request_spawn_dumb(pos: Vector3, velocity: Vector3, _lifetime: float, weapon_id: String, _owner_id: int) -> void:
-	print("[CombatTest] REQUEST spawn dumb: %s at (%.1f, %.1f) vel=(%.1f, %.1f)" % [weapon_id, pos.x, pos.z, velocity.x, velocity.z])
+func _on_request_spawn_dumb(pos: Vector3, velocity: Vector3, _depth: int, projectile_id: String, _owner_id: int) -> void:
+	print("[CombatTest] REQUEST spawn dumb: %s at (%.1f, %.1f) vel=(%.1f, %.1f)" % [projectile_id, pos.x, pos.z, velocity.x, velocity.z])
 
 
-func _on_request_fire_hitscan(origin: Vector3, direction: Vector3, _range_val: float, weapon_id: String, _owner_id: int, _hardpoint_id: String) -> void:
-	print("[CombatTest] REQUEST fire hitscan: %s from (%.1f, %.1f) dir=(%.1f, %.1f)" % [weapon_id, origin.x, origin.z, direction.x, direction.z])
+func _on_request_fire_hitscan(origin: Vector3, direction: Vector3, _range_val: float, projectile_id: String, _owner_id: int, _hardpoint_id: String,
+		_scale: float, _depth: int) -> void:
+	print("[CombatTest] REQUEST fire hitscan: %s from (%.1f, %.1f) dir=(%.1f, %.1f)" % [projectile_id, origin.x, origin.z, direction.x, direction.z])
 
 
 func _create_cursor_indicator() -> MeshInstance3D:

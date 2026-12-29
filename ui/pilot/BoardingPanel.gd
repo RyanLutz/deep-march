@@ -45,9 +45,8 @@ func _ready() -> void:
 	GameEventBus.crew_changed.connect(func(ship: Node, _s: int, _m: int) -> void:
 		if ship == _ship:
 			_refresh())
-	GameEventBus.tether_attached.connect(func(ship: Node, hp_id: String, body: Node, _a: Vector3, _p: Vector3, weapon_id: String) -> void:
-		var def := ContentRegistry.get_weapon(weapon_id)
-		if ship == _ship and body is Ship and def != null and def.archetype == "grapple":
+	GameEventBus.tether_attached.connect(func(ship: Node, hp_id: String, body: Node, _a: Vector3, _p: Vector3, source_id: String) -> void:
+		if ship == _ship and body is Ship and not TetherService.is_tractor(source_id):
 			_hooked[hp_id] = body
 			_refresh())
 	GameEventBus.tether_ended.connect(func(ship: Node, hp_id: String, _why: StringName) -> void:

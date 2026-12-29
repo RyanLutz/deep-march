@@ -90,9 +90,9 @@ func _ready() -> void:
 
 	# Shot: projectile_impact on a mine detonates it.
 	var m1: Mine = mines[1]
-	var wid := "autocannon-small"
+	var wid := "autocannon_shell-small"
 	if not m1.is_queued_for_deletion():
-		inst.bus.projectile_impact.emit(m1.global_position, wid, 0, m1)
+		inst.bus.projectile_impact.emit(m1.global_position, wid, 0, m1, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	_expect(m1.is_queued_for_deletion(), "a shot sets a mine off early")
 
 	# Refill by tick catch-up.

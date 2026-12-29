@@ -12,7 +12,7 @@ func _ready() -> void:
 	var a: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(0, 0, 500), "independent", false, {}, "default", self)
 	a.set_physics_process(false)
 	await get_tree().create_timer(0.3).timeout
-	bus.request_spawn_dumb.emit(Vector3(0, 1.6, 0), Vector3(0, 0, -100), 5.0, "autocannon-small", 0)
+	bus.request_spawn_dumb.emit(Vector3(0, 1.6, 0), Vector3(0, 0, -100), 0, "autocannon_shell-small", 0)
 	await get_tree().physics_frame
 	var mmi: MultiMeshInstance3D = null
 	var stack: Array = [get_tree().root]

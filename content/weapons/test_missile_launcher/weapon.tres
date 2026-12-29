@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "test_missile_launcher"
+display_name = "Test Missile Launcher"
+description = "TEST DATA. Single launcher for the thrust projectiles."
+model = "res://content/weapons/torpedo_launcher-small/torpedo_launcher-small.glb"
+fire_mode = "single"
+fire_rate = 2.0
+magazine_size = 4
+reload_time = 3.0
+shot_heat = 5.0
+default_projectile = "test_missile_seeker"
+ammo_type = "test_missile"
+test_data = true

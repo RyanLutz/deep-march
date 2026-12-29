@@ -49,6 +49,18 @@ func get_heading_error(target_world: Vector3) -> float:
 	return wrapf(target_yaw - rotation.y, -PI, PI)
 
 
+## Torque about Y that turns the nose to `target_world` (physics spec §Assisted Steering). It follows the braking
+## curve: full torque far out, full reverse torque past the curve, linear near the target (no torque flips).
+func steering_torque(target_world: Vector3, torque_limit: float, brake: float, settle_gain: float) -> float:
+	var heading_error := get_heading_error(target_world)
+	var I_yy := 1.0 / maxf(get_inverse_inertia_tensor().y.y, 1e-12)   # inverse of a heavy ship is far below 0.001
+	var max_alpha := torque_limit / I_yy
+	var e := absf(heading_error)
+	var omega_target := signf(heading_error) * minf(sqrt(2.0 * max_alpha * brake * e), settle_gain * e)
+	var torque := I_yy * (omega_target - angular_velocity.y) / get_physics_process_delta_time()
+	return clampf(torque, -torque_limit, torque_limit)
+
+
 # ─── SpaceBody contract — damage interface ────────────────────────────────────
 
 ## Override in subclass. Base implementation just applies impulse.

@@ -55,7 +55,7 @@ func _physics_process(delta: float) -> void:
 			if t != j and t is Ship and FactionData.hostile(j.faction, (t as Ship).faction):
 				level[t] = maxi(int(level.get(t, 0)), j.jammer_level)
 	for t in level.keys():
-		_set_level(t, maxi(0, int(level[t]) - (t as Ship).counter_level))
+		_set_level(t, maxi(0, int(level[t]) - ((t as Ship).counter_level if (t as Ship).has_power() else 0)))
 	for t in _jammed.keys():
 		if not level.has(t):
 			_set_level(t, 0)

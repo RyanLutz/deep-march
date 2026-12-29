@@ -136,11 +136,12 @@ const TETHER_PANEL_TOP    := 16.0
 const TETHER_NAME         := {"grapple": "CABLE TENSION", "tractor": "TRACTOR LOCKED"}
 const TETHER_END_TEXT     := {"released": "TETHER RELEASED", "broken": "CABLE BROKE", "cut": "CABLE CUT",
 	"bounced": "HOOK BOUNCED OFF SHIELD", "no_power": "TETHER: NO POWER", "lost": "TETHER LOST", "warp": "TETHER LOST",
-	"out_of_range": "OUT OF TRACTOR RANGE", "out_of_arc": "OUTSIDE MOUNT ARC", "no_target": "NO TARGET UNDER CURSOR",
+	"out_of_range": "OUT OF TRACTOR RANGE", "no_target": "NO TARGET SELECTED",
 	"sensors": "TRACTOR: SYSTEMS DOWN"}
 const SYSTEM_STATE_TEXT   := "%s  %s"            # system, state
 const PART_LOST_TEXT      := "%s DESTROYED"      # part category: toast when a part of the own ship breaks (phase-damage_resolution.md §Part damage)
 const JAM_TEXT            := "JAMMED  LEVEL %d"  # system-jamming.md §7: tether panel line while the own ship is jammed
+const TARGET_TEXT         := "TARGET  %s"        # tether panel line: the selected target
 const JAM_UNKNOWN         := TEXT_MUTED          # Unknown pip: a masked ship or a decoy
 const JAM_BEARING_LENGTH  := 10.0                # Radar edge mark toward a running jammer, px
 const JAM_BEARING_WIDTH   := 2.0
@@ -381,7 +382,7 @@ const FLEET_TEXT_FIT     := "FIT"
 const FLEET_TEXT_BUY     := "BUY + FIT %d CR"
 const FLEET_TEXT_REMOVE  := "REMOVE"
 const FLEET_TEXT_NOT_FLOWN := "ONLY THE SHIP THAT YOU FLY CAN BE FITTED"
-const FLEET_TEXT_POWER   := "POWER %s / %s"
+const FLEET_TEXT_ENERGY  := "ENERGY / S  +%s  −%s  = %s"   # made, constant draw, balance
 const FLEET_TEXT_ROW     := "%s · HULL %d · MASS %d · CARGO %d · SPEED %d"
 const SHIP_MENU_KEY       := KEY_I
 const SHIP_MENU_SIZE      := Vector2(640.0, 320.0)   # UI px
@@ -395,7 +396,7 @@ const SHIP_TEXT_PASSIVE   := "NO POWER"
 const FLEET_REASON_TEXT := {
 	"not_stored": "NOT IN STORAGE", "no_contract": "OFFER IS GONE", "contract_failed": "CONTRACT FAILED: DEPOSIT LOST", "not_for_sale": "NOT FOR SALE", "not_fittable": "THIS SHIP CANNOT BE FITTED",
 	"wrong_part": "WRONG PART", "wrong_category": "WRONG CATEGORY", "too_large": "TOO LARGE",
-	"not_enough_power": "NOT ENOUGH POWER", "cargo_full": "TOO MUCH CARGO", "unknown_place": "NO SUCH SLOT",
+	"cargo_full": "TOO MUCH CARGO", "unknown_place": "NO SUCH SLOT",
 	"unknown_item": "UNKNOWN ITEM", "no_core": "NO CORE",
 }
 const ECON_REPAIR_COLS := ["SHIP", "HULL", "COST"]
@@ -409,6 +410,8 @@ const ECON_TEXT_REPAIRED     := "REPAIRED %d SHIP(S) · %d CR"
 const ECON_TEXT_REPAIR_WAITING := "REPAIR BLOCKED WHILE UNDOCKING"
 # ─── Toasts (system-ui_design.md, Toasts) ───────────────────────────────────
 const MINING_HOLD_FULL   := "HOLD FULL"
+const MINING_TOO_HARD    := "ROCK TOO HARD: MINING TIER %d NEEDED"
+const WEAPON_RELOADING   := "RLD"                 # Weapon slot and ship menu while a weapon reloads
 ## Status of a Tactical mining order (`work_order_changed`): [tone, text]. %s = ship name, %d = ore units.
 const WORK_ORDER := {
 	&"mining": [&"info", "%s: MINING"], &"transport": [&"info", "%s: ORE TRANSPORT"], &"unload": [&"info", "%s: UNLOAD TRIP"],

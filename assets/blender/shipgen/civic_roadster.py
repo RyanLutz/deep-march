@@ -704,7 +704,7 @@ tres = {
     "core_size": "small",
     "hardpoint_types": {h: all_mounts[h][0] for h in ids},
     "turret_arcs": {h: all_mounts[h][1] for h in ids if all_mounts[h][1]},
-    "default_loadout": {"weapons": {h: "pulse_laser" for h in ids}, "fire_groups": {h: [1] for h in ids},
+    "default_loadout": {"weapons": {h: "pulse_laser-small" for h in ids}, "fire_groups": {h: [1] for h in ids},
                         "core": "core_civic_small", "modules": {"hull_shield": "shield_standard"}},
     "kit": {"parts_file": "kit.blend",
             "slots": [{"parts": {"hull": "hull_%s"}, "ids": IDS}, {"parts": {"engine": "engine_%s"}, "ids": IDS},

@@ -387,7 +387,7 @@ def link(name, data, parent=None, loc=(0, 0, 0), yaw=0.0):
     return ob
 
 
-WEAPON = {"small": "autocannon_light", "medium": "autocannon_medium", "large": "autocannon_large"}
+WEAPON = {"small": "autocannon-small", "medium": "autocannon-medium", "large": "autocannon-large"}
 
 
 def build(cls, display, blurb, draugr, parts, mount_size_check=True):

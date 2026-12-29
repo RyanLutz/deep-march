@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ModuleDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Test Drum Magazine"
+description = "TEST DATA. More rounds, longer reload."
+category = "magazine"
+changes = Array[Dictionary]([{"value": "magazine_size", "operation": "add", "amount": 10}, {"value": "reload_time", "operation": "percent", "amount": 20.0}])
+power_draw = 0.0
+mass = 30.0
+test_data = true

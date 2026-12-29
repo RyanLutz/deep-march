@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "damage"
+amount = 12.0
+damage_type = "emp"
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "effect"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1")])
+
+[resource]
+script = ExtResource("d")
+id = "emp_pulse-small"
+display_name = "EMP Pulse"
+description = "Electromagnetic burst."
+movement = "instant"
+range = 300.0
+beam = {
+"color": Color(0.7, 0.5, 1, 0.45),
+"flicker_hz": 30.0,
+"flicker_intensity": 0.5,
+"id": "beam_laser",
+"width": 1.0,
+"linger": 0.05
+}
+muzzle_flash = {
+"color": Color(0.7, 0.5, 1, 1),
+"id": "muzzle_lazer",
+"size": 2.0,
+"sustained": false
+}
+triggers = Array[ExtResource("t")]([SubResource("t0")])

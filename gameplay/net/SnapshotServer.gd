@@ -8,6 +8,8 @@ class_name SnapshotServer
 ## Remote peers (P6, §5.3) also get the view switch, spawn / despawn of ships and
 ## asteroids, and fire events.
 
+## Arguments 0 = position, 2 = spawn depth (not in hitscan_resolved) and 4 = owner_id are read by index.
+## request_spawn_guided: for the flash only, the missile is replicated as a body (client_spawn).
 const FIRE: Array[StringName] = [&"request_spawn_dumb", &"request_spawn_guided", &"hitscan_resolved"]
 
 const HEADER := 6        # u32 server time ms, u16 count
@@ -17,11 +19,13 @@ const ENTRY := 24        # see _write_entry
 const PART_ENTRIES := 52
 ## Weapon-state message (§5.1.3): a new part starts above this many bytes.
 const WEAPON_PART_BYTES := 1200
+const ROUNDS_RELOADING := 255
 
 var _acc: float = 0.0
 var _count: int = 0
 var _asleep_sent: Dictionary = {}   # peer → { net_id: true } bodies sent once while asleep
 var _weapons_sent: Dictionary = {}  # peer → { net_id: PackedByteArray } last weapon payload sent
+var _flashed: Array = []   # [physics frame, owner, position] of the last muzzle flash sent
 var _perf: Node
 
 
@@ -34,6 +38,9 @@ func _ready() -> void:
 func add_bus(bus: LocationEventBus) -> void:
 	bus.ship_spawned.connect(func(ship: Node) -> void: _on_ship_spawned(bus, ship))
 	bus.asteroid_spawned.connect(func(a: Node) -> void: _on_asteroid_spawned(bus, a))   # field rocks made on demand
+	bus.missile_launched.connect(func(m: Node) -> void:
+		for rec: PlayerRecord in _remotes(bus):
+			_send_spawn(rec, m, &"missile"))
 	for sig in InstanceRelay.MIRRORED:
 		bus.connect(sig, func(...args: Array) -> void: _on_event(bus, sig, args))
 	for sig in FIRE:
@@ -54,7 +61,12 @@ func _on_fire(bus: LocationEventBus, sig: StringName, args: Array) -> void:
 	var lm := _manager_of(bus)
 	if recs.is_empty() or lm == null:
 		return
-	var hp := -1 if sig == &"hitscan_resolved" else _firing_hardpoint(bus, args[0], args[4])
+	# A muzzle flash only for a shot from a muzzle (args[2] = depth), one for all its pellets.
+	var hp := -1
+	var flash := [Engine.get_physics_frames(), args[4], args[0]]
+	if sig != &"hitscan_resolved" and args[2] == 0 and flash != _flashed:
+		hp = _firing_hardpoint(bus, args[0], args[4])
+		_flashed = flash
 	var msg := [sig, args, Time.get_ticks_msec(), hp]
 	for rec: PlayerRecord in recs:
 		Session.to_peer(rec.peer_id, lm.client_fire, msg, false, var_to_bytes(args).size() + 14)
@@ -114,6 +126,8 @@ func _send_spawn(rec: PlayerRecord, e: Node, kind: StringName) -> void:
 			"player": s.is_player, "owner": s.owner_peer,
 			"loadout": owner.loadout if owner and s.is_player else {},
 			"enemy": s.is_in_group("enemies"), "fleet": s.is_in_group("player_fleet") })
+	elif kind == &"missile":
+		d.merge({"projectile": (e as Missile).projectile_id, "height": (e as Missile).muzzle_height})
 	else:
 		d["tier"] = (e as Asteroid).size_tier
 		if e is SiteBody:
@@ -145,7 +159,7 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 		var inst := rec.bus.get_parent() as LocationInstance
 		Session.to_peer(rec.peer_id, lm.client_enter, [inst.definition.id], true, 24)
 		if not Session.is_local(rec.peer_id):
-			for kind: StringName in [&"ship", &"asteroid"]:
+			for kind: StringName in [&"ship", &"asteroid", &"missile"]:
 				for e in rec.bus.registry.query(kind):
 					_send_spawn(rec, e, kind)
 	for f in rec.bus.registry.query(&"asteroid_field"):   # repopulation count and destroyed rocks (asteroid fields)
@@ -202,6 +216,7 @@ func _build(rec: PlayerRecord) -> PackedByteArray:
 	var reg := rec.bus.registry
 	var ents: Array = reg.query(&"ship")
 	ents.append_array(reg.query(&"asteroid"))
+	ents.append_array(reg.query(&"missile"))
 	var me := rec.controlled_ship()
 	if me != null and not me.is_inside_tree():
 		me = null   # registered on spawn, added to the tree a frame later (deferred add)
@@ -250,7 +265,7 @@ func _write_entry(b: PackedByteArray, o: int, id: int, e: Node3D, body: RigidBod
 	b.encode_u8(o + 20, _frac(e, &"hull_hp", &"hull_max"))
 	b.encode_u8(o + 21, _frac(e, &"shield_hp", &"shield_max"))
 	b.encode_u8(o + 22, _frac(e, &"power_current", &"power_capacity") if mine else 0)
-	b.encode_u8(o + 23, int(round((e as Ship).throttle * 255.0)) if e is Ship else 0)
+	b.encode_u8(o + 23, int(round((e as Ship).throttle * 255.0)) if e is Ship else (255 if e is Missile and (e as Missile).burning else 0))
 
 
 func _frac(e: Node, value: StringName, maximum: StringName) -> int:
@@ -263,7 +278,7 @@ func _frac(e: Node, value: StringName, maximum: StringName) -> int:
 
 ## Weapon state (§5.1.3): per ship weapon yaw (s8 each turning hardpoint), turret yaw (s8 each
 ## built-in turret) and, for the
-## peer's controlled ship, heat (u8 each weapon). Unchanged payloads are skipped except on
+## peer's controlled ship, heat (u8 each weapon) and rounds (u8 each weapon). Unchanged payloads are skipped except on
 ## the 1 s refresh tick; far ships follow the snapshot's far rule.
 func _send_weapons(rec: PlayerRecord, t: int) -> void:
 	var me := rec.controlled_ship()
@@ -285,6 +300,8 @@ func _send_weapons(rec: PlayerRecord, t: int) -> void:
 		if s == me:
 			for hp: HardpointComponent in s.get_hardpoints():
 				p.append(clampi(roundi(hp.heat_current / maxf(hp.heat_capacity, 0.001) * 255.0), 0, 255))
+			for hp: HardpointComponent in s.get_hardpoints():   # rounds in the magazine, 255 = reloading
+				p.append(ROUNDS_RELOADING if hp.get_weapon().is_reloading() else mini(hp.get_weapon().rounds, ROUNDS_RELOADING - 1))
 		if p.is_empty() or (not refresh and last.get(s.net_id) == p):
 			continue
 		last[s.net_id] = p

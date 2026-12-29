@@ -2,17 +2,20 @@ extends PanelContainer
 class_name ShipMenu
 
 ## In-flight ship menu (system-loadout.md §9): parts, modules and weapons of the flown ship, no swaps.
-## The player switches powered modules and sets weapon fire groups. Client UI only: every change is a
+## The player switches powered modules and sets weapon fire groups and the loaded projectile. Client UI only: every change is a
 ## request_ship_setting, and the screen redraws from the server's ship_setup_received.
 
 var _info: Dictionary = {}
 var _weapons: VBoxContainer
 var _preview: ShipPreview
 var _side: VBoxContainer
+var _factory: ShipFactory
 
 
 func _ready() -> void:
 	visible = false
+	_factory = ShipFactory.new()
+	add_child(_factory)
 	custom_minimum_size = UITokens.SHIP_MENU_SIZE
 	add_theme_stylebox_override("panel", UITokens.panel_style(true))
 	var root := VBoxContainer.new()
@@ -58,6 +61,8 @@ func _on_setup(info: Dictionary) -> void:
 		for hp: HardpointComponent in ship.get_hardpoints():
 			if info["fire_groups"].has(hp.hardpoint_id):
 				hp.fire_groups.assign(info["fire_groups"][hp.hardpoint_id].map(func(g: int) -> int: return g - 1))
+				hp.get_weapon().apply_def(Fit.modded(ContentRegistry.get_weapon(info["loadout"]["weapons"][hp.hardpoint_id]),
+						hp.hardpoint_id, info["loadout"]))
 	_rebuild()
 
 
@@ -67,6 +72,8 @@ func _rebuild() -> void:
 	_preview.show_ship(_info["class_id"], _info["variant_id"], _info["faction"], loadout)
 
 	_clear(_weapons)
+	_weapons.add_child(_label(Fit.energy_text(_factory.stats_of(_info["class_id"], _info["variant_id"], loadout)),
+			UITokens.TEXT_SECONDARY))
 	_weapons.add_child(_label(UITokens.FLEET_TEXT_WEAPONS, UITokens.TEXT_MUTED))
 	for hp_id: String in _info["fire_groups"]:
 		var weapon := ContentRegistry.get_weapon(loadout["weapons"][hp_id])
@@ -81,6 +88,17 @@ func _rebuild() -> void:
 			else:
 				next.append(g)
 			row.add_child(_button(str(g), "weapon:" + hp_id, next, groups.has(g)))
+		var modded := Fit.modded(weapon, hp_id, loadout)
+		var choices := modded.projectile_choices()
+		if choices.size() > 1:   # the loaded one is a manual reload
+			var loaded := modded.projectile_for(loadout.get("projectiles", {}).get(hp_id, ""))
+			for id in choices:
+				_weapons.add_child(_button(ContentRegistry.get_projectile(id).display_name.to_upper(), "projectile:" + hp_id, id, id == loaded))
+		for slot: Dictionary in weapon.module_slots:
+			var place := "%s/%s" % [hp_id, slot["id"]]
+			var module := ContentRegistry.get_module(loadout.get("weapon_modules", {}).get(place, ""))
+			if module != null:
+				_module_row(_weapons, module, "wmod:" + place, not loadout.get("off", []).has(place))
 
 	_clear(_side)
 	_side.add_child(_label(UITokens.FLEET_TEXT_PARTS, UITokens.TEXT_MUTED))
@@ -97,21 +115,22 @@ func _rebuild() -> void:
 	var slots := Fit.module_slots(def, loadout)
 	for slot_id: String in slots:
 		var module := ContentRegistry.get_module(loadout.get("modules", {}).get(slot_id, ""))
-		var row := HBoxContainer.new()
-		_side.add_child(row)
-		var text := _label(module.display_name.to_upper() if module != null else
-				"%s: %s" % [" / ".join(slots[slot_id]["categories"]).to_upper(), UITokens.FLEET_TEXT_EMPTY],
-				UITokens.TEXT_PRIMARY if module != null else UITokens.TEXT_MUTED)
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(text)
 		if module == null:
+			_side.add_child(_label("%s: %s" % [" / ".join(slots[slot_id]["categories"]).to_upper(), UITokens.FLEET_TEXT_EMPTY],
+					UITokens.TEXT_MUTED))
 			continue
-		if module.power_draw <= 0.0:
-			row.add_child(_label(UITokens.SHIP_TEXT_PASSIVE, UITokens.TEXT_MUTED))
-			continue
-		var on: bool = not loadout.get("off", []).has(slot_id)
-		row.add_child(_button(UITokens.SHIP_TEXT_ON if on else UITokens.SHIP_TEXT_OFF,
-				"module:" + slot_id, not on, on))
+		_module_row(_side, module, "module:" + slot_id, not loadout.get("off", []).has(slot_id))
+
+
+## Name and ON / OFF; a module with no draw cannot be switched.
+func _module_row(into: Control, module: ModuleDefinition, place: String, on: bool) -> void:
+	var row := HBoxContainer.new()
+	into.add_child(row)
+	row.add_child(_label(module.display_name.to_upper(), UITokens.TEXT_PRIMARY))
+	if module.power_draw <= 0.0 and module.changes.is_empty():
+		row.add_child(_label(UITokens.SHIP_TEXT_PASSIVE, UITokens.TEXT_MUTED))
+		return
+	row.add_child(_button(UITokens.SHIP_TEXT_ON if on else UITokens.SHIP_TEXT_OFF, place, not on, on))
 
 
 func _column(parent: Control, width: float) -> VBoxContainer:

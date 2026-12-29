@@ -16,7 +16,6 @@ var order_fire: bool = false
 # ─── Heat System ─────────────────────────────────────────────────────────────
 var heat_capacity: float = 0.0
 var heat_current: float = 0.0
-var heat_per_shot: float = 0.0  # Copied from weapon data at assembly
 var passive_cooling: float = 0.0
 var overheat_cooldown: float = 0.0
 var is_overheated: bool = false
@@ -74,11 +73,15 @@ func _physics_process(delta: float) -> void:
 # ─── Fire Group Check ───────────────────────────────────────────────────────
 
 func should_fire(input_fire: Array[bool]) -> bool:
-	if damage_state == "destroyed":
-		return false
-	if is_overheated:
-		return false
+	return can_fire() and is_triggered(input_fire)
 
+
+func can_fire() -> bool:
+	return damage_state != "destroyed" and not is_overheated
+
+
+## The trigger is held: a fire group of this hardpoint, or a Mine order.
+func is_triggered(input_fire: Array[bool]) -> bool:
 	if order_fire:
 		return true
 	# Check if any of our fire groups are active

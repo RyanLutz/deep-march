@@ -337,9 +337,9 @@ func _check_rust() -> void:
 	me.hull_hp = me.hull_max
 	me.shield_regen_rate = 0.0   # test-only: the guns take the shield down in time
 	var tools := {}
-	_bus.tether_attached.connect(func(s: Node, _hp: String, body: Node, _a: Vector3, _p: Vector3, weapon_id: String) -> void:
+	_bus.tether_attached.connect(func(s: Node, _hp: String, body: Node, _a: Vector3, _p: Vector3, source_id: String) -> void:
 		if body == me:
-			tools[ContentRegistry.get_weapon(weapon_id).archetype] = s)
+			tools["tractor" if TetherService.is_tractor(source_id) else "grapple"] = s)
 	var c := Commander.create(self, RUST, ContentRegistry.get_doctrine(&"rust_warlords"), ships)
 	var swarming := await _wait(func() -> bool:
 		return c.phase != null and c.phase.id == &"swarm" and ships.all(func(s: Ship) -> bool:

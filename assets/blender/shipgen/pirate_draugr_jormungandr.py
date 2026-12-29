@@ -478,7 +478,7 @@ MOUNTS = {
 }
 ARCS = {"hull_partial_1": 180, "hull_partial_2": 180, "hull_partial_3": 180, "hull_partial_4": 180,
         "engine_partial_1": 120, "engine_partial_2": 120, "citadel_full": 360}
-WEAPON = {"small": "autocannon_light", "medium": "autocannon_medium", "large": "autocannon_large"}
+WEAPON = {"small": "autocannon-small", "medium": "autocannon-medium", "large": "autocannon-large"}
 
 
 def guns_of(mid, kind, size):

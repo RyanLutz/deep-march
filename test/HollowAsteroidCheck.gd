@@ -363,7 +363,7 @@ func _check_gate() -> void:
 			"each change goes out as hollow_gate_changed (%d)" % changes.size())
 	var shots := 0
 	while g.state != &"destroyed" and shots < 2000:
-		LocationEventBus.of(st).projectile_impact.emit(g.global_position, "autocannon-large", enemy.net_id, g)
+		LocationEventBus.of(st).projectile_impact.emit(g.global_position, "autocannon_shell-large", enemy.net_id, g, Vector3.UP, Vector3.ZERO, 1.0, 0)
 		shots += 1
 	await settle.call(cfg.gate_door_sec + 1.0)
 	_expect(g.state == &"destroyed" and not _gate_blocks(st, g, outside, c), "weapon fire destroys it after %d hits and the entry is open" % shots)

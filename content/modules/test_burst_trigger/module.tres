@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ModuleDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Test Burst Trigger"
+description = "TEST DATA. Burst of 3, longer reload."
+category = "trigger"
+changes = Array[Dictionary]([{"value": "fire_mode", "operation": "set", "amount": "burst"}, {"value": "burst_count", "operation": "set", "amount": 3}, {"value": "burst_interval", "operation": "set", "amount": 0.08}, {"value": "reload_time", "operation": "percent", "amount": 25.0}])
+power_draw = 1.0
+mass = 5.0
+test_data = true

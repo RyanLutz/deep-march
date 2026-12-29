@@ -8,6 +8,8 @@ class_name MiningConfig
 @export var grade_high_min: float = 0.75
 ## `look.asteroid_type` -> {ore type: weight} (§4.1). A body type that is not here gives no ore.
 @export var body_ore_types: Dictionary = {}
+## `look.asteroid_type` -> hardness: the lowest `mine_tier` that gets ore. Missing: 1.
+@export var hardness: Dictionary[String, int] = {}
 ## grade -> {rarity: weight} of one refined unit (§7).
 @export var rarity_chances: Dictionary = {}
 ## ore type -> {rarity: [material good ids]} (§3.2). Equal chance inside a rarity.

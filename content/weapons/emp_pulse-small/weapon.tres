@@ -4,44 +4,14 @@
 
 [resource]
 script = ExtResource("1")
-weapon_id = "emp_pulse"
+id = "emp_pulse-small"
 display_name = "EMP Pulse Gun"
-archetype = "energy_pulse"
-damage_type = "emp"
 description = "Pulse gun. Drains shields fast. Without a shield, hits disrupt the ship systems. No hull damage."
-size = "small"
+model = "res://content/weapons/pulse_laser-small/pulse_laser-small.glb"
+size = 1.0
 power_draw = 6.0
 price = 2500
-stats = {
-"component_damage_ratio": 0.0,
-"damage": 12,
-"damage_per_second": 0,
-"disruption_per_hit": 0.12,
-"fire_rate": 4,
-"heat_per_second": 0,
-"heat_per_shot": 12,
-"linger_duration": 0.05,
-"muzzle_speed": 1200,
-"power_per_second": 0,
-"power_per_shot": 8,
-"projectile_lifetime": 0.1,
-"range": 300
-}
-assets = {
-"model": "../pulse_laser-small/pulse_laser-small.glb"
-}
-effects = {
-"beam": {
-"color": Color(0.7, 0.5, 1, 0.45),
-"flicker_hz": 30.0,
-"flicker_intensity": 0.5,
-"id": "beam_laser",
-"width": 1.0
-},
-"muzzle_flash": {
-"color": Color(0.7, 0.5, 1, 1),
-"id": "muzzle_lazer",
-"size": 2.0,
-"sustained": false
-}
-}
+fire_rate = 4.0
+shot_power = 8.0
+shot_heat = 12.0
+default_projectile = "emp_pulse-small"

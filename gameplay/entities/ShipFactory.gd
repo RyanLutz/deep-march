@@ -22,12 +22,12 @@ static func resolve_loadout(def: ShipDefinition, override: Dictionary, variant_i
 	var kit_parts := def.kit_parts(variant_id)
 	if not kit_parts.is_empty():
 		loadout["parts"] = kit_parts
-	for key in ["weapons", "fire_groups", "parts"]:   # merged per entry
+	for key in ["weapons", "projectiles", "fire_groups", "parts"]:   # merged per entry
 		if override.has(key):
 			if not loadout.has(key):
 				loadout[key] = {}
 			loadout[key].merge(override[key], true)
-	for key in ["core", "modules", "off"]:   # replaced whole, so a removed module stays removed
+	for key in ["core", "modules", "weapon_modules", "off"]:   # replaced whole, so a removed module stays removed
 		if override.has(key):
 			loadout[key] = override[key]
 	if loadout.has("core"):   # weapons for mounts this ship does not have weigh nothing
@@ -217,9 +217,8 @@ func build_visual(class_id: String, variant_id: String, faction: String, keep_hu
 		for hp_node in _discover_hardpoints(visual):
 			var gun: WeaponDefinition = _content_registry.get_weapon(guns.get(_parse_hardpoint_name(hp_node.name)["id"], ""))
 			if gun != null:
-				var path: String = _content_registry.get_asset_path(gun, "model")
-				if ResourceLoader.exists(path):
-					hp_node.add_child((load(path) as PackedScene).instantiate())
+				if ResourceLoader.exists(gun.model):
+					hp_node.add_child((load(gun.model) as PackedScene).instantiate())
 	_apply_color_material(root, class_data, faction)
 	return root
 
@@ -326,11 +325,17 @@ func _resolve_stats(class_data: ShipDefinition, variant_id: String, loadout: Dic
 		if module != null:
 			if not loadout.get("off", []).has(slot_id):   # switched off in flight: mass only
 				_add_stats(stats, module.stats)
+				_add_stats(stats, {"power_draw": module.power_draw})
 			_add_stats(stats, {"mass": module.mass})
 	for weapon_id: String in loadout.get("weapons", {}).values():
 		var weapon: WeaponDefinition = _content_registry.get_weapon(weapon_id)
 		if weapon != null and weapon.mass > 0.0:
 			_add_stats(stats, {"mass": weapon.mass})
+	for place: String in loadout.get("weapon_modules", {}):
+		var module: ModuleDefinition = _content_registry.get_module(loadout["weapon_modules"][place])
+		if module != null and Fit.weapon_module_slots(loadout).has(place):
+			_add_stats(stats, {"mass": module.mass,
+					"power_draw": 0.0 if loadout.get("off", []).has(place) else module.power_draw})
 
 	return stats
 
@@ -570,9 +575,6 @@ func _configure_hardpoints(ship: RigidBody3D, discovered: Array[Node3D],
 		# Fire groups: convert from 1-based JSON to 0-based internal
 		var groups_1based: Array = group_map.get(hp_id, [1])
 		component.fire_groups.clear()
-		var fitted: WeaponDefinition = _content_registry.get_weapon(weapon_map.get(hp_id, ""))
-		if fitted != null and fitted.archetype == "tractor":
-			groups_1based = []   # a tractor beam is never in a fire group
 		for g in groups_1based:
 			component.fire_groups.append(int(g) - 1)
 
@@ -591,7 +593,7 @@ func _configure_hardpoints(ship: RigidBody3D, discovered: Array[Node3D],
 		# Attach weapon if specified
 		var weapon_id: String = weapon_map.get(hp_id, "")
 		if not weapon_id.is_empty():
-			_attach_weapon(hp_node, component, weapon_id)
+			_attach_weapon(hp_node, component, weapon_id, loadout)
 
 
 ## Built-in turrets (system-ship.md §5 Turret Nodes): a TurretComponent on each `turret_` node that
@@ -621,74 +623,28 @@ func _configure_turrets(ship: RigidBody3D, node: Node) -> void:
 		_configure_turrets(ship, child)
 
 
-func _attach_weapon(hp_node: Node3D, hardpoint: HardpointComponent, weapon_id: String) -> void:
+## The weapon gets the changes of its fitted modules and the loaded projectile of this hardpoint.
+func _attach_weapon(hp_node: Node3D, hardpoint: HardpointComponent, weapon_id: String, loadout: Dictionary) -> void:
 	var weapon_data: WeaponDefinition = _content_registry.get_weapon(weapon_id)
 	if weapon_data == null:
 		push_warning("ShipFactory: weapon '%s' not found in ContentRegistry" % weapon_id)
 		return
 
-	# Load weapon model
-	var model_path: String = _content_registry.get_asset_path(weapon_data, "model")
-	if model_path.is_empty() or not ResourceLoader.exists(model_path):
-		push_warning("ShipFactory: weapon model not found for '%s'" % weapon_id)
-		return
-
-	var model_scene: PackedScene = load(model_path)
+	var model_scene := load(weapon_data.model) as PackedScene if ResourceLoader.exists(weapon_data.model) else null
 	if model_scene == null:
-		push_warning("ShipFactory: failed to load weapon model for '%s'" % weapon_id)
+		push_warning("ShipFactory: weapon model not found for '%s'" % weapon_id)
 		return
 
 	var weapon_model: Node3D = model_scene.instantiate()
 	hp_node.add_child(weapon_model)
 
-	# Create and configure WeaponComponent
+	# The component builds the muzzle flash and beam of its projectile (WeaponComponent._build_looks). It enters
+	# the tree with the ship, after the hardpoint link.
 	var weapon_component := WeaponComponent.new()
-	weapon_model.add_child(weapon_component)
-	weapon_component.weapon_id = weapon_id
-	weapon_component.initialize_from_data(weapon_data)
-
-	# Copy heat per shot from weapon data to hardpoint
-	var stats: Dictionary = weapon_data.stats
-	hardpoint.heat_per_shot = stats.get("heat_per_shot", 10.0)
-
-	# Link hardpoint and weapon
+	weapon_component.initialize(weapon_id, Fit.modded(weapon_data, hardpoint.hardpoint_id, loadout),
+			loadout.get("projectiles", {}).get(hardpoint.hardpoint_id, ""))
 	hardpoint.set_weapon_model(weapon_model, weapon_component)
-
-	# MuzzleFlashPlayer — always; graceful no-op if effect_id is empty.
-	# Effect slot is a bare id String or a { "id":..., <params> } Dictionary.
-	var effects: Dictionary = weapon_data.effects
-	var muzzle_slot: Array = EffectsUtils.resolve_slot(effects.get("muzzle_flash", ""))
-	var muzzle_player := MuzzleFlashPlayer.new()
-	muzzle_player.name = "MuzzleFlashPlayer"
-	muzzle_player.effect_id = muzzle_slot[0]
-	muzzle_player.effect_params = muzzle_slot[1]
-	if muzzle_slot[1] is Dictionary:
-		muzzle_player.sustained = muzzle_slot[1].get("sustained", false)
-	weapon_model.add_child(muzzle_player)
-
-	# BeamRenderer — energy_beam and energy_pulse archetypes
-	if weapon_data.archetype in ["energy_beam", "energy_pulse"]:
-		var beam_slot: Array = EffectsUtils.resolve_slot(effects.get("beam", ""))
-		var beam_params: Dictionary = beam_slot[1]
-		var beam_renderer := BeamRenderer.new()
-		beam_renderer.name = "BeamRenderer"
-		beam_renderer.effect_id = beam_slot[0]
-		# Color, width, and flicker must be set before add_child() (BeamRenderer builds in _ready).
-		if beam_params.has("color"):
-			beam_renderer.set_color_override(beam_params["color"])
-		if beam_params.has("width"):
-			beam_renderer.set_width_scale(float(beam_params["width"]))
-		if beam_params.has("flicker_hz"):
-			beam_renderer.flicker_hz = float(beam_params["flicker_hz"])
-		if beam_params.has("flicker_intensity"):
-			beam_renderer.flicker_intensity = float(beam_params["flicker_intensity"])
-		weapon_model.add_child(beam_renderer)
-		# linger_duration is weapon behaviour (stats); alpha lives in the Color.
-		var linger: float = float(weapon_data.stats.get("linger_duration", 0.15))
-		beam_renderer.set_visual_params(linger)
-
-	# Sustained muzzle glow is handled by MuzzleFlashPlayer (spawn_attached/stop)
-	# when the effect resource is marked sustained — no extra setup needed here.
+	weapon_model.add_child(weapon_component)
 
 
 # ─── Name Resolution ────────────────────────────────────────────────────────

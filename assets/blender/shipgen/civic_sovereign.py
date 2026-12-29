@@ -779,7 +779,7 @@ data = {
 tail = {
     "hardpoint_types": types,
     "turret_arcs": {w: (360 if t == "full_turret" else 120) for w, t in types.items() if t.endswith("turret")},
-    "default_loadout": {"weapons": {w: "pulse_laser" for w in weapon_ids},
+    "default_loadout": {"weapons": {w: "pulse_laser-small" for w in weapon_ids},
                         "fire_groups": {w: [1] for w in weapon_ids},
                         "core": "core_civic_large", "modules": {"hull_shield": "shield_standard"}},
     "kit": {"parts_file": "kit.blend", "slots": slots,

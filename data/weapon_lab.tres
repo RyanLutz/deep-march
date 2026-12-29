@@ -1,0 +1,117 @@
+[gd_resource type="Resource" script_class="WeaponLabConfig" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponLabConfig.gd" id="c"]
+[ext_resource type="Script" path="res://core/resources/WeaponLabTarget.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/WeaponLabSupply.gd" id="s"]
+
+[sub_resource type="Resource" id="play"]
+script = ExtResource("t")
+name = "play"
+surface = "hull"
+size_m = 15.0
+movement = "still"
+speed_mps = 100.0
+distance_m = 200.0
+count = 1
+target_hp = 500.0
+
+[sub_resource type="Resource" id="a0"]
+script = ExtResource("t")
+name = "hull_near"
+surface = "hull"
+size_m = 15.0
+movement = "still"
+speed_mps = 0.0
+distance_m = 200.0
+count = 1
+target_hp = 500.0
+
+[sub_resource type="Resource" id="a1"]
+script = ExtResource("t")
+name = "shield_near"
+surface = "shield"
+size_m = 15.0
+movement = "still"
+speed_mps = 0.0
+distance_m = 200.0
+count = 1
+target_hp = 500.0
+
+[sub_resource type="Resource" id="a2"]
+script = ExtResource("t")
+name = "rock_near"
+surface = "rock"
+size_m = 15.0
+movement = "still"
+speed_mps = 0.0
+distance_m = 200.0
+count = 1
+target_hp = 500.0
+
+[sub_resource type="Resource" id="a3"]
+script = ExtResource("t")
+name = "hull_far"
+surface = "hull"
+size_m = 15.0
+movement = "still"
+speed_mps = 0.0
+distance_m = 600.0
+count = 1
+target_hp = 500.0
+
+[sub_resource type="Resource" id="a4"]
+script = ExtResource("t")
+name = "hull_line"
+surface = "hull"
+size_m = 15.0
+movement = "line"
+speed_mps = 100.0
+distance_m = 400.0
+count = 1
+target_hp = 500.0
+
+[sub_resource type="Resource" id="a5"]
+script = ExtResource("t")
+name = "hull_circle"
+surface = "hull"
+size_m = 15.0
+movement = "circle"
+speed_mps = 100.0
+distance_m = 400.0
+count = 1
+target_hp = 500.0
+
+[sub_resource type="Resource" id="a6"]
+script = ExtResource("t")
+name = "hull_group"
+surface = "hull"
+size_m = 10.0
+movement = "still"
+speed_mps = 0.0
+distance_m = 400.0
+count = 5
+target_hp = 500.0
+
+[sub_resource type="Resource" id="s_small"]
+script = ExtResource("s")
+name = "small"
+power_capacity = 160.0
+power_regen = 40.0
+
+[sub_resource type="Resource" id="s_medium"]
+script = ExtResource("s")
+name = "medium"
+power_capacity = 280.0
+power_regen = 55.0
+
+[sub_resource type="Resource" id="s_large"]
+script = ExtResource("s")
+name = "large"
+power_capacity = 420.0
+power_regen = 70.0
+
+[resource]
+script = ExtResource("c")
+target = SubResource("play")
+supplies = Array[ExtResource("s")]([SubResource("s_small"), SubResource("s_medium"), SubResource("s_large")])
+auto_targets = Array[ExtResource("t")]([SubResource("a0"), SubResource("a1"), SubResource("a2"), SubResource("a3"), SubResource("a4"), SubResource("a5"), SubResource("a6")])

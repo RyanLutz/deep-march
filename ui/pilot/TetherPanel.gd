@@ -29,6 +29,7 @@ func _ready() -> void:
 	GameEventBus.player_ship_changed.connect(_bind)
 	GameEventBus.tether_attached.connect(_on_attached)
 	GameEventBus.tether_ended.connect(_on_ended)
+	GameEventBus.target_selected.connect(_on_target)
 	GameEventBus.tether_tension.connect(func(ship: Node, hp_id: String, ratio: float, _length: float) -> void:
 		if ship == _ship and _tethers.get(hp_id) is StatBar:
 			(_tethers[hp_id] as StatBar).set_ratio(ratio))
@@ -55,11 +56,11 @@ func _bind(ship: Node) -> void:
 	visible = false
 
 
-func _on_attached(ship: Node, hp_id: String, _body: Node, _anchor: Vector3, _point: Vector3, weapon_id: String) -> void:
+func _on_attached(ship: Node, hp_id: String, _body: Node, _anchor: Vector3, _point: Vector3, source_id: String) -> void:
 	if ship != _ship:
 		return
 	_drop(_tethers, hp_id)
-	var kind := ContentRegistry.get_weapon(weapon_id).archetype
+	var kind := "tractor" if TetherService.is_tractor(source_id) else "grapple"
 	if kind == "grapple":
 		var bar := _STATBAR.instantiate() as StatBar
 		_box.add_child(bar)
@@ -78,6 +79,22 @@ func _on_ended(ship: Node, hp_id: String, why: StringName) -> void:
 	_drop(_tethers, hp_id)
 	if why != &"released":
 		GameEventBus.toast_requested.emit(&"tether", &"warning", UITokens.TETHER_END_TEXT.get(String(why), "TETHER LOST"), false)
+
+
+## The selected target (system-tethers_and_disruption.md §7).
+func _on_target(ship: Node, body: Node) -> void:
+	if ship != _ship:
+		return
+	_drop(_systems, &"target")
+	if body == null:
+		return
+	var other := body as Ship
+	var label := _label(UITokens.TARGET_TEXT % (other.display_name.to_upper() if other != null else "ASTEROID"), UITokens.ACCENT)
+	_systems[&"target"] = label
+	body.tree_exiting.connect(func() -> void:
+		if _systems.get(&"target") == label:
+			_drop(_systems, &"target"), CONNECT_ONE_SHOT)
+	visible = true
 
 
 func _on_system_state(ship: Node, system: StringName, state: StringName) -> void:

@@ -158,7 +158,7 @@ func _tweak_server() -> void:
 func _on_bus(bus: Node) -> void:
 	var b := bus as LocationEventBus
 	b.ship_spawned.connect(func(ship: Node) -> void: _on_spawned(b, ship))
-	b.projectile_impact.connect(func(_p: Vector3, _w: String, owner_id: int, target: Node) -> void:
+	b.projectile_impact.connect(func(_p: Vector3, _w: String, owner_id: int, target: Node, _n: Vector3, _v: Vector3, _s: float, _d: int) -> void:
 		var peer := _peer_of(b.registry.get_entity(owner_id))
 		if peer != 0 and target is Ship and not (target as Ship).is_player:
 			_impacts[peer] = int(_impacts.get(peer, 0)) + 1)
@@ -436,6 +436,6 @@ class Bot extends Node:
 
 	func _muzzle_speed(ship: Node) -> float:
 		for w in ship.find_children("*", "WeaponComponent", true, false):
-			if float(w.muzzle_speed) > 0.0:
-				return float(w.muzzle_speed)
+			if w.shot_speed() > 0.0:
+				return w.shot_speed()
 		return 1000.0

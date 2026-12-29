@@ -27,7 +27,7 @@ func _ready() -> void:
 		for n in range(1, WANT[t] + 1):
 			var id := "%s_hp_%d" % [t, n]
 			def.hardpoint_types[id] = "full_turret" if t.contains("M01") else "partial_turret"
-			weapons[id] = "autocannon_light"
+			weapons[id] = "autocannon-small"
 	var factory := ShipFactory.new()
 	add_child(factory)
 	var ship: Ship = factory.spawn_ship("accord_frigate", "turret_import_test", Vector3.ZERO, "iron_accord",

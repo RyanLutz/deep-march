@@ -32,10 +32,10 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 | Derelict site population count (same site record as natural sites) | `system-sites_derelict.md` | Built in memory (`SiteStateStore` row kind `site`, per_tick 0; no disk) |
 | War husk list: ship class, owner, cargo left (no positions) | `system-sites_derelict.md` | Decided; only the count (flotsam row `war_husk`) is kept, the record is not built |
 | Flotsam count and last tick per location and type | `system-sites_flotsam.md` §4 | Store built (`SiteStateStore` row kind `flotsam`); flotsam not built |
-| Ship loadouts and hold items per ship, station item storage per player | `system-loadout.md` §11 | Decided; not built |
+| Ship loadouts (parts, core, modules, weapon modules, switched-off modules) and hold items per ship, station item storage per player | `system-loadout.md` §11 | Decided; not built |
 | Goods storage per station per player (`PlayerRecord.goods_storage`) | `system-mining.md` §11 | Decided; save not built |
 | Ships docked in carrier bays (records kept with the carrier, `Ship.bay_records`) | `system-stations/system-carrier_docking.md` §3 rule 11 | Built in memory (rides with the carrier record); save not built |
-| Loaded projectile per hardpoint | `system-weapons/system-weapon_data.md` §2.7 (draft) | Decided 2026-12-29; not built |
+| Loaded projectile per hardpoint (`loadout["projectiles"]`) and rounds in the magazine (ship transfer record `"supply"`) | `system-weapons/system-weapon_data.md` §2.5, §2.7 | Built in memory (2026-12-29); save not built |
 | Station stock and prices | `system-economy.md` | Open: check the economy spec |
 | AI group records (faction, ships, pilot of each ship, system, task, losses) | `system-ai_commander.md` §7 | Records built in memory (raid groups only); save not built |
 | Pilots (named NPC: name, job, skill, faction, ship; spare pool `PlayerRecord.pilots`, ship record key `"pilot"`) | `system-ai/system-pilots.md` §6 | Built in memory (2026-12-28); save not built |

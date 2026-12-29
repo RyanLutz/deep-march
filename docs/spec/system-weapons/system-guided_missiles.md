@@ -1,13 +1,19 @@
 # Guided missiles (physics flight)
 
-**Status: DRAFT, 2026-12-25. Not approved. Not built. Do not write code from this spec before the user approves it.**
+**Status: draft of 2026-12-25; its flight model is built with weapon data phase 1 (2026-12-29). The user has not approved the motion lines L1 and L2 (§12) or the feel (§14).**
 Parent: `system-weapons_and_projectiles.md` (§8, §9). Related: `../system-physics/system-physics_and_movement.md` (§2.1), `../system-netcode/system-netcode.md` (§5), `../../plan/motion_approvals.md` (D2, E2).
 
 Items marked **(proposed)** are Claude's choices. The user has not confirmed them. Feel and tuning decisions are in §14.
 
-> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
+> **As built 2026-12-29. Where this text differs from the draft below, this text wins.**
 >
-> - This draft must use the data in `../system-weapons/system-projectile_data.md`: guidance, `jam_resistance`, triggers and defense are projectile fields. A missile has no weapon-side stats dictionary.
+> - All data is in the projectile file (`system-projectile_data.md` §3, §4, §9a). There is no weapon-side dictionary and no `GameplayBalance` missile default. Shared constants: `missile_*` in `default_balance.tres`.
+> - `Missile.gd` is a `SpaceBody`. Its first tick gives `launch_speed` as a force. Thrust acts along the nose until `burn_time`; linear drag then sets `max_speed`. Torque uses the ship steering law (`SpaceBody.steering_torque`) and corrects the sideways speed.
+> - Guidance: `none`, `cursor`, `target`. `jam_resistance`, `lost_target`, `guidance_delay` as in the projectile spec.
+> - Events: `projectile_impact` and `projectile_triggered`. `missile_detonated` is removed; an `effect` result shows the explosion.
+> - A missile with `hit_points` can be shot down; its `destroyed` triggers run.
+> - Lines: L1 and L2 are in `Missile.gd` and wait for the user. `PhysicsOnlyCheck` reports exactly these two.
+> - Checks: `GuidedHitCheck`, `ProjectileTriggerCheck`. `MissileFlightCheck` (§13) was not made.
 
 ## 1. Goal
 

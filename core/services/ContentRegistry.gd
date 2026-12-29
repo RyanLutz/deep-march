@@ -6,6 +6,7 @@ extends Node
 
 var ships: Dictionary = {}       # id -> ShipDefinition
 var weapons: Dictionary = {}     # id -> WeaponDefinition
+var projectiles: Dictionary = {} # id -> ProjectileDefinition (system-projectile_data.md)
 var modules: Dictionary = {}     # id -> ModuleDefinition
 var cores: Dictionary = {}       # id -> CoreDefinition (system-loadout.md §5)
 var effect_atoms: Dictionary = {}      # id -> AtomResource subclass
@@ -29,7 +30,8 @@ var _economy_config: EconomyConfig
 var _mining_config: MiningConfig
 var _factions: Dictionary = {}   # id -> FactionData
 var _ai_profiles: Dictionary = {} # id -> AIProfile
-var _damage_types: Dictionary = {} # archetype -> DamageTypeData
+var _damage_types: Dictionary = {} # id -> DamageTypeData
+var _surfaces: Dictionary = {}     # id -> SurfaceData
 
 var _perf: Node
 
@@ -40,6 +42,7 @@ func _ready() -> void:
 
 	_scan_content_directory("res://content/ships", ships, "ship.tres")
 	_scan_content_directory("res://content/weapons", weapons, "weapon.tres")
+	_scan_content_directory("res://content/projectiles", projectiles, "projectile.tres")
 	_scan_content_directory("res://content/modules", modules, "module.tres")
 	_scan_content_directory("res://content/cores", cores, "core.tres")
 	_scan_content_directory("res://content/effects/atoms", effect_atoms, "atom.tres")
@@ -66,11 +69,13 @@ func _ready() -> void:
 	_scan_data_directory("res://data/factions", _factions)
 	_scan_data_directory("res://data/ai_profiles", _ai_profiles)
 	_scan_data_directory("res://data/damage_types", _damage_types)
+	_scan_data_directory("res://data/surfaces", _surfaces)
 
 	_perf.end("ContentRegistry.load")
 	_warn_size_classes()
 	_warn_economy()
 	_check_doctrines()
+	_check_weapons()
 
 	print("[ContentRegistry] Loaded: %d ships, %d weapons, %d modules, %d effect atoms, %d effect composites, %d factions, %d AI profiles, %d damage types, %d station modules, %d stations, %d station roles, %d goods" % [
 		ships.size(), weapons.size(), modules.size(),
@@ -122,6 +127,20 @@ func _check_doctrines() -> void:
 				push_error("ContentRegistry: faction '%s' names unknown doctrine '%s'" % [f.id, d])
 
 
+## Ids equal the folder names, and every name in the data exists.
+func _check_weapons() -> void:
+	for id: String in projectiles:
+		var p: ProjectileDefinition = projectiles[id]
+		for e: String in p.errors() + ([] if p.id == id else ["id is '%s'" % p.id]):
+			push_error("ContentRegistry: projectile '%s': %s" % [id, e])
+	for id: String in weapons:
+		var w: WeaponDefinition = weapons[id]
+		if w.id != id:
+			push_error("ContentRegistry: weapon '%s': id is '%s'" % [id, w.id])
+		if not projectiles.has(w.default_projectile):
+			push_error("ContentRegistry: weapon '%s': unknown default projectile '%s'" % [id, w.default_projectile])
+
+
 ## Role targets and module lines that name an unknown good are ignored by the economy (system-economy.md §11).
 func _warn_economy() -> void:
 	for r: StationRoleDefinition in station_roles.values():
@@ -151,11 +170,6 @@ func _scan_content_directory(base_path: String, target: Dictionary, filename: St
 						res.set("_id", folder)
 						res.set("_base_path", "%s/%s" % [base_path, folder])
 					target[folder] = res
-					# Weapons may have an additional weapon_id key
-					if res is WeaponDefinition:
-						var weapon_key: String = res.weapon_id
-						if not weapon_key.is_empty() and weapon_key != folder:
-							target[weapon_key] = res
 				else:
 					push_error("ContentRegistry: failed to load %s" % tres_path)
 
@@ -186,6 +200,14 @@ func get_weapon(id: String) -> WeaponDefinition:
 	return weapons.get(id, null)
 
 
+func get_projectile(id: String) -> ProjectileDefinition:
+	return projectiles.get(id, null)
+
+
+func get_surface(id: String) -> SurfaceData:
+	return _surfaces.get(id, null)
+
+
 func get_module(id: String) -> ModuleDefinition:
 	return modules.get(id, null)
 
@@ -206,6 +228,7 @@ func get_all_ids(category: String) -> Array:
 	match category:
 		"ships": return ships.keys()
 		"weapons": return weapons.keys()
+		"projectiles": return projectiles.keys()
 		"modules": return modules.keys()
 		"effect_atoms": return effect_atoms.keys()
 		"effect_composites": return effect_composites.keys()
@@ -279,8 +302,8 @@ func get_ai_profile(id: String) -> AIProfile:
 	return _ai_profiles.get(id, null)
 
 
-func get_damage_type(archetype: String) -> DamageTypeData:
-	return _damage_types.get(archetype, null)
+func get_damage_type(id: String) -> DamageTypeData:
+	return _damage_types.get(id, null)
 
 
 func get_asset_path(content_data: Resource, asset_key: String) -> String:
@@ -289,15 +312,11 @@ func get_asset_path(content_data: Resource, asset_key: String) -> String:
 		base_path = content_data.get("_base_path")
 	elif content_data is ShipDefinition:
 		base_path = content_data._base_path
-	elif content_data is WeaponDefinition:
-		base_path = content_data._base_path
 	elif content_data is ModuleDefinition:
 		base_path = content_data._base_path
 
 	var assets: Dictionary = {}
 	if content_data is ShipDefinition:
-		assets = content_data.assets
-	elif content_data is WeaponDefinition:
 		assets = content_data.assets
 	elif content_data is ModuleDefinition:
 		assets = content_data.assets

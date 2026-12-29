@@ -1,6 +1,6 @@
 # Weapon data
 
-**Status: DRAFT, 2026-12-29. Not approved. Not built. Do not write code from this spec before the user approves it.**
+**Status: APPROVED for build, 2026-12-29 (user). §2 BUILT, phase 1 (2026-12-29). §3 and §4 BUILT, phase 2 (2026-12-29, §4b).**
 Parent: `system-weapons_and_projectiles.md`. Related: `../system-loadout/`, `system-guided_missiles.md`.
 
 Items marked are Claude's choices. The user has not confirmed them.
@@ -124,6 +124,28 @@ Example, a burst module: `set fire_mode = burst`, `set burst_count = 3`, `percen
 - **Tractor beam:** not a weapon. It is a ship module that applies force to the selected target ship, with no cursor aim. The grapple stays a weapon.
 - **Names:** `weapon_id` and `archetype` are removed. Ship loadouts need the new ids.
 - **Beams:** a beam is a projectile that hits at once.
+
+## 4a. Build rules (phase 1, 2026-12-29)
+
+Code: `core/resources/WeaponDefinition.gd`, `gameplay/weapons/WeaponComponent.gd`.
+
+- **`size` placeholder:** small 1, medium 2, large 3 (user, 2026-12-29), until the scale is defined. `Fit.size_number` is the only place with this map.
+- **`single`:** one shot per press. **`continuous`:** one round per activation, when the projectile uses ammunition.
+- **Magazine:** a new ship starts with a full one. It reloads when it is empty. At the end of the reload, rounds of a projectile with `uses_ammo` leave the hold. With `magazine_size` 0, each shot takes one round from the hold. AI ships use the same rule.
+- **Change of projectile:** `request_ship_setting("projectile:<hardpoint id>", projectile id)`. The server checks the owner and the `ammo_type`. The loaded rounds go back to the hold when they fit, then `reload_time` runs. The same id is a manual reload.
+- **A short crew** reloads slower, as for the fire rate.
+
+## 4b. Build rules (phase 2, 2026-12-29)
+
+Code: `gameplay/entities/Fit.gd` (`modded`, `weapon_module_slots`), `core/resources/ModuleDefinition.gd`, `Ship.has_power`.
+
+- **Weapon module:** a `content/modules/<id>/module.tres` with `changes` (`[{value, operation, amount}]`). Its `category` is the module type of §3. It fits a weapon slot of the same type. Tier does not restrict a fit.
+- **Changes:** `value` is a `WeaponDefinition` property name. `add` and `percent` need a number; `set` takes any value. Several `percent` changes of one value multiply. Whole-number values are rounded. The weapon file is not changed: the ship gets a changed copy.
+- **Loadout:** `weapon_modules` is `{"<hardpoint id>/<slot id>": module id}`; `off` holds the same keys. The fit place is `wmod:<hardpoint id>/<slot id>`. A change or removal of the weapon moves its modules to storage.
+- **In flight:** `request_ship_setting("wmod:<hardpoint id>/<slot id>", on)`. A smaller magazine returns the extra rounds to the hold.
+- **Mass and draw:** a weapon module adds its `mass` (also negative) and, while on, its `power_draw` to the ship stats.
+- **Test modules** (`test_data`, price 0): `test_burst_trigger`, `test_drum_magazine`, `test_light_barrel`. `test_railgun` and `test_burst_rifle` have the slots `barrel`, `trigger`, `magazine`.
+- **Energy:** see `../system-loadout/system-loadout.md` §5.
 
 ## 5. Open
 

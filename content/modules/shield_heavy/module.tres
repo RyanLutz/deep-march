@@ -6,7 +6,7 @@
 script = ExtResource("1")
 display_name = "Heavy Shield"
 category = "shield"
-size = "medium"
+tier = 1
 stats = {"shield_max": 100, "shield_regen_rate": 8, "shield_regen_delay": 5, "shield_regen_power_draw": 10}
 power_draw = 12.0
 mass = 90.0

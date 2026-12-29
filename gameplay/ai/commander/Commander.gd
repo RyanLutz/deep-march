@@ -42,7 +42,7 @@ var _slots: Array = []
 var _t := 0.0
 var _sent: Dictionary = {}        # order key → [kind, ids, goal]
 var _leaving: Dictionary = {}     # ship_id → start position of its withdraw
-var _tractor: Dictionary = {}     # ship_id → hardpoint id of its locked tractor beam
+var _tractor: Dictionary = {}     # ship_id → "tractor" while its tractor beam holds
 var _groups_sent: Dictionary = {} # ship_id → fire groups last sent
 var _grapple: Dictionary = {}     # ship_id → {hardpoint id: net_id its grapple holds} (system-crew_and_boarding.md §5)
 var _boarding: Dictionary = {}    # ship_id → target net_id while it boards
@@ -78,9 +78,8 @@ func _ready() -> void:
 	_bus.interaction_resolved.connect(func(ship: Node, gid: int, id: StringName, result: StringName) -> void:
 		if gid == group_id:
 			interaction_results["%d/%s" % [EntityRegistry.id_of(ship), id]] = result)
-	_bus.tether_attached.connect(func(ship: Node, hp_id: String, _b: Node, _a: Vector3, _p: Vector3, weapon_id: String) -> void:
-		var def := ContentRegistry.get_weapon(weapon_id)
-		if def != null and def.archetype == "tractor" and EntityRegistry.id_of(ship) in ship_ids:
+	_bus.tether_attached.connect(func(ship: Node, hp_id: String, _b: Node, _a: Vector3, _p: Vector3, source_id: String) -> void:
+		if TetherService.is_tractor(source_id) and EntityRegistry.id_of(ship) in ship_ids:
 			_tractor[EntityRegistry.id_of(ship)] = hp_id)
 	_bus.tether_ended.connect(func(ship: Node, hp_id: String, _why: StringName) -> void:
 		var id := EntityRegistry.id_of(ship)
@@ -88,9 +87,8 @@ func _ready() -> void:
 			_tractor.erase(id)
 		if _grapple.has(id):
 			(_grapple[id] as Dictionary).erase(hp_id))
-	_bus.tether_attached.connect(func(ship: Node, hp_id: String, body: Node, _a: Vector3, _p: Vector3, weapon_id: String) -> void:
-		var def := ContentRegistry.get_weapon(weapon_id)
-		if def != null and def.archetype == "grapple" and EntityRegistry.id_of(ship) in ship_ids:
+	_bus.tether_attached.connect(func(ship: Node, hp_id: String, body: Node, _a: Vector3, _p: Vector3, source_id: String) -> void:
+		if not TetherService.is_tractor(source_id) and EntityRegistry.id_of(ship) in ship_ids:
 			_grapple.get_or_add(EntityRegistry.id_of(ship), {})[hp_id] = EntityRegistry.id_of(body))
 	_bus.boarding_started.connect(func(ship: Node, target: Node, _s: int, _m: int) -> void:
 		if EntityRegistry.id_of(ship) in ship_ids:
@@ -303,7 +301,7 @@ func _mark_command(boss: Ship) -> void:
 	for rec: PlayerRecord in Session.records.values():
 		var viewer := rec.controlled_ship()
 		if viewer != null and _reg.get_entity(viewer.net_id) == viewer and viewer.has_lock() \
-				and _xz(viewer.global_position).distance_to(_xz(boss.global_position)) <= viewer.command_scan_m:
+				and _xz(viewer.global_position).distance_to(_xz(boss.global_position)) <= viewer.command_scan_m and viewer.has_power():
 			_bus.command_ship_spotted.emit(viewer, boss, String(boss.pilot.get("name", "")), boss.skill().display_name)
 
 
@@ -480,12 +478,10 @@ func _tools(order: CommanderOrder, ships: Array) -> void:
 		if s.jammer_level > 0 and s.jammer_on != jam and not (jam and slow):
 			_bus.request_jammer_toggle.emit(s.net_id)
 		var lock := order != null and order.tractor and focus_seen()
-		if _tractor.has(s.net_id) != lock and (not lock or (_has_tractor(s) and not slow)):
-			_bus.request_tractor_toggle.emit(s.net_id)   # locks the ship nearest its aim, or releases
-
-
-static func _has_tractor(s: Ship) -> bool:
-	return s.get_hardpoints().any(func(hp: HardpointComponent) -> bool: return hp.get_weapon().archetype == "tractor")
+		if _tractor.has(s.net_id) != lock and (not lock or (s.tractor_range > 0.0 and not slow)):
+			if lock:
+				_bus.request_select_target.emit(s.net_id, focus_id)
+			_bus.request_tractor_toggle.emit(s.net_id)
 
 
 # ─── Orders (the same instance-bus signals a player's fleet uses) ──────────

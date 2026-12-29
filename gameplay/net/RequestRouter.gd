@@ -14,6 +14,7 @@ const FLEET: Array[StringName] = [&"request_tactical_set_stance", &"request_tact
 	&"request_tactical_add_to_escort", &"request_tactical_remove_from_escort"]
 ## Tether requests name one ship (system-tethers_and_disruption.md §9).
 const TETHER: Array[StringName] = [&"request_tractor_toggle", &"request_tether_release"]
+const SELECT := &"request_select_target"   # [ship id, target id]
 ## Answer to a ship interaction (system-ship_interactions.md §3): [ship_id: int, choice_id: StringName].
 const ANSWER := &"request_answer_interaction"
 ## Boarding (system-crew_and_boarding.md §4): request_board [ship_id, sailors, marines: int], request_board_recall [ship_id: int].
@@ -43,6 +44,7 @@ func _ready() -> void:
 	sigs.append(&"request_scan")
 	sigs.append(&"request_share_discovery")
 	sigs.append_array(TETHER)
+	sigs.append(SELECT)
 	sigs.append(ANSWER)
 	sigs.append_array(BOARD)
 	for sig: StringName in sigs:
@@ -139,6 +141,7 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 		rec.escort.set_stance(int(args[0]))
 		return
 	if (sig in TETHER and (args.size() != 1 or not args[0] is int)) \
+			or (sig == SELECT and (args.size() != 2 or not args[0] is int or not args[1] is int)) \
 			or (sig == ANSWER and (args.size() != 2 or not args[0] is int or not (args[1] is StringName or args[1] is String))) \
 			or (sig in BOARD and not args.all(func(v: Variant) -> bool: return v is int)) \
 			or (sig == &"request_board" and args.size() != 3) or (sig == &"request_board_recall" and args.size() != 1):
@@ -180,7 +183,7 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 			emit_server(sig, ids, args.slice(1))
 		&"request_tractor_toggle", &"request_tether_release", &"request_board_recall":
 			emit_to_ship(sig, int(args[0]), [int(args[0])])
-		&"request_board":
+		&"request_board", SELECT:
 			emit_to_ship(sig, int(args[0]), args)
 		ANSWER:
 			emit_to_ship(sig, int(args[0]), [int(args[0]), StringName(args[1])])
@@ -324,7 +327,7 @@ func _dock(rec: PlayerRecord, ids: Array, key: String) -> void:
 			bus.dock_requested.emit(rec.peer_id, mine, key)
 
 
-## In-flight ship menu (system-loadout.md §9): module on / off and weapon fire groups of the sender's
+## In-flight ship menu (system-loadout.md §9): module on / off, weapon fire groups and loaded projectile of the sender's
 ## controlled ship. Always answers with the current setup.
 func _ship_setting(rec: PlayerRecord, args: Array) -> void:
 	var ship := rec.controlled_ship() as Ship
@@ -342,9 +345,10 @@ func _ship_setting(rec: PlayerRecord, args: Array) -> void:
 	for hp: HardpointComponent in ship.get_hardpoints():
 		if loadout.get("weapons", {}).has(hp.hardpoint_id):
 			weapons[hp.hardpoint_id] = hp
-	if kind == "module" and args[1] is bool:
-		var module := ContentRegistry.get_module(loadout.get("modules", {}).get(at, ""))
-		if module == null or module.power_draw <= 0.0:
+	if kind in ["module", "wmod"] and args[1] is bool:
+		var fitted: Dictionary = loadout.get("modules" if kind == "module" else "weapon_modules", {})
+		var module := ContentRegistry.get_module(fitted.get(at, ""))
+		if module == null or (module.power_draw <= 0.0 and module.changes.is_empty()):
 			_reject(rec.peer_id, &"request_ship_setting", "no switchable module in %s" % at)
 			return
 		var off: Array = loadout.get("off", []).duplicate()
@@ -356,13 +360,16 @@ func _ship_setting(rec: PlayerRecord, args: Array) -> void:
 		add_child(factory)
 		ship.apply_stats(factory.stats_of(ship.class_id, ship.variant_id, rec.loadout))
 		factory.queue_free()
+		var hp_id := at.get_slice("/", 0)
+		if kind == "wmod" and weapons.has(hp_id):
+			(weapons[hp_id] as HardpointComponent).get_weapon().apply_def(Fit.modded(
+					ContentRegistry.get_weapon(loadout["weapons"][hp_id]), hp_id, {"weapon_modules": fitted, "off": off}))
 	elif kind == "weapon" and args[1] is Array:
 		var groups: Array = []
 		for g in args[1]:
 			if g is int and g >= 1 and g <= 3 and not groups.has(g):
 				groups.append(g)
-		if not weapons.has(at) or groups.size() != (args[1] as Array).size() \
-				or (weapons[at] as HardpointComponent).get_weapon().archetype == "tractor":   # never in a fire group
+		if not weapons.has(at) or groups.size() != (args[1] as Array).size():
 			_reject(rec.peer_id, &"request_ship_setting", "bad fire groups")
 			return
 		if not rec.loadout.has("fire_groups"):
@@ -370,6 +377,13 @@ func _ship_setting(rec: PlayerRecord, args: Array) -> void:
 		rec.loadout["fire_groups"][at] = groups
 		var component: HardpointComponent = weapons[at]
 		component.fire_groups.assign(groups.map(func(g: int) -> int: return g - 1))
+	elif kind == "projectile":   # change of projectile in flight (system-weapon_data.md §2.7)
+		var gun: WeaponComponent = (weapons[at] as HardpointComponent).get_weapon() if weapons.has(at) else null
+		if gun == null or not (args[1] is String or args[1] is StringName) or gun.projectile == null or not gun.def.accepts(String(args[1])):
+			_reject(rec.peer_id, &"request_ship_setting", "projectile does not fit %s" % at)
+			return
+		rec.loadout.get_or_add("projectiles", {})[at] = String(args[1])
+		gun.load_projectile(String(args[1]))
 	loadout = ShipFactory.resolve_loadout(def, rec.loadout, ship.variant_id)
 	var groups_of := {}
 	for hp_id: String in weapons:

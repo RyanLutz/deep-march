@@ -5,10 +5,10 @@
 Related: `system-sensors/system-ship_identification.md` (detection, draft), `system-ai/system-ai_commander.md`
 (a commander knows only what its ships detect), `system-tethers_and_disruption.md` (disruption).
 
-> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
+> **Changed 2026-12-29 (user). Built (phase 2).** Where the text below differs, this note wins.
 >
-> - Modules have no `size`. A large jammer needs a slot type that small ships do not have (for example `jammer_capital`). Fit power is removed; the constant draw stays.
-> - A guided projectile has `jam_resistance` 0 to 1 (`../system-weapons/system-projectile_data.md` §4).
+> - Modules have no `size`: the types are `sensor` (small jammer), `jammer_medium`, `jammer_large`, `jammer_capital`. Fit power is removed; `power_draw` is a constant draw per second, and a running jammer drains `jammer_power_per_sec` on top. An empty capacitor switches the jammer off and stops the counter module.
+> - A guided projectile has `jam_resistance` 0 to 1 (`../system-weapons/system-projectile_data.md` §4). Built 2026-12-29.
 
 ## 1. User decision (2026-12-26)
 A jammer can take away radar contacts, target lock, escort and fleet orders, and warp. Which of these it does

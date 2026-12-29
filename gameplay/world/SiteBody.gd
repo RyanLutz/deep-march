@@ -102,6 +102,11 @@ func is_mineable() -> bool:
 	return look.has("ore_type") and units_left() > 0
 
 
+## A mining beam gives ore only when its `mine_tier` is not lower (system-projectile_data.md §9).
+func hardness() -> int:
+	return int(look.get("hardness", ContentRegistry.get_mining_config().hardness.get(String(look.get("asteroid_type", "")), 1)))
+
+
 func ore_good() -> StringName:
 	return Mining.ore_good(String(look.get("ore_type", "")), String(look.get("grade", "")))
 

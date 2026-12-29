@@ -45,10 +45,10 @@ orchestrator = {
 "sharps_hp_wing_stbd": [1]
 },
 "weapons": {
-"donut_hp_wing_port": "pulse_laser",
-"donut_hp_wing_stbd": "pulse_laser",
-"sharps_hp_wing_port": "autocannon_light",
-"sharps_hp_wing_stbd": "autocannon_light"
+"donut_hp_wing_port": "pulse_laser-small",
+"donut_hp_wing_stbd": "pulse_laser-small",
+"sharps_hp_wing_port": "autocannon-small",
+"sharps_hp_wing_stbd": "autocannon-small"
 }
 },
 "start_difficulty": 0.0,

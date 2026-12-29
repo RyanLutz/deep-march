@@ -1,36 +1,92 @@
 extends Resource
 class_name WeaponDefinition
 
-## Typed resource for weapon data. Replaces raw JSON weapon definitions.
+## Weapon data (system-weapon_data.md): how and when a shot starts. The projectile sets everything after that.
+## One folder per weapon: content/weapons/<id>/weapon.tres.
 
-# ─── Identity ─────────────────────────────────────────────────────────────────
-@export var weapon_id: String = ""
+@export_group("Identity")
+## The only name in code. Equal to the folder name.
+@export var id: String = ""
 @export var display_name: String = ""
-@export var archetype: String = ""   # ballistic, energy_beam, energy_pulse, missile_dumb, missile_guided
-## Damage type id (data/damage_types/); empty = from the archetype.
-@export var damage_type: String = ""
-@export var description: String = ""
+@export_multiline var description: String = ""
+## Empty: any shop can sell it.
+@export var faction: String = ""
+@export var tier: int = 1
+## Placeholder scale until the user defines it: small 1, medium 2, large 3 (Fit.SIZES).
+@export var size: float = 1.0
+@export_file("*.glb") var model: String = ""
+@export_file("*.png") var icon: String = ""
 
-# ─── Stats ────────────────────────────────────────────────────────────────────
-## Loadout item fields (system-loadout.md §5).
-@export_enum("small", "medium", "large") var size: String = "small"
-@export var power_draw: float = 0.0
+@export_group("Ship Fit")
 @export var mass: float = 0.0
+@export var price: int = 0
 ## Hold space when the item is in a ship hold.
 @export var volume: float = 2.0
-@export var price: int = 0
-@export var stats: Dictionary = {}
 
-# ─── Assets & Effects ─────────────────────────────────────────────────────────
-@export var assets: Dictionary = {}
-@export var effects: Dictionary = {}
+@export_group("Firing")
+@export_enum("single", "automatic", "burst", "continuous") var fire_mode: String = "automatic"
+## Shots per second; in burst mode bursts per second.
+@export var fire_rate: float = 1.0
+@export var burst_count: int = 1
+## Seconds between the shots of a burst.
+@export var burst_interval: float = 0.0
+## Seconds before the shot. A release before the end cancels it. Automatic: only before the first shot.
+@export var charge_time: float = 0.0
 
-# ─── Internal (set by ContentRegistry at load time) ───────────────────────────
-var _id: String = ""
-var _base_path: String = ""
+@export_group("Accuracy")
+## Full angle (degrees) of the first shot.
+@export var spread: float = 0.0
+@export var spread_max: float = 0.0
+@export var spread_per_shot: float = 0.0
+## Degrees per second back to `spread`.
+@export var spread_recovery: float = 0.0
 
-func get_id() -> String:
-	return _id
+@export_group("Supply")
+## 0: no magazine.
+@export var magazine_size: int = 0
+@export_enum("reload", "recharge") var refill_type: String = "reload"
+## Seconds to fill the whole magazine, to change the projectile, and to ready a launcher after its cable ends.
+@export var reload_time: float = 2.0
+## Shots per second (`recharge` only).
+@export var recharge_rate: float = 0.0
 
-func get_base_path() -> String:
-	return _base_path
+@export_group("Cost")
+## Capacitor energy per shot; `continuous`: per second.
+@export var shot_power: float = 0.0
+## Heat per shot; `continuous`: per second.
+@export var shot_heat: float = 0.0
+
+@export_group("Output")
+@export var default_projectile: String = ""
+## Equal to the `ammo_type` of the projectiles it takes. Empty: always the default projectile.
+@export var ammo_type: String = ""
+
+@export_group("Modules")
+## List of {id, type} (system-weapon_data.md §2.8). A weapon module of that type fits it.
+@export var module_slots: Array[Dictionary] = []
+
+@export_group("")
+## Content for tests and the weapon lab only: placeholder numbers, no shop.
+@export var test_data: bool = false
+
+
+## The projectile this weapon fires when `loaded` is chosen ("" or not compatible: the default).
+func projectile_for(loaded: String) -> String:
+	return loaded if accepts(loaded) else default_projectile
+
+
+## True when the player can load this projectile (system-weapon_data.md §2.7).
+func accepts(projectile_id: String) -> bool:
+	if projectile_id == default_projectile:
+		return projectile_id != ""
+	var p := ContentRegistry.get_projectile(projectile_id)
+	return p != null and ammo_type != "" and p.ammo_type == ammo_type
+
+
+## Ids of every projectile this weapon takes, the default first.
+func projectile_choices() -> Array[String]:
+	var out: Array[String] = [default_projectile]
+	for pid: String in ContentRegistry.projectiles:
+		if pid != default_projectile and accepts(pid):
+			out.append(pid)
+	return out

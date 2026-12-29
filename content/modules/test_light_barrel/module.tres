@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ModuleDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Test Light Barrel"
+description = "TEST DATA. Negative mass, less heat, more spread."
+category = "barrel"
+changes = Array[Dictionary]([{"value": "spread", "operation": "add", "amount": 1.0}, {"value": "shot_heat", "operation": "percent", "amount": -25.0}])
+power_draw = 0.0
+mass = -20.0
+test_data = true

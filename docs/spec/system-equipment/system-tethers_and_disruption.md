@@ -6,11 +6,13 @@ Related: `system-weapons_and_projectiles.md`, `phase-damage_resolution.md`, `sys
 
 Items marked **(proposal)** were Claude's choice. The user approved them on 2026-12-26.
 
-> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
+> **Changed 2026-12-29 (user).**
 >
-> - The tractor beam is a ship module, not a weapon on a hardpoint. It acts on the ship's selected target, with no cursor aim (§1 rule 6, §7, §8).
-> - The grapple stays a weapon. Its hook is a projectile: `impact shield` reflects, `impact hull` and `impact rock` attach (`../system-weapons/system-projectile_data.md` §10).
-> - Disruption becomes a damage type through `vs_systems`; `disruption_per_hit` is removed (§4, `../system-weapons/system-projectile_data.md` §9). The per-system disruption of §3 is unchanged.
+> - Built (phase 2): the tractor beam is a ship module (§7). It acts on the ship's selected target.
+> - Built: the hook is a projectile (`grapple_hook-small`, `grapple_hook_electric-small`). `impact hull` and `impact rock` have an `attach` result with a `CableData`; `impact shield` reflects. The cable values of §5 and §6 are in `CableData`.
+> - Built: disruption is `vs_systems` of a damage type (EMP 0.01 per point); `disruption_per_hit` is removed (§4). The small EMP pulse is unchanged. The medium one goes from 0.25 to 0.30 per hit, because its damage is 30.
+> - Built: a cable is cut by any `instant` projectile whose damage type hurts a hull.
+> - Signals: the id in `tether_attached` and `tether_hook` is the projectile id of the hook; a tractor beam sends `"tractor"` as hardpoint id and source id (`TetherService.TRACTOR`).
 
 ## 1. User decisions (2026-12-26)
 
@@ -82,7 +84,7 @@ same call: `disrupt(system, amount)`. Part damage uses `set_broken(system, on)` 
 - **(proposal)** Against shields it only drains the shield. A hit with no shield left adds disruption to all systems.
   This matches "no bleed-through".
 - **(proposal)** First item: `emp_pulse`, a small and a medium pulse gun, fired like a pulse laser.
-- Stat `disruption_per_hit`. Larger target size classes scale it down (data).
+- `vs_systems` of the damage type, per point of damage. Larger target size classes scale it down (data).
 
 ## 5. Tether base (shared)
 
@@ -146,16 +148,18 @@ weapon or faction cases.
 
 ## 7. Tractor beam
 
-- The player selects a target and presses `tractor_toggle` (**(proposal)** key T). It locks at once.
-- It needs the target detected, in range and inside the mount's fire arc.
+- A ship module (`content/modules/tractor_beam`, type `utility`). Ship stats: `tractor_range`, `tractor_pull_force`, `tractor_hold_distance`, `tractor_power_per_sec` (while it holds). Its `power_draw` is a constant draw while it is on.
+- **Selected target** (`Ship.target_id`, server): the player presses `select_target` (**(proposal)** key R). The detected ship or asteroid nearest the cursor becomes the target (`request_select_target(ship_id, 0)`; an AI commander sends the id). The tether panel shows it. No sensor lock: no selection.
+- `tractor_toggle` (**(proposal)** key T) locks on the selected target at once. No cursor aim, no mount and no fire arc.
+- It needs the target in range, a sensor lock and energy.
 - It works through shields.
-- It pulls toward `hold_distance_m` with a constant force `pull_force`, with damping near the hold point.
-- No tension break. A ship whose thrust is larger than `pull_force` moves away; beyond `range_m` the beam drops.
-- Shots on the beam do nothing. Break free by destroying the launcher (its part, part damage) or by pulling away.
+- It pulls toward `tractor_hold_distance` with a constant force, with damping near the hold point.
+- No tension break. A ship whose thrust is larger than the pull force moves away; beyond the range the beam drops.
+- Shots on the beam do nothing. Break free by pulling away. Switching the module off, a lost sensor lock or an empty capacitor also drop it.
 
 **As built (E2, E3):** server node `gameplay/weapons/TetherService.gd`, one per location instance. The hook is a
 `ProjectileManager` shot; its impact is the attach point. Shared values: `data/tether_config.tres`. Items:
-`grapple-small`, `grapple_electric-small`, `tractor_beam-small`. Keys: `tractor_toggle` T, `tether_release` X.
+`grapple-small`, `grapple_electric-small`, module `tractor_beam`. Keys: `tractor_toggle` T, `tether_release` X.
 
 Choices made at build time, not yet approved:
 

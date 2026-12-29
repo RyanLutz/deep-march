@@ -267,7 +267,7 @@ def build(cls, display, description, parts, seats, mounts, part_stats, base_stat
     data = {
         "base_stats": base_stats, "part_stats": stats, "core_size": "small",
         "hardpoint_types": types, "turret_arcs": arcs or {},
-        "default_loadout": {"weapons": {h: "autocannon_light" for h in types}, "fire_groups": {h: [1] for h in types},
+        "default_loadout": {"weapons": {h: "autocannon-small" for h in types}, "fire_groups": {h: [1] for h in types},
                             "core": "core_civic_small", "modules": {"hull_shield": "shield_standard"}},
         "kit": {"parts_file": "kit.blend", "slots": slots, "joins": joins, "centre": True},
         "variants": {cls + "_a": {"display_name": display, "rarity": "common",

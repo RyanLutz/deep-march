@@ -476,7 +476,7 @@ func _group_range(ship: Ship, i: int) -> float:
 	var r := -1.0
 	for hp: HardpointComponent in ship.get_hardpoints():
 		if i in hp.fire_groups:
-			r = maxf(r, hp.get_weapon().range_val)
+			r = maxf(r, hp.get_weapon().reach())
 	return INF if r < 0.0 else r
 
 
@@ -666,6 +666,6 @@ func _shot_speed(ship: Ship) -> float:
 	var speed := INF
 	for hp: HardpointComponent in ship.get_hardpoints():
 		var w := hp.get_weapon()
-		if w.shot_travels() and _fire_groups.any(func(g: int) -> bool: return g in hp.fire_groups):
-			speed = minf(speed, w.muzzle_speed)
+		if w.shot_speed() > 0.0 and _fire_groups.any(func(g: int) -> bool: return g in hp.fire_groups):
+			speed = minf(speed, w.shot_speed())
 	return 0.0 if speed == INF else speed

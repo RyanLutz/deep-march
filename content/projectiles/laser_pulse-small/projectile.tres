@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "damage"
+amount = 15.0
+damage_type = "energy_pulse"
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "effect"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1")])
+
+[resource]
+script = ExtResource("d")
+id = "laser_pulse-small"
+display_name = "Laser Pulse"
+description = "Short photon burst."
+movement = "instant"
+range = 200.0
+beam = {
+"color": Color(0.54901963, 0.8509804, 1, 0.43529412),
+"flicker_hz": 20.0,
+"flicker_intensity": 0.25,
+"id": "beam_laser",
+"width": 1.0,
+"linger": 0.05
+}
+muzzle_flash = {
+"color": Color(0.55, 0.85, 1, 1),
+"id": "muzzle_lazer",
+"size": 2.0,
+"sustained": false
+}
+triggers = Array[ExtResource("t")]([SubResource("t0")])

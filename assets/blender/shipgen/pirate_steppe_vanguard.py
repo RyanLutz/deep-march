@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
 # turret per size (metres): ring radius, barrel height, mantlet face y, roof height, gun model scale
 GUNS = {"small": (1.05, .72, 1.15, 1.3, 1.0), "medium": (1.75, 1.15, 1.9, 2.0, 1.6)}
-WEAPON = {"small": "autocannon_light", "medium": "autocannon_medium"}
+WEAPON = {"small": "autocannon-small", "medium": "autocannon-medium"}
 
 
 # ── mesh helpers ─────────────────────────────────────────────────────────────

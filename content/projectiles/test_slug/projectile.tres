@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "damage"
+amount = 60.0
+damage_type = "ballistic"
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "effect"
+
+[sub_resource type="Resource" id="t0_r2"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+surface = "shield"
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1"), SubResource("t0_r2")])
+
+[sub_resource type="Resource" id="t1_r0"]
+script = ExtResource("r")
+kind = "damage"
+amount = 120.0
+damage_type = "ballistic"
+
+[sub_resource type="Resource" id="t1_r1"]
+script = ExtResource("r")
+kind = "effect"
+
+[sub_resource type="Resource" id="t1_r2"]
+script = ExtResource("r")
+kind = "pierce"
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t1_r0"), SubResource("t1_r1"), SubResource("t1_r2")])
+
+[sub_resource type="Resource" id="t2_r0"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t2"]
+script = ExtResource("t")
+condition = "time"
+value = 2.0
+results = Array[ExtResource("r")]([SubResource("t2_r0")])
+
+[resource]
+script = ExtResource("d")
+id = "test_slug"
+display_name = "Test Slug"
+description = "TEST DATA. Goes through ships and rocks. Heavy: pushes the target."
+movement = "coast"
+launch_speed = 1500.0
+range = 1500.0
+mass = 20.0
+look_color = Color(0.6, 0.8, 1, 1)
+look_scale = 1.5
+muzzle_flash = {
+"color": Color(1, 0.75, 0.3, 1),
+"id": "muzzle_autocannon",
+"scale": 1.0
+}
+power_multiplier = 1.0
+test_data = true
+triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2")])

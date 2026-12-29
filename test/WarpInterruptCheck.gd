@@ -67,7 +67,7 @@ func _ready() -> void:
 	bus.ship_damaged.connect(func(v: Node, _at: Node, amt: float) -> void: if v == a: got.append(amt))
 	var shield := a.shield_hp
 	var hull := a.hull_hp
-	bus.projectile_impact.emit(a.global_position, "autocannon_light", b.net_id, a)
+	bus.projectile_impact.emit(a.global_position, "autocannon_shell-small", b.net_id, a, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	_check("shield-only impact: ship_damaged %s, shield %.1f → %.1f, hull %.0f → %.0f" % [got, shield, a.shield_hp, hull, a.hull_hp],
 		got.size() == 1 and float(got[0]) > 0.0 and a.hull_hp == hull and a.shield_hp < shield)
 

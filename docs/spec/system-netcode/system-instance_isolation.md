@@ -172,7 +172,7 @@ The local player is found through the local player view (`system-netcode.md §3`
 | Service | Before | After (P4) |
 |---|---|---|
 | `ProjectileManager` (C#) | Autoload | One node per instance; pools sized from config |
-| `GuidedProjectilePool` | Node under the autoload | One per instance |
+| `GuidedProjectilePool` | Node under the autoload | One per instance, server only (clients get missiles as replicated bodies, 2026-12-29) |
 | `DamageResolver` | Autoload | One per instance; sole listener of its bus's `projectile_impact` |
 | Metrics | `ProjectileManager.active_count` written by two pools | `ProjectileManager.dumb_active_count` and `ProjectileManager.guided_active_count` (N-07), summed over instances |
 

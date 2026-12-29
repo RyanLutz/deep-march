@@ -235,6 +235,8 @@ User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/sp
 [ ] [Ryan] Ship capture: design interview (hard, not at game start; captured variant keeps its seed)
 [ ] [Ryan] Codex of seen variants: design interview
 
+[ ] [Claude] Sensor range as a ship stat that parts can change (first use: exploration cab) ([idea](ideas/detection-scanning-evasion.md); write the spec first)
+
 ## Economy
 [x] [Claude] Trade depth T1 to T5 (system-trade.md), built 2026-12-24
 [ ] [Claude] Figma: add the RowCard and Scrollbar atoms and the new MARKET views (system-ui_design.md)

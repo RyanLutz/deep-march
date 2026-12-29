@@ -264,6 +264,20 @@ func client_spawn(kind: StringName, net_id: int, d: Dictionary) -> void:
 		LocationSpawner.spawn_asteroid(_shown, pos, String(d.get("tier", "medium")), _world_cfg, net_id,
 				d.get("look", {}), float(d.get("yaw", 0.0)))
 		return
+	if kind == &"missile":
+		var def := ContentRegistry.get_projectile(String(d.get("projectile", "")))
+		if def != null:
+			var m := Missile.new()
+			m.replica = true
+			m.net_id = net_id
+			m.setup(def, Vector3(pos.x, float(d.get("height", 0.0)), pos.z), float(d.get("yaw", 0.0)), Vector3.ZERO)
+			m.hit_points = 0.0   # the server decides what hits it
+			m.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+			m.freeze = true
+			m.visible = false   # until its first snapshot pose
+			_shown.registry.register(m, &"missile")
+			_shown.add_child(m, true)
+		return
 	var ship := _factory.spawn_ship(String(d.get("class", "")), String(d.get("variant", "")), pos,
 		String(d.get("faction", "")), bool(d.get("player", false)), d.get("loadout", {}),
 		"default", _shown, net_id, true, float(d.get("yaw", 0.0))) as Ship

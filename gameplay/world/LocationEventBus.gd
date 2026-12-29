@@ -12,9 +12,11 @@ const META := &"location_event_bus"
 var registry: EntityRegistry = null
 
 # ─── Combat ────────────────────────────────────────────────────────────────────
-signal projectile_hit(position: Vector3, normal: Vector3, surface_type: String)   # [I+M]
-signal projectile_impact(position: Vector3, weapon_id: String, owner_id: int, target: Node) # [I]
-signal missile_detonated(position: Vector3, explosion_id: String)                 # [I+M]
+signal projectile_hit(position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String) # [I+M] DamageResolver: an `effect` result; sound = resource path or ""
+signal projectile_impact(position: Vector3, projectile_id: String, owner_id: int, target: Node, normal: Vector3, velocity: Vector3, scale: float, depth: int) # [I] pools: a hit; target null = another projectile; scale = physics tick of a continuous beam, else 1; depth = spawn depth
+signal projectile_triggered(position: Vector3, projectile_id: String, trigger: int, owner_id: int, target: Node, velocity: Vector3, depth: int) # [I] pools: a trigger that is not an impact (index in ProjectileDefinition.triggers) -> DamageResolver
+signal missile_launched(missile: Node)                                            # [I] GuidedProjectilePool -> SnapshotServer (client_spawn)
+signal projectile_loaded(ship: Node, hardpoint_id: String, projectile_id: String) # [I+M] WeaponComponent (server): the change of projectile is done -> replica WeaponComponent
 signal resource_dropped(position: Vector3, good: StringName, units: int, site_key: String)  # [I] SiteBody (server), natural §3; no listener yet (pickup is not designed)
 signal ship_destroyed(ship: Node, position: Vector3, faction: String)             # [I+M]
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
@@ -30,15 +32,16 @@ signal hazard_damage(target: Node, amount: float, bypass_shields: bool, source: 
 signal hazard_zone_changed(zone: Dictionary, active: bool)                        # [I+M] HazardZone (server): built (true) or freed (false); centre, radius, falloff samples, noise, look -> HazardFeel
 
 # ─── Requests ──────────────────────────────────────────────────────────────────
-signal request_spawn_dumb(position: Vector3, velocity: Vector3, lifetime: float,
-                          weapon_id: String, owner_id: int)                       # [I]
+signal request_spawn_dumb(position: Vector3, velocity: Vector3, depth: int,
+                          projectile_id: String, owner_id: int)                   # [I] `coast`; depth 0 = from a muzzle
 signal request_fire_hitscan(origin: Vector3, direction: Vector3, range_val: float,
-                            weapon_id: String, owner_id: int, hardpoint_id: String) # [I]
+                            projectile_id: String, owner_id: int, hardpoint_id: String,
+                            scale: float, depth: int)                             # [I] `instant`
 signal hitscan_resolved(origin: Vector3, end: Vector3, hit: bool,
-                        weapon_id: String, owner_id: int, hardpoint_id: String)   # [I]
-signal request_spawn_guided(position: Vector3, velocity: Vector3,
-                            guidance_mode: String, weapon_data: Dictionary,
-                            owner_id: int)                                        # [I]
+                        projectile_id: String, owner_id: int, hardpoint_id: String,
+                        scale: float)                                             # [I]
+signal request_spawn_guided(position: Vector3, ship_velocity: Vector3, depth: int,
+                            projectile_id: String, owner_id: int, heading: Vector3) # [I] `thrust`
 
 # ─── Ship State ────────────────────────────────────────────────────────────────
 signal ship_spawned(ship: Node)                                                   # [I+M]
@@ -48,13 +51,15 @@ signal ship_damaged(victim: Node, attacker: Node, amount: float)                
 signal system_state_changed(ship: Node, system: StringName, state: StringName)    # [I+M owner] Ship (server): normal, sporadic, disabled, broken (system-tethers_and_disruption.md §9)
 
 # ─── Tethers (system-tethers_and_disruption.md §5-§9) ──────────────────────────
-signal request_tether(owner_id: int, hardpoint_id: String, weapon_id: String, origin: Vector3, velocity: Vector3) # [I] WeaponComponent: a grapple hook was fired → TetherService
+signal request_tether(owner_id: int, hardpoint_id: String, projectile_id: String, origin: Vector3, velocity: Vector3) # [I] WeaponComponent: a grapple hook was fired → TetherService
 signal request_tractor_toggle(ship_id: int)                                       # [I] RequestRouter (after the ownership check) → TetherService
+signal request_select_target(ship_id: int, target_id: int)                       # [I] RequestRouter / Commander → TetherService; target_id 0 = nearest the aim point
+signal target_selected(ship: Node, body: Node)                                     # [I+M owner] TetherService; body null = no target
 signal request_tether_release(ship_id: int)                                       # [I] RequestRouter (after the ownership check) → TetherService
-signal tether_attached(ship: Node, hardpoint_id: String, body: Node, anchor: Vector3, point: Vector3, weapon_id: String) # [I+M] TetherService; anchor in body space, point in world
+signal tether_attached(ship: Node, hardpoint_id: String, body: Node, anchor: Vector3, point: Vector3, source_id: String) # [I+M] TetherService; anchor in body space, point in world; source_id = projectile id of the hook or weapon id of a tractor beam (TetherService.is_tractor)
 signal tether_ended(ship: Node, hardpoint_id: String, reason: StringName)         # [I+M] TetherService; also a bounce or a refused lock
 signal tether_tension(ship: Node, hardpoint_id: String, ratio: float, length_m: float) # [I+M] TetherService; cable tension 0..1 of break_force and cable length
-signal tether_hook(ship: Node, hardpoint_id: String, weapon_id: String, state: StringName, point: Vector3, velocity: Vector3) # [I+M] TetherService; &"fired", &"bounced" or &"retract"
+signal tether_hook(ship: Node, hardpoint_id: String, projectile_id: String, state: StringName, point: Vector3, velocity: Vector3) # [I+M] TetherService; &"fired", &"bounced" or &"retract"
 
 # ─── Jamming (system-jamming.md §7) ─────────────────────────────────────────────
 signal request_jammer_toggle(ship_id: int)                                        # [I] Commander → JammingService
@@ -118,6 +123,7 @@ signal field_changed(site_key: String, population: int, gone_cells: PackedInt32A
 signal hollow_gate_changed(station_key: String, gate: int, state: StringName)         # [I+M] HollowGate (server): shut / open / destroyed; the replica gate applies
 signal ore_mined(ship: Node, body: Node, good: StringName, units_left: int)        # [I+M] DamageResolver: one ore unit went into the hold of `ship`; units_left of the body (PlayerState keeps replica bodies up to date)
 signal mining_hold_full(ship: Node)                                               # [I+M owner] DamageResolver: a mining beam hits ore and the hold has no room; at most once per second -> PilotHUD
+signal mining_too_hard(ship: Node, hardness: int)                                 # [I+M owner] DamageResolver: `mine_tier` of the beam is below the hardness of the rock (the needed tier); at most once per second -> PilotHUD
 signal work_order_changed(ship: Node, status: StringName, units: int)            # [I+M owner] MiningOrders: mining, transport, unload, unloaded, done, hold_full, no_ore, no_refinery, lost (system-mining.md §6) -> PilotHUD toast
 signal request_gate_pass(ship_id: int, points: Array)                            # [I] Step 7; RequestRouter (after the gate checks) → AIPilot: auto fly-through, [approach, exit] (system-sites_gate.md §6)
 

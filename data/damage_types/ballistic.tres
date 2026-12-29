@@ -6,3 +6,4 @@
 script = ExtResource("1")
 vs_shields = 0.4
 vs_hull = 1.5
+vs_rock = 1.5

@@ -6,8 +6,8 @@
 script = ExtResource("1")
 display_name = "Jammer (Capital)"
 description = "Level 4 jammer: adds no warp charge for hostile ships inside the radius."
-category = "sensor"
-size = "large"
+category = "jammer_capital"
+tier = 4
 stats = {"jammer_level": 4, "jammer_radius_m": 6000.0, "jammer_power_per_sec": 25.0}
 power_draw = 16.0
 mass = 200.0

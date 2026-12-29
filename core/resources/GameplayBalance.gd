@@ -6,15 +6,25 @@ class_name GameplayBalance
 
 # ─── Weapon Defaults ─────────────────────────────────────────────────────────
 @export_group("Weapon Defaults")
-@export var default_projectile_lifetime: float = 2.0
-@export var default_component_damage_ratio: float = 0.1
 @export var pulse_beam_duration: float = 0.08
-@export var default_missile_turn_rate: float = 90.0
-@export var default_missile_fuel: float = 4.0
-@export var default_missile_lock_cone_degrees: float = 60.0
-@export var default_missile_blast_radius: float = 80.0
-## Steer point distance ahead of a missile with no target (dumb-fire continuation).
-@export var missile_fallback_lead_distance: float = 1000.0
+## Projectiles that spawn projectiles stop at this depth (system-projectile_data.md §5 rule 2).
+@export var spawn_depth_max: int = 3
+## A projectile spawned by an impact starts this far from the surface (m).
+@export var spawn_surface_gap_m: float = 0.5
+@export var explosion_max_objects: int = 64
+
+# ─── Missiles (system-guided_missiles.md §10) ────────────────────────────────
+@export_group("Missiles")
+## Radius of gyration (m). Larger: slower to turn.
+@export var missile_gyration_m: float = 0.5
+@export var missile_angular_drag: float = 3.0
+## Drift correction (s). Higher: harder to dodge.
+@export var missile_correction_sec: float = 5.0
+@export_range(0.0, 1.0) var missile_steering_brake: float = 0.8
+## `lost_target` reacquire: seconds between two searches.
+@export var missile_reacquire_sec: float = 0.5
+## Live missiles per location.
+@export var missile_max_live: int = 128
 
 # ─── Hardpoint Defaults ──────────────────────────────────────────────────────
 @export_group("Hardpoint Defaults")
@@ -53,6 +63,8 @@ class_name GameplayBalance
 @export var default_ai_strafe_thrust_fraction: float = 0.3
 ## Reverse / side thrust of a ship with no own value, as a share of thruster_force (physics spec).
 @export var default_side_thrust_fraction: float = 0.25
+## After the capacitor ran empty, weapons and modules return when it is this full again (system-loadout.md §5).
+@export var power_restart_fraction: float = 0.1
 @export var default_ai_fire_angle_threshold: float = 15.0
 @export var default_ai_aim_accuracy: float = 0.7
 @export var default_ai_emergency_stop_speed: float = 1.0

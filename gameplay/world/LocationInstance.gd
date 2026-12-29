@@ -71,14 +71,15 @@ static func install_services(root: Node, reg: EntityRegistry, lost_radius: float
 	var pm: Node3D = _PROJECTILE_MANAGER.new()
 	pm.name = "ProjectileManager"
 	pm.set(&"LostRadius", lost_radius)
-	var guided := GuidedProjectilePool.new()
-	guided.name = "GuidedProjectilePool"
-	guided.lost_radius = lost_radius
 	var dr := DamageResolver.new()
 	dr.name = "DamageResolver"
 	# Deferred: the root may be busy setting up its children (scene load).
-	var nodes: Array[Node] = [b, pm, guided]
+	var nodes: Array[Node] = [b, pm]
 	if damage:
+		var guided := GuidedProjectilePool.new()   # server only: clients draw copies of its missiles
+		guided.name = "GuidedProjectilePool"
+		guided.lost_radius = lost_radius
+		nodes.append(guided)
 		nodes.append(dr)
 		var docking := DockingService.new()   # server only, like the DamageResolver
 		docking.name = "DockingService"

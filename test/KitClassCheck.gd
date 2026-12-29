@@ -1,6 +1,6 @@
 extends Node
 ## Headless check of the kit classes that have a core (system-shipgen.md, Civic Transit Union classes): every part
-## fits, touches its parent, has the mounts its data names, and keeps the ship within the core's power.
+## fits, touches its parent, has the mounts its data names, and does not drain its own energy (made per second >= constant draw).
 ## `-- --class <id>` checks one class.
 
 const TOUCH_M := 0.05   # largest gap between the boxes of two joined parts
@@ -25,7 +25,7 @@ func _ready() -> void:
 			continue
 		var slots: Array = def.kit["slots"]
 		var seen := {}
-		var most_power := 0.0
+		var least_balance := INF
 		var tris := 0
 		for id: String in slots[0]["ids"]:   # one ship of each shape and tier, all parts alike
 			var ids: Array = slots.map(func(s: Dictionary) -> String: return id if s["ids"].has(id) else s["ids"][0])
@@ -42,10 +42,10 @@ func _ready() -> void:
 				_expect(false, "%s %s does not build" % [class_id, variant])
 				continue
 			var loadout := ShipFactory.resolve_loadout(def, {}, variant)
-			var power := Fit.power_used(def, loadout)
-			most_power = maxf(most_power, power)
-			var core := ContentRegistry.get_core(loadout["core"])
-			_expect(power <= core.fit_power, "%s %s uses %s of %s power" % [class_id, ids, power, core.fit_power])
+			var stats := factory.stats_of(class_id, variant)
+			var balance := float(stats["power_regen"]) - float(stats.get("power_draw", 0.0))
+			least_balance = minf(least_balance, balance)
+			_expect(balance >= 0.0, "%s %s drains %s energy / s" % [class_id, ids, -balance])
 			var want := Fit.hardpoints(def, loadout)
 			var have := {}
 			for hp: HardpointComponent in ship.find_children("*", "HardpointComponent", true, false):   # empty mounts too
@@ -76,25 +76,22 @@ func _ready() -> void:
 			tris = maxi(tris, count)
 			ship.queue_free()
 			await get_tree().process_frame
-		# Worst mix: the hungriest part of every slot, a weapon on each of its mounts.
-		var worst := Fit.power_used(def, {"parts": {}, "modules": def.default_loadout.get("modules", {})})
-		for slot: Dictionary in slots:
-			var most := 0.0
-			var first := 0.0
-			for id: String in slot["ids"]:
-				var need := 0.0
-				for name_format: String in slot["parts"].values():
+		# Worst mix: in every slot the part with the worst balance of output and draw.
+		var base := factory.stats_of(class_id, def.kit_variant_id(0))
+		var worst := float(base["power_regen"]) - float(base.get("power_draw", 0.0))
+		var picked: PackedStringArray = def.kit_variant_id(0).trim_prefix("kit:").split("-")
+		for i in slots.size():
+			var balance_of := func(id: String) -> float:
+				var out := 0.0
+				for name_format: String in slots[i]["parts"].values():
 					var entry: Dictionary = def.part_stats.get(name_format % id, {})
-					need += float(entry.get("power_draw", 0.0))
-					if id == slot["ids"][0]:
-						first += float(entry.get("power_draw", 0.0))
-					for hp_id: String in entry.get("hardpoints", {}):
-						var weapon := ContentRegistry.get_weapon(def.default_loadout["weapons"].get(hp_id, ""))
-						need += weapon.power_draw if weapon != null else 0.0
-				most = maxf(most, need)
-			worst += most - first
-		var limit := ContentRegistry.get_core(def.default_loadout["core"]).fit_power
-		_expect(worst <= limit, "%s: the hungriest mix uses %s of %s power" % [class_id, worst, limit])
-		print("[KitClassCheck] %s: %d ships, most power %s, most triangles %d" % [class_id, seen.size(), most_power, tris])
+					out += float(entry.get("power_regen", 0.0)) - float(entry.get("power_draw", 0.0))
+				return out
+			var lowest := INF
+			for id: String in slots[i]["ids"]:
+				lowest = minf(lowest, balance_of.call(id))
+			worst += lowest - float(balance_of.call(picked[i]))
+		_expect(worst >= 0.0, "%s: the hungriest mix drains %s energy / s" % [class_id, -worst])
+		print("[KitClassCheck] %s: %d ships, least energy balance %s, most triangles %d" % [class_id, seen.size(), least_balance, tris])
 	print("[KitClassCheck] ", "PASS" if _fails == 0 else "RESULT FAIL (%d)" % _fails)
 	get_tree().quit(0 if _fails == 0 else 1)

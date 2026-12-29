@@ -4,9 +4,7 @@
 
 Items marked **(proposed)** are Claude's choices. The user has not confirmed them.
 
-> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
->
-> - Mining is a `mine` result with `mine_rate` and `mine_tier`; asteroids get a `hardness` tier. `rock` is a surface with its own damage multiplier. `mine_units_per_sec` is replaced (`../system-weapons/system-projectile_data.md` §5, §9).
+> **Changed 2026-12-29 (user), built 2026-12-29.** Mining is a `mine` result with `mine_rate` and `mine_tier`; it replaces `mine_units_per_sec` (`../system-weapons/system-projectile_data.md` §5, §9, §9a). `data/mining_config.tres` `hardness` gives each asteroid type a tier (all 1 today). A beam with a lower tier gets no ore, and the HUD shows the needed tier (`mining_too_hard`, at most once per second).
 
 ## 1. Goal
 

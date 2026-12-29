@@ -54,7 +54,6 @@ func _ready() -> void:
 	_event_bus.projectile_hit.connect(_on_projectile_hit)
 	_event_bus.shield_hit.connect(_on_shield_hit)
 	_event_bus.ship_destroyed.connect(_on_ship_destroyed)
-	_event_bus.missile_detonated.connect(_on_missile_detonated)
 	_event_bus.warp_state_changed.connect(_on_warp_state_changed)
 	_event_bus.ship_spawned.connect(_on_ship_spawned)
 	_event_bus.shown_location_changed.connect(_on_shown_location_changed)
@@ -66,19 +65,19 @@ func _ready() -> void:
 
 ## Cable or beam line (system-tethers_and_disruption.md §6, §10). One view per hardpoint: it flies with the hook,
 ## holds on attach, and frees itself on tether_ended or at the end of a retract.
-func _on_tether_attached(ship: Node, hp_id: String, body: Node, anchor: Vector3, point: Vector3, weapon_id: String) -> void:
-	var view := _tether_view(ship, hp_id, weapon_id)
+func _on_tether_attached(ship: Node, hp_id: String, body: Node, anchor: Vector3, point: Vector3, source_id: String) -> void:
+	var view := _tether_view(ship, hp_id, source_id)
 	if view != null:
 		view.attach(body as Node3D, anchor, point)
 
 
-func _on_tether_hook(ship: Node, hp_id: String, weapon_id: String, state: StringName, point: Vector3, velocity: Vector3) -> void:
-	var view := _tether_view(ship, hp_id, weapon_id)
+func _on_tether_hook(ship: Node, hp_id: String, source_id: String, state: StringName, point: Vector3, velocity: Vector3) -> void:
+	var view := _tether_view(ship, hp_id, source_id)
 	if view != null:
 		view.hook(state, point, velocity)
 
 
-func _tether_view(ship: Node, hp_id: String, weapon_id: String) -> TetherView:
+func _tether_view(ship: Node, hp_id: String, source_id: String) -> TetherView:
 	if ship == null or DisplayServer.get_name() == "headless":
 		return null
 	var view := ship.get_node_or_null("Tether_" + hp_id) as TetherView
@@ -88,7 +87,7 @@ func _tether_view(ship: Node, hp_id: String, weapon_id: String) -> TetherView:
 		view = TetherView.new()
 		view.name = "Tether_" + hp_id
 		view.hardpoint_id = hp_id
-		view.setup(weapon_id)
+		view.setup(source_id)
 		ship.add_child(view)
 	return view
 
@@ -239,9 +238,9 @@ func _on_effect_requested(effect_id: String, position: Vector3, params: Dictiona
 	spawn(effect_id, Transform3D(Basis(), position), params)
 
 
-func _on_projectile_hit(position: Vector3, normal: Vector3, surface_type: String) -> void:
-	var effect_id := "impact_hull" if surface_type == "hull" else "impact_shield"
-	spawn(effect_id, Transform3D(_basis_from_normal(normal), position))
+## `_sound` is not played yet: the line that places the player needs an entry in test/motion_lines.txt.
+func _on_projectile_hit(position: Vector3, normal: Vector3, effect_id: String, scale: float, _sound: String) -> void:
+	spawn(effect_id, Transform3D(_basis_from_normal(normal), position), {} if scale == 1.0 else {"scale": scale})
 
 
 func _on_shield_hit(_ship: Node3D, _hit_position_local: Vector3) -> void:
@@ -263,12 +262,6 @@ func _on_ship_destroyed(ship: Node, position: Vector3, _faction: String) -> void
 	if explosion_id.is_empty():
 		return
 	spawn(explosion_id, Transform3D(Basis(), position), slot[1])
-
-
-func _on_missile_detonated(position: Vector3, explosion_id: String) -> void:
-	if explosion_id.is_empty():
-		return
-	spawn(explosion_id, Transform3D(Basis(), position))
 
 
 func _on_warp_state_changed(ship: Node, _old_state: String, new_state: String) -> void:
@@ -333,6 +326,8 @@ func _ship_effect_slot(ship: Node, key: String) -> Array:
 
 
 func _reclaim_transients() -> void:
+	# Handles whose nodes went with their parent (a missile that hit).
+	_sustained = _sustained.filter(func(h: SustainedHandle) -> bool: return h.nodes.any(is_instance_valid))
 	for i in range(_transients.size() - 1, -1, -1):
 		var n := _transients[i]
 		if not is_instance_valid(n):

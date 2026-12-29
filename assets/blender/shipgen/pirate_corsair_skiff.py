@@ -15,7 +15,7 @@ ROOT = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships")
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
 COL = {"R": RED, "G": GREEN, "Y": YELLOW}
 GUN_K = {"small": 1.0, "medium": 1.6, "large": 2.4}
-WEAPON = {"small": "autocannon_light", "medium": "autocannon_medium", "large": "autocannon_large"}
+WEAPON = {"small": "autocannon-small", "medium": "autocannon-medium", "large": "autocannon-large"}
 
 
 # ── mesh helpers ─────────────────────────────────────────────────────────────

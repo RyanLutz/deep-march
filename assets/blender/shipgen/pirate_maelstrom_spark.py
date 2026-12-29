@@ -18,7 +18,7 @@ RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1
 TURRET_W = {"small": 1.9, "medium": 3.4, "large": 5.2}
 PORT_R = {"small": .5, "medium": .8, "large": 1.2}
 GUN_SCALE = {"small": 1.0, "medium": 1.6, "large": 2.4}
-WEAPON = {"small": "autocannon_light", "medium": "autocannon_medium", "large": "autocannon_large"}
+WEAPON = {"small": "autocannon-small", "medium": "autocannon-medium", "large": "autocannon-large"}
 GUN_Y, GUN_Z, GUN_X = 0.74, 0.55, 0.36      # muzzle-model origin in turret half widths
 
 

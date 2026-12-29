@@ -38,7 +38,7 @@ func _ready() -> void:
 	var def := (ContentRegistry.get_ship("zenith") as ShipDefinition).duplicate() as ShipDefinition
 	def.hardpoint_types = {"turret_test_T01_1_hp_1": "partial_turret", "turret_test_T01_1_hp_2": "partial_turret"}
 	factory._configure_hardpoints(a, empties, def, {"weapons": {
-		"turret_test_T01_1_hp_1": "autocannon_light", "turret_test_T01_1_hp_2": "autocannon_light"}})
+		"turret_test_T01_1_hp_1": "autocannon-small", "turret_test_T01_1_hp_2": "autocannon-small"}})
 	factory._configure_turrets(a, a.get_node("ShipVisual"))
 
 	a.set_physics_process(false)

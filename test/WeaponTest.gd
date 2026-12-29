@@ -91,12 +91,11 @@ func _create_weapon(hardpoint_comp: Node, weapon_id: String) -> void:
 		push_warning("WeaponTest: Weapon '%s' not found" % weapon_id)
 		return
 
-	var archetype: String = weapon_data.archetype
 	var hardpoint_empty := hardpoint_comp.get_parent() as Node3D
 
 	# Create weapon model (MeshInstance3D or imported model)
 	var weapon_model: Node3D = null
-	var resolved_model: String = _content_registry.get_asset_path(weapon_data, "model")
+	var resolved_model: String = weapon_data.model
 
 	if not resolved_model.is_empty():
 		if ResourceLoader.exists(resolved_model):
@@ -119,12 +118,11 @@ func _create_weapon(hardpoint_comp: Node, weapon_id: String) -> void:
 
 	# Create and configure WeaponComponent
 	var weapon_comp := preload("res://gameplay/weapons/WeaponComponent.gd").new()
-	weapon_comp.weapon_id = weapon_id
-	weapon_comp.initialize_from_data(weapon_data)
-	weapon_model.add_child(weapon_comp)
+	weapon_comp.initialize(weapon_id, weapon_data, "")
 	hardpoint_comp.set_weapon_model(weapon_model, weapon_comp)
+	weapon_model.add_child(weapon_comp)
 
-	print("[WeaponTest] Mounted %s (%s) on %s" % [weapon_id, archetype, hardpoint_comp.hardpoint_id])
+	print("[WeaponTest] Mounted %s on %s" % [weapon_id, hardpoint_comp.hardpoint_id])
 
 
 func _input(event: InputEvent) -> void:

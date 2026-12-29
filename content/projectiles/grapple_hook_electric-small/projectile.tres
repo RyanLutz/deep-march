@@ -1,0 +1,105 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/CableData.gd" id="c"]
+
+[sub_resource type="Resource" id="cable"]
+script = ExtResource("c")
+max_length = 250.0
+line_hp = 60.0
+break_force = 100000.0
+stiffness = 4000.0
+damping = 2500.0
+reel_speed = 15.0
+reel_force = 60000.0
+brake_sec = 0.15
+retract_speed = 100.0
+power_draw_per_sec = 10.0
+disruption_per_sec = 0.3
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "damage"
+amount = 0.0
+damage_type = ""
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "effect"
+
+[sub_resource type="Resource" id="t0_r2"]
+script = ExtResource("r")
+kind = "reflect"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+surface = "shield"
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1"), SubResource("t0_r2")])
+
+[sub_resource type="Resource" id="t1_r0"]
+script = ExtResource("r")
+kind = "damage"
+amount = 0.0
+damage_type = ""
+
+[sub_resource type="Resource" id="t1_r1"]
+script = ExtResource("r")
+kind = "effect"
+
+[sub_resource type="Resource" id="t1_r2"]
+script = ExtResource("r")
+kind = "attach"
+cable = SubResource("cable")
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("t")
+surface = "hull"
+results = Array[ExtResource("r")]([SubResource("t1_r0"), SubResource("t1_r1"), SubResource("t1_r2")])
+
+[sub_resource type="Resource" id="t2_r0"]
+script = ExtResource("r")
+kind = "damage"
+amount = 0.0
+damage_type = ""
+
+[sub_resource type="Resource" id="t2_r1"]
+script = ExtResource("r")
+kind = "effect"
+
+[sub_resource type="Resource" id="t2_r2"]
+script = ExtResource("r")
+kind = "attach"
+cable = SubResource("cable")
+
+[sub_resource type="Resource" id="t2"]
+script = ExtResource("t")
+surface = "rock"
+results = Array[ExtResource("r")]([SubResource("t2_r0"), SubResource("t2_r1"), SubResource("t2_r2")])
+
+[sub_resource type="Resource" id="t3_r0"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t3"]
+script = ExtResource("t")
+condition = "time"
+value = 0.625
+results = Array[ExtResource("r")]([SubResource("t3_r0")])
+
+[resource]
+script = ExtResource("d")
+id = "grapple_hook_electric-small"
+display_name = "Electric Grapple Hook"
+description = "Hook on a cable."
+movement = "coast"
+launch_speed = 400.0
+range = 250.0
+muzzle_flash = {
+"color": Color(0.85, 0.8, 0.65, 1),
+"id": "muzzle_lazer",
+"size": 2.0,
+"sustained": false
+}
+triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2"), SubResource("t3")])

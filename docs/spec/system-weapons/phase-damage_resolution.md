@@ -1,9 +1,7 @@
 # Weapons — Damage Resolution Pipeline
 *Tier 3 · Implementation Spec*
 
-> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
->
-> - A damage result has `amount` and damage type. The type has one multiplier per surface (shield, hull, rock) and `vs_systems` (`../system-weapons/system-projectile_data.md` §9). `component_damage_ratio` is not part of the new data.
+> **Changed 2026-12-29 (user), built 2026-12-29.** The resolver runs the results of projectile triggers (`system-projectile_data.md` §5, §9a). `component_damage_ratio` is gone.
 
 ## Overview
 
@@ -45,7 +43,7 @@ ProjectileManager.cs          GuidedProjectilePool.gd
 **Key design decision:** `DamageResolver` is a per-instance service node (under each
 `LocationInstance`, `system-instance_isolation.md §5`; a scene with no instance gets one on first
 use). It connects to its own instance bus (`LocationEventBus.of(self)`) and performs all damage
-math. It holds no state. As the sole subscriber to `projectile_impact` in its instance, it must
+math. Its only state is the list of attached projectiles. As the sole subscriber to `projectile_impact` in its instance, it must
 be in the tree or no weapon damage resolves in that instance.
 
 ---
@@ -55,7 +53,6 @@ be in the tree or no weapon damage resolves in that instance.
 > **As built, R1a 2026-11-28** (see `system-weapons_and_projectiles.md` §5, §6, §7):
 > - Steps 3, 7, 9: replaced by part damage (§Part damage, built 2026-12-28). The old hardpoint lookup and
 >   `component_damage_ratio` split are removed.
-> - Beam (`damage` 0): `raw_damage = damage_per_second × physics tick` (one hit per tick, D-3).
 > - Step 4: a hit the shield absorbs also resets the target's shield regen delay
 >   (`time_since_last_hit = 0`, D-2); a hull hit resets it in `Ship.apply_damage`.
 > - The whole handler is wrapped in `HitDetection.component_resolve` (D-26).
@@ -63,24 +60,23 @@ be in the tree or no weapon damage resolves in that instance.
 When `projectile_impact` fires (on the server, in one instance):
 
 1. Skip a null / freed / queued-for-deletion target (it died earlier this frame).
-2. `ContentRegistry.get_weapon(weapon_id)` → `WeaponDefinition` (null → return).
-   `raw_damage = stats.damage`; a beam (`damage` 0) uses `stats.damage_per_second × physics tick`
-   (one hit per tick, D-3).
+2. `ContentRegistry.get_projectile(projectile_id)` → `ProjectileDefinition` (null → return). The surface of the
+   target picks the `impact` triggers. Each result runs in order; steps 3 to 10 are a `damage` result.
+   `raw_damage = amount × scale` (`scale` = the physics tick for a `continuous` weapon, D-3).
 3. Part: on a `Ship`, the part nearest to the hit point (§Part damage, "Which part is hit").
-4. Damage type: `ContentRegistry.get_damage_type(id)` → `DamageTypeData`
-   (`data/damage_types/<id>.tres`); `id` = the weapon `archetype`, and every `missile*`
-   archetype maps to `missile`. A weapon with `damage_type` set uses that id instead (`emp`).
-   Missing → multipliers 1.0. While the target's shield system is off (disruption), the shield
-   counts as 0; its value is kept.
+4. Damage type: `ContentRegistry.get_damage_type(damage_type)` → `DamageTypeData`
+   (`data/damage_types/<id>.tres`). Missing → multipliers 1.0. While the target's shield system is off
+   (disruption), the shield counts as 0; its value is kept.
 5. Shield absorption (no bleed-through, N-01): if shield > 0 and `vs_shields` > 0,
    `absorbed = min(raw × vs_shields, shield)`, `remaining = max(0, raw − absorbed / vs_shields)`,
    new shield = shield − absorbed; reset the target's shield regen delay
    (`time_since_last_hit = 0`, D-2; a hull hit also resets it in `Ship.apply_damage`); emit
    `shield_hit(target, hit_position_local)`; emit `shield_depleted(target)` when the shield
    reaches 0.
-6. Hull damage = `remaining × vs_hull`. A weapon with `stats.disruption_per_hit` that hits a ship
-   with no shield adds disruption to all its systems (`system-equipment/system-tethers_and_disruption.md`
-   §4), resets the shield regen delay and emits `ship_damaged` also with amount 0.
+6. Hull damage = `remaining × vs_hull` (a rock: `vs_rock`). A type with `vs_systems` that hits a ship
+   with no shield adds `raw × vs_systems` disruption to all its systems
+   (`system-equipment/system-tethers_and_disruption.md` §4), resets the shield regen delay and emits
+   `ship_damaged` also with amount 0.
 7. Part armor and part HP (§Part damage): `hull = hull × (1 − armor)`; the part loses the same amount.
 8. `target.apply_damage(hull_damage, owner_id)` when > 0. The attacker is resolved from
    `owner_id` (`net_id`) through the instance `EntityRegistry`. Emit
@@ -130,7 +126,7 @@ Every damage source goes through `DamageResolver._apply` on the server, in this 
 
 | Source | raw | damage type | part | attacker |
 |---|---|---|---|---|
-| Weapon hit (`projectile_impact`) | weapon `damage` (beam: per tick) | weapon archetype / `damage_type` | nearest to the hit point | owner ship |
+| Projectile (`projectile_impact`, `projectile_triggered`: `damage`, `explode`) | `amount` × `scale` | `damage_type` of the result | nearest to the hit point | owner ship |
 | Hazard (`hazard_damage`) | zone amount | none (1.0 / 1.0) | none | none |
 | Collision (`ship_collided`) | §Collision damage | `collision` (`data/damage_types/collision.tres`) | the part whose collision shape touched | none **(proposal)** |
 
@@ -252,7 +248,7 @@ No new Resources are required for the pipeline itself. It reads existing Resourc
 | Resource | Path | Fields Used |
 |---|---|---|
 | `DamageTypeData` | `/data/damage_types/<id>.tres` (`ballistic`, `energy_beam`, `energy_pulse`, `missile`, `emp`) | `vs_shields`, `vs_hull` |
-| `WeaponDefinition` | `/content/weapons/<id>/weapon.tres` | `archetype`, `damage_type`, `stats.disruption_per_hit`, `stats.damage`, `stats.damage_per_second` |
+| `ProjectileDefinition` | `/content/projectiles/<id>/projectile.tres` | `triggers` with `amount`, `damage_type`, `radius` |
 | `DamageConfig` | `/data/damage_config.tres` | collision and part values (§Data) |
 | `ShipDefinition` | `/content/ships/<id>/ship.tres` | `part_stats[<part>].hp`, `.armor`, `.systems`, `.module_slots` |
 

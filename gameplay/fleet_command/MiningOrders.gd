@@ -46,8 +46,8 @@ static func beams(ship: Ship) -> Array:
 
 
 static func _beam_range(hp: HardpointComponent) -> float:
-	var def: WeaponDefinition = ContentRegistry.get_weapon(hp.get_weapon().weapon_id)
-	return float(def.stats.get("range", 0.0)) if def != null and float(def.stats.get("mine_units_per_sec", 0.0)) > 0.0 else 0.0
+	var p := hp.get_weapon().projectile
+	return p.range if p != null and p.movement == "instant" and p.mining() != null else 0.0
 
 
 ## Stations of an instance that refine ore, nearest first (also the context menu on a client).

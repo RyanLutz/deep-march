@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "spawn"
+projectile = "test_fragment"
+count = 4
+spread = 360.0
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+condition = "interval"
+value = 0.5
+results = Array[ExtResource("r")]([SubResource("t0_r0")])
+
+[sub_resource type="Resource" id="t1_r0"]
+script = ExtResource("r")
+kind = "explode"
+amount = 80.0
+damage_type = "missile"
+radius = 40.0
+
+[sub_resource type="Resource" id="t1_r1"]
+script = ExtResource("r")
+kind = "effect"
+effect = "explosion"
+effect_scale = 0.4
+
+[sub_resource type="Resource" id="t1_r2"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t1_r0"), SubResource("t1_r1"), SubResource("t1_r2")])
+
+[sub_resource type="Resource" id="t2_r0"]
+script = ExtResource("r")
+kind = "effect"
+effect = "explosion"
+effect_scale = 0.4
+
+[sub_resource type="Resource" id="t2_r1"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t2"]
+script = ExtResource("t")
+condition = "time"
+value = 6.0
+results = Array[ExtResource("r")]([SubResource("t2_r0"), SubResource("t2_r1")])
+
+[resource]
+script = ExtResource("d")
+id = "test_missile_cursor"
+display_name = "Test Cursor Missile"
+description = "TEST DATA. Follows the aim point of the ship. Drops bomblets in flight."
+guidance = "cursor"
+hit_points = 20.0
+hit_radius = 3.0
+ammo_type = "test_missile"
+uses_ammo = true
+volume = 0.5
+movement = "thrust"
+range = 1500.0
+mass = 100.0
+thrust = 25000.0
+burn_time = 4.0
+turn_torque = 500.0
+max_speed = 600.0
+trail = {
+"color": Color(0.9, 0.7, 0.4, 0.7),
+"id": "trail_missile_exhaust",
+"scale": 1.0
+}
+muzzle_flash = {
+"color": Color(1, 0.6, 0.2, 1),
+"id": "muzzle_missile_launch",
+"scale": 1.2
+}
+test_data = true
+triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2")])

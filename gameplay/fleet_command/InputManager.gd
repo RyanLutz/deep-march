@@ -14,6 +14,7 @@ class_name InputManager
 ## Runs before the server half (Session, -10) so this tick's command applies this tick.
 const BUILD_PRIORITY := -20
 const CRUISE_ACTION := &"cruise_toggle"
+const SELECT_ACTION := &"select_target"
 
 var _current_mode: String = "pilot"
 var _player_ship: Node = null
@@ -38,6 +39,11 @@ func _ready() -> void:
 		var key := InputEventKey.new()
 		key.physical_keycode = KEY_C
 		InputMap.action_add_event(CRUISE_ACTION, key)
+	if not InputMap.has_action(SELECT_ACTION):   # registered here, not in project.godot (default key R)
+		InputMap.add_action(SELECT_ACTION)
+		var select_key := InputEventKey.new()
+		select_key.physical_keycode = KEY_R
+		InputMap.action_add_event(SELECT_ACTION, select_key)
 	_event_bus = GameEventBus
 	_player_state = PlayerState
 
@@ -111,6 +117,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				var party := Boarding.default_party(ship.crew, ship.crew_limits)
 				_event_bus.request_board.emit(ship.net_id, int(party["sailors"]), int(party["marines"]))
+		return
+	if event.is_action_pressed(SELECT_ACTION) and not event.is_echo():   # the ship under the cursor
+		if _player_ship != null and is_instance_valid(_player_ship):
+			_event_bus.request_select_target.emit((_player_ship as Ship).net_id, 0)
 		return
 	if event.is_action_pressed(&"tractor_toggle") or event.is_action_pressed(&"tether_release"):
 		if _player_ship != null and is_instance_valid(_player_ship):

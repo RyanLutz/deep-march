@@ -60,6 +60,16 @@ var shield_max: float = 0.0
 var shield_regen_rate: float = 0.0
 var shield_regen_delay: float = 0.0
 var shield_regen_power_draw: float = 0.0
+## Constant energy per second of the parts and modules that are on (system-loadout.md §5).
+var power_draw: float = 0.0
+var _starved := false   # the capacitor ran empty (has_power)
+# Tractor beam module (system-tethers_and_disruption.md §7). tractor_range 0 = none.
+var tractor_range: float = 0.0
+var tractor_pull_force: float = 0.0
+var tractor_hold_distance: float = 0.0
+var tractor_power_per_sec: float = 0.0
+## Server: net_id of the selected target (0 = none). Writer: TetherService (request_select_target).
+var target_id: int = 0
 var time_since_last_hit: float = 999.0
 
 # ─── System disruption (system-tethers_and_disruption.md §3) ──────────────────
@@ -204,6 +214,11 @@ func initialize_stats(stats: Dictionary) -> void:
 	shield_regen_rate = stats.get("shield_regen_rate", 0.0)
 	shield_regen_delay = stats.get("shield_regen_delay", 4.0)
 	shield_regen_power_draw = stats.get("shield_regen_power_draw", 0.0)
+	power_draw = stats.get("power_draw", 0.0)
+	tractor_range = stats.get("tractor_range", 0.0)
+	tractor_pull_force = stats.get("tractor_pull_force", 0.0)
+	tractor_hold_distance = stats.get("tractor_hold_distance", 0.0)
+	tractor_power_per_sec = stats.get("tractor_power_per_sec", 0.0)
 	jammer_level = int(stats.get("jammer_level", 0))
 	jammer_radius_m = stats.get("jammer_radius_m", 0.0)
 	jammer_power_per_sec = stats.get("jammer_power_per_sec", 0.0)
@@ -240,6 +255,18 @@ func _start_cruise_stats() -> void:
 func set_cargo(c: Dictionary) -> void:
 	cargo = c.duplicate()
 	_apply_mass()
+
+
+## Server: adds (or with a negative count takes) units of one good or item, and tells the pilot.
+func add_cargo(key: String, count: int) -> void:
+	var hold := cargo.duplicate()
+	hold[key] = int(hold.get(key, 0)) + count
+	if hold[key] <= 0:
+		hold.erase(key)
+	set_cargo(hold)
+	var rec: PlayerRecord = Session.record_of_ship(net_id)
+	if rec != null and rec.controlled_id == net_id:
+		Session.economy.send_cargo(rec.peer_id, net_id, cargo, cargo_volume)
 
 
 func _apply_mass() -> void:
@@ -304,7 +331,7 @@ func _physics_process(delta: float) -> void:
 
 	# Combat resource regen
 	_update_shield_regen(delta)
-	_update_power_regen(delta)
+	_update_power(delta)
 	time_since_last_hit += delta
 
 
@@ -394,7 +421,7 @@ func disruption_scale() -> float:
 
 ## Shield that absorbs hits now: 0 while the shield system is off (the value is kept).
 func active_shield() -> float:
-	return shield_hp if system_on(&"shields") else 0.0
+	return shield_hp if system_on(&"shields") and has_power() else 0.0
 
 
 func _size_class() -> StringName:
@@ -412,18 +439,7 @@ func _update_disruption(delta: float) -> void:
 # ─── Assisted Steering ────────────────────────────────────────────────────────
 
 func _compute_steering_torque() -> float:
-	var heading_error := get_heading_error(input_aim_target)
-	var omega := angular_velocity.y
-
-	var inv_tensor := get_inverse_inertia_tensor()
-	var I_yy := 1.0 / maxf(inv_tensor.y.y, 1e-12)   # inverse of a heavy ship is far below 0.001
-	var max_alpha := max_torque / I_yy
-	# Follow the braking curve: full torque far out, full reverse torque past the curve,
-	# linear near the target (no frame-by-frame torque flips). Physics spec §Assisted Steering.
-	var e := absf(heading_error)
-	var omega_target := signf(heading_error) * minf(sqrt(2.0 * max_alpha * steering_brake * e), _BALANCE.steering_settle_gain * e)
-	var torque := I_yy * (omega_target - omega) / get_physics_process_delta_time()
-	return clampf(torque, -max_torque, max_torque)
+	return steering_torque(input_aim_target, max_torque, steering_brake, _BALANCE.steering_settle_gain)
 
 
 # ─── Thruster Budget Allocation ───────────────────────────────────────────────
@@ -493,7 +509,7 @@ func _apply_ambient_drag() -> void:
 # ─── Combat Resource Regen ────────────────────────────────────────────────────
 
 func _update_shield_regen(delta: float) -> void:
-	if shield_max <= 0.0 or shield_hp >= shield_max or not system_on(&"shields"):
+	if shield_max <= 0.0 or shield_hp >= shield_max or not system_on(&"shields") or not has_power():
 		return
 	if time_since_last_hit < shield_regen_delay:
 		return
@@ -504,15 +520,27 @@ func _update_shield_regen(delta: float) -> void:
 	power_current -= shield_regen_power_draw * delta
 
 
-func _update_power_regen(delta: float) -> void:
-	if power_current < power_capacity and system_on(&"power"):
-		power_current = minf(power_current + power_regen * delta, power_capacity)
+## One supply (system-loadout.md §5): the core's output fills the capacitor, the constant draw empties it.
+func _update_power(delta: float) -> void:
+	var made := power_regen if system_on(&"power") else 0.0
+	var used := power_draw if has_power() else 0.0
+	power_current = clampf(power_current + (made - used) * delta, 0.0, power_capacity)
 
 
-# ─── Power Draw (for weapons) ────────────────────────────────────────────────
+# ─── Power Draw (weapons, modules in use) ────────────────────────────────────
+
+## False after the capacitor ran empty, until it is back to `power_restart_fraction`: weapons cannot fire
+## and modules stop. Parts and modules draw nothing while false.
+func has_power() -> bool:
+	if power_current <= 0.0:
+		_starved = true
+	elif _starved and power_current >= power_capacity * _BALANCE.power_restart_fraction:
+		_starved = false
+	return not _starved
+
 
 func draw_power(amount: float) -> bool:
-	if power_current >= amount:
+	if has_power() and power_current >= amount:
 		power_current -= amount
 		return true
 	return false
@@ -520,11 +548,7 @@ func draw_power(amount: float) -> bool:
 
 ## Drain power per frame (rate in units/sec). Returns true if sufficient energy.
 func drain_power(rate: float, delta: float) -> bool:
-	var cost := rate * delta
-	if power_current >= cost:
-		power_current -= cost
-		return true
-	return false
+	return draw_power(rate * delta)
 
 
 # ─── Collision contacts (phase-damage_resolution.md §Collision damage) ───────

@@ -84,7 +84,7 @@ func _ready() -> void:
 
 	# Other weapons still give no ore.
 	_mined.clear()
-	_inst.bus.projectile_impact.emit(rock.global_position, "pulse_laser", _ship.net_id, rock)
+	_inst.bus.projectile_impact.emit(rock.global_position, "laser_pulse-small", _ship.net_id, rock, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	_expect(_mined.is_empty() and rock.units_left() == left, "a pulse laser takes no ore")
 
 	# Mined out: removed, no drop, the cell is gone.
@@ -121,7 +121,7 @@ func _ready() -> void:
 	# A ship target takes damage, no ore path.
 	_ship.shield_hp = 0.0
 	var hp := _ship.hull_hp
-	_inst.bus.projectile_impact.emit(_ship.global_position, BEAM, 0, _ship)
+	_inst.bus.projectile_impact.emit(_ship.global_position, BEAM, 0, _ship, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	_expect(_ship.hull_hp < hp, "the beam damages a ship")
 
 	# Client replica: units follow ore_mined; a late joiner gets them in the look.
@@ -167,7 +167,7 @@ func _beam(body: SiteBody, units: int) -> void:
 	for i in int(units * 2 * Engine.physics_ticks_per_second) + 2:
 		if body.is_queued_for_deletion():
 			return
-		_inst.bus.projectile_impact.emit(body.global_position, BEAM, _ship.net_id, body)
+		_inst.bus.projectile_impact.emit(body.global_position, BEAM, _ship.net_id, body, Vector3.UP, Vector3.ZERO, 1.0 / Engine.physics_ticks_per_second, 0)
 
 
 func _bodies(key: String) -> Array:

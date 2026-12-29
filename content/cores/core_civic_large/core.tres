@@ -6,6 +6,6 @@
 script = ExtResource("1")
 display_name = "Civic Core III"
 size = "large"
-fit_power = 240.0
+stats = {"power_regen": 30}
 mass = 1000.0
 price = 24000

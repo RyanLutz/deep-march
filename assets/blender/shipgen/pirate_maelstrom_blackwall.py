@@ -571,7 +571,7 @@ stats = {
 }
 mount_ids = [w for s in stats.values() for w in s["hardpoints"]]
 sizes = {w: size for s in stats.values() for w, size in s["hardpoints"].items()}
-WEAPON = {"large": "autocannon_large", "medium": "autocannon_medium", "small": "autocannon_light"}
+WEAPON = {"large": "autocannon-large", "medium": "autocannon-medium", "small": "autocannon-small"}
 total = sum(s["power_draw"] for s in stats.values()) + 6 * len(mount_ids) + 8
 assert total <= 240, total
 

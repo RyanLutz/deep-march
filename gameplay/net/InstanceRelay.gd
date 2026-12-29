@@ -9,23 +9,23 @@ class_name InstanceRelay
 
 ## Mirrored signals: [I+M] and [I+M owner] in SIGNAL_CATALOG.md.
 const MIRRORED: Array[StringName] = [
-	&"projectile_hit", &"missile_detonated", &"ship_destroyed", &"weapon_fired",
+	&"projectile_hit", &"projectile_loaded", &"ship_destroyed", &"weapon_fired",
 	&"hardpoint_state_changed", &"hardpoint_destroyed", &"part_destroyed", &"shield_hit", &"effect_requested",
 	&"ship_spawned", &"shield_depleted", &"hull_critical", &"explosion_triggered",
 	&"ship_damaged", &"warp_state_changed", &"warp_interrupted", &"warp_charge_started",
 	&"warp_forming_changed", &"loadout_changed", &"location_boundary_warning",
 	&"group_path_changed", &"cruise_changed", &"cruise_spool_changed", &"hazard_zone_changed",
-	&"field_changed", &"ore_mined", &"mining_hold_full", &"work_order_changed",
+	&"field_changed", &"ore_mined", &"mining_hold_full", &"mining_too_hard", &"work_order_changed",
 	&"tether_attached", &"tether_ended", &"tether_tension", &"tether_hook", &"system_state_changed", &"hollow_gate_changed",
 	&"ship_jam_level_changed", &"jammer_switched", &"interaction_offered", &"interaction_resolved",
-	&"command_ship_spotted", &"crew_changed", &"boarding_started", &"boarding_round", &"boarding_ended", &"ship_captured",
+	&"command_ship_spotted", &"target_selected", &"crew_changed", &"boarding_started", &"boarding_round", &"boarding_ended", &"ship_captured",
 ]
 ## Sent only to the owner of the ship in the first argument.
 const OWNER_ONLY: Array[StringName] = [&"loadout_changed", &"location_boundary_warning",
 	&"group_path_changed", &"cruise_changed", &"cruise_spool_changed",
-	&"mining_hold_full", &"work_order_changed", &"system_state_changed",
+	&"mining_hold_full", &"mining_too_hard", &"work_order_changed", &"system_state_changed",
 	&"ship_jam_level_changed", &"interaction_offered", &"interaction_resolved", &"crew_changed",
-	&"command_ship_spotted"]
+	&"command_ship_spotted", &"target_selected"]
 
 ## Raw net_ids of the node arguments of the event being re-emitted (0 = none).
 ## Lets a listener identify a ship that is already gone (ship_destroyed).

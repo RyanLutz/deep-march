@@ -140,7 +140,7 @@ func _destroy() -> void:
 
 	if _event_bus:
 		# Dedicated VFX request — EffectsService spawns the tier-matched explosion
-		# composite. Mirrors how missiles emit missile_detonated for their VFX.
+		# composite. 
 		_event_bus.effect_requested.emit(
 			_explosion_effect_by_tier(), global_position, {})
 		# Generic broadcast for future audio / physics-impulse consumers.

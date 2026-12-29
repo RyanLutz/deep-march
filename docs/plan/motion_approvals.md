@@ -178,3 +178,12 @@ ui/tactical/ContextMenu.gd:105: position = Vector2i(int(screen_pos.x), int(scree
 ## F2: hollow asteroid rock and gate (user approved 2026-12-27)
 
 `HollowRock.gd` places the rock picture once at build. `HollowGate.gd` places the static gate body once and slides the door pictures. No physical object moves.
+
+## L: missile bodies (2026-12-29, approved by the user)
+
+`Missile.gd` replaces the five rejected lines of `GuidedProjectilePool.gd` (D2, E2). After launch only force and torque move a missile. These two lines set the start state. Both are in `test/motion_lines.txt`.
+
+| ID | Line | What it does | Recommendation | Decision |
+|---|---|---|---|---|
+| L1 | `gameplay/weapons/Missile.gd` `transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(from.x, 0.0, from.z))` | Puts a new missile at the muzzle. | Approve | approved |
+| L2 | `gameplay/weapons/Missile.gd` `linear_velocity = Vector3(ship_velocity.x, 0.0, ship_velocity.z)` | Gives a new missile the speed of its ship. | Approve | approved |

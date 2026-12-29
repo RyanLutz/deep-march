@@ -4825,3 +4825,17 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 
 ## 2026-12-29 Weapons and projectiles redesign
 - User: weapon = how and when a shot starts; projectile = all after that (data, triggers). One energy supply (fit power was an oversight). No module sizes; tiers and module types. Tractor beam is a ship module. Drafts: `system-weapon_data.md`, `system-projectile_data.md`, `system-weapon_lab.md`. Old specs marked with change notes. Order: specs, system code, weapon lab, balance. Spec updated: yes (not built).
+
+## 2026-12-29 Weapon and projectile data, phase 1 built
+- User: weapon `size` is a number; small / medium / large are 1 / 2 / 3 until the scale is defined. A beam below the hardness gets no ore and the screen shows the needed tier. The tractor beam stays a weapon until phase 2. Test files show each feature. Spec updated: yes.
+- Claude, to confirm (build rules in `system-weapon_data.md` §4a, `system-projectile_data.md` §9a): `range` is also used by `coast` and `thrust` for the AI; `explode` has no falloff and hits the launcher; a shot never hits projectiles of its own faction; `target` guidance takes the nearest ship in the cone (ships have no selected target yet); reload 2.0 s for converted weapons. Spec updated: yes.
+- Medium EMP pulse: 0.25 to 0.30 disruption per hit, from `vs_systems` 0.01. Spec updated: yes.
+- `missile_detonated` removed; impact sounds are data but are not played (the player position line needs an entry in `test/motion_lines.txt`). Motion lines L1 and L2 wait for the user. Spec updated: yes.
+
+## 2026-12-29 Weapon and projectile data, phase 2 built
+- User decisions built: one energy supply (fit power removed), modules use tier and type, weapon modules, tractor beam as a ship module on the selected target. Spec updated: yes.
+- Claude, to confirm: core output 15 / 20 / 30 energy per second, old part and module `power_draw` numbers now count per second; restart at 10 % of the capacitor after it ran empty; module tier does not restrict a fit; several `percent` changes multiply; `select_target` is key R and picks the body at the cursor; jammer types `jammer_medium` / `jammer_large` / `jammer_capital`; the tractor beam is a `utility` module; Rust Crusher carries it, with an autocannon on the freed mount. Spec updated: yes.
+
+## 2026-12-29 Weapon lab built (phase 3)
+- Built `test/WeaponLab.tscn` with the game's weapon, projectile, damage and weapon-module code. The automatic run writes `build/weapon_lab.csv`. Spec updated: yes.
+- Claude, to confirm (`system-weapon_lab.md` §7, §8): the fixed target set (7 targets), 15 s fire and 8 s drain, supply presets 160/40, 280/55, 420/70 with the game's heat values, target HP 500, linear lead aim, hit percentage of muzzle projectiles only. Spec updated: yes.

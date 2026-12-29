@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ModuleDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ModuleDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tractor Beam"
+description = "Pulls the selected target to a hold distance. Works through shields."
+category = "utility"
+stats = {"tractor_range": 300.0, "tractor_pull_force": 50000.0, "tractor_hold_distance": 40.0, "tractor_power_per_sec": 15.0}
+power_draw = 2.0
+mass = 40.0
+price = 5000

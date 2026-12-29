@@ -5,8 +5,9 @@ namespace DeepMarch;
 
 /// <summary>
 /// High-performance projectile pool and hitscan resolver.
-/// Manages all non-guided projectiles (ballistic, dumb rockets) and
-/// immediate hitscan resolution (beams, pulses).
+/// Manages the `coast` projectiles and the immediate resolution of `instant` ones
+/// (system-projectile_data.md §3). It moves shots, finds hits and decides when a trigger fires;
+/// DamageResolver runs the results. `thrust` projectiles are Missile bodies (GuidedProjectilePool).
 ///
 /// C# only — this is the sole C# gameplay system per architecture rules.
 /// One node per location instance (system-instance_isolation.md §5); talks to its
@@ -29,19 +30,23 @@ public partial class ProjectileManager : Node3D
 		public Vector3 Velocity;
 		public Vector3 StartPosition;   // spawn point on the plane, for the drawn height
 		public float MuzzleHeight;      // drawn only: the simulation stays at Y = 0
-		public float Lifetime;
-		public float Damage;
-		public float ComponentDamageRatio;
-		public string DamageType;
-		public string WeaponId;
+		public float Age;
+		public float Travelled;
+		public float HitPoints;       // > 0: can be shot down
+		public int ProximityFired;    // bit per proximity trigger
+		public int Depth;             // 0 = from a muzzle, +1 per `spawn` result
+		public ProjectileDef Def;
 		public ulong OwnerEntityId;   // owner ship net_id (EntityRegistry)
-		public Rid OwnerRid;          // owner body, excluded from collision rays
+		public string OwnerFaction;
+		public Godot.Collections.Array<Rid> Exclude;   // owner body, then the bodies it pierced
+		public bool Moved;            // false until its first step: nothing to sweep yet
 		public bool Active;
 	}
 
 	private DumbProjectile[] _dumbPool;
 	private float _convergeSlope = 0.035f;   // tan of the pitch a drawn shot falls at (weapons spec §5)
 	private int _activeDumbCount;
+	private int _busySlot = -1;   // the shot whose trigger runs now: its own blast does not hit it
 	private bool _exhaustedWarned;
 	private int _reportedCount;   // this pool's share of ProjectileManager.dumb_active_count
 
@@ -52,33 +57,45 @@ public partial class ProjectileManager : Node3D
 		public Vector3 Origin;
 		public Vector3 Direction;
 		public float Range;
-		public float Damage;
-		public float ComponentDamageRatio;
-		public string DamageType;
-		public string WeaponId;
+		public ProjectileDef Def;
 		public ulong OwnerEntityId;   // owner ship net_id (EntityRegistry)
 		public Rid OwnerRid;
+		public string OwnerFaction;
+		public float Scale;           // share of one hit: 1, or the physics tick of a continuous beam
+		public int Depth;
 		public string HardpointId;
 	}
 
 	private readonly List<HitscanRequest> _hitscanQueue = new();
 
-	// ── Weapon data cache ───────────────────────────────────────────────
+	// ── Projectile data cache ───────────────────────────────────────────
 
-	private struct WeaponCacheEntry
+	private enum Condition { Time, Distance, Interval, Proximity, Destroyed }
+
+	private readonly record struct TriggerDef(Condition Condition, float Value, int Index, bool Ends);
+
+	private sealed class ProjectileDef
 	{
-		public float Damage;
-		public float ComponentDamageRatio;
-		public string DamageType;
+		public string Id;
+		public GodotObject Resource;
+		public readonly List<TriggerDef> Triggers = new();
+		public readonly Dictionary<string, string> Fates = new();   // surface id -> ProjectileDefinition.fate()
+		public bool HasProximity;
+		public bool HitsProjectiles;
+		public float HitPoints;
+		public float HitRadius;
+		public Color LookColor;
+		public float LookScale;
 	}
 
-	private readonly Dictionary<string, WeaponCacheEntry> _weaponCache = new();
+	private readonly Dictionary<string, ProjectileDef> _defs = new();
 
 	// ── Service references ──────────────────────────────────────────────
 
 	private Node _perf;
 	private Node _eventBus;
 	private Node _contentRegistry;
+	private GodotObject _registry;   // EntityRegistry of the instance
 
 	// ── Projectile/tracer visualization ─────────────────────────────────
 
@@ -92,6 +109,7 @@ public partial class ProjectileManager : Node3D
 		_perf = GetNode("/root/PerformanceMonitor");
 		_eventBus = LocationEventBusScript.Call("of", this).AsGodotObject() as Node;
 		_contentRegistry = GetNode("/root/ContentRegistry");
+		_registry = EntityRegistryScript.Call("of", this).AsGodotObject();
 
 		_dumbPool = new DumbProjectile[DumbPoolCapacity];
 
@@ -119,6 +137,7 @@ public partial class ProjectileManager : Node3D
 
 		_projectileMultiMesh = new MultiMesh();
 		_projectileMultiMesh.TransformFormat = MultiMesh.TransformFormatEnum.Transform3D;
+		_projectileMultiMesh.UseColors = true;   // look_color of the projectile
 		_projectileMultiMesh.Mesh = _create_projectile_mesh();
 		_projectileMultiMesh.InstanceCount = DebugMeshCount;
 		_multiMeshInstance.Multimesh = _projectileMultiMesh;
@@ -140,10 +159,8 @@ public partial class ProjectileManager : Node3D
 
 		var mat = new StandardMaterial3D();
 		mat.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
-		mat.AlbedoColor = new Color(1.0f, 0.85f, 0.3f);
-		mat.EmissionEnabled = true;
-		mat.Emission = new Color(1.0f, 0.7f, 0.2f);
-		mat.EmissionEnergyMultiplier = 2.5f;
+		mat.VertexColorUseAsAlbedo = true;
+		mat.VertexColorIsSrgb = true;
 		sphere.Material = mat;
 		return sphere;
 	}
@@ -200,8 +217,9 @@ public partial class ProjectileManager : Node3D
 				if (drawn * proj.MuzzleHeight < 0f) drawn = 0f;
 			}
 			var pos = new Vector3(proj.Position.X, 0.5f + drawn, proj.Position.Z);
-			var transform = new Transform3D(Basis.Identity, pos);
+			var transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * proj.Def.LookScale), pos);
 			_projectileMultiMesh.SetInstanceTransform(meshIndex, transform);
+			_projectileMultiMesh.SetInstanceColor(meshIndex, proj.Def.LookColor);
 			meshIndex++;
 		}
 
@@ -226,13 +244,11 @@ public partial class ProjectileManager : Node3D
 			if (!proj.Active)
 				continue;
 
-			proj.Lifetime -= delta;
-			if (proj.Lifetime <= 0f)
-			{
-				proj.Active = false;
+			proj.Age += delta;
+			if (!RunTriggers(i, delta))
 				continue;
-			}
 
+			proj.Moved = true;
 			proj.Position += proj.Velocity * delta;
 			proj.Position = new Vector3(proj.Position.X, 0f, proj.Position.Z);
 			if (LostRadius > 0f && proj.Position.LengthSquared() > LostRadius * LostRadius)
@@ -246,6 +262,43 @@ public partial class ProjectileManager : Node3D
 		_activeDumbCount = activeCount;
 	}
 
+	/// Time, distance and interval triggers that became true in this step, then proximity.
+	/// False when one of them ended the shot.
+	private bool RunTriggers(int slot, float delta)
+	{
+		ref var proj = ref _dumbPool[slot];
+		float step = proj.Velocity.Length() * delta;
+		proj.Travelled += step;
+		foreach (var t in proj.Def.Triggers)
+		{
+			bool now = t.Condition switch
+			{
+				Condition.Time => proj.Age - delta < t.Value && proj.Age >= t.Value,
+				Condition.Distance => proj.Travelled - step < t.Value && proj.Travelled >= t.Value,
+				Condition.Interval => t.Value > 0f
+					&& Mathf.Floor(proj.Age / t.Value) > Mathf.Floor((proj.Age - delta) / t.Value),
+				_ => false,
+			};
+			if (now && !Fire(slot, t, null))
+				return false;
+		}
+		return true;
+	}
+
+	/// Runs one trigger of a shot. False when it ended the shot (its slot may already hold a new one).
+	private bool Fire(int slot, TriggerDef t, Node target)
+	{
+		var shot = _dumbPool[slot];
+		if (t.Ends)
+			_dumbPool[slot].Active = false;   // first, so its own blast and children do not meet it
+		int busy = _busySlot;
+		_busySlot = t.Ends ? -1 : slot;
+		_eventBus.EmitSignal("projectile_triggered", shot.Position, shot.Def.Id, t.Index,
+			(long)shot.OwnerEntityId, target, shot.Velocity, shot.Depth);
+		_busySlot = busy;
+		return !t.Ends && _dumbPool[slot].Active;
+	}
+
 	// ── Dumb collision checks ───────────────────────────────────────────
 
 	private void ProcessDumbCollisions()
@@ -257,7 +310,7 @@ public partial class ProjectileManager : Node3D
 		for (int i = 0; i < _dumbPool.Length; i++)
 		{
 			ref var proj = ref _dumbPool[i];
-			if (!proj.Active)
+			if (!proj.Active || !proj.Moved)
 				continue;
 
 			// Sweep raycast: from where the projectile was to where it is now
@@ -265,33 +318,240 @@ public partial class ProjectileManager : Node3D
 			prevPos = new Vector3(prevPos.X, 0f, prevPos.Z);
 
 			// Skip zero-length rays (stationary projectile, shouldn't happen)
-			if (prevPos.DistanceSquaredTo(proj.Position) < 0.0001f)
+			if (prevPos.DistanceSquaredTo(proj.Position) >= 0.0001f && !Sweep(spaceState, i, prevPos))
 				continue;
+			if (proj.Def.HasProximity)
+				CheckProximity(spaceState, i, prevPos);
+		}
+	}
 
+	/// Hits between `prevPos` and the shot. False when the shot ended or turned.
+	private bool Sweep(PhysicsDirectSpaceState3D space, int slot, Vector3 prevPos)
+	{
+		ref var proj = ref _dumbPool[slot];
+		for (int n = 0; n < MaxPierce; n++)
+		{
 			var query = PhysicsRayQueryParameters3D.Create(prevPos, proj.Position);
-
-			// Exclude the owner ship from collision
-			if (proj.OwnerRid.IsValid)
-			{
-				query.Exclude = new Godot.Collections.Array<Rid> { proj.OwnerRid };
-			}
-
-			var result = spaceState.IntersectRay(query);
-			if (!result.ContainsKey("collider"))
-				continue;
-
-			// Hit detected
-			var collider = result["collider"].AsGodotObject() as Node;
-			var hitPos = result["position"].AsVector3();
+			query.Exclude = proj.Exclude;
+			var result = space.IntersectRay(query);
+			bool hit = result.ContainsKey("collider");
+			var hitPos = hit ? result["position"].AsVector3() : proj.Position;
 			hitPos = new Vector3(hitPos.X, 0f, hitPos.Z);
 
-			var normal = result.ContainsKey("normal") ? result["normal"].AsVector3() : Vector3.Up;
-				ApplyDamage(collider, proj.WeaponId, proj.Damage, proj.DamageType, hitPos, normal,
-					proj.ComponentDamageRatio, proj.OwnerEntityId);
+			// A projectile in the way comes first.
+			if (proj.Def.HitsProjectiles && HitProjectile(prevPos, hitPos, true, (long)proj.OwnerEntityId,
+					proj.OwnerFaction, proj.Def.Id, 1f, slot, out var meet))
+			{
+				bool goesOn = Fate(proj.Def, "projectile") == "pierce";
+				Impact(slot, null, meet, -proj.Velocity.Normalized(), !goesOn);
+				if (!goesOn || !_dumbPool[slot].Active)
+					return false;
+			}
+			if (!hit)
+				return true;
 
-			proj.Active = false;
+			var collider = result["collider"].AsGodotObject() as Node;
+			var normal = result["normal"].AsVector3();
+			string fate = collider == null ? "end" : Fate(proj.Def, SurfaceScript.Call("of", collider).AsString());
+			var shot = proj;
+			Impact(slot, collider, hitPos, normal, fate != "pierce");
+			if (fate == "pierce")
+			{
+				if (!_dumbPool[slot].Active)
+					return false;
+				proj.Exclude.Add(result["rid"].AsRid());
+				continue;
+			}
 			_activeDumbCount--;
+			if (fate == "reflect")
+				Reflect(shot, hitPos, normal);
+			return false;
 		}
+		return true;
+	}
+
+	private const int MaxPierce = 8;   // bodies one shot passes in one physics step
+
+	/// Reports the hit; DamageResolver does all damage math and results.
+	private void Impact(int slot, Node target, Vector3 hitPos, Vector3 normal, bool ends)
+	{
+		var shot = _dumbPool[slot];
+		if (ends)
+			_dumbPool[slot].Active = false;
+		int busy = _busySlot;
+		_busySlot = ends ? -1 : slot;
+		_eventBus.EmitSignal("projectile_impact", hitPos, shot.Def.Id, (long)shot.OwnerEntityId, target,
+			normal, shot.Velocity, 1.0, shot.Depth);
+		_busySlot = busy;
+	}
+
+	/// `reflect`: the shot ended at the surface; a new one leaves it at the mirrored angle and keeps the age.
+	private void Reflect(DumbProjectile shot, Vector3 at, Vector3 normal)
+	{
+		var n = new Vector3(normal.X, 0f, normal.Z);
+		n = n.LengthSquared() < 0.0001f ? -shot.Velocity.Normalized() : n.Normalized();
+		if (n.Dot(shot.Velocity) > 0f)
+			n = -n;
+		int slot = Spawn(at + n * 0.05f, shot.Velocity.Bounce(n), shot.Depth, shot.Def, (long)shot.OwnerEntityId);
+		if (slot < 0)
+			return;
+		_dumbPool[slot].Age = shot.Age;
+		_dumbPool[slot].Travelled = shot.Travelled;
+		_dumbPool[slot].HitPoints = shot.HitPoints;
+		_dumbPool[slot].ProximityFired = shot.ProximityFired;
+	}
+
+	/// `proximity`: a ship of another faction, or a projectile when `hits_projectiles`, within the distance.
+	private void CheckProximity(PhysicsDirectSpaceState3D space, int slot, Vector3 prevPos)
+	{
+		foreach (var t in _dumbPool[slot].Def.Triggers)
+		{
+			ref var proj = ref _dumbPool[slot];
+			if (t.Condition != Condition.Proximity || (proj.ProximityFired & (1 << t.Index)) != 0)
+				continue;
+			var near = NearShip(space, proj.Position, t.Value, proj.OwnerFaction, proj.Exclude);
+			if (near == null && !(proj.Def.HitsProjectiles && FindProjectile(prevPos, proj.Position, true,
+					(long)proj.OwnerEntityId, proj.OwnerFaction, t.Value, slot, out _, out _, out _)))
+				continue;
+			proj.ProximityFired |= 1 << t.Index;
+			if (!Fire(slot, t, near))
+				return;
+		}
+	}
+
+	/// The first ship of another faction whose hull is within `radius` metres of `at`, or null.
+	private Node NearShip(PhysicsDirectSpaceState3D space, Vector3 at, float radius, string faction,
+		Godot.Collections.Array<Rid> exclude)
+	{
+		_nearShape.Radius = radius;
+		var query = new PhysicsShapeQueryParameters3D { Shape = _nearShape, Exclude = exclude };
+		query.Transform = new Transform3D(Basis.Identity, at);
+		foreach (var r in space.IntersectShape(query))
+		{
+			if (r["collider"].AsGodotObject() is Node n && n.IsInGroup("ships")
+					&& n.Get("faction").AsString() != faction)
+				return n;
+		}
+		return null;
+	}
+
+	private readonly SphereShape3D _nearShape = new();
+
+	/// `explode`: every body in the radius, each one time (DamageResolver).
+	public Godot.Collections.Array<Node3D> BodiesNear(Vector3 center, float radius, int max)
+	{
+		var found = new Godot.Collections.Array<Node3D>();
+		_nearShape.Radius = radius;
+		var query = new PhysicsShapeQueryParameters3D { Shape = _nearShape, Transform = new Transform3D(Basis.Identity, center) };
+		foreach (var r in GetWorld3D().DirectSpaceState.IntersectShape(query, max))
+			if (r["collider"].AsGodotObject() is Node3D n && !found.Contains(n))
+				found.Add(n);
+		return found;
+	}
+
+	/// For the missile pool: NearShip around a missile.
+	public Node ShipNearMissile(Vector3 at, float radius, string faction, Rid launcher) =>
+		NearShip(GetWorld3D().DirectSpaceState, at, radius, faction,
+			launcher.IsValid ? new Godot.Collections.Array<Rid> { launcher } : new Godot.Collections.Array<Rid>());
+
+	// ── Projectiles as targets (system-projectile_data.md §6) ───────────
+
+	/// The nearest shootable projectile of another owner and faction that the segment meets within `reach`
+	/// metres plus its hit radius. `moving`: both moved in this step (else a beam along the segment).
+	private bool FindProjectile(Vector3 from, Vector3 to, bool moving, long ownerId, string faction, float reach,
+		int skip, out int slot, out Node missile, out Vector3 at)
+	{
+		slot = -1;
+		missile = null;
+		at = to;
+		float best = float.MaxValue;
+		float dt = moving ? (float)GetPhysicsProcessDeltaTime() : 0f;
+		for (int i = 0; i < _dumbPool.Length; i++)
+		{
+			ref var p = ref _dumbPool[i];
+			if (!p.Active || p.HitPoints <= 0f || i == skip || (long)p.OwnerEntityId == ownerId
+					|| (faction != "" && p.OwnerFaction == faction))
+				continue;
+			float k = Meets(from, to, p.Position, p.Velocity * dt, reach + p.Def.HitRadius);
+			if (k < best) { best = k; slot = i; }
+		}
+		foreach (var v in Missiles())
+		{
+			if (v.AsGodotObject() is not RigidBody3D m || m.IsQueuedForDeletion() || !m.IsInsideTree()
+					|| m.Get("hit_points").AsSingle() <= 0f || m.Get("owner_id").AsInt64() == ownerId
+					|| (faction != "" && m.Get("faction").AsString() == faction))
+				continue;
+			var def = GetDef(m.Get("projectile_id").AsString());
+			float k = Meets(from, to, m.GlobalPosition, m.LinearVelocity * dt, reach + def.HitRadius);
+			if (k < best) { best = k; slot = -1; missile = m; }
+		}
+		if (best == float.MaxValue)
+			return false;
+		at = from.Lerp(to, best);
+		return true;
+	}
+
+	/// Share (0..1) of the segment where it is nearest to a target that moved by `move` to `pos`,
+	/// or MaxValue when it stays farther than `radius`.
+	private static float Meets(Vector3 from, Vector3 to, Vector3 pos, Vector3 move, float radius)
+	{
+		var a = from - (pos - move);
+		var d = (to - from) - move;
+		float k = d.LengthSquared() < 1e-6f ? 0f : Mathf.Clamp(-a.Dot(d) / d.LengthSquared(), 0f, 1f);
+		return (a + d * k).LengthSquared() <= radius * radius ? k : float.MaxValue;
+	}
+
+	private Godot.Collections.Array Missiles() =>
+		_registry == null ? new Godot.Collections.Array() : _registry.Call("query", "missile").AsGodotArray();
+
+	/// Damages the first projectile on the segment with the attacker's impact damage on `projectile`.
+	private bool HitProjectile(Vector3 from, Vector3 to, bool moving, long ownerId, string faction,
+		string attackerId, float scale, int skip, out Vector3 at)
+	{
+		if (!FindProjectile(from, to, moving, ownerId, faction, GetDef(attackerId).HitRadius, skip,
+				out int slot, out Node missile, out at))
+			return false;
+		var attacker = GetDef(attackerId).Resource;
+		if (missile != null)
+			missile.Call("hit", attacker, scale);
+		else
+			Hurt(slot, DamageScript.Call("projectile_damage", attacker, _dumbPool[slot].Def.Resource).AsSingle() * scale);
+		return true;
+	}
+
+	/// For the missile pool: null or the meeting point.
+	public Variant MissileHitsProjectile(Vector3 from, Vector3 to, long ownerId, string faction, string attackerId) =>
+		HitProjectile(from, to, true, ownerId, faction, attackerId, 1f, -1, out var at) ? at : default(Variant);
+
+	/// For the missile pool: a shootable projectile within `radius` of the segment.
+	public bool ProjectileNear(Vector3 from, Vector3 to, long ownerId, string faction, float radius) =>
+		FindProjectile(from, to, true, ownerId, faction, radius, -1, out _, out _, out _);
+
+	/// `explode`: every projectile in the radius takes the damage (DamageResolver).
+	public void BlastProjectiles(Vector3 center, float radius, float amount, string damageType)
+	{
+		for (int i = 0; i < _dumbPool.Length; i++)
+		{
+			ref var p = ref _dumbPool[i];
+			if (p.Active && p.HitPoints > 0f && i != _busySlot
+					&& p.Position.DistanceTo(center) <= radius + p.Def.HitRadius)
+				Hurt(i, amount * DamageScript.Call("projectile_multiplier", p.Def.Resource, damageType).AsSingle());
+		}
+		foreach (var v in Missiles())
+			if (v.AsGodotObject() is Node3D m && m.IsInsideTree() && m.GlobalPosition.DistanceTo(center) <= radius)
+				m.Call("blast", amount, damageType);
+	}
+
+	private void Hurt(int slot, float amount)
+	{
+		ref var p = ref _dumbPool[slot];
+		p.HitPoints -= amount;
+		if (p.HitPoints > 0f)
+			return;
+		p.Active = false;
+		foreach (var t in p.Def.Triggers)
+			if (t.Condition == Condition.Destroyed)
+				Fire(slot, t with { Ends = true }, null);
 	}
 
 	// ── Hitscan resolution ──────────────────────────────────────────────
@@ -308,85 +568,83 @@ public partial class ProjectileManager : Node3D
 			return;
 		}
 
-		foreach (var req in _hitscanQueue)
+		// A result can queue a new beam (a spawned instant projectile): it resolves in this pass too.
+		for (int q = 0; q < _hitscanQueue.Count; q++)
 		{
+			var req = _hitscanQueue[q];
 			var endPoint = req.Origin + req.Direction * req.Range;
 			endPoint = new Vector3(endPoint.X, 0f, endPoint.Z);
 
 			var query = PhysicsRayQueryParameters3D.Create(req.Origin, endPoint);
-
+			var exclude = new Godot.Collections.Array<Rid>();
 			if (req.OwnerRid.IsValid)
-			{
-				query.Exclude = new Godot.Collections.Array<Rid> { req.OwnerRid };
-			}
+				exclude.Add(req.OwnerRid);
 
-			var result = spaceState.IntersectRay(query);
-
-			Vector3 beamEnd;
-			Vector3 hitNormal = Vector3.Up;
-			if (result.ContainsKey("collider"))
+			var beamEnd = endPoint;
+			bool hit = false;
+			for (int n = 0; n < MaxPierce; n++)
 			{
-				var collider = result["collider"].AsGodotObject() as Node;
-				var hitPos = result["position"].AsVector3();
+				query.Exclude = exclude;
+				var result = spaceState.IntersectRay(query);
+				bool body = result.ContainsKey("collider");
+				var hitPos = body ? result["position"].AsVector3() : endPoint;
 				hitPos = new Vector3(hitPos.X, 0f, hitPos.Z);
-				beamEnd = hitPos;
-				hitNormal = result.ContainsKey("normal") ? result["normal"].AsVector3() : Vector3.Up;
-
-				ApplyDamage(collider, req.WeaponId, req.Damage, req.DamageType, hitPos, hitNormal,
-					req.ComponentDamageRatio, req.OwnerEntityId);
-			}
-			else
-			{
-				beamEnd = endPoint;
+				if (req.Def.HitsProjectiles && HitProjectile(req.Origin, hitPos, false, (long)req.OwnerEntityId,
+						req.OwnerFaction, req.Def.Id, req.Scale, -1, out var meet))
+				{
+					hit = true;
+					EmitBeamImpact(req, null, meet, -req.Direction);
+					if (Fate(req.Def, "projectile") != "pierce")
+					{
+						beamEnd = meet;
+						break;
+					}
+				}
+				if (!body)
+					break;
+				hit = true;
+				var collider = result["collider"].AsGodotObject() as Node;
+				string fate = collider == null ? "end" : Fate(req.Def, SurfaceScript.Call("of", collider).AsString());
+				if (collider != null)
+					EmitBeamImpact(req, collider, hitPos, result["normal"].AsVector3());
+				if (fate != "pierce")
+				{
+					beamEnd = hitPos;
+					break;
+				}
+				exclude.Add(result["rid"].AsRid());
 			}
 
 			// Notify WeaponComponent of actual hitscan endpoint so beam visual can clamp correctly
 			_eventBus.EmitSignal("hitscan_resolved",
-				req.Origin, beamEnd, result.ContainsKey("collider"),
-				req.WeaponId, (long)req.OwnerEntityId, req.HardpointId);
+				req.Origin, beamEnd, hit,
+				req.Def.Id, (long)req.OwnerEntityId, req.HardpointId, (double)req.Scale);
 		}
 
 		_hitscanQueue.Clear();
 	}
 
-	// ── Damage application ──────────────────────────────────────────────
-
-	private string GetSurfaceType(Node target)
-	{
-		if (target == null) return "hull";
-		var shieldHp = target.Get("shield_hp");
-		if (shieldHp.VariantType != Variant.Type.Nil)
-		{
-			float hp = shieldHp.AsSingle();
-			if (hp > 0f) return "shield";
-		}
-		return "hull";
-	}
-
-	private void ApplyDamage(Node target, string weaponId, float damage, string damageType,
-		Vector3 hitPos, Vector3 normal, float componentRatio, ulong ownerId = 0)
-	{
-		if (target == null)
-			return;
-
-		// Emit projectile_impact for DamageResolver to handle all damage math
-		_eventBus.EmitSignal("projectile_impact", hitPos, weaponId, (long)ownerId, target);
-
-		string surfaceType = GetSurfaceType(target);
-		_eventBus.EmitSignal("projectile_hit", hitPos, normal, surfaceType);
-	}
+	private void EmitBeamImpact(HitscanRequest req, Node target, Vector3 at, Vector3 normal) =>
+		_eventBus.EmitSignal("projectile_impact", at, req.Def.Id, (long)req.OwnerEntityId, target,
+			normal, req.Direction, (double)req.Scale, req.Depth);
 
 	// ── Signal handlers ─────────────────────────────────────────────────
 
 	private void OnRequestSpawnDumb(Vector3 position, Vector3 velocity,
-		double lifetime, string weaponId, long ownerId)
+		int depth, string projectileId, long ownerId)
 	{
-		var weaponData = GetOrCacheWeapon(weaponId);
+		var def = GetDef(projectileId);
+		if (def != null)
+			Spawn(position, velocity, depth, def, ownerId);
+	}
 
+	/// Puts a new shot in a free slot. Returns the slot, or -1.
+	private int Spawn(Vector3 position, Vector3 velocity, int depth, ProjectileDef def, long ownerId)
+	{
 		// Find an inactive slot
 		for (int i = 0; i < _dumbPool.Length; i++)
 		{
-			if (_dumbPool[i].Active)
+			if (_dumbPool[i].Active || i == _busySlot)
 				continue;
 
 			ref var proj = ref _dumbPool[i];
@@ -394,40 +652,49 @@ public partial class ProjectileManager : Node3D
 			proj.StartPosition = proj.Position;
 			proj.MuzzleHeight = position.Y;
 			proj.Velocity = new Vector3(velocity.X, 0f, velocity.Z);
-			proj.Lifetime = (float)lifetime;
-			proj.Damage = weaponData.Damage;
-			proj.ComponentDamageRatio = weaponData.ComponentDamageRatio;
-			proj.DamageType = weaponData.DamageType;
-			proj.WeaponId = weaponId;
+			proj.Age = 0f;
+			proj.Travelled = 0f;
+			proj.Moved = false;
+			proj.HitPoints = def.HitPoints;
+			proj.ProximityFired = 0;
+			proj.Depth = depth;
+			proj.Def = def;
 			proj.OwnerEntityId = (ulong)ownerId;
-			proj.OwnerRid = ResolveOwnerRid(ownerId);
+			var owner = ResolveOwner(ownerId);
+			proj.OwnerFaction = owner?.Get("faction").AsString() ?? "";
+			proj.Exclude = new Godot.Collections.Array<Rid>();
+			if (owner != null)
+				proj.Exclude.Add(owner.GetRid());
 			proj.Active = true;
 			_activeDumbCount++;
-			return;
+			return i;
 		}
 
 		if (!_exhaustedWarned)   // once per instance: per-drop warnings cost more than the drop (P7)
 			GD.PushWarning("[ProjectileManager] Dumb pool exhausted — projectiles dropped");
 		_exhaustedWarned = true;
+		return -1;
 	}
 
 	private void OnRequestFireHitscan(Vector3 origin, Vector3 direction,
-		double rangeVal, string weaponId, long ownerId, string hardpointId)
+		double rangeVal, string projectileId, long ownerId, string hardpointId, double scale, int depth)
 	{
-		var weaponData = GetOrCacheWeapon(weaponId);
-
+		var def = GetDef(projectileId);
+		if (def == null)
+			return;
+		var owner = ResolveOwner(ownerId);
 		_hitscanQueue.Add(new HitscanRequest
 		{
 			Origin = new Vector3(origin.X, 0f, origin.Z),
 			Direction = new Vector3(direction.X, 0f, direction.Z).Normalized(),
 			Range = (float)rangeVal,
-			Damage = weaponData.Damage,
-			ComponentDamageRatio = weaponData.ComponentDamageRatio,
-			DamageType = weaponData.DamageType,
-			WeaponId = weaponId,
+			Def = def,
 			OwnerEntityId = (ulong)ownerId,
-			OwnerRid = ResolveOwnerRid(ownerId),
-			HardpointId = hardpointId
+			OwnerRid = owner?.GetRid() ?? new Rid(),
+			OwnerFaction = owner?.Get("faction").AsString() ?? "",
+			HardpointId = hardpointId,
+			Scale = (float)scale,
+			Depth = depth
 		});
 	}
 
@@ -438,70 +705,62 @@ public partial class ProjectileManager : Node3D
 	private static readonly GDScript LocationEventBusScript =
 		GD.Load<GDScript>("res://gameplay/world/LocationEventBus.gd");
 
-	/// Resolves an owner net_id to its body RID once, at spawn
+	private static readonly GDScript SurfaceScript =
+		GD.Load<GDScript>("res://core/resources/SurfaceData.gd");
+	private static readonly GDScript DamageScript =
+		GD.Load<GDScript>("res://gameplay/weapons/DamageResolver.gd");
+
+	/// Resolves an owner net_id to its body once, at spawn
 	/// (system-instance_isolation.md §4; replaces InstanceFromId).
-	private Rid ResolveOwnerRid(long ownerNetId)
+	private PhysicsBody3D ResolveOwner(long ownerNetId) =>
+		ownerNetId <= 0 ? null : _registry?.Call("get_entity", ownerNetId).AsGodotObject() as PhysicsBody3D;
+
+	// ── Projectile data cache ───────────────────────────────────────────
+
+	private string Fate(ProjectileDef def, string surface)
 	{
-		if (ownerNetId <= 0)
-			return new Rid();
-		var registry = EntityRegistryScript.Call("of", this).AsGodotObject();
-		var owner = registry?.Call("get_entity", ownerNetId).AsGodotObject() as PhysicsBody3D;
-		return owner?.GetRid() ?? new Rid();
+		if (!def.Fates.TryGetValue(surface, out var fate))
+			def.Fates[surface] = fate = def.Resource.Call("fate", surface).AsString();
+		return fate;
 	}
 
-	// ── Weapon data cache ───────────────────────────────────────────────
-
-	private WeaponCacheEntry GetOrCacheWeapon(string weaponId)
+	/// Null for an unknown id. The resource's `changed` signal (the weapon lab) empties the cache; shots in
+	/// flight keep the data they started with.
+	private ProjectileDef GetDef(string id)
 	{
-		if (_weaponCache.TryGetValue(weaponId, out var cached))
-			return cached;
-
-		var data = _contentRegistry.Call("get_weapon", weaponId)
-			.AsGodotDictionary();
-
-		float damage = 0f;
-		float componentRatio = 0f;
-		string archetype = "";
-
-		if (data != null && data.Count > 0)
+		if (_defs.TryGetValue(id, out var def))
+			return def;
+		var res = _contentRegistry.Call("get_projectile", id).AsGodotObject() as Resource;
+		if (res == null)
 		{
-			archetype = data.ContainsKey("archetype")
-				? data["archetype"].AsString() : "";
-
-			if (data.ContainsKey("stats"))
-			{
-				var stats = data["stats"].AsGodotDictionary();
-				if (stats != null)
-				{
-					damage = stats.ContainsKey("damage")
-						? (float)stats["damage"].AsDouble() : 0f;
-
-					// Beams: damage_per_second, stored as-is. Not used for damage: DamageResolver does the
-					// math (damage per hit = damage_per_second × physics tick, D-3).
-					if (damage == 0f && stats.ContainsKey("damage_per_second"))
-						damage = (float)stats["damage_per_second"].AsDouble();
-
-					componentRatio = stats.ContainsKey("component_damage_ratio")
-						? (float)stats["component_damage_ratio"].AsDouble() : 0f;
-				}
-			}
+			GD.PushError($"[ProjectileManager] Unknown projectile '{id}'");
+			return null;
 		}
-
-		var entry = new WeaponCacheEntry
+		def = new ProjectileDef
 		{
-			Damage = damage,
-			ComponentDamageRatio = componentRatio,
-			DamageType = ArchetypeToDamageType(archetype)
+			Id = id,
+			Resource = res,
+			HitsProjectiles = res.Get("hits_projectiles").AsBool(),
+			HitPoints = res.Get("hit_points").AsSingle(),
+			HitRadius = res.Get("hit_radius").AsSingle(),
+			LookColor = res.Get("look_color").AsColor(),
+			LookScale = res.Get("look_scale").AsSingle(),
 		};
-
-		_weaponCache[weaponId] = entry;
-		return entry;
+		var triggers = res.Get("triggers").AsGodotArray();
+		for (int i = 0; i < triggers.Count; i++)
+		{
+			var t = triggers[i].AsGodotObject();
+			if (!System.Enum.TryParse<Condition>(t.Get("condition").AsString(), true, out var condition))
+				continue;   // impact: found by Sweep
+			def.Triggers.Add(new TriggerDef(condition, t.Get("value").AsSingle(), i,
+				t.Call("has_result", "end").AsBool()));
+			def.HasProximity |= condition == Condition.Proximity;
+		}
+		var changed = new Callable(this, MethodName.ClearDefs);
+		if (!res.IsConnected(Resource.SignalName.Changed, changed))
+			res.Connect(Resource.SignalName.Changed, changed);
+		return _defs[id] = def;
 	}
 
-	private static string ArchetypeToDamageType(string archetype)
-	{
-		if (archetype.StartsWith("missile"))
-			return "missile";
-		return archetype;
-	}
+	private void ClearDefs() => _defs.Clear();
 }

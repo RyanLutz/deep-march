@@ -1,277 +1,62 @@
 extends Node
 class_name WeaponComponent
 
-## Firing logic for weapon archetypes. Attached to weapon model node.
-## Reads weapon data from JSON and emits LocationEventBus signals to spawn projectiles.
-
-# ─── Configuration (set at assembly time) ────────────────────────────────────
-var weapon_id: String = ""
-var archetype: String = ""  # ballistic, energy_beam, energy_pulse, missile_dumb, missile_guided, grapple, tractor
-## True while this hardpoint's hook flies, holds or reels back (the launcher is busy). Writer: TetherService.
-var tethered: bool = false
-
-# ─── Stats from weapon.json ──────────────────────────────────────────────────
-var damage: float = 0.0
-var damage_per_second: float = 0.0
-var fire_rate: float = 0.0
-var muzzle_speed: float = 0.0
-var range_val: float = 0.0
-var heat_per_shot: float = 0.0
-var heat_per_second: float = 0.0
-var power_per_shot: float = 0.0
-var power_per_second: float = 0.0
-var projectile_lifetime: float = 2.0
-var component_damage_ratio: float = 0.1
-
-# ─── Firing State ────────────────────────────────────────────────────────────
-var _fire_cooldown: float = 0.0
-var _is_firing_beam: bool = false
-
-# Pulse beam burst state (energy_pulse uses BeamRenderer for brief bursts)
-var _pulse_beam_timer: float = 0.0
-var _pulse_beam_duration: float = 0.08
+## One weapon on a hardpoint: how and when a shot starts (system-weapon_data.md §2). The loaded projectile sets
+## everything after that: it goes out as a request on the LocationEventBus (DamageResolver.launch).
+## Child of the weapon model. On a client replica it only draws.
 
 const _BALANCE = preload("res://core/resources/default_balance.tres")
 
-# ─── References ──────────────────────────────────────────────────────────────
-var hardpoint: Node = null
-var _event_bus: Node = null
-var _perf: Node = null
+# ─── Configuration (set at assembly time) ────────────────────────────────────
+var weapon_id: String = ""
+var def: WeaponDefinition = null
+## Loaded projectile.
+var projectile: ProjectileDefinition = null
+## True while this hardpoint's hook flies, holds or reels back (the launcher is busy). Writer: TetherService.
+var tethered: bool = false
+var hardpoint: HardpointComponent = null
+
+# ─── Firing state (server) ───────────────────────────────────────────────────
+## Rounds left in the magazine.
+var rounds: int = 0
+var _fire_cooldown: float = 0.0
+var _reload_left: float = 0.0
+var _next: ProjectileDefinition = null   # replaces the projectile when the reload ends
+var _recharge: float = 0.0               # part of the next round
+var _charge: float = 0.0
+var _spent: bool = false                 # `single`: this press has fired
+var _burst_left: int = 0
+var _burst_wait: float = 0.0
+var _spread: float = 0.0                 # degrees now
+var _beam_on: bool = false
+
+# ─── Looks ───────────────────────────────────────────────────────────────────
+var _event_bus: LocationEventBus = null
 var _muzzle_node: Node3D = null
 var _muzzle_flash: MuzzleFlashPlayer = null
 var _beam_renderer: BeamRenderer = null
+var _sound: AudioStreamPlayer3D = null
+var _flash_beam_timer: float = 0.0       # a beam shot that is not `continuous` shows this long
+var _beam_end: Vector3 = Vector3.INF     # from hitscan_resolved; INF: the full range
 
-# Beam visual endpoint tracking (filled by hitscan_resolved from ProjectileManager)
-var _has_beam_endpoint: bool = false
-var _last_beam_endpoint: Vector3 = Vector3.ZERO
+
+func initialize(id: String, weapon: WeaponDefinition, loaded: String) -> void:
+	weapon_id = id
+	def = weapon
+	projectile = ContentRegistry.get_projectile(weapon.projectile_for(loaded))
+	rounds = weapon.magazine_size
+	_spread = weapon.spread
 
 
 func _ready() -> void:
 	_event_bus = LocationEventBus.of(self)
-	_perf = PerformanceMonitor
-	_pulse_beam_duration = _BALANCE.pulse_beam_duration
 	_event_bus.hitscan_resolved.connect(_on_hitscan_resolved)
-	call_deferred("_discover_vfx_players")
-
-
-func _discover_vfx_players() -> void:
-	var parent := get_parent()
-	if parent == null:
-		return
-	_muzzle_node = parent.find_child("Muzzle", true, false) as Node3D
-	_muzzle_flash = parent.get_node_or_null("MuzzleFlashPlayer") as MuzzleFlashPlayer
-	_beam_renderer = parent.get_node_or_null("BeamRenderer") as BeamRenderer
-
-
-func _physics_process(delta: float) -> void:
-	if hardpoint == null or hardpoint.owner_ship == null:
-		return
-	_perf.begin("Weapons.update")
-	_weapon_update(delta)
-	_perf.end("Weapons.update")
-
-
-func _weapon_update(delta: float) -> void:
-
-	# Update cooldown; a short crew reloads slower (system-crew_and_boarding.md §3)
-	if _fire_cooldown > 0.0:
-		_fire_cooldown -= delta * hardpoint.owner_ship.crew_factor()
-
-	# Update active pulse beam visual
-	if _pulse_beam_timer > 0.0:
-		_pulse_beam_timer -= delta
-		if _beam_renderer != null:
-			var from := get_muzzle_pos()
-			var to: Vector3
-			if _has_beam_endpoint:
-				to = _last_beam_endpoint
-			else:
-				var aim_dir: Vector3 = hardpoint.get_aim_direction()
-				aim_dir.y = 0.0
-				aim_dir = aim_dir.normalized()
-				to = from + aim_dir * range_val
-			_beam_renderer.update(from, to)
-		if _pulse_beam_timer <= 0.0 and _beam_renderer != null:
-			_beam_renderer.stop()
-			_has_beam_endpoint = false
-		if _pulse_beam_timer <= 0.0 and _muzzle_flash != null and hardpoint.owner_ship.replica:
-			_muzzle_flash.stop()   # replica beam flash (sustained) ends with its beam
-
-	# Update continuous beam visual
-	if _is_firing_beam and _beam_renderer != null:
-		var from := get_muzzle_pos()
-		var to: Vector3
-		if _has_beam_endpoint:
-			to = _last_beam_endpoint
-		else:
-			var aim_dir: Vector3 = hardpoint.get_aim_direction()
-			aim_dir.y = 0.0
-			aim_dir = aim_dir.normalized()
-			to = from + aim_dir * range_val
-		_beam_renderer.update(from, to)
-
-	# Check if we should be firing
-	var should_fire: bool = hardpoint.owner_ship.system_on(&"weapons") \
-		and hardpoint.should_fire(hardpoint.owner_ship.input_fire)
-
-	match archetype:
-		"ballistic", "missile_dumb":
-			_fire_discrete(should_fire)
-		"energy_pulse":
-			_fire_pulse(should_fire)
-		"energy_beam":
-			_fire_beam(should_fire, delta)
-		"missile_guided":
-			_fire_guided(should_fire)
-		"grapple":
-			_fire_grapple(should_fire)
-
-
-# ─── Discrete Firing (Ballistic, Missile) ────────────────────────────────────
-
-func _fire_discrete(should_fire: bool) -> void:
-	if not should_fire:
-		return
-	if _fire_cooldown > 0.0:
-		return
-	if hardpoint.roll_misfire():
-		return  # Critical state misfire
-
-	# Check power for ship (not needed for ballistic)
-	if power_per_shot > 0.0:
-		if not hardpoint.owner_ship.draw_power(power_per_shot):
-			return  # Insufficient power
-
-	# Apply heat
-	hardpoint.apply_heat(heat_per_shot)
-	if hardpoint.is_overheated:
-		return
-
-	# Fire!
-	_spawn_dumb_projectile()
-	if _muzzle_flash != null:
-		_muzzle_flash.play()
-
-	# Set cooldown
-	var cooldown: float = 1.0 / (fire_rate * hardpoint.get_fire_rate_multiplier())
-	_fire_cooldown = cooldown
-
-	_event_bus.weapon_fired.emit(hardpoint.owner_ship, weapon_id, get_muzzle_pos())
-
-
-# ─── Grapple (system-tethers_and_disruption.md §6) ──────────────────────────
-
-## Fires the hook as a dumb projectile; TetherService attaches on its impact, or reels a miss back. While
-## the cable holds, fire reels it in (TetherService). Busy (`tethered`) until the hook is back or released.
-func _fire_grapple(should_fire: bool) -> void:
-	if not should_fire or tethered or _fire_cooldown > 0.0 or not hardpoint.owner_ship.draw_power(power_per_shot):
-		return
-	var velocity := _spawn_dumb_projectile()
-	_event_bus.request_tether.emit(EntityRegistry.id_of(hardpoint.owner_ship), hardpoint.hardpoint_id, weapon_id,
-			get_muzzle_pos(), velocity)
-	if _muzzle_flash != null:
-		_muzzle_flash.play()
-	_event_bus.weapon_fired.emit(hardpoint.owner_ship, weapon_id, get_muzzle_pos())
-
-
-## The weapon fires a shot that travels at muzzle_speed (dumb projectile pool); beams and pulses hit at once.
-func shot_travels() -> bool:
-	return archetype in ["ballistic", "missile_dumb", "grapple"]
-
-
-## The launcher waits before it can fire again (after a release or a break).
-func reload(sec: float) -> void:
-	_fire_cooldown = maxf(_fire_cooldown, sec)
-
-
-# ─── Pulse Firing (Energy Pulse) ────────────────────────────────────────────
-
-func _fire_pulse(should_fire: bool) -> void:
-	if not should_fire:
-		return
-	if _fire_cooldown > 0.0:
-		return
-	if hardpoint.roll_misfire():
-		return
-
-	# Check power
-	if power_per_shot > 0.0:
-		if not hardpoint.owner_ship.draw_power(power_per_shot):
-			return
-
-	# Apply heat
-	hardpoint.apply_heat(heat_per_shot)
-	if hardpoint.is_overheated:
-		return
-
-	# Fire hitscan (resolves actual endpoint via hitscan_resolved signal)
-	_fire_hitscan()
-
-	# Trigger beam burst visual
-	_pulse_beam_timer = _pulse_beam_duration
-	if _beam_renderer != null:
-		var from := get_muzzle_pos()
-		var aim_dir: Vector3 = hardpoint.get_aim_direction()
-		aim_dir.y = 0.0
-		aim_dir = aim_dir.normalized()
-		var to := from + aim_dir * range_val
-		_beam_renderer.update(from, to)
-
-	if _muzzle_flash != null:
-		_muzzle_flash.play()
-
-	# Set cooldown
-	var cooldown: float = 1.0 / (fire_rate * hardpoint.get_fire_rate_multiplier())
-	_fire_cooldown = cooldown
-
-	_event_bus.weapon_fired.emit(hardpoint.owner_ship, weapon_id, get_muzzle_pos())
-
-
-# ─── Beam Firing (Energy Beam - Continuous) ───────────────────────────────────
-
-func _fire_beam(should_fire: bool, delta: float) -> void:
-	if not should_fire:
-		if _is_firing_beam and _beam_renderer != null:
-			_beam_renderer.stop()
-		_is_firing_beam = false
-		_has_beam_endpoint = false
-		if _muzzle_flash != null:
-			_muzzle_flash.stop()
-		return
-
-	if hardpoint.is_overheated:
-		if _is_firing_beam and _beam_renderer != null:
-			_beam_renderer.stop()
-		_is_firing_beam = false
-		_has_beam_endpoint = false
-		if _muzzle_flash != null:
-			_muzzle_flash.stop()
-		return
-
-	# Check power (continuous drain)
-	var power_needed := power_per_second * delta
-	if not hardpoint.owner_ship.draw_power(power_needed):
-		if _is_firing_beam and _beam_renderer != null:
-			_beam_renderer.stop()
-		_is_firing_beam = false
-		_has_beam_endpoint = false
-		if _muzzle_flash != null:
-			_muzzle_flash.stop()
-		return
-
-	# Apply heat (continuous)
-	hardpoint.apply_heat(heat_per_second * delta)
-
-	# Fire hitscan every physics tick
-	_fire_hitscan_beam(delta)
-
-	if not _is_firing_beam:
-		# Just started firing
-		_event_bus.weapon_fired.emit(hardpoint.owner_ship, weapon_id, get_muzzle_pos())
-		if _muzzle_flash != null:
-			_muzzle_flash.play()
-
-	_is_firing_beam = true
+	if hardpoint != null and hardpoint.owner_ship != null and hardpoint.owner_ship.replica:
+		GameEventBus.projectile_loaded.connect(func(ship: Node, hp_id: String, id: String) -> void:
+			if ship == hardpoint.owner_ship and hp_id == hardpoint.hardpoint_id:
+				_set_projectile(ContentRegistry.get_projectile(id)))
+	_muzzle_node = get_parent().find_child("Muzzle", true, false) as Node3D
+	_build_looks.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -281,182 +66,358 @@ func _exit_tree() -> void:
 		_beam_renderer.stop()
 
 
-# ─── Guided Missile Firing ────────────────────────────────────────────────────
-
-func _fire_guided(should_fire: bool) -> void:
-	if not should_fire:
+func _physics_process(delta: float) -> void:
+	if hardpoint == null or hardpoint.owner_ship == null or projectile == null:
 		return
+	PerformanceMonitor.begin("Weapons.update")
+	_update_beam_look(delta)
+	if not hardpoint.owner_ship.replica:
+		_update(delta)
+	PerformanceMonitor.end("Weapons.update")
+
+
+# ─── Queries ─────────────────────────────────────────────────────────────────
+
+## Useful range of the loaded projectile (m). 0: nothing to fire.
+func reach() -> float:
+	return projectile.range if projectile != null else 0.0
+
+
+## Speed of a shot that needs lead: 0 for a beam or a guided projectile.
+func shot_speed() -> float:
+	if projectile == null or projectile.movement == "instant" or projectile.guidance != "none":
+		return 0.0
+	return projectile.launch_speed if projectile.movement == "coast" else maxf(projectile.launch_speed, projectile.max_speed)
+
+
+func is_reloading() -> bool:
+	return _reload_left > 0.0
+
+
+## Rounds for the screen: the magazine, else the hold; -1: the shot uses no rounds.
+func rounds_shown() -> int:
+	if projectile == null or (def.magazine_size <= 0 and not projectile.uses_ammo):
+		return -1
+	return rounds if def.magazine_size > 0 else _in_hold()
+
+
+## The replica takes the server's state (system-netcode.md §5.1.3).
+func show_rounds(n: int, reloading: bool) -> void:
+	rounds = n
+	_reload_left = 1.0 if reloading else 0.0
+
+
+# ─── Firing ──────────────────────────────────────────────────────────────────
+
+func _update(delta: float) -> void:
+	var ship := hardpoint.owner_ship
+	var crew := delta * ship.crew_factor()   # a short crew reloads slower (system-crew_and_boarding.md §3)
 	if _fire_cooldown > 0.0:
-		return
-	if hardpoint.roll_misfire():
-		return  # Critical state misfire
+		_fire_cooldown -= crew
+	_refill(crew)
+	_spread = maxf(def.spread, _spread - def.spread_recovery * delta)
 
-	# Apply heat (launch heat only)
-	hardpoint.apply_heat(heat_per_shot)
+	var held := hardpoint.is_triggered(ship.input_fire)
+	var able := ship.system_on(&"weapons") and ship.has_power() and hardpoint.can_fire()
+	if not held:
+		_spent = false
+	if not held or not able:
+		_charge = 0.0
+	if def.fire_mode == "continuous":
+		_update_beam(held and able, delta)
+		return
+	if _burst_left > 0:   # a started burst ends by itself
+		_burst_wait -= delta
+		if not able:
+			_burst_left = 0
+		elif _burst_wait <= 0.0:
+			_burst_left = _burst_left - 1 if _shoot() else 0
+			_burst_wait += def.burst_interval
+		return
+	if not held or not able or _spent or _fire_cooldown > 0.0 or not _loaded():
+		return
+	if not _charged(delta) or hardpoint.roll_misfire() or not _shoot():
+		return
+	_fire_cooldown = 1.0 / (def.fire_rate * hardpoint.get_fire_rate_multiplier())
+	if def.fire_mode != "automatic":
+		_charge = 0.0
+	_spent = def.fire_mode == "single"
+	if def.fire_mode == "burst":
+		_burst_left = def.burst_count - 1
+		_burst_wait = def.burst_interval
+
+
+## Counts the charge time; true when it is over. A release resets it (_update).
+func _charged(delta: float) -> bool:
+	if _charge < def.charge_time:
+		_charge += delta
+	return _charge >= def.charge_time
+
+
+## One shot: energy, heat, one round, then all its pellets. False: no shot.
+func _shoot() -> bool:
+	var ship := hardpoint.owner_ship
+	if not _loaded():
+		return false
+	var power := def.shot_power * projectile.power_multiplier
+	if power > 0.0 and not ship.draw_power(power):
+		return false
+	hardpoint.apply_heat(def.shot_heat * projectile.heat_multiplier)
 	if hardpoint.is_overheated:
-		return
+		return false
+	_take_round()
+	_launch(1.0)
+	_flash_beam_timer = _BALANCE.pulse_beam_duration
+	play_muzzle_flash()
+	_spread = minf(maxf(def.spread_max, def.spread), _spread + def.spread_per_shot)
+	_event_bus.weapon_fired.emit(ship, weapon_id, get_muzzle_pos())
+	return true
 
-	# Fire guided missile!
-	_spawn_guided_projectile()
+
+## `continuous`: costs and damage are per second, one round per activation.
+func _update_beam(firing: bool, delta: float) -> void:
+	var ship := hardpoint.owner_ship
+	firing = firing and _charged(delta) and (_beam_on or _loaded())
+	if firing:
+		firing = ship.draw_power(def.shot_power * projectile.power_multiplier * delta)
+	if not firing:
+		_stop_beam()
+		return
+	hardpoint.apply_heat(def.shot_heat * projectile.heat_multiplier * delta)
+	_launch(delta)
+	if not _beam_on:
+		_beam_on = true
+		_take_round()
+		_event_bus.weapon_fired.emit(ship, weapon_id, get_muzzle_pos())
+		play_muzzle_flash()
+
+
+func _stop_beam() -> void:
+	if not _beam_on:
+		return
+	_beam_on = false
+	_beam_end = Vector3.INF
+	if _beam_renderer != null:
+		_beam_renderer.stop()
 	if _muzzle_flash != null:
-		_muzzle_flash.play()
-
-	# Set cooldown
-	var cooldown: float = 1.0 / (fire_rate * hardpoint.get_fire_rate_multiplier())
-	_fire_cooldown = cooldown
-
-	_event_bus.weapon_fired.emit(hardpoint.owner_ship, weapon_id, get_muzzle_pos())
+		_muzzle_flash.stop()
 
 
-# ─── Projectile Spawning ─────────────────────────────────────────────────────
-
-## Returns the shot velocity.
-func _spawn_dumb_projectile() -> Vector3:
-	var muzzle_pos: Vector3 = get_muzzle_pos()   # Y = muzzle height: the pool only draws from it (§5)
-	var aim_dir: Vector3 = hardpoint.get_aim_direction()
-	var inherited_vel: Vector3 = hardpoint.owner_ship.linear_velocity
-
-	# Zero Y components of the motion
-	aim_dir.y = 0.0
-	aim_dir = aim_dir.normalized()
-	inherited_vel.y = 0.0
-
-	var velocity: Vector3 = aim_dir * muzzle_speed + inherited_vel
-
-	_event_bus.request_spawn_dumb.emit(
-		muzzle_pos,
-		velocity,
-		projectile_lifetime,
-		weapon_id,
-		EntityRegistry.id_of(hardpoint.owner_ship)
-	)
-	return velocity
+func _launch(scale: float) -> void:
+	var ship := hardpoint.owner_ship
+	var owner_id := EntityRegistry.id_of(ship)
+	var from := get_muzzle_pos()   # Y = muzzle height, for looks only (weapons spec §5)
+	var aim := _off_by(_flat(hardpoint.get_aim_direction()).normalized(), _spread)
+	for i in projectile.pellet_count:
+		var velocity := DamageResolver.launch(_event_bus, projectile, from, _off_by(aim, projectile.pellet_spread),
+				ship.linear_velocity, owner_id, 0, hardpoint.hardpoint_id, scale)
+		if projectile.cable() != null:
+			_event_bus.request_tether.emit(owner_id, hardpoint.hardpoint_id, projectile.id, from, velocity)
 
 
-func _spawn_guided_projectile() -> void:
-	var muzzle_pos: Vector3 = get_muzzle_pos()
-	var aim_dir: Vector3 = hardpoint.get_aim_direction()
-	var inherited_vel: Vector3 = hardpoint.owner_ship.linear_velocity
-
-	# Zero Y components
-	muzzle_pos.y = 0.0
-	aim_dir.y = 0.0
-	aim_dir = aim_dir.normalized()
-	inherited_vel.y = 0.0
-
-	var velocity: Vector3 = aim_dir * muzzle_speed + inherited_vel
-
-	# Get guidance mode from weapon data (default to auto_lock)
-	var stats: Dictionary = _get_weapon_stats()
-	var guidance_mode: String = stats.get("guidance", "auto_lock")
-	if not hardpoint.owner_ship.has_lock():
-		guidance_mode = "track_cursor"   # no lock: the missile flies straight
-
-	# Build weapon data dictionary for the pool
-	var weapon_data := {
-		"weapon_id": weapon_id,   # DamageResolver looks the damage up by id
-		"archetype": archetype,
-		"stats": stats
-	}
-
-	_event_bus.request_spawn_guided.emit(
-		muzzle_pos,
-		velocity,
-		guidance_mode,
-		weapon_data,
-		EntityRegistry.id_of(hardpoint.owner_ship)
-	)
+## `direction` turned by a random angle inside a cone of `degrees` (full angle).
+static func _off_by(direction: Vector3, degrees: float) -> Vector3:
+	return direction if degrees <= 0.0 else direction.rotated(Vector3.UP, deg_to_rad(randf_range(-0.5, 0.5) * degrees))
 
 
-func _get_weapon_stats() -> Dictionary:
-	# Reconstruct stats dict from current properties
-	return {
-		"damage": damage,
-		"fire_rate": fire_rate,
-		"muzzle_speed": muzzle_speed,
-		"range": range_val,
-		"heat_per_shot": heat_per_shot,
-		"power_per_shot": power_per_shot,
-		"projectile_lifetime": projectile_lifetime,
-		"component_damage_ratio": component_damage_ratio,
-		"turn_rate": _BALANCE.default_missile_turn_rate,
-		"fuel": _BALANCE.default_missile_fuel,
-		"guidance": "auto_lock",
-		"lock_cone_degrees": _BALANCE.default_missile_lock_cone_degrees,
-		"blast_radius": _BALANCE.default_missile_blast_radius
-	}
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
 
 
-# ─── Hitscan Firing ──────────────────────────────────────────────────────────
+# ─── Supply (system-weapon_data.md §2.5) ─────────────────────────────────────
 
-func _fire_hitscan() -> void:
-	var muzzle_pos: Vector3 = get_muzzle_pos()
-	var aim_dir: Vector3 = hardpoint.get_aim_direction()
-
-	muzzle_pos.y = 0.0
-	aim_dir.y = 0.0
-	aim_dir = aim_dir.normalized()
-
-	_event_bus.request_fire_hitscan.emit(
-		muzzle_pos,
-		aim_dir,
-		range_val,
-		weapon_id,
-		EntityRegistry.id_of(hardpoint.owner_ship),
-		hardpoint.hardpoint_id
-	)
+## A round is ready and the launcher is free.
+func _loaded() -> bool:
+	if tethered or is_reloading():
+		return false
+	return rounds > 0 if def.magazine_size > 0 else (not projectile.uses_ammo or _in_hold() > 0)
 
 
-func _fire_hitscan_beam(_delta: float) -> void:
-	var muzzle_pos: Vector3 = get_muzzle_pos()
-	var aim_dir: Vector3 = hardpoint.get_aim_direction()
-
-	muzzle_pos.y = 0.0
-	aim_dir.y = 0.0
-	aim_dir = aim_dir.normalized()
-
-	# Beam applies damage per second - the hitscan damage is per second value
-	_event_bus.request_fire_hitscan.emit(
-		muzzle_pos,
-		aim_dir,
-		range_val,
-		weapon_id,
-		EntityRegistry.id_of(hardpoint.owner_ship),
-		hardpoint.hardpoint_id
-	)
+func _in_hold() -> int:
+	return int(hardpoint.owner_ship.cargo.get(projectile.id, 0))
 
 
-# ─── Hitscan Response ────────────────────────────────────────────────────────
+func _take_round() -> void:
+	if def.magazine_size > 0:
+		rounds -= 1
+	elif projectile.uses_ammo:
+		hardpoint.owner_ship.add_cargo(projectile.id, -1)
 
-func _on_hitscan_resolved(_origin: Vector3, end: Vector3, hit: bool,
-						  w_id: String, owner_id: int, hp_id: String) -> void:
-	if hardpoint == null or hardpoint.owner_ship == null:
+
+func _refill(delta: float) -> void:
+	if _reload_left > 0.0:
+		_reload_left -= delta
+		if _reload_left <= 0.0:
+			_end_reload()
+	elif def.magazine_size > 0 and rounds < def.magazine_size:
+		if def.refill_type == "recharge":
+			_recharge += def.recharge_rate * delta
+			if _recharge >= 1.0:
+				_recharge -= 1.0
+				_fill(1)
+		elif rounds <= 0 and (not projectile.uses_ammo or _in_hold() > 0):
+			_reload_left = def.reload_time
+
+
+func _end_reload() -> void:
+	_reload_left = 0.0
+	if _next != null:
+		_set_projectile(_next)
+		_next = null
+		_event_bus.projectile_loaded.emit(hardpoint.owner_ship, hardpoint.hardpoint_id, projectile.id)
+	if def.magazine_size > 0:
+		_fill(def.magazine_size - rounds)
+
+
+func _fill(count: int) -> void:
+	if projectile.uses_ammo:
+		count = mini(count, _in_hold())
+		if count > 0:
+			hardpoint.owner_ship.add_cargo(projectile.id, -count)
+	rounds += maxi(count, 0)
+
+
+## Starts the change to `id`, or a manual reload for the loaded one. The caller checked def.accepts(id).
+func load_projectile(id: String) -> void:
+	var wanted := _next if _next != null else projectile
+	if id == wanted.id:
+		if _next == null and def.refill_type == "reload" and rounds < def.magazine_size and not is_reloading():
+			_reload_left = def.reload_time
 		return
-	if owner_id != EntityRegistry.id_of(hardpoint.owner_ship):
+	_stop_beam()
+	_burst_left = 0
+	var ship := hardpoint.owner_ship
+	if projectile.uses_ammo and rounds > 0:   # back to the hold, as many as fit
+		var free := maxf(ship.cargo_volume - Cargo.volume(ship.cargo, ContentRegistry.goods), 0.0)
+		ship.add_cargo(projectile.id, mini(rounds, int(free / projectile.volume)) if projectile.volume > 0.0 else rounds)
+	rounds = 0
+	_next = ContentRegistry.get_projectile(id)
+	_reload_left = def.reload_time
+
+
+## The launcher waits its reload time before it can fire again (TetherService: a release or a break).
+func reload() -> void:
+	_fire_cooldown = maxf(_fire_cooldown, def.reload_time)
+
+
+## The weapon values changed: a module was switched in flight. The loaded projectile stays when it still fits.
+func apply_def(weapon: WeaponDefinition) -> void:
+	_stop_beam()
+	_burst_left = 0
+	def = weapon
+	_spread = maxf(_spread, def.spread)
+	if projectile != null and not def.accepts(projectile.id):
+		_set_projectile(ContentRegistry.get_projectile(def.default_projectile))
+	var extra := rounds - def.magazine_size
+	if extra > 0:
+		rounds = def.magazine_size
+		if projectile != null and projectile.uses_ammo and not hardpoint.owner_ship.replica:
+			hardpoint.owner_ship.add_cargo(projectile.id, extra)
+
+
+## Saved with the ship (ShipTransfer).
+func supply() -> Dictionary:
+	return {} if projectile == null else {"projectile": projectile.id, "rounds": rounds}
+
+
+func restore_supply(s: Dictionary) -> void:
+	if projectile != null and s.get("projectile", "") == projectile.id:
+		rounds = mini(int(s["rounds"]), def.magazine_size)
+
+
+# ─── Looks ───────────────────────────────────────────────────────────────────
+
+func _set_projectile(p: ProjectileDefinition) -> void:
+	if p == null:
 		return
-	if w_id != weapon_id:
+	projectile = p
+	_build_looks()
+
+
+## Muzzle flash, beam and fire sound of the loaded projectile. Slots: EffectsUtils.resolve_slot.
+func _build_looks() -> void:
+	for old: Node in [_muzzle_flash, _beam_renderer, _sound]:
+		if old != null:
+			if old.has_method(&"stop"):
+				old.call(&"stop")
+			old.get_parent().remove_child(old)
+			old.queue_free()
+	_muzzle_flash = null
+	_beam_renderer = null
+	_sound = null
+	if projectile == null:
 		return
-	if hp_id != hardpoint.hardpoint_id:
+	var model := get_parent()
+	var slot := EffectsUtils.resolve_slot(projectile.muzzle_flash)
+	_muzzle_flash = MuzzleFlashPlayer.new()
+	_muzzle_flash.name = "MuzzleFlashPlayer"
+	_muzzle_flash.effect_id = slot[0]
+	_muzzle_flash.effect_params = slot[1]
+	_muzzle_flash.sustained = slot[1].get("sustained", false)
+	model.add_child(_muzzle_flash)
+	if projectile.movement == "instant":
+		slot = EffectsUtils.resolve_slot(projectile.beam)
+		var look: Dictionary = slot[1]
+		_beam_renderer = BeamRenderer.new()
+		_beam_renderer.name = "BeamRenderer"
+		_beam_renderer.effect_id = slot[0]
+		# Color, width and flicker must be set before add_child() (BeamRenderer builds in _ready).
+		if look.has("color"):
+			_beam_renderer.set_color_override(look["color"])
+		if look.has("width"):
+			_beam_renderer.set_width_scale(float(look["width"]))
+		if look.has("flicker_hz"):
+			_beam_renderer.flicker_hz = float(look["flicker_hz"])
+		if look.has("flicker_intensity"):
+			_beam_renderer.flicker_intensity = float(look["flicker_intensity"])
+		model.add_child(_beam_renderer)
+		if look.has("linger"):
+			_beam_renderer.set_visual_params(float(look["linger"]))
+	if projectile.fire_sound != null:
+		_sound = AudioStreamPlayer3D.new()
+		_sound.stream = projectile.fire_sound
+		model.add_child(_sound)
+
+
+func _update_beam_look(delta: float) -> void:
+	if _beam_renderer == null or not (_beam_on or _flash_beam_timer > 0.0):
 		return
-	_last_beam_endpoint = end
-	_has_beam_endpoint = true
-	if hardpoint.owner_ship.get(&"replica") == true:
-		# Client replica (system-netcode.md §5.3): draw the server's shot. A beam's
-		# per-tick events keep the timer up while it fires. A pulse flashes per shot, a
-		# beam once when it starts (system-netcode.md §5.3, Q7).
-		if archetype == "energy_pulse" or _pulse_beam_timer <= 0.0:
+	var from := get_muzzle_pos()
+	var to := _beam_end if _beam_end != Vector3.INF else \
+			from + _flat(hardpoint.get_aim_direction()).normalized() * projectile.range
+	_beam_renderer.update(from, to)
+	if _beam_on:
+		return
+	_flash_beam_timer -= delta
+	if _flash_beam_timer <= 0.0:
+		_beam_renderer.stop()
+		_beam_end = Vector3.INF
+		if hardpoint.owner_ship.replica and _muzzle_flash != null:
+			_muzzle_flash.stop()   # a replica's sustained flash ends with its beam
+
+
+func _on_hitscan_resolved(_origin: Vector3, end: Vector3, hit: bool, projectile_id: String, owner_id: int, hp_id: String,
+		_scale: float) -> void:
+	if projectile == null or hardpoint == null or hp_id != hardpoint.hardpoint_id or projectile_id != projectile.id \
+			or owner_id != EntityRegistry.id_of(hardpoint.owner_ship):
+		return
+	_beam_end = end
+	if hardpoint.owner_ship.replica:
+		# Draw the server's shot (system-netcode.md §5.3): a pulse flashes per shot, a beam once when it
+		# starts; its per-tick events keep the timer up.
+		if def.fire_mode != "continuous" or _flash_beam_timer <= 0.0:
 			play_muzzle_flash()
-		_pulse_beam_timer = _pulse_beam_duration
+		_flash_beam_timer = _BALANCE.pulse_beam_duration
 	if hit and _beam_renderer != null:
 		_beam_renderer.trigger_hit_flash()
 
 
-# ─── Helpers ─────────────────────────────────────────────────────────────────
-
-## Replica fire events (system-netcode.md §5.3) play the flash without firing.
+## Flash and sound of one shot; also for replica fire events (system-netcode.md §5.3).
 func play_muzzle_flash() -> void:
 	if _muzzle_flash != null:
 		_muzzle_flash.play()
+	if _sound != null:
+		_sound.play()
 
 
 func get_muzzle_pos() -> Vector3:
@@ -466,22 +427,3 @@ func get_muzzle_pos() -> Vector3:
 	if model == null:
 		return Vector3.ZERO
 	return model.global_position + (-model.global_transform.basis.z * 0.5)
-
-
-# ─── Assembly Initialization ─────────────────────────────────────────────────
-
-func initialize_from_data(weapon_data: WeaponDefinition) -> void:
-	archetype = weapon_data.archetype
-
-	var stats: Dictionary = weapon_data.stats as Dictionary
-	damage = stats.get("damage", 0.0)
-	damage_per_second = stats.get("damage_per_second", 0.0)
-	fire_rate = stats.get("fire_rate", 1.0)
-	muzzle_speed = stats.get("muzzle_speed", 600.0)
-	range_val = stats.get("range", 500.0)
-	heat_per_shot = stats.get("heat_per_shot", 0.0)
-	heat_per_second = stats.get("heat_per_second", 0.0)
-	power_per_shot = stats.get("power_per_shot", 0.0)
-	power_per_second = stats.get("power_per_second", 0.0)
-	projectile_lifetime = stats.get("projectile_lifetime", _BALANCE.default_projectile_lifetime)
-	component_damage_ratio = stats.get("component_damage_ratio", _BALANCE.default_component_damage_ratio)

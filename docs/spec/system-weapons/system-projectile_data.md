@@ -1,6 +1,6 @@
 # Projectile data
 
-**Status: DRAFT, 2026-12-29. Not approved. Not built. Do not write code from this spec before the user approves it.**
+**Status: APPROVED for build, 2026-12-29 (user). BUILT, phase 1 (2026-12-29).**
 Parent: `system-weapons_and_projectiles.md`. Related: `system-weapon_data.md`, `system-guided_missiles.md`.
 
 ## 1. Scope
@@ -98,6 +98,32 @@ Look, trail, muzzle flash, fire sound. The muzzle flash and fire sound are proje
 - Each damage type file has one multiplier per surface: today `vs_shields` and `vs_hull`, new `vs_rock` and `vs_systems`. `vs_systems` is the disruption added per point of damage, and applies only with no shield up (EMP: 0.01). Disruption goes to all systems. A `target_system` value on `damage` is a later idea. A mining damage type is strong against rock and weak against ships.
 - Each asteroid has a `hardness` tier. It gives ore only if `mine_tier` is equal or higher. A module can raise `mine_tier`.
 
+## 9a. Build rules (phase 1, 2026-12-29)
+
+These rules fill the gaps of §2 to §9. Code: `core/resources/ProjectileDefinition.gd`, `ProjectileTrigger.gd`, `ProjectileResult.gd`, `CableData.gd`, `SurfaceData.gd`.
+
+- **Files:** `content/projectiles/<id>/projectile.tres`, `data/surfaces/<id>.tres`, `data/damage_types/<id>.tres`.
+- **`range` (deviation):** for `coast` and `thrust` it is the useful range that the AI and the screen use. It does not end the projectile. Reason: AI ships need a distance to engage, and the life of a shell is longer than its useful range today.
+- **Surface of an object:** active shield, then `shield`. A rock that is not a wreck or a structure, then `rock`. Else `hull`. `projectile` is the surface of another projectile.
+- **End of a flight:** an impact ends the projectile unless its results have `reflect` or `pierce`. `attach` with a `cable` gives the hook to `TetherService`. `attach` without a cable keeps a record on the object: its `time` and `interval` triggers then count from the attach. Nothing draws such a projectile yet, and it cannot be shot down.
+- **`damage`** hits only the object of the trigger. **`explode`** gives the full `amount` to each object in `radius`, also to the launcher and to projectiles. It has no falloff.
+- **`spawn`:** `projectile`, `count`, `spread` (degrees around the flight direction). A child keeps the speed of a parent in flight. A child of an impact starts at the surface and leaves it. `spawn_depth_max` in `GameplayBalance` is the fixed depth.
+- **`effect`:** a composite id, a scale and a sound. No id: the default effect of the surface.
+- **`continuous` weapon:** `amount` and `mine_rate` are per second.
+- **`proximity`:** a ship of another faction, or a projectile when `hits_projectiles` is on. It fires one time per projectile.
+- **Projectile against projectile:** a shot meets a projectile inside the sum of both `hit_radius` values. The damage is the attacker's `impact` damage times the target's `damage_multipliers`. A shot does not hit projectiles of its own owner or faction.
+- **`target` guidance:** ships have no selected target yet. The projectile takes the ship of another faction nearest to its flight direction in `lock_cone`. `cursor` follows the aim point of the launching ship.
+- **`jam_resistance`:** one roll per projectile, when the launcher had no sensor lock or at the first hostile jammer in range. A failed roll ends the guidance.
+- **`lost_target`:** a projectile that never had a target flies straight. `reacquire` looks again at a fixed interval.
+- **Push on a hit:** mass × relative speed as a force for one physics tick. The converted projectiles have mass 0 and `impact_force` 0, so nothing changes today.
+- **`reflect` of a `coast` shot:** the shot ends at the surface and a new one starts there with the mirrored velocity. It uses the approved spawn lines of `ProjectileManager`.
+- **`mine` and `damage` in one trigger:** a rock that still has ore takes no `damage` from that trigger, also when it is too hard (`../system-mining/system-mining.md` §5: a mining beam does not damage ore). A rock with no ore takes it.
+- **`mine_tier` below `hardness`:** no ore, and the screen shows the needed tier (user, 2026-12-29). `data/mining_config.tres` gives the hardness per asteroid type; `look.hardness` overrides it.
+- **`signature`** is stored. Nothing reads it yet.
+- **Test data:** a file with `test_data = true` has placeholder numbers, price 0 and no shop.
+
+Systems protocol: more conditions, results, surfaces and damage types will come, so all are data (first use: the converted weapons). The two pools, `DamageResolver` and `TetherService` existed already and are extended.
+
 ## 10. Examples
 
 - **Grapple:** `impact shield`: effect, reflect. `impact hull` and `impact rock`: effect, attach.
@@ -106,7 +132,6 @@ Look, trail, muzzle flash, fire sound. The muzzle flash and fire sound are proje
 
 ## 11. Open
 
-- A beam or hook with `mine_tier` below `hardness`: no ore and show the needed tier (suggested), or a slow rate.
 - Whether nanite equipment of the Null shares one supply.
 - The ship take-over, decoys and nanite clouds are not designed here.
 

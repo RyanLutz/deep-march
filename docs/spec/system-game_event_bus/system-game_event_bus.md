@@ -70,7 +70,9 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 |---|---|---|
 | `projectile_hit` | I+M | |
 | `projectile_impact` | I | Server only (DamageResolver) |
-| `missile_detonated` | I+M | |
+| `projectile_triggered` | I | Server only (DamageResolver) |
+| `missile_launched` | I | Server only (SnapshotServer) |
+| `projectile_loaded` | I+M | Replica WeaponComponent |
 | `ship_destroyed` | I+M | |
 | `weapon_fired` | I+M | Reserved listener (Audio). Client projectile visuals use the fire events (`request_spawn_*`, `hitscan_resolved`, `system-netcode.md`) |
 | `hardpoint_state_changed` | I+M | Reserved: hardpoint damage not built (todo, D-4) |
@@ -178,6 +180,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `site_discovered` | I | `peer_id, location_id, site_key, discover_xp`; server `DiscoveryService` (S4, `system-sites.md` §6). No listener yet (experience is not designed) |
 | `ore_mined` | I+M | `ship, body, good, units_left`; server `DamageResolver`, one per ore unit (`system-mining.md` §5) → `PlayerState` (units of replica bodies) |
 | `mining_hold_full` | I+M(owner) | `ship`; server `DamageResolver`, at most once per second → `PilotHUD` toast HOLD FULL |
+| `mining_too_hard` | I+M(owner) | `ship, hardness`; server `DamageResolver`, at most once per second → `PilotHUD` toast with the needed tier |
 | `resource_dropped` | I | `position, good, units, site_key`; server `SiteBody` on destruction (`system-sites_natural.md` §3). No listener yet |
 | `site_discovered` | G (owner) | Same args; `DiscoveryService` → the discovering peer only (`Session.client_emit`) → `PlayerState` (visible set), client `LocationManager` (builds a discovered station in the replica). Build 10: also to a group member or manual share target with `discover_xp` 0 |
 | `loadout_changed` | I+M(owner) | Reserved (station and loadout) |
@@ -222,9 +225,11 @@ Argument contracts for these signals are in `system-locations/system-warp_transi
 
 | Signal | Args | Emitted By | Listened By |
 |---|---|---|---|
-| `projectile_hit` | `position: Vector3, normal: Vector3, surface_type: String` | ProjectileManager, GuidedProjectilePool | EffectsService |
-| `projectile_impact` | `position: Vector3, weapon_id: String, owner_id: int, target: Node` | ProjectileManager, GuidedProjectilePool | DamageResolver (sole subscriber per instance) |
-| `missile_detonated` | `position: Vector3, explosion_id: String` | GuidedProjectilePool | EffectsService |
+| `projectile_hit` | `position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String` | DamageResolver (`effect` result) | EffectsService |
+| `projectile_impact` | `position: Vector3, projectile_id: String, owner_id: int, target: Node, normal: Vector3, velocity: Vector3, scale: float, depth: int` | ProjectileManager, GuidedProjectilePool | DamageResolver, TetherService (hooks) |
+| `projectile_triggered` | `position: Vector3, projectile_id: String, trigger: int, owner_id: int, target: Node, velocity: Vector3, depth: int` | ProjectileManager, GuidedProjectilePool | DamageResolver |
+| `missile_launched` | `missile: Node` | GuidedProjectilePool | SnapshotServer |
+| `projectile_loaded` | `ship: Node, hardpoint_id: String, projectile_id: String` | WeaponComponent (server) | WeaponComponent (replica) |
 | `ship_destroyed` | `ship: Node, position: Vector3, faction: String` | DamageResolver (hull 0), LocationBoundary (loss beyond the edge) | EffectsService, SelectionState, Session (fleet layer: EscortQueue, StanceController), future: Audio |
 | `weapon_fired` | `ship: Node, weapon_id: String, position: Vector3` | WeaponComponent | Reserved: future Audio |
 | `hardpoint_state_changed` | `ship: Node, hardpoint_id: String, new_state: String` | HardpointComponent (not emitted in play: hardpoint damage not built, todo) | Future: Ship (capability update), UI |
@@ -241,9 +246,7 @@ Argument contracts for these signals are in `system-locations/system-warp_transi
 
 **`hardpoint_state_changed` — `new_state` values:** `"nominal"`, `"damaged"`, `"critical"`, `"destroyed"`
 
-**`projectile_hit` — note:** Emitted after `projectile_impact` for the same hit (damage is applied by DamageResolver on `projectile_impact`). Listeners use this for VFX and audio only. `surface_type` values: `"hull"`, `"shield"`.
-
-**`missile_detonated` — `explosion_id` note:** References a `content/effects/composites/` explosion composite. EffectsService resolves it via `ContentRegistry.get_composite()` and fires the layered explosion.
+**`projectile_hit` — note:** for looks and sound only. `effect_id` names a composite; `scale` multiplies it. The sound is not played yet.
 
 **`effect_requested` — note:** Generic world-space one-shot request — the general entry point for effects without a dedicated signal. `effect_id` names a composite under `content/effects/composites/`; `params` carries any of the composite's `dynamic_params` values. Consumed by EffectsService. See [`system-vfx/system-effects.md`](../system-vfx/system-effects.md).
 
@@ -256,10 +259,10 @@ receiver directly. The receiver owns the behavior; the sender owns the trigger.
 
 | Signal | Args | Emitted By | Listened By |
 |---|---|---|---|
-| `request_spawn_dumb` | `position: Vector3, velocity: Vector3, lifetime: float, weapon_id: String, owner_id: int` | WeaponComponent | ProjectileManager, SnapshotServer (fire event) |
-| `request_fire_hitscan` | `origin: Vector3, direction: Vector3, range_val: float, weapon_id: String, owner_id: int, hardpoint_id: String` | WeaponComponent | ProjectileManager |
-| `hitscan_resolved` | `origin: Vector3, end: Vector3, hit: bool, weapon_id: String, owner_id: int, hardpoint_id: String` | ProjectileManager | WeaponComponent (beam / pulse visual), SnapshotServer (fire event) |
-| `request_spawn_guided` | `position: Vector3, velocity: Vector3, guidance_mode: String, weapon_data: Dictionary, owner_id: int` | WeaponComponent | GuidedProjectilePool, SnapshotServer (fire event) |
+| `request_spawn_dumb` | `position: Vector3, velocity: Vector3, depth: int, projectile_id: String, owner_id: int` | DamageResolver.launch (WeaponComponent, `spawn` result) | ProjectileManager, SnapshotServer (fire event) |
+| `request_fire_hitscan` | `origin: Vector3, direction: Vector3, range_val: float, projectile_id: String, owner_id: int, hardpoint_id: String, scale: float, depth: int` | DamageResolver.launch | ProjectileManager |
+| `hitscan_resolved` | `origin: Vector3, end: Vector3, hit: bool, projectile_id: String, owner_id: int, hardpoint_id: String, scale: float` | ProjectileManager | WeaponComponent (beam visual), TetherService (cable cut), SnapshotServer (fire event) |
+| `request_spawn_guided` | `position: Vector3, ship_velocity: Vector3, depth: int, projectile_id: String, owner_id: int, heading: Vector3` | DamageResolver.launch | GuidedProjectilePool, SnapshotServer (fire event: flash only) |
 
 On a client, `SnapshotServer` fire events re-emit `request_spawn_*` / `hitscan_resolved`
 in the replica instance for visuals only (`system-netcode.md`).
@@ -349,7 +352,7 @@ the relative scale of the explosion. `1.0` for a ship death or large asteroid.
 
 **`explosion_triggered` — VFX is decoupled:** Explosion *visuals* are not spawned from
 this signal, to avoid double-spawning. Each source emits its own dedicated VFX request
-alongside `explosion_triggered`: missiles emit `missile_detonated` (explicit effect id),
+alongside `explosion_triggered`: projectiles emit `projectile_hit` (`effect` result),
 and asteroids emit `effect_requested("explosion_<tier>", …)`. Both are consumed by
 EffectsService.
 

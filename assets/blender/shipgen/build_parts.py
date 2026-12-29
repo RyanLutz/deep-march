@@ -51,7 +51,7 @@ def write_class_data(path, hardpoints, kit, part_stats):
             lines[i] = "part_stats = " + json.dumps(part_stats) + "\nkit = " + json.dumps(kit)
         elif key == "default_loadout":
             load = json.loads(line.split(" = ", 1)[1])
-            load["weapons"] = {k: "autocannon_light" for k in ids}
+            load["weapons"] = {k: "autocannon-small" for k in ids}
             load["fire_groups"] = {k: [1] for k in ids}
             lines[i] = "default_loadout = " + json.dumps(load)
         elif key == "variants":
