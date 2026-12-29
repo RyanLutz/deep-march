@@ -134,6 +134,10 @@ formation and the ships smoothly onto it (`turn_sec` for 180°). The
 camera height frames the formation: `max(camera_min_height, (max offset + camera_ship_radius) ×
 camera_frame_factor)`.
 
+The streak field is sized for the framing camera. Its positions and sizes scale with the camera
+height over the framing height, so it fills the screen the same way during both camera blends at
+any pilot zoom (bug fix, 2026-12-28).
+
 **Cut, no fade (user decision 2026-11-30).** The view starts and ends with a hard cut
 (`fade_in_sec` and `streak_arrival_fade_sec` are 0; values above 0 fade again). The cut is hidden
 by matching the camera: at `begin` the view reads the shown camera pose relative to its ground

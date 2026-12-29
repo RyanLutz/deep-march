@@ -265,9 +265,13 @@ func _update(delta: float) -> void:
 	var look := Basis.looking_at(dir if dir.length() > 0.5 else Vector3.FORWARD, Vector3.UP)
 	var b := Basis(look.x * _cfg.streak_width, look.y, look.z * length)
 	_mat.set_shader_parameter("energy", _cfg.streak_energy * smoothstep(0.0, maxf(_cfg.streak_dim_speed, 0.001), speed))
+	# The field is sized for the framing camera. Scale it with the camera height, so it fills the
+	# screen the same way during the blends from and to a high pilot zoom (§2.2).
+	var zoom := _cam.position.y / maxf(_frame_pose.origin.y, 0.001)
+	b = Basis(b.x * zoom, b.y * zoom, b.z * zoom)
 	for i in _streaks.size():
 		var p := _streaks[i] + step
 		p.x = wrapf(p.x, -_half, _half)
 		p.z = wrapf(p.z, -_half, _half)
 		_streaks[i] = p
-		_mm.set_instance_transform(i, Transform3D(b, p))
+		_mm.set_instance_transform(i, Transform3D(b, p * zoom))
