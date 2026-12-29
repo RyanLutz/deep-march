@@ -24,6 +24,9 @@ ships = Array[Dictionary]([{
 }, {
 "ship_class": "civic_sovereign",
 "variant": "civic_sovereign_a"
+}, {
+"ship_class": "civic_liner",
+"variant": "civic_liner_a"
 }])
 ai_profile = "trader"
 station_dwell_sec = 20.0

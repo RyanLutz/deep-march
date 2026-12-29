@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ShipDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ship_class = "civic_liner"
+display_name = "Heavy Liner"
+class_type = "frigate"
+size_class = &"frigate"
+base_value = 42000
+description = "Civic Transit Union heavy liner: two passenger decks and five engines. Unarmed."
+base_stats = {"cargo_volume": 150, "hp": 200, "mass": 1800, "max_speed": 220, "linear_drag": 0.6, "angular_drag": 3, "steering_brake": 0.5, "alignment_drag_base": 0.3, "thruster_force": 260000, "torque_thrust_ratio": 0.28, "gyration_radius": 1.6, "max_torque": 16000, "power_capacity": 380, "power_regen": 60}
+part_stats = {"hull_A01": {"kind": "luxury", "tier": 1, "hp": 230, "mass": 1250, "power_draw": 8, "price": 18000, "steering_brake": 0.05, "alignment_drag_base": 0.04, "module_slots": [{"id": "hull_shield", "categories": ["shield"], "size": "medium"}, {"id": "hull_utility", "categories": ["utility"], "size": "medium"}]}, "deck_A01": {"kind": "luxury", "tier": 1, "hp": 70, "mass": 380, "power_draw": 6, "price": 7500, "power_regen": 4, "module_slots": [{"id": "promenade_utility", "categories": ["utility"], "size": "medium"}]}, "engine_A01": {"kind": "luxury", "tier": 1, "hp": 100, "mass": 760, "power_draw": 14, "price": 11000, "thruster_force": 28000, "power_regen": 6, "module_slots": [{"id": "engine_boost", "categories": ["boost"], "size": "medium"}]}, "pod_L_A01": {"kind": "cruise", "tier": 1, "hp": 40, "mass": 180, "power_draw": 3.0, "price": 2500, "cargo_volume": 30, "module_slots": [{"id": "gallery_cargo", "categories": ["cargo"], "size": "medium"}]}, "pod_R_A01": {"kind": "cruise", "tier": 1, "hp": 40, "mass": 180, "power_draw": 3.0, "price": 2500, "cargo_volume": 30}}
+core_size = "large"
+hardpoint_types = {}
+turret_arcs = {}
+default_loadout = {"weapons": {}, "fire_groups": {}, "core": "core_civic_large", "modules": {"hull_shield": "shield_standard"}}
+kit = {"parts_file": "kit.blend", "centre": true, "slots": [{"parts": {"hull": "hull_%s"}, "ids": ["A01"]}, {"parts": {"deck": "deck_%s"}, "ids": ["A01"]}, {"parts": {"engine": "engine_%s"}, "ids": ["A01"]}, {"parts": {"pod_l": "pod_L_%s", "pod_r": "pod_R_%s"}, "ids": ["A01"]}], "joins": [["deck", "hull", "Mount_deck", "Mount_hull"], ["engine", "hull", "Mount_engine", "Mount_hull"], ["pod_r", "hull", "Mount_pod_r", "Mount_hull"], ["pod_l", "hull", "Mount_pod_l", "Mount_hull"]]}
+variants = {"civic_liner_a": {"display_name": "Heavy Liner", "rarity": "uncommon", "kit_id": "kit:A01-A01-A01-A01"}}
+assets = {}
+effects = {"explosion": {"id": "explosion", "scale": 2.0}, "shield_hit": "shield_ripple"}
