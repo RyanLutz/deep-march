@@ -4809,3 +4809,9 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 - Saved state: register row "Crew per ship" (built in memory, save not built). Spec updated: yes.
 - Signals: crew_changed, request_board, request_board_recall, boarding_started / round / ended, request_boarding_outcome, ship_captured, request_crew / crew_requested. SIGNAL_CATALOG updated. Spec updated: yes.
 - Motion lines: none new.
+
+**2026-12-28 pilots:** user wants pilot skill levels (reaction, aim error, fire control, evasion, tool timing), one pilot per ship, and the AI commander as an entity in a real ship whose loss can make the group chaotic or flee. Draft spec `docs/spec/system-ai/system-pilots.md`, not approved. Spec updated: yes.
+
+**2026-12-28 pilots 2:** commander is usually the flagship; only a very good scanner tells for sure. A pilot is one of the crew count, a named NPC that can move between ships. Spec updated: yes.
+
+**2026-12-28 pilots approved:** user approved `system-pilots.md`; build P1 to P4. Spec updated: yes.
