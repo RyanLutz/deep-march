@@ -5,6 +5,10 @@ Parent: `system-weapons_and_projectiles.md` (§8, §9). Related: `../system-phys
 
 Items marked **(proposed)** are Claude's choices. The user has not confirmed them. Feel and tuning decisions are in §14.
 
+> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
+>
+> - This draft must use the data in `../system-weapons/system-projectile_data.md`: guidance, `jam_resistance`, triggers and defense are projectile fields. A missile has no weapon-side stats dictionary.
+
 ## 1. Goal
 
 The user rejected the lines that move guided missiles without force (2026-12-25): "No I want physics for missiles."

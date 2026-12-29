@@ -1,6 +1,10 @@
 # Weapons — Damage Resolution Pipeline
 *Tier 3 · Implementation Spec*
 
+> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
+>
+> - A damage result has `amount` and damage type. The type has one multiplier per surface (shield, hull, rock) and `vs_systems` (`../system-weapons/system-projectile_data.md` §9). `component_damage_ratio` is not part of the new data.
+
 ## Overview
 
 The damage resolution pipeline is the system that converts a raw projectile hit into

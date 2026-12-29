@@ -2,6 +2,14 @@
 
 **Status: phases L1 to L3 built (user approved, L3 on 2026-12-24). L4, L5, the SHIPYARD tab is not built. The in-flight menu is built (2026-12-24). Open points in §12. Changed 2026-12-24 (decision 1): ship holds keep items too (built 2026-12-24).**
 
+> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
+>
+> - Fit power is removed (decisions 2 and 7, §3, §5, §6 rule 4, §9). One energy supply: the core makes it, the capacitor stores it, parts and modules that are on draw a constant amount. Empty: weapons cannot fire, modules stop. New draw values for parts and modules are open.
+> - Modules and module slots lose `size` and use `tier`. The slot's module type, given by the ship part, restricts the fit. Core size is not discussed.
+> - Weapons have `module_slots` and weapon modules (`../system-weapons/system-weapon_data.md` §2.8, §3).
+> - Weapon `size` becomes a finer scale; hardpoints use the same scale.
+> - Ammunition is a hold item (`../system-weapons/system-weapon_data.md` §2.5).
+
 ## 1. Overview
 
 A player buys parts, cores, weapons and modules at stations, keeps spare ones in station storage or in ship holds, and fits them to ships. Adding a weapon or module is adding a content folder; only a new kind of active ability needs code.

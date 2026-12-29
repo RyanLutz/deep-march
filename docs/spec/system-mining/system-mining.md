@@ -4,6 +4,10 @@
 
 Items marked **(proposed)** are Claude's choices. The user has not confirmed them.
 
+> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
+>
+> - Mining is a `mine` result with `mine_rate` and `mine_tier`; asteroids get a `hardness` tier. `rock` is a surface with its own damage multiplier. `mine_units_per_sec` is replaced (`../system-weapons/system-projectile_data.md` §5, §9).
+
 ## 1. Goal
 
 A Civic Transit Union player can do the full loop in play:

@@ -1,6 +1,16 @@
 # Weapons & Projectiles System
 *Tier 2 — System Spec. No code. No internal variable names.*
 
+> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
+>
+> - New data: `system-weapon_data.md`, `system-projectile_data.md` (both drafts).
+> - §1, §6 archetypes: removed. A weapon has no type; the projectile sets movement, guidance and triggers.
+> - §4 resource model: typed weapon and projectile files; no `stats` dictionary, no `weapon_id`, no `archetype`.
+> - §7 power: one energy supply; a weapon has only `shot_power` and `shot_heat`.
+> - §8, §9, §10: blast, pellets, pierce, reflect and attach are projectile triggers.
+> - §11: damage types gain `vs_rock` and `vs_systems`; a mining type is added.
+> - §5 hardpoints and built-in turrets: unchanged, except that the `size` scale becomes finer (values open).
+
 ---
 
 ## 1. Overview

@@ -4822,3 +4822,6 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 
 ## 2026-12-29 Thrust directions
 - User: forward thrust is by far the strongest; hard values per direction in ship or part data (the 4x was an example). Added `reverse_thrust`, `left_thrust`, `right_thrust`; start values by ship role (`shipgen/thrust.py`). Spec updated: yes.
+
+## 2026-12-29 Weapons and projectiles redesign
+- User: weapon = how and when a shot starts; projectile = all after that (data, triggers). One energy supply (fit power was an oversight). No module sizes; tiers and module types. Tractor beam is a ship module. Drafts: `system-weapon_data.md`, `system-projectile_data.md`, `system-weapon_lab.md`. Old specs marked with change notes. Order: specs, system code, weapon lab, balance. Spec updated: yes (not built).

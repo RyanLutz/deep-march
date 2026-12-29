@@ -6,6 +6,12 @@ Related: `system-weapons_and_projectiles.md`, `phase-damage_resolution.md`, `sys
 
 Items marked **(proposal)** were Claude's choice. The user approved them on 2026-12-26.
 
+> **Changed 2026-12-29 (user). Not built: the code still does what this spec says below.** Where they differ, the new rule wins.
+>
+> - The tractor beam is a ship module, not a weapon on a hardpoint. It acts on the ship's selected target, with no cursor aim (§1 rule 6, §7, §8).
+> - The grapple stays a weapon. Its hook is a projectile: `impact shield` reflects, `impact hull` and `impact rock` attach (`../system-weapons/system-projectile_data.md` §10).
+> - Disruption becomes a damage type through `vs_systems`; `disruption_per_hit` is removed (§4, `../system-weapons/system-projectile_data.md` §9). The per-system disruption of §3 is unchanged.
+
 ## 1. User decisions (2026-12-26)
 
 1. Grapple and tractor beam are similar tools with similar uses, but they are different.
