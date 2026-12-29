@@ -33,6 +33,6 @@ glow_color = Color(0.82, 0.9, 1, 1)
 glow_strength = 1.0
 engine_color = Color(0.55, 0.8, 1, 1)
 culture = "civilian"
-name_vocabulary = {}
+name_vocabulary = {"pilot": ["Anika Sol", "Benno Kraft", "Celia Ruiz", "Dario Venn", "Edda Holm", "Femi Ade", "Greta Lowe", "Hugo Sato"]}
 stances = {"pirate": "hostile"}
 doctrines = {"military": "ctu_patrol", "trade": "ctu_convoy"}

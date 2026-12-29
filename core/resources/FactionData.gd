@@ -34,6 +34,10 @@ static func has_black_market(faction_id: String) -> bool:
 @export var stances: Dictionary = {}
 ## Group type (a traffic type id, or "raid") → doctrine id (content/doctrines).
 @export var doctrines: Dictionary = {}
+## Skill level id -> weight of this faction's pilots; empty = data/pilot_config.tres (system-pilots.md §4).
+@export var skill_mix: Dictionary = {}
+## Level of its commanders; empty = data/pilot_config.tres.
+@export var commander_skill: StringName = &""
 
 
 func stance_to(other: String) -> String:

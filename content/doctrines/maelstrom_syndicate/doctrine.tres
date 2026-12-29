@@ -69,6 +69,8 @@ phases = [SubResource("p_lurk"), SubResource("p_spring")]
 
 [resource]
 script = ExtResource("doc")
+command_loss = {&"succeed": 1.0}
+succession_s = 3.0
 tactics = [SubResource("trap")]
 retreat = SubResource("losses")
 target_priorities = Array[String](["nearest"])

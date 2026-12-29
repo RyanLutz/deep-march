@@ -133,6 +133,7 @@ func _spawn_starting_escorts(player: Ship, rec: PlayerRecord, inst: LocationInst
 		if w == null:
 			continue
 		w.owner_peer = rec.peer_id
+		w.pilot["skill"] = String(Pilots.CFG.fleet_skill)
 		w.add_to_group("player_fleet")
 		ids.append(w.net_id)
 	# Ships enter the tree and register on the next frames (deferred add).

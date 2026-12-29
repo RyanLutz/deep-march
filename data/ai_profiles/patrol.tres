@@ -29,5 +29,3 @@ dock_follow_gap_m = 60.0
 formation_thrust_fraction = 0.85
 engage_thrust_fraction = 0.7
 strafe_thrust_fraction = 0.3
-fire_angle_threshold = 15
-aim_accuracy = 0.7

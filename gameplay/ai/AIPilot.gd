@@ -18,6 +18,8 @@ enum Lead { ACTIVE, ARRIVED, ENDED }
 var profile: AIProfile = null
 ## Set by AIController in PURSUE / ENGAGE (system-ai_pilot.md §5, priority 1b).
 var engaging := false
+## Strafe jink under fire, -1..1 (system-ai/system-pilots.md §5). Set by AIController.
+var jink := 0.0
 
 const _BALANCE = preload("res://core/resources/default_balance.tres")
 
@@ -221,6 +223,10 @@ func goal_arrived() -> bool:
 
 func _physics_process(delta: float) -> void:
 	if _ship == null or profile == null:
+		return
+	if not _ship.ai_can_fly():   # no pilot (system-pilots.md §6)
+		_ship.input_forward = 0.0
+		_ship.input_strafe = 0.0
 		return
 	_perf.begin("AIController.state_updates")
 	if _spool > 0.0:
@@ -507,6 +513,7 @@ func _maintain() -> void:
 	var frac := maxf(_goal_frac, profile.strafe_thrust_fraction)
 	_fly(_goal_pos + from * _goal_dist, _goal_vel + tangent * circle_speed, frac, Vector3.ZERO,
 		_goal_aim, -1.0, true)
+	_ship.input_strafe = clampf(_ship.input_strafe + jink, -1.0, 1.0)
 
 
 func _brake_update() -> void:

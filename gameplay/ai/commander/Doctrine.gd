@@ -7,6 +7,8 @@ class_name Doctrine
 ## The key of a phase order for every ship that no other key of the phase names.
 const ANY_ROLE := &"*"
 const PRIORITIES: Array[String] = ["nearest", "weakest", "armed", "cargo"]
+## Answers to a lost command ship (system-pilots.md §7). "yield" is not built (no surrender interaction).
+const RESPONSES: Array[StringName] = [&"succeed", &"scatter", &"flee", &"rage"]
 
 @export var tactics: Array[Tactic] = []
 ## Role of a ship with no tag that the tactic names.
@@ -27,6 +29,14 @@ const PRIORITIES: Array[String] = ["nearest", "weakest", "armed", "cargo"]
 ## A ship under a move order fires at a contact ahead of its nose.
 @export var fire_on_the_move: bool = false
 
+@export_group("Command")
+## Response -> weight when the command ship cannot command.
+@export var command_loss: Dictionary = {&"succeed": 1.0}
+## "succeed": the time until the next best pilot commands.
+@export var succession_s: float = 8.0
+## A ship with this role tag is the command ship (a decoy flagship); &"" = the largest.
+@export var command_role: StringName = &""
+
 @export_group("Loot")
 ## The group's ships pick loot flotsam up like a player ship.
 @export var collects_loot: bool = false
@@ -38,6 +48,9 @@ const PRIORITIES: Array[String] = ["nearest", "weakest", "armed", "cargo"]
 @export var raid_chance: float = 0.1
 @export var raid_duration_s: float = 180.0
 @export var raid_ai_profile: String = "patrol"
+## Pilot levels of a raid and its commander's level; empty = the faction's.
+@export var raid_skill_mix: Dictionary = {}
+@export var raid_commander_skill: StringName = &""
 
 
 ## Data faults, one text each. `known_roles`: the role tags of all ship classes.
@@ -48,6 +61,9 @@ func errors(known_roles: Array) -> Array[String]:
 	for p in target_priorities:
 		if not p in PRIORITIES:
 			out.append("unknown target priority '%s'" % p)
+	for r: StringName in command_loss:
+		if not r in RESPONSES:
+			out.append("unknown command response '%s'" % r)
 	for t in tactics:
 		if t == null or t.phases.is_empty():
 			out.append("a tactic is missing or has no phases")

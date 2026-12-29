@@ -102,6 +102,7 @@ signal station_window_toggled(open: bool)                                       
 signal request_market(station_key: String)                                             # [G→I] docked sender; system-economy.md §9.1
 signal request_refine(station_key: String, source: int, ore: StringName, units: int) # [G→I] source 0 = storage, else own docked ship (system-mining.md §7)
 signal request_buy_ship(station_key: String, class_id: String)                    # [G→I] system-mining.md §8
+signal request_pilot(station_key: String, pilot_id: int, ship_id: int, skill: StringName) # [G→I] CrewTab → RequestRouter → pilot_requested (system-pilots.md §12)
 signal request_crew(station_key: String, ship_id: int, kind: StringName, delta: int) # [G→I] CrewTab → RequestRouter → crew_requested (system-crew_and_boarding.md §3)
 signal request_trade(station_key: String, good: StringName, units: int, side: StringName) # [G→I] side = &"buy" | &"sell"
 signal request_repair(station_key: String, ship_ids: Array)                            # [G→I]
@@ -219,6 +220,9 @@ signal boarding_round(ship: Node, target: Node, boarders: int, defenders: int)  
 signal boarding_ended(ship: Node, target: Node, result: StringName)               # [I+M] BoardingService → BoardingPanel, Commander, InputManager; results in the crew spec §4
 signal request_boarding_outcome(ship_id: int, action: StringName)                 # [I] OutcomeBoarding (InteractionService) → BoardingService
 signal ship_captured(ship: Node, by: Node, faction: String, owner_peer: int)      # [I+M] BoardingService → Commander, Ship replicas (side change)
+signal command_lost(group_id: int, response: StringName)                          # [I] Commander: the command ship cannot command (system-pilots.md §7)
+signal command_ship_spotted(viewer: Node, ship: Node, pilot_name: String, level: String) # [I+M owner] Commander → ShipPips: a scanner marks the command ship
+signal pilot_requested(peer_id: int, station_key: String, pilot_id: int, ship_id: int, skill: StringName) # [I] RequestRouter → DockingService; answer economy_result kind &"pilot"
 signal crew_requested(peer_id: int, station_key: String, ship_id: int, kind: StringName, delta: int) # [I] RequestRouter (request_crew, economy kind crew) → DockingService; answer economy_result kind &"crew"
 
 # ─── AI ────────────────────────────────────────────────────────────────────────

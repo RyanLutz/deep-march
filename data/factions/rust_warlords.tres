@@ -35,6 +35,6 @@ glow_color = Color(1, 0.5, 0.15, 1)
 glow_strength = 1.0
 engine_color = Color(1, 0.5, 0.15, 1)
 culture = "frontier"
-name_vocabulary = {}
+name_vocabulary = {"pilot": ["Gristle", "Old Sprocket", "Vera Scrap", "Knuckle", "Dust Mara", "Torch", "Axle Jim", "Cinder"]}
 default_stance = "hostile"
 doctrines = {"boarders": "rust_warlords"}

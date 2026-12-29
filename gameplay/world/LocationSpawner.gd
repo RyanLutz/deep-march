@@ -152,7 +152,8 @@ static func traffic_of(def: LocationDefinition) -> Array:
 			"count": curve.sample(def.local_population),
 			"radius": float(prm.get("spawn_radius_m", 0.0)),
 			"ships": ships, "first": absi(hash([def.id, out.size()])) % ships.size(),
-			"ai_profile": tt.ai_profile, "faction": faction, "drop": String(tt.drop_flotsam),
+			"ai_profile": tt.ai_profile, "faction": faction,
+			"skill_mix": tt.skill_mix, "commander_skill": tt.commander_skill, "drop": String(tt.drop_flotsam),
 		})
 	return out
 
@@ -637,6 +638,9 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 						String(entry.get("ai_profile", "default")), parent)
 					if ship == null:
 						continue
+					var mix_of_type: Dictionary = entry.get("skill_mix", {})
+					if not mix_of_type.is_empty():
+						Pilots.assign(ship, int(ship.pilot.get("seed", 0)), mix_of_type)
 					ship.set_meta(&"traffic_type", String(entry.get("traffic_type", "")))
 					if drop != "":
 						ship.set_meta(&"cargo_drop", drop)
@@ -648,7 +652,8 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 					group.append(ship)
 					entities += 1
 					ships += 1
-				_make_group(parent, String(entry.get("faction", "")), String(entry.get("traffic_type", "")), group)
+				_make_group(parent, String(entry.get("faction", "")), String(entry.get("traffic_type", "")), group,
+						StringName(entry.get("commander_skill", &"")))
 			"site_objects":   # site entities (system-sites.md §6.1); placed at spawn only
 				for o: Dictionary in entry.get("objects", []):
 					if entities >= max_entities:
@@ -703,11 +708,11 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 ## The ships of one traffic entry are one AI group when their faction has a doctrine for that type
 ## (system-ai_commander.md §5). The ships of another faction in the entry are left alone.
 # ponytail: one group per entry, spread over its routes; split by route if a convoy must start together
-static func _make_group(parent: Node, faction: String, group_type: String, ships: Array) -> void:
+static func _make_group(parent: Node, faction: String, group_type: String, ships: Array, commander_skill := &"") -> void:
 	var f := ContentRegistry.get_faction(faction)
 	var doctrine := ContentRegistry.get_doctrine(StringName(f.doctrines.get(group_type, ""))) if f != null else null
 	if doctrine != null and not ships.is_empty():
-		Commander.create(parent, faction, doctrine, ships)
+		Commander.create(parent, faction, doctrine, ships, commander_skill)
 
 
 ## `net_id` > 0: a client replica with the server's id (system-netcode.md §5.3), frozen.

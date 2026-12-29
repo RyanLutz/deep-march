@@ -4815,3 +4815,7 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 **2026-12-28 pilots 2:** commander is usually the flagship; only a very good scanner tells for sure. A pilot is one of the crew count, a named NPC that can move between ships. Spec updated: yes.
 
 **2026-12-28 pilots approved:** user approved `system-pilots.md`; build P1 to P4. Spec updated: yes.
+
+**2026-12-28 pilots built (P1-P4):** proposals in `system-pilots.md` §12: move orders act at once; capture gives a pool pilot, else a rookie; take crew moves the pilot to the pool; recovered commander also ends flee or rage; small sensor suite marks the command ship (1500 m); carrier transfer not built. Spec updated: yes.
+
+**2026-12-28 pilots checks:** CTU convoy tactic id `scatter` renamed `disperse` (it matched the response name in the no-ids check). CommanderCheck keeps the flagship alive for its losses-retreat steps. Spec updated: no.

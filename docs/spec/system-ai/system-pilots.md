@@ -1,5 +1,5 @@
 # Pilots and Command — System Specification
-*Tier 2 — System Authority. Status: approved 2026-12-28 (user: "Yes"). Not built.*
+*Tier 2 — System Authority. Status: approved 2026-12-28 (user: "Yes"). P1 to P4 built 2026-12-28 (`test/PilotCheck.tscn`); §12 gives the rules as built.*
 
 Related: `system-ai_behavior.md` (one ship), `system-ai_commander.md` (groups),
 `../system-crew/system-crew_and_boarding.md`, `../system-equipment/system-jamming.md`,
@@ -131,3 +131,48 @@ extended, no second AI system. Morale is not part of this spec.
 ## 11. Saved state
 
 `system-saving.md` §3: row "Pilots" (every named NPC record) and row "AI group records" (pilot of each ship).
+
+## 12. As built (2026-12-28)
+
+**Data.** `content/pilot_skills/<id>/pilot_skill.tres` (`PilotSkill`: the values of §5, `rank`, `hire_price`).
+`data/pilot_config.tres` (`PilotConfig`): default mix (rookie 50, trained 40, veteran 9, ace 1), commander level
+(veteran), level of the starting escorts (trained), level of a prize-crew pilot (rookie), jink times, jam block
+level 3, default names. Overrides: `FactionData.skill_mix` / `commander_skill` / `name_vocabulary["pilot"]`,
+`TrafficType.skill_mix` / `commander_skill`, `Doctrine.raid_skill_mix` / `raid_commander_skill`. All level, price
+and weight values are **(proposal)**.
+
+**Skill in the AI** (`AIController`; `Ship.skill()`). A ship with no pilot record (the player's own ship under an
+attack order) uses `PilotConfig.unpiloted`, which is the AI as it was before pilots (lead 0.7, angle 15°, no error).
+- Reaction delays a new contact target and an attack order. **(proposal)** Move orders act at once.
+- Aim error is a turn of the aim point by a smooth random walk seeded by the pilot.
+- Evasion: for `under_fire_s` after a hit (starting after the reaction time) the pilot adds a strafe jink to the
+  engage flight.
+- Tool delay: a fire group that an order adds (EMP, grapple) and the commander's jammer and tractor wait
+  `tool_delay_s`.
+
+**Pilots** (`gameplay/ai/Pilots.gd`, `Ship.pilot`, transfer record key `"pilot"`, `PlayerRecord.pilots` = the spare
+pool). `ShipFactory` gives each new AI ship a pilot; the level comes from hash(galaxy seed, location, spawn
+number). A drone holds only a level. A fleet ship with a crew and no pilot gets no AI flight, refuses orders
+(`no_pilot`) and stays docked.
+- Station: `request_pilot(station_key, pilot_id, ship_id, skill)`, service `habitat`, CREW tab. pilot_id 0 = hire;
+  ship_id 0 = the pool; two ships swap. Refusals: `no_service`, `not_stored`, `not_owner`, `you_fly`, `no_crew`,
+  `no_credits`, `not_hireable`, `not_found`. The last sailor of a piloted ship cannot be dismissed
+  (`pilot_aboard`).
+- Boarding **(proposal)**: take crew gives the pilot to the winner's pool when any of the crew join, else the pilot
+  is ransomed with them. Capture: the old pilot leaves; a pool pilot takes the ship, else a rookie of the prize
+  crew (without this rule a captured ship cannot reach a habitat).
+- **Not built:** transfer between a carrier and a docked ship (no carrier crew screen exists).
+
+**Command** (`Commander`). The command ship is the ship whose pilot record has `commander`: at group creation the
+doctrine `command_role`, then the largest size class, then the pilot rank; its pilot gets at least the commander
+level. Cannot command: destroyed, captured, no crew, engines and sensors both disabled or broken, or jammed at
+level 3. Orders skip ships jammed at level 3. Doctrine `command_loss` (response → weight), `succession_s` (8 s),
+`command_role`. A recovered commander takes command back unless a successor has it, also after `flee` or `rage`.
+`yield` is not built. Signal `command_lost`. Responses: Steppe Horde `scatter`, Draugr `rage`, Corsair `succeed`,
+Maelstrom `succeed` (3 s), Rust `scatter` or `flee`, CTU patrol `succeed`, CTU convoy `flee`.
+
+**Scanner mark.** Module stat `command_scan_range_m` (`Ship.command_scan_m`). **(proposal)** The small sensor suite
+has 1500 m, because it is the only sensor module. The commander sends `command_ship_spotted` each think; the ship
+pips draw a ring with the pilot name and level.
+
+**Saved state:** pilot records are built in memory; the save is not built (`system-saving.md` §3).

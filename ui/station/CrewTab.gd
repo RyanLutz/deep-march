@@ -8,6 +8,7 @@ class_name CrewTab
 var _key: String = ""
 var _waiting: bool = false
 var _ships: Array = []
+var _pool: Array = []
 var _pending: bool = false
 var _status_text: String = ""
 var _prices: Label
@@ -37,6 +38,7 @@ func set_info(info: Dictionary) -> void:
 		_pending = false
 	_waiting = info.get("waiting", false)
 	_ships = info.get("ships", [])
+	_pool = info.get("pilots", [])
 	if is_node_ready():
 		_rebuild()
 
@@ -55,12 +57,23 @@ func change(ship_id: int, kind: StringName, delta: int) -> void:
 	_rebuild.call_deferred()
 
 
+## Hire (pilot_id 0, level `skill`) or move a pilot; ship_id 0 = the spare pool (system-pilots.md §6).
+func pilot_change(pilot_id: int, ship_id: int, skill: StringName = &"") -> void:
+	if _pending or _waiting:
+		return
+	_pending = true
+	_status_text = ""
+	GameEventBus.request_pilot.emit(_key, pilot_id, ship_id, skill)
+	_rebuild.call_deferred()
+
+
 func _on_result(kind: StringName, ok: bool, reason: String, info: Dictionary) -> void:
-	if kind != &"crew":
+	if kind != &"crew" and kind != &"pilot":
 		return
 	_pending = false
 	var verb := UITokens.CREW_BUTTON_HIRE if int(info.get("delta", 0)) > 0 else UITokens.CREW_BUTTON_DISMISS
-	_status_text = UITokens.CREW_TEXT_DONE % [verb, int(info.get("price", 0))] if ok \
+	_status_text = (UITokens.PILOT_TEXT_DONE % int(info.get("price", 0)) if kind == &"pilot" \
+			else UITokens.CREW_TEXT_DONE % [verb, int(info.get("price", 0))]) if ok \
 			else String(UITokens.CREW_REASON_TEXT.get(reason, UITokens.ECONOMY_REASON_TEXT.get(reason, reason.replace("_", " ").to_upper())))
 	if is_node_ready():
 		_rebuild()
@@ -87,7 +100,52 @@ func _rebuild() -> void:
 			right.append(_button(UITokens.CREW_BUTTON_DISMISS, int(s["ship_id"]), kind, -1, int(crew.get(String(kind), 0)) > 0))
 		var title := def.display_name.to_upper() if def != null else String(s.get("class_id", ""))
 		_rows.add_child(RowCard.make(null, title, UITokens.CREW_TEXT_REQUIRED % int(lim.get("required", 0)), right, s.get("controlled", false)))
+		_rows.add_child(_pilot_row(s))
+	if not _pool.is_empty():
+		_rows.add_child(RowCard.data_label(UITokens.PILOT_TEXT_POOL % ", ".join(_pool.map(_pilot_text)), UITokens.TEXT_SECONDARY))
 	_status.text = _status_text
+
+
+func _pilot_text(p: Dictionary) -> String:
+	return UITokens.PILOT_MENU_TAKE % [String(p.get("name", "")).to_upper(), Pilots.skill_of(p).display_name.to_upper()]
+
+
+func _pilot_row(s: Dictionary) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UITokens.SPACE_SM)
+	var p: Dictionary = s.get("pilot", {})
+	var text: String = UITokens.PILOT_TEXT_YOU if s.get("controlled", false) else (UITokens.PILOT_TEXT_NONE if p.is_empty() \
+			else UITokens.PILOT_TEXT_ROW % [String(p.get("name", "")).to_upper(), Pilots.skill_of(p).display_name.to_upper()])
+	var label := RowCard.data_label(text, UITokens.TEXT_PRIMARY)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	if s.get("controlled", false):
+		return row
+	var menu := MenuButton.new()
+	menu.text = UITokens.PILOT_BUTTON
+	UITokens.style_button(menu, not _pending and not _waiting)
+	menu.disabled = _pending or _waiting
+	var ship_id := int(s["ship_id"])
+	var actions: Array = []   # per item: [pilot_id, ship_id, skill]
+	var popup := menu.get_popup()
+	var add := func(item: String, action: Array) -> void:
+		popup.add_item(item, actions.size())
+		actions.append(action)
+	for spare: Dictionary in _pool:
+		add.call(_pilot_text(spare), [int(spare["id"]), ship_id, &""])
+	for o: Dictionary in _ships:
+		var other: Dictionary = o.get("pilot", {})
+		if int(o["ship_id"]) != ship_id and not other.is_empty():
+			add.call(_pilot_text(other), [int(other["id"]), ship_id, &""])
+	for level: String in ContentRegistry.pilot_skills:
+		var skill := ContentRegistry.get_pilot_skill(level)
+		if skill.hire_price > 0:
+			add.call(UITokens.PILOT_MENU_HIRE % [skill.display_name.to_upper(), skill.hire_price], [0, ship_id, StringName(level)])
+	if not p.is_empty():
+		add.call(UITokens.PILOT_MENU_REMOVE, [int(p["id"]), 0, &""])
+	popup.id_pressed.connect(func(i: int) -> void: pilot_change.callv(actions[i]), CONNECT_DEFERRED)
+	row.add_child(menu)
+	return row
 
 
 func _button(text: String, ship_id: int, kind: StringName, delta: int, can: bool) -> Button:

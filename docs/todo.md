@@ -93,7 +93,10 @@ User 2026-12-08. Faction data built: data/factions/sol.tres. Colours not judged 
 ## UI
 [ ] [Ryan] Tune the UI: slightly larger text, antialiasing (user, 2026-12-02)
 [ ] [Claude] Larger UI update: fix panel overlap at 1280x720 (demand and docking panels cover other HUD panels) (user, 2026-12-28)
-[ ] [Claude] Build pilots and command, P1 to P4 (`docs/spec/system-ai/system-pilots.md`)
+[x] [Claude] Build pilots and command, P1 to P4 (`docs/spec/system-ai/system-pilots.md`, built 2026-12-28, test/PilotCheck)
+[ ] [Ryan] Play test pilot levels: is rookie / trained easy enough; tune `content/pilot_skills/` and the mix in `data/pilot_config.tres`
+[ ] [Claude] Pilot transfer between a carrier and a docked ship (needs a carrier crew screen)
+[ ] [Ryan] Which sensor modules mark the command ship (today: small sensor suite, 1500 m, proposal)
 [x] Figma component library: communicate UI ideas to agents and keep the UI of every game system consistent (user, 2026-12-02). Built 2026-12-04: https://www.figma.com/design/CdR82mRLW4ISNrFBiZQ3FS (foundations, atoms, one page per module)
 [x] UI code matches the Figma design system: general tokens in UITokens, one amber and one red, shared panel / button / field / menu styles (built 2026-12-04)
 [ ] [Claude] Tactical HUD panels: fleet selection, sector info, fleet roster, order toolbar (spec review D-15, 2026-11-28)

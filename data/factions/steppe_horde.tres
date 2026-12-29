@@ -33,6 +33,6 @@ glow_color = Color(1, 0.55, 0.22, 1)
 glow_strength = 1.0
 engine_color = Color(1, 0.55, 0.22, 1)
 culture = "frontier"
-name_vocabulary = {}
+name_vocabulary = {"pilot": ["Temur", "Altani", "Batu", "Saran", "Nergui", "Khulan", "Subedei", "Oyuna"]}
 default_stance = "hostile"
 doctrines = {"warband": "steppe_horde"}

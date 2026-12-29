@@ -190,6 +190,7 @@ phases = [SubResource("p_raid_disable"), SubResource("p_plunder"), SubResource("
 
 [resource]
 script = ExtResource("doc")
+command_loss = {&"succeed": 1.0}
 tactics = [SubResource("shakedown"), SubResource("hold_up")]
 retreat = SubResource("losses")
 target_priorities = Array[String](["cargo", "nearest"])

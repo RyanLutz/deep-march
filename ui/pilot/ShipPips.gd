@@ -26,6 +26,7 @@ var _additive := false      # Shift-drag: the current selection stays
 var _paths := {}            # leader ship (Node3D) -> Array[Vector3] remaining waypoints
 var _tactical := false
 var _galaxy := false        # galaxy map: its camera is far above the play plane; no pips
+var _commands := {}         # command ship (Node3D) -> [label, expiry msec] (system-pilots.md §7)
 
 
 func _ready() -> void:
@@ -34,6 +35,9 @@ func _ready() -> void:
 	GameEventBus.tactical_selection_changed.connect(_on_selection_changed)
 	GameEventBus.tactical_drag_box_changed.connect(_on_drag_box_changed)
 	GameEventBus.group_path_changed.connect(_on_group_path_changed)
+	GameEventBus.command_ship_spotted.connect(func(_v: Node, ship: Node, pilot_name: String, level: String) -> void:
+		if ship is Node3D:   # sent again every think of the commander
+			_commands[ship] = [UITokens.PILOT_TEXT_MARK % [pilot_name.to_upper(), level.to_upper()], Time.get_ticks_msec() + 2500])
 	GameEventBus.game_mode_changed.connect(func(_o: String, n: String) -> void:
 		_tactical = n == "tactical"
 		_galaxy = n == "galaxy_map"
@@ -69,7 +73,7 @@ func _process(_delta: float) -> void:
 	var a := 0.0
 	if cam and not _galaxy:
 		a = clampf(inverse_lerp(fade_start_height, fade_full_height, cam.global_position.y), 0.0, 1.0)
-	if a > 0.0 or _alpha > 0.0 or (_tactical and not _paths.is_empty()):
+	if a > 0.0 or _alpha > 0.0 or (_tactical and not _paths.is_empty()) or not _commands.is_empty():
 		queue_redraw()
 	_alpha = a
 
@@ -81,6 +85,7 @@ func _draw() -> void:
 		draw_rect(_drag_rect, UITokens.TAC_ACCENT_DIM, false, drag_box_border_width)
 	if _tactical:
 		_draw_paths()
+	_draw_commands()
 	if _alpha <= 0.0:
 		return
 	var cam := get_viewport().get_camera_3d()
@@ -128,6 +133,21 @@ func _draw() -> void:
 			var dc := UITokens.JAM_UNKNOWN
 			dc.a *= _alpha
 			draw_circle(cam.unproject_position(w), pip_radius, dc)
+
+
+## The command ship that the own scanner marks, at any zoom.
+func _draw_commands() -> void:
+	var cam := get_viewport().get_camera_3d()
+	for ship: Variant in _commands.keys():
+		if not is_instance_valid(ship) or not (ship as Node3D).is_inside_tree() or Time.get_ticks_msec() > int(_commands[ship][1]):
+			_commands.erase(ship)
+			continue
+		if cam == null or _galaxy or cam.is_position_behind((ship as Node3D).global_position):
+			continue
+		var p := cam.unproject_position((ship as Node3D).global_position)
+		draw_arc(p, ring_radius * 2.0, 0.0, TAU, 32, UITokens.STATUS_WARNING, ring_width, true)
+		draw_string(UITokens.get_font_data(), p + Vector2(ring_radius * 2.5, 0.0), String(_commands[ship][0]),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, UITokens.SIZE_DATA_SMALL, UITokens.STATUS_WARNING)
 
 
 ## F4: leader → remaining waypoints → destination, full opacity at any zoom.

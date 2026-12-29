@@ -234,7 +234,7 @@ func _check_horde() -> void:
 	var lost: Array = []
 	inst.bus.group_withdrew.connect(func(_g: int, ids: Array) -> void: lost.append_array(ids))
 	var last: int = ships[0].net_id
-	for i in [2, 3, 4]:
+	for i in [1, 2, 4]:   # ships[3] is the flagship: without it the group scatters (system-pilots.md §7)
 		ships[i].queue_free()
 	_expect(await _wait(func() -> bool: return lost.has(last), 90.0), "H the fight turns: the group leaves by thrust")
 	await _end(inst)

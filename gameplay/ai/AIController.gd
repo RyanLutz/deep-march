@@ -70,6 +70,23 @@ var _held := false
 ## Live non-player AI controllers. Feeds the canonical AIController.active_count metric.
 static var _active_ai_count: int = 0
 
+# ─── Skill state (system-ai/system-pilots.md §5) ──────────────────────────
+var _rng := RandomNumberGenerator.new()
+var _rng_seed := 0
+var _noticed: Node3D = null    # contact the pilot reacts to
+var _react_t := 0.0            # delay left before it acts on a new target or order
+var _aim_from := 0.0           # aim error, -1..1: a smooth walk between random values
+var _aim_to := 0.0
+var _aim_t := 0.0
+var _aim_error := 0.0          # radians
+var _aligned_t := 0.0          # time on target
+var _under_fire := 0.0         # time left of "under fire"
+var _evade_wait := 0.0
+var _jink := 1.0
+var _jink_t := 0.0
+var _tool_t := 0.0             # delay left before a newly ordered fire group (a tool) fires
+var _tool_groups: Array[int] = []
+
 
 func _exit_tree() -> void:
 	if _perf and not _is_player:
@@ -180,6 +197,13 @@ func _ordered() -> bool:
 func _physics_process(delta: float) -> void:
 	if _pilot == null:
 		return
+	var me := get_parent() as Ship
+	if not me.ai_can_fly():   # no pilot: nobody flies or fires (system-pilots.md §6)
+		if _current_state != State.IDLE:
+			_transition_to(State.IDLE)
+		_set_fire(false)
+		return
+	_update_skill(delta, me)
 	_apply_sensors()
 	if group_id != 0:
 		_scan_t -= delta
@@ -221,9 +245,16 @@ func _apply_sensors() -> void:
 func _idle_process(delta: float) -> void:
 	var t := _pick_target()
 	if t != null:
-		_target = t
-		_transition_to(State.PURSUE)
-		return
+		if t != _noticed and _noticed == null:
+			_react_t = (get_parent() as Ship).skill().reaction_s
+		_noticed = t
+		if _react_t <= 0.0:
+			_noticed = null
+			_target = t
+			_transition_to(State.PURSUE)
+			return
+	else:
+		_noticed = null
 	if _fires_moving:
 		_fire_ahead()
 	if _pilot.has_override():
@@ -247,17 +278,52 @@ func _idle_process(delta: float) -> void:
 ## Under a move order: fire at any contact ahead, inside engage_distance. The pilot keeps the flight.
 func _fire_ahead() -> void:
 	var ship := get_parent() as Ship
-	var fire := false
+	var on_target := false
 	if _ordered():
 		for c in _contacts:
 			if not is_instance_valid(c):
 				continue
 			var to := (_predict_aim_position(c) - ship.global_position) * Vector3(1, 0, 1)
-			if to.length() <= profile.engage_distance \
-					and (-ship.transform.basis.z).angle_to(to) <= deg_to_rad(profile.fire_angle_threshold):
-				fire = true
+			if to.length() <= profile.engage_distance and _in_fire_angle(ship, to):
+				on_target = true
 				break
-	_set_fire(fire)
+	_set_fire(_held_on_target(ship, on_target))
+
+
+func _in_fire_angle(ship: Ship, to: Vector3) -> bool:
+	return to.length() > 0.001 and (-ship.transform.basis.z).angle_to(to) <= deg_to_rad(ship.skill().fire_angle_deg)
+
+
+## Fire control: the pilot fires after `fire_hold_s` on target.
+func _held_on_target(ship: Ship, on_target: bool) -> bool:
+	_aligned_t = _aligned_t + get_physics_process_delta_time() if on_target else 0.0
+	return on_target and _aligned_t >= ship.skill().fire_hold_s
+
+
+## Timers, the aim wander and the jink of this ship's pilot.
+func _update_skill(delta: float, ship: Ship) -> void:
+	var skill := ship.skill()
+	var seed_value := int(ship.pilot.get("seed", 0))
+	if seed_value != _rng_seed:
+		_rng_seed = seed_value
+		_rng.seed = seed_value
+		_aim_to = _rng.randf_range(-1.0, 1.0)
+	_react_t = maxf(_react_t - delta, 0.0)
+	_tool_t = maxf(_tool_t - delta, 0.0)
+	_aim_t += delta
+	if _aim_t >= skill.aim_drift_s:
+		_aim_t = 0.0
+		_aim_from = _aim_to
+		_aim_to = _rng.randf_range(-1.0, 1.0)
+	_aim_error = lerpf(_aim_from, _aim_to, smoothstep(0.0, 1.0, _aim_t / maxf(skill.aim_drift_s, 0.001))) \
+			* deg_to_rad(skill.aim_error_deg)
+	_under_fire = maxf(_under_fire - delta, 0.0)
+	_evade_wait = maxf(_evade_wait - delta, 0.0)
+	_jink_t -= delta
+	if _jink_t <= 0.0:
+		_jink_t = _rng.randf_range(Pilots.CFG.jink_min_s, Pilots.CFG.jink_max_s)
+		_jink = -_jink
+	_pilot.jink = _jink * skill.evasion if _under_fire > 0.0 and _evade_wait <= 0.0 else 0.0
 
 
 ## Route leg: detour waypoints are passed within the arrival distance; the stop point (the node,
@@ -373,6 +439,9 @@ func _tactical_attack_process(_delta: float) -> void:
 
 ## ENGAGE / TACTICAL_ATTACK: MAINTAIN_DISTANCE goal around the target, aim with lead, fire.
 func _attack(target: Node3D) -> void:
+	if _react_t > 0.0:   # a new order: the pilot does not act yet
+		_set_fire(false)
+		return
 	var ship := get_parent() as Ship
 	var predicted_pos := _predict_aim_position(target)
 	_pilot.set_maintain(target.global_position, _velocity_of(target),
@@ -390,10 +459,7 @@ func _attack(target: Node3D) -> void:
 	if not ship.has_lock() and to_predicted.length() > profile.detection_range * _sensor_factor:
 		_set_fire(false)
 		return
-	var ship_forward := -ship.transform.basis.z
-	_set_fire(to_predicted.length() > 0.001 \
-		and ship_forward.angle_to(to_predicted.normalized()) <= deg_to_rad(profile.fire_angle_threshold),
-		to_predicted.length())
+	_set_fire(_held_on_target(ship, _in_fire_angle(ship, to_predicted)), to_predicted.length())
 
 
 ## Fire (or stop) the fire groups of the current order; the other groups stay off. With a target
@@ -401,7 +467,8 @@ func _attack(target: Node3D) -> void:
 func _set_fire(on: bool, distance := 0.0) -> void:
 	var ship := get_parent() as Ship
 	for i in ship.input_fire.size():
-		ship.input_fire[i] = on and i in _fire_groups and distance <= _group_range(ship, i)
+		ship.input_fire[i] = on and i in _fire_groups and distance <= _group_range(ship, i) \
+				and not (_tool_t > 0.0 and i in _tool_groups)
 
 
 ## Longest weapon range of fire group `i` (0-based); INF when the group has no weapon.
@@ -415,7 +482,11 @@ func _group_range(ship: Ship, i: int) -> float:
 
 func _on_request_fire_groups(ship_ids: Array, groups: Array) -> void:
 	if EntityRegistry.id_of(get_parent()) in ship_ids:
-		_fire_groups.assign(groups.map(func(g: int) -> int: return g - 1))
+		var next := groups.map(func(g: int) -> int: return g - 1)
+		# A group that the order adds holds tools (EMP, grapple): the pilot needs time (system-pilots.md §5).
+		_tool_groups.assign(next.filter(func(g: int) -> bool: return not g in _fire_groups))
+		_tool_t = (get_parent() as Ship).skill().tool_delay_s
+		_fire_groups.assign(next)
 
 
 static func _velocity_of(n: Node3D) -> Vector3:
@@ -480,10 +551,15 @@ func _on_request_tactical_attack(ship_ids: Array, target_id: int, _queue_mode: S
 		return   # B-2: repeat order (Defensive fan-out on every hit): keep state and circle
 	_tactical_target = target_node as Node3D
 	_transition_to(State.TACTICAL_ATTACK)
+	_react_t = (get_parent() as Ship).skill().reaction_s
 
 
 ## Defensive self-defence: remember who hit this ship (system-ai_behavior.md §4.1).
 func _on_ship_damaged(victim: Node, attacker: Node, _amount: float) -> void:
+	if victim == get_parent():
+		if _under_fire <= 0.0:
+			_evade_wait = (get_parent() as Ship).skill().reaction_s
+		_under_fire = Pilots.CFG.under_fire_s
 	if victim == get_parent() and attacker is Node3D and _in_groups(attacker):
 		_attackers[attacker] = true
 
@@ -504,15 +580,16 @@ func _predict_aim_position(target: Node3D) -> Vector3:
 	var distance := to_target.length()
 
 	var speed := _shot_speed(ship as Ship)
-	if speed <= 0.0:
-		return target.global_position
+	if speed <= 0.0:   # no shot to lead: only the aim error
+		return ship.global_position + (target.global_position - ship.global_position).rotated(Vector3.UP, _aim_error)
 
 	# A shot keeps the shooter's velocity: lead with the velocity relative to the shooter (§8).
 	var travel_time := distance / speed
 	var rel_vel: Vector3 = _velocity_of(target) - ship.linear_velocity
-	var predicted: Vector3 = target.global_position + rel_vel * travel_time * float(profile.aim_accuracy)
-	predicted.y = 0.0
-	return predicted
+	var predicted: Vector3 = target.global_position + rel_vel * travel_time * (ship as Ship).skill().lead_factor
+	var out := ship.global_position + (predicted - ship.global_position).rotated(Vector3.UP, _aim_error)
+	out.y = 0.0
+	return out
 
 
 # ─── Detection ─────────────────────────────────────────────────────────────

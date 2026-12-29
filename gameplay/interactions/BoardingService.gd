@@ -121,6 +121,8 @@ func _physics_process(delta: float) -> void:
 		Boarding.fight_round(party, def, _rng)
 		target.boarders = party
 		target.set_crew(def)
+		if Boarding.heads(def) == 0:   # the pilot is the last to be lost (system-pilots.md §6)
+			target.pilot = {}
 		_bus.boarding_round.emit(ship, target, Boarding.heads(party), Boarding.heads(def))
 		if Boarding.heads(party) == 0:
 			_end(id, &"repelled")
@@ -218,6 +220,10 @@ func _take_crew(ship: Ship, target: Ship) -> void:
 	ship.set_crew(c)
 	target.set_crew({"sailors": 0, "marines": 0})
 	var rec: PlayerRecord = Session.record_of_ship(ship.net_id)
+	# The pilot goes with the crew: joins the player's pool when any of them join, else ransomed.
+	if rec != null and js + jm > 0 and Pilots.is_npc(target.pilot):
+		rec.pilots.append(target.pilot)
+	target.pilot = {}
 	if rec != null and rest > 0:
 		Session.economy.credit(EconomyService.account_of(rec.peer_id), rest * CFG.ransom_per_head, &"ransom")
 
@@ -238,6 +244,9 @@ func _capture(ship: Ship, target: Ship) -> void:
 	target.boarders = {}
 	target.set_crew(prize)
 	target.change_side(ship, rec.peer_id if rec != null else 0)
+	# The old pilot left with the crew. A pool pilot takes the ship, else one of the prize crew.
+	target.pilot = rec.pilots.pop_back() if rec != null and not rec.pilots.is_empty() \
+			else Pilots.create(Pilots.CFG.prize_skill, target.faction, hash([target.net_id, "prize"]))
 	if rec != null:
 		rec.owned[target.net_id] = true
 	var ai := target.get_node_or_null("AIController") as AIController

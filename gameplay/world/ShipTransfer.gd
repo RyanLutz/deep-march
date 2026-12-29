@@ -27,6 +27,7 @@ static func capture(ship: Ship, lead: Ship) -> Dictionary:
 		"crew": ship.crew.duplicate(),   # {sailors, marines} (system-crew_and_boarding.md §3); no key = full crew
 		"shield": ship.shield_hp,
 		"power": ship.power_current,
+		"pilot": ship.pilot.duplicate(),   # system-pilots.md §6
 		"cargo": ship.cargo.duplicate(),   # system-economy.md §4.4; a record without the key = empty hold
 		"heat": heat,
 		"loadout": _loadout_of(ship),
@@ -61,6 +62,7 @@ static func rebuild(factory: ShipFactory, r: Dictionary, parent: Node, pos: Vect
 	if r.has("crew"):
 		ship.crew = Boarding.clamp_crew(r["crew"], ship.crew_limits)
 	ship.bay_records = r.get("bays", [])
+	ship.pilot = (r.get("pilot", {}) as Dictionary).duplicate()
 	if r["enemy"]:
 		ship.add_to_group("enemies")
 	if r["fleet"]:

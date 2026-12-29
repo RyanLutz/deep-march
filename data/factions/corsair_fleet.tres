@@ -35,6 +35,6 @@ glow_color = Color(1, 0.62, 0.28, 1)
 glow_strength = 1.0
 engine_color = Color(1, 0.62, 0.28, 1)
 culture = "frontier"
-name_vocabulary = {}
+name_vocabulary = {"pilot": ["Black Morrow", "Sable Quinn", "Red Anselm", "Tall Ysolde", "One-Eye Brisk", "Calico Vane", "Mad Orsino", "Silk Delacroix"]}
 default_stance = "hostile"
 doctrines = {"boarders": "corsair_fleet"}

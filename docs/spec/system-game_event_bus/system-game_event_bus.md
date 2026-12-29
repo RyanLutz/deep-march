@@ -83,6 +83,9 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `request_boarding_outcome` | I | OutcomeBoarding → BoardingService |
 | `ship_captured` | I+M | Commander, Ship replicas |
 | `request_crew` / `crew_requested` | G→I / I | CrewTab → RequestRouter → DockingService |
+| `request_pilot` / `pilot_requested` | G→I / I | CrewTab → RequestRouter → DockingService (system-pilots.md) |
+| `command_ship_spotted` | I+M (owner) | ShipPips |
+| `command_lost` | I | none yet (tests) |
 | `shield_hit` | I+M | |
 | `effect_requested` | I+M | |
 | `request_spawn_dumb` | I | |

@@ -27,6 +27,14 @@ var interaction_results: Dictionary = {}   # "<target net_id>/<interaction id>" 
 var kill_pos := Vector3.ZERO   # where the last target died (OrderCollect)
 var has_kill := false
 
+# Command ship (system-ai/system-pilots.md §7): the ship whose pilot has "commander".
+var command_id := 0
+var command_lost: StringName = &""   # the doctrine response that runs; &"" = a commander commands
+var _commander_skill: StringName = &""
+var _lost_t := 0.0
+var _killer_id := 0
+var _rng := RandomNumberGenerator.new()
+
 var _initial := 0
 var _bus: LocationEventBus
 var _reg: EntityRegistry
@@ -45,8 +53,10 @@ var _perf: Node
 
 ## A new group of `ships` (spawned under `parent`, the instance root). The commander is added after
 ## them, so their AI nodes are ready when it joins them to the group.
-static func create(parent: Node, group_faction: String, group_doctrine: Doctrine, ships: Array) -> Commander:
+static func create(parent: Node, group_faction: String, group_doctrine: Doctrine, ships: Array,
+		commander_skill := &"") -> Commander:
 	var c := Commander.new()
+	c._commander_skill = commander_skill
 	c.group_id = _next_group_id
 	_next_group_id += 1
 	c.name = "Commander_%d" % c.group_id
@@ -86,6 +96,9 @@ func _ready() -> void:
 		if EntityRegistry.id_of(ship) in ship_ids:
 			_boarding[EntityRegistry.id_of(ship)] = EntityRegistry.id_of(target))
 	_bus.boarding_ended.connect(_on_boarding_ended)
+	_bus.ship_damaged.connect(func(victim: Node, attacker: Node, _amount: float) -> void:
+		if attacker != null and EntityRegistry.id_of(victim) == command_id:
+			_killer_id = EntityRegistry.id_of(attacker))
 	_bus.ship_captured.connect(_on_ship_captured)
 	var path := "res://content/formations/%s/formation.tres" % doctrine.formation
 	if ResourceLoader.exists(path):
@@ -101,6 +114,7 @@ func _ready() -> void:
 			ai.join_group(group_id, doctrine.fire_on_the_move)
 		if doctrine.collects_loot:
 			s.add_to_group("looters")   # TradeEncounters picks loot up for them (system-cargo_demand.md §5)
+	_appoint()
 
 
 func _physics_process(delta: float) -> void:
@@ -129,6 +143,8 @@ func _think() -> void:
 		return
 	_update_contacts()
 	_leave()
+	if not _update_command():
+		return
 	if not retreating and doctrine.retreat != null and doctrine.retreat.check(self):
 		withdraw()
 	if retreating:
@@ -158,6 +174,137 @@ func withdraw() -> void:
 	tactic = null
 	phase = null
 	_tools(null, members())
+
+
+# ─── Command ship (system-ai/system-pilots.md §7) ──────────────────────────
+
+## The ship whose pilot is the commander, null = none aboard the group.
+func command_ship() -> Ship:
+	for s: Ship in members():
+		if s.pilot.get("commander", false):
+			return s
+	return null
+
+
+## Destroyed and captured ships are not members. Disrupted (engines and sensors off), no crew or jammed
+## at the order level also stop the command.
+func can_command(s: Ship) -> bool:
+	var off := [SystemDisruption.DISABLED, SystemDisruption.BROKEN]
+	return s != null and not s.is_derelict() and s.jammed_level < Pilots.CFG.jam_block_level \
+			and not (s.systems.state(&"engines") in off and s.systems.state(&"sensors") in off)
+
+
+## The flagship of a new group: the doctrine's command role, then the largest class, then the pilot rank.
+func _appoint() -> void:
+	var boss := command_ship()
+	if boss == null:
+		boss = _best(members())
+		if boss == null:
+			return
+		var level := _commander_skill if _commander_skill != &"" else Pilots.commander_skill_of(faction)
+		boss.pilot["commander"] = true
+		var s := ContentRegistry.get_pilot_skill(String(level))
+		if s != null and s.rank > boss.skill().rank:
+			boss.pilot["skill"] = String(level)
+	command_id = boss.net_id
+	_rng.seed = int(boss.pilot.get("seed", group_id))
+
+
+func _best(ships: Array) -> Ship:
+	var best: Ship = null
+	var best_key: Array = []
+	for s: Ship in ships:
+		if not Pilots.is_npc(s.pilot):
+			continue
+		var def := ContentRegistry.get_ship(s.class_id)
+		var key: Array = [def != null and doctrine.command_role in def.roles,
+			int(Boarding.CFG.crew_by_size.get(def.size_class, 0)) if def != null else 0, s.skill().rank]
+		if best == null or key > best_key:
+			best = s
+			best_key = key
+	return best
+
+
+## False while the command-loss response runs instead of the commander logic.
+func _update_command() -> bool:
+	var boss := command_ship()
+	if boss != null and can_command(boss):
+		command_id = boss.net_id
+		if command_lost != &"":   # it recovered and no successor took over
+			_resume()
+		_mark_command(boss)
+		return true
+	if command_id == 0:
+		return true   # a group with no pilot at all (drones): no flagship to lose
+	if command_lost == &"":
+		if retreating:
+			return true
+		command_lost = _pick_response()
+		_lost_t = 0.0
+		if command_lost == &"flee":
+			withdraw()
+		elif command_lost == &"scatter":
+			_release()
+		_bus.command_lost.emit(group_id, command_lost)
+	match command_lost:
+		&"succeed":   # until then the ships keep the last order
+			_lost_t += doctrine.think_s
+			var next := _best(members().filter(func(s: Ship) -> bool: return s != boss and can_command(s)))
+			if _lost_t >= doctrine.succession_s and next != null:
+				if boss != null:
+					boss.pilot.erase("commander")
+				next.pilot["commander"] = true
+				command_id = next.net_id
+				_resume()
+				return true
+		&"flee":
+			send_withdraw(&"retreat", members())
+		&"rage":
+			var killer := _reg.get_entity(_killer_id) as Ship
+			if killer == null:
+				_pick_focus()
+				killer = focus_ship()
+			if killer != null:
+				send_attack(&"rage", members(), killer.net_id)
+	return false
+
+
+func _pick_response() -> StringName:
+	var total := 0.0
+	for w: float in doctrine.command_loss.values():
+		total += w
+	var at := _rng.randf() * total
+	for r: StringName in doctrine.command_loss:
+		at -= float(doctrine.command_loss[r])
+		if at <= 0.0:
+			return r
+	return &"succeed"
+
+
+## Every ship stops and fights alone with its own profile.
+func _release() -> void:
+	tactic = null
+	phase = null
+	_sent.clear()
+	_bus.request_tactical_stop.emit(_ids(members()))
+	_tools(null, members())
+
+
+## A commander commands again: the group takes new orders.
+func _resume() -> void:
+	command_lost = &""
+	retreating = false
+	_leaving.clear()
+	_release()
+
+
+## A scanner that is good enough marks the command ship for its player.
+func _mark_command(boss: Ship) -> void:
+	for rec: PlayerRecord in Session.records.values():
+		var viewer := rec.controlled_ship()
+		if viewer != null and _reg.get_entity(viewer.net_id) == viewer and viewer.has_lock() \
+				and _xz(viewer.global_position).distance_to(_xz(boss.global_position)) <= viewer.command_scan_m:
+			_bus.command_ship_spotted.emit(viewer, boss, String(boss.pilot.get("name", "")), boss.skill().display_name)
 
 
 # ─── Group state (read by orders and conditions) ───────────────────────────
@@ -329,10 +476,11 @@ func _tools(order: CommanderOrder, ships: Array) -> void:
 		_bus.request_fire_groups.emit(_ids(change), groups)
 	for s: Ship in ships:
 		var jam := order != null and order.jammer
-		if s.jammer_level > 0 and s.jammer_on != jam:
+		var slow := phase != null and phase_time < s.skill().tool_delay_s
+		if s.jammer_level > 0 and s.jammer_on != jam and not (jam and slow):
 			_bus.request_jammer_toggle.emit(s.net_id)
 		var lock := order != null and order.tractor and focus_seen()
-		if _tractor.has(s.net_id) != lock and (not lock or _has_tractor(s)):
+		if _tractor.has(s.net_id) != lock and (not lock or (_has_tractor(s) and not slow)):
 			_bus.request_tractor_toggle.emit(s.net_id)   # locks the ship nearest its aim, or releases
 
 
@@ -547,6 +695,8 @@ func _enter_phase(id: StringName) -> void:
 func _by_role(t: Tactic, p: TacticPhase) -> Dictionary:
 	var out: Dictionary = {}
 	for s: Ship in members():
+		if s.jammed_level >= Pilots.CFG.jam_block_level:   # the order does not reach it (system-jamming.md §7)
+			continue
 		var role := _role_of(s, t)
 		if not p.orders.has(role):
 			if not p.orders.has(Doctrine.ANY_ROLE):

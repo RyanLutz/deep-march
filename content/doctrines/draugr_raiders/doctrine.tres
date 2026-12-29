@@ -102,6 +102,7 @@ phases = [SubResource("swarm_all")]
 
 [resource]
 script = ExtResource("doc")
+command_loss = {&"rage": 1.0}
 tactics = [SubResource("spearhead"), SubResource("swarm")]
 target_priorities = Array[String](["nearest"])
 fire_on_the_move = true

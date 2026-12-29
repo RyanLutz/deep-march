@@ -91,8 +91,8 @@ The same resource also holds the pilot fields (thrust fractions, arrival tuning;
 | `leash_range` | Maximum distance from spawn point before abandoning pursuit |
 | `engage_distance` | Distance at which PURSUE transitions to ENGAGE |
 | `preferred_engage_distance` | Distance the ship tries to maintain during ENGAGE |
-| `fire_angle_threshold` | Degrees of facing tolerance within which the ship fires |
-| `aim_accuracy` | 0.0 to 1.0; scales aim lead prediction; primary difficulty knob |
+
+Aim lead, fire angle and the other skill values are on the pilot's skill level, not on the profile (`system-pilots.md` §5).
 
 **Wander fields:**
 
@@ -296,7 +296,7 @@ target.
   A repeat `request_tactical_attack` on the target the ship already attacks is ignored
   (R1b, B-2): no state re-entry, the circle direction is held (the Defensive fan-out sends
   the order again on every hit).
-- Fire when the ship's current facing is within `fire_angle_threshold` degrees of
+- Fire when the ship's current facing is within the pilot's `fire_angle_deg` degrees of
   the predicted aim position. Set `input_fire` accordingly.
 - A fire group fires only when the target is within the longest `range` of the
   weapons in that group (2026-12-28). A shot that cannot reach does not waste a
@@ -321,19 +321,11 @@ The prediction (2026-12-28):
 - Travel time = distance / muzzle speed of the slowest travelling shot (ballistic,
   dumb missile, grapple) in the fire groups of the current order. Slow shots need
   the most lead. Weapons without a travelling shot (beams, pulses) need no lead.
-- Predicted position = target position + lead velocity × travel time × `aim_accuracy`.
+- Predicted position = target position + lead velocity × travel time × `lead_factor`.
 
-`aim_accuracy` scales how far ahead the prediction leads. At 1.0 the prediction is
-perfect. At 0.0 the ship aims at the target's current position with no lead — shots
-miss fast-moving targets at range but connect reliably at close range. Values between
-0.0 and 1.0 produce imperfect but plausible leading behavior.
-
-`aim_accuracy` is a prediction scale, not random scatter. The miss behavior at lower
-values emerges from the physics of the shot arriving behind a moving target — no
-artificial noise is applied.
-
-**`aim_accuracy` is the primary difficulty lever.** Adjust this value first when
-tuning combat feel.
+`lead_factor` (the pilot's skill level, `system-pilots.md` §5) scales how far ahead the prediction leads. At 1.0
+the prediction is perfect. At 0.0 the ship aims at the current position of the target. The pilot's aim error then
+turns the aim point by a smooth random angle. **The skill level is the primary difficulty lever.**
 
 ---
 
@@ -465,7 +457,7 @@ Unused `GameplayBalance` fields (no reader since F3): `default_ai_engagement_rat
 - [ ] Ship circles the target laterally during ENGAGE
 - [ ] Circle direction is consistent within an engagement — no jitter or reversal
 - [ ] Ship leads shots using aim prediction — hits are plausible but not perfect
-- [ ] Ship fires only when facing within `fire_angle_threshold` of the predicted position
+- [ ] Ship fires only when facing within the pilot's `fire_angle_deg` of the predicted position
 - [ ] Ship abandons pursuit when leash range is exceeded and returns to IDLE
 - [ ] All state transitions emit `ai_state_changed` on the instance bus
 - [x] R1b: a Hold Fire escort does not engage an enemy in range (`test/StanceCheck.tscn`)

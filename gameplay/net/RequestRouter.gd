@@ -21,7 +21,7 @@ const BOARD: Array[StringName] = [&"request_board", &"request_board_recall"]
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
 const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote",
 	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit", &"request_contract",
-	&"request_refine", &"request_buy_ship", &"request_crew"]
+	&"request_refine", &"request_buy_ship", &"request_crew", &"request_pilot"]
 
 
 func _ready() -> void:
@@ -158,6 +158,15 @@ func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 			if reach.is_empty():
 				return
 			ids = reach
+	if sig in ORDERS and sig != &"request_tactical_stop":   # no pilot: the AI cannot fly it (system-pilots.md §6)
+		var piloted := ids.filter(func(id: Variant) -> bool:
+			var s := _live_ship(int(id))
+			return s == null or s.ai_can_fly())
+		if piloted.size() < ids.size():
+			_reject(peer_id, sig, "no_pilot")
+			if piloted.is_empty():
+				return
+			ids = piloted
 	match sig:
 		&"request_tactical_mine":   # only ships with a mining beam (system-mining.md §6)
 			var miners := ids.filter(func(id: int) -> bool: return not MiningOrders.beams(_live_ship(id)).is_empty())
@@ -203,6 +212,8 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 		kind = &"buy_ship"
 	elif sig == &"request_crew":
 		kind = &"crew"
+	elif sig == &"request_pilot":
+		kind = &"pilot"
 	elif sig in [&"request_outfit_buy", &"request_outfit_sell", &"request_item_move"]:
 		kind = &"outfit"
 	if not _economy_args_ok(sig, args):   # client data: check shape before any use
@@ -233,6 +244,7 @@ func _economy_request(rec: PlayerRecord, sig: StringName, args: Array) -> void:
 			&"request_contract": bus.contract_requested.emit(rec.peer_id, key, String(args[1]))
 			&"request_refine": bus.refine_requested.emit(rec.peer_id, key, int(args[1]), StringName(args[2]), int(args[3]))
 			&"request_buy_ship": bus.ship_purchase_requested.emit(rec.peer_id, key, String(args[1]))
+			&"request_pilot": bus.pilot_requested.emit(rec.peer_id, key, int(args[1]), int(args[2]), StringName(args[3]))
 			&"request_crew": bus.crew_requested.emit(rec.peer_id, key, int(args[1]), StringName(args[2]), int(args[3]))
 			_: bus.outfit_requested.emit(rec.peer_id, key, sig, args.slice(1))
 
@@ -254,6 +266,8 @@ static func _economy_args_ok(sig: StringName, args: Array) -> bool:
 				if not id is int:
 					return false
 			return true
+		&"request_pilot":
+			return args.size() == 4 and args[1] is int and args[2] is int and str_like.call(args[3])
 		&"request_outfit_buy":
 			return args.size() == 3 and str_like.call(args[1]) and args[2] is int
 		&"request_outfit_sell":

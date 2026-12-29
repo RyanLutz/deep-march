@@ -37,7 +37,7 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 | Ships docked in carrier bays (records kept with the carrier, `Ship.bay_records`) | `system-stations/system-carrier_docking.md` §3 rule 11 | Built in memory (rides with the carrier record); save not built |
 | Station stock and prices | `system-economy.md` | Open: check the economy spec |
 | AI group records (faction, ships, pilot of each ship, system, task, losses) | `system-ai_commander.md` §7 | Records built in memory (raid groups only); save not built |
-| Pilots (named NPC: name, job, skill, faction, ship) | `system-pilots.md` §6 | Not built |
+| Pilots (named NPC: name, job, skill, faction, ship; spare pool `PlayerRecord.pilots`, ship record key `"pilot"`) | `system-ai/system-pilots.md` §6 | Built in memory (2026-12-28); save not built |
 | Built or captured stations, claims (RTS, station construction) | `docs/ideas/station-construction.md` | Idea only |
 | Chosen start system and difficulty | `system-start_systems.md` | Not saved |
 | Galaxy seed | `core_spec.md`, `world_config.tres` | Data, not saved state |

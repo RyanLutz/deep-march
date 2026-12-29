@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PilotSkill" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/PilotSkill.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Veteran"
+rank = 3
+hire_price = 6000
+reaction_s = 0.4
+aim_error_deg = 2.0
+aim_drift_s = 1.2
+lead_factor = 0.75
+fire_angle_deg = 8.0
+fire_hold_s = 0.2
+evasion = 0.6
+tool_delay_s = 0.7

@@ -46,7 +46,3 @@ class_name AIProfile
 @export var formation_thrust_fraction: float = 0.85
 @export var engage_thrust_fraction: float = 0.7
 @export var strafe_thrust_fraction: float = 0.3
-
-# ─── Combat ─────────────────────────────────────────────────────────────────────
-@export var fire_angle_threshold: float = 15.0
-@export var aim_accuracy: float = 0.7

@@ -123,6 +123,7 @@ phases = [SubResource("p_swarm"), SubResource("p_board"), SubResource("p_strip")
 
 [resource]
 script = ExtResource("doc")
+command_loss = {&"scatter": 1.0, &"flee": 1.0}
 tactics = [SubResource("swarm")]
 retreat = SubResource("losses")
 target_priorities = Array[String](["weakest", "nearest"])

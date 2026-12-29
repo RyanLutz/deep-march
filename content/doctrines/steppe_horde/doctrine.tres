@@ -117,6 +117,7 @@ phases = [SubResource("harass_all")]
 
 [resource]
 script = ExtResource("doc")
+command_loss = {&"scatter": 1.0}
 tactics = [SubResource("feint"), SubResource("harass")]
 retreat = SubResource("losses")
 target_priorities = Array[String](["armed", "nearest"])

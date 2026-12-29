@@ -21,6 +21,7 @@ var stations: Dictionary = {}         # id -> StationDefinition (system-stations
 var station_roles: Dictionary = {}    # id -> StationRoleDefinition (system-stations.md §13.7)
 var goods: Dictionary = {}            # id -> GoodDefinition (system-economy.md §4.1)
 var interactions: Dictionary = {}     # id -> Interaction (system-ship_interactions.md §2)
+var pilot_skills: Dictionary = {}    # id (folder) -> PilotSkill (system-pilots.md §4)
 var doctrines: Dictionary = {}        # id -> Doctrine (system-ai_commander.md §5)
 var _station_config: StationConfig
 var _carrier_config: CarrierConfig
@@ -59,6 +60,7 @@ func _ready() -> void:
 	_scan_content_directory("res://content/stations", stations, "station.tres")
 	_scan_content_directory("res://content/station_roles", station_roles, "role.tres")
 	_scan_content_directory("res://content/goods", goods, "good.tres")
+	_scan_content_directory("res://content/pilot_skills", pilot_skills, "pilot_skill.tres")
 	_scan_content_directory("res://content/doctrines", doctrines, "doctrine.tres")
 	_scan_content_directory("res://content/interactions", interactions, "interaction.tres")
 	_scan_data_directory("res://data/factions", _factions)
@@ -85,6 +87,10 @@ func _warn_size_classes() -> void:
 		var sc: StringName = (ships[id] as ShipDefinition).size_class
 		if sc == &"" or not order.has(sc):
 			push_warning("ContentRegistry: ship '%s' has size_class '%s' (not in ship_size_order); it cannot dock" % [id, sc])
+
+
+func get_pilot_skill(id: String) -> PilotSkill:
+	return pilot_skills.get(id, null)
 
 
 func get_doctrine(id: StringName) -> Doctrine:

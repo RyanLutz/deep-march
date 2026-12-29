@@ -70,14 +70,15 @@ weight = 10.0
 start = [SubResource("contact")]
 phases = [SubResource("close_up"), SubResource("defend")]
 
-[sub_resource type="Resource" id="scatter"]
+[sub_resource type="Resource" id="disperse"]
 script = ExtResource("tac")
-id = &"scatter"
+id = &"disperse"
 start = [SubResource("contact")]
 phases = [SubResource("run")]
 
 [resource]
 script = ExtResource("doc")
-tactics = [SubResource("escort"), SubResource("scatter")]
+command_loss = {&"flee": 1.0}
+tactics = [SubResource("escort"), SubResource("disperse")]
 retreat = SubResource("outgunned")
 target_priorities = Array[String](["nearest"])

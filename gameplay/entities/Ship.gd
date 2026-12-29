@@ -78,6 +78,12 @@ var _linear_drag: float = 0.0
 var crew: Dictionary = {}
 ## {capacity, marines, required} from the stats and the size class (set_crew_limits).
 var crew_limits: Dictionary = {}
+
+# ─── Pilot (system-ai/system-pilots.md §6) ───────────────────────────────────
+## The pilot record; {} = none (the player's own ship, or a fleet ship that waits for one). Server.
+var pilot: Dictionary = {}
+## Range (m) inside which this ship's sensors mark a command ship (module stat); 0 = none.
+var command_scan_m: float = 0.0
 ## {sailors, marines} of a foreign boarding party aboard (BoardingService writes it; {} = none).
 var boarders: Dictionary = {}
 
@@ -195,6 +201,7 @@ func initialize_stats(stats: Dictionary) -> void:
 	jammer_radius_m = stats.get("jammer_radius_m", 0.0)
 	jammer_power_per_sec = stats.get("jammer_power_per_sec", 0.0)
 	counter_level = int(stats.get("counter_level", 0))
+	command_scan_m = stats.get("command_scan_range_m", 0.0)
 
 
 ## New stats on a live ship (in-flight ship menu): hull, shield and power keep their values.
@@ -326,6 +333,16 @@ func change_side(by: Ship, peer: int) -> void:
 func _on_captured_replica(ship: Node, by: Node, _faction: String, peer: int) -> void:
 	if ship == self and by is Ship:
 		change_side(by as Ship, peer)
+
+
+func skill() -> PilotSkill:
+	return Pilots.skill_of(pilot)
+
+
+## A player fleet ship with a crew needs a pilot before the AI can fly it (system-pilots.md §6).
+func ai_can_fly() -> bool:
+	return is_player or not pilot.is_empty() or int(crew_limits.get("capacity", 0)) == 0 \
+			or not is_in_group("player_fleet")
 
 
 ## Reload and disruption recovery factor (1 with crew_required aboard).

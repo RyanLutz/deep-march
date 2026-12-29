@@ -173,6 +173,9 @@ func spawn_ship(
 	if parent == null:
 		parent = get_tree().get_root()
 	ship_script.net_id = net_id
+	# A new AI ship gets its pilot; a rebuild (net_id) restores it from the record (ShipTransfer).
+	if not is_player and not replica and net_id == 0:
+		Pilots.assign(ship_script, Pilots.spawn_seed(parent))
 	EntityRegistry.of(parent if parent.is_inside_tree() else self).register(ship, &"ship")
 
 	parent.add_child.call_deferred(ship)

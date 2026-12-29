@@ -8,7 +8,8 @@ display_name = "Sensor Suite (Small)"
 description = "Counter to jamming: lowers the jam level on this ship by 1."
 category = "sensor"
 size = "small"
-stats = {"counter_level": 1}
+stats = {
+"command_scan_range_m": 1500.0,"counter_level": 1}
 power_draw = 3.0
 mass = 25.0
 price = 3000

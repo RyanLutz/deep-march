@@ -93,6 +93,8 @@ signal boarding_ended(ship: Node, target: Node, result: StringName)             
 signal ship_captured(ship: Node, by: Node, faction: String, owner_peer: int)      # [mirror] Ship replicas take the new side
 signal request_board(ship_id: int, sailors: int, marines: int)                    # [G→I] BoardingPanel → RequestRouter
 signal request_board_recall(ship_id: int)                                         # [G→I] BoardingPanel → RequestRouter
+signal command_ship_spotted(viewer: Node, ship: Node, pilot_name: String, level: String) # [mirror owner] → ShipPips
+signal request_pilot(station_key: String, pilot_id: int, ship_id: int, skill: StringName) # [G→I] CrewTab → RequestRouter (economy kind pilot)
 signal request_crew(station_key: String, ship_id: int, kind: StringName, delta: int) # [G→I] CrewTab → RequestRouter (economy kind crew)
 signal toast_requested(id: StringName, tone: StringName, text: String, held: bool) # [G] client UI → ToastStack
 signal toast_cleared(id: StringName)                                              # [G] client UI → ToastStack

@@ -34,6 +34,6 @@ glow_color = Color(1, 0.22, 0.2, 1)
 glow_strength = 1.0
 engine_color = Color(1, 0.22, 0.2, 1)
 culture = "frontier"
-name_vocabulary = {}
+name_vocabulary = {"pilot": ["null.vex", "Kestrel-9", "Ghost Tanaka", "Wire", "Hexley", "Zero Sum", "Pale Cipher", "Static"]}
 default_stance = "hostile"
 doctrines = {"warband": "maelstrom_syndicate"}

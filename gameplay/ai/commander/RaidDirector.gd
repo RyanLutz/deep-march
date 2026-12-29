@@ -47,7 +47,11 @@ func send_raid(faction: String, from: StringName, location_id: StringName) -> Di
 	var ships: Array = []
 	for e: Dictionary in doctrine.raid_ships:
 		for i in int(e.get("count", 1)):
-			ships.append({ "ship_class": String(e.get("ship_class", "")), "variant": String(e.get("variant", "")) })
+			# The pilot stays with the entry, so a survivor is the same person (system-pilots.md §6).
+			var seed_value := hash([StarField.get_galaxy_seed(), "raid", _next_id, ships.size()])
+			var mix: Dictionary = doctrine.raid_skill_mix if not doctrine.raid_skill_mix.is_empty() else Pilots.mix_of(faction)
+			ships.append({ "ship_class": String(e.get("ship_class", "")), "variant": String(e.get("variant", "")),
+				"pilot": Pilots.create(Pilots.roll(mix, seed_value), faction, seed_value) })
 	var r := { "id": _next_id, "faction": faction, "doctrine": doctrine, "ships": ships, "from": from,
 		"system": system, "location": location_id, "task": &"travel", "t": 0.0, "commander": null, "spawned": {} }
 	_next_id += 1
@@ -191,6 +195,7 @@ func _spawn(r: Dictionary, inst: LocationInstance) -> void:
 			r.faction, false, {}, doctrine.raid_ai_profile, inst, 0, false, atan2(-to.x, -to.z)) as Ship
 		if ship == null:
 			continue
+		ship.pilot = e["pilot"]   # shared, so a change (commander) stays in the record
 		var ai := ship.get_node("AIController") as AIController
 		ai.route.assign(goals)
 		ai.route_dwell.assign(goals.map(func(_g: Vector3) -> float: return 0.0))
@@ -200,7 +205,7 @@ func _spawn(r: Dictionary, inst: LocationInstance) -> void:
 		r.ships = []
 		return
 	r.spawned = spawned
-	r.commander = Commander.create(inst, r.faction, doctrine, ships)
+	r.commander = Commander.create(inst, r.faction, doctrine, ships, doctrine.raid_commander_skill)
 	if not inst.has_meta(&"raid_losses_hooked"):
 		inst.set_meta(&"raid_losses_hooked", true)
 		inst.bus.ship_destroyed.connect(_on_ship_destroyed)

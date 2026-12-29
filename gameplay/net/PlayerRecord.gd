@@ -17,6 +17,8 @@ var loadout: Dictionary = {}
 ## Spare parts, modules, weapons and cores (system-loadout.md §8): station key → {item id: count}.
 ## In memory until PlayerRecord is saved (system-saving.md §3).
 var storage: Dictionary = {}
+## Own pilots with no ship (system-ai/system-pilots.md §6). In memory until PlayerRecord is saved.
+var pilots: Array[Dictionary] = []
 ## Goods in station storage (system-mining.md §6, §7): station key → {good id: units}. Apart from
 ## `storage`, which holds loadout items.
 var goods_storage: Dictionary = {}

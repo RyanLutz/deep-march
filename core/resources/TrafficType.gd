@@ -12,6 +12,9 @@ class_name TrafficType
 ## Each: {ship_class, variant, kind?, owner?}.
 @export var ships: Array[Dictionary] = []
 @export var ai_profile: String = "trader"
+## Pilot levels of this type (id -> weight) and its commander's level; empty = the faction's.
+@export var skill_mix: Dictionary = {}
+@export var commander_skill: StringName = &""
 ## Stop time at a station or gate node (s).
 @export var station_dwell_sec: float = 20.0
 ## Stop time at other nodes: entry points, resource sites, patrol points (s).
