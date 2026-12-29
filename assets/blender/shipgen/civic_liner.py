@@ -118,18 +118,19 @@ def hull(bm, color):
 # ── deck (origin on the hull roof) ───────────────────────────────────────────
 # (px, half width, height above the seat)
 DECK = [(215, .5, .1), (245, 2.0, .45), (350, 1.7, .5), (430, 1.9, .7), (475, 2.4, 2.2), (520, 2.7, 2.75),
-        (625, 2.6, 2.55), (660, 2.2, 1.8), (715, 1.6, .5)]
+        (625, 2.6, 2.55), (660, 2.2, 1.8), (675, 2.0, 1.1), (700, 1.6, .45, -1.4)]
 
 
 def deck(bm, color):
     rings = []
-    for px, w, h in DECK:
+    for px, w, h, *drop in DECK:
+        base = drop[0] if drop else 0.0
         r = [(.35 * w, h), (.78 * w, h * .9), (w, h * .45), (w * 1.05, -.3)]
-        rings.append([(x, Y(px), z) for x, z in r] + [(-x, Y(px), z) for x, z in r[::-1]])
+        rings.append([(x, Y(px), base + z) for x, z in r] + [(-x, Y(px), base + z) for x, z in r[::-1]])
     seg, _ = loft(bm, color, rings, painter=lambda s, i: GREEN if i in (1, 5) and s >= 3 else RED)
     pane(bm, color, [seg[r, k] for r in (5,) for k in (2, 4)], frame=.25)
     tube(bm, color, [(Y(535), 0, 2.7, .25, .2), (Y(548), 0, 2.85, .65, .55), (Y(568), 0, 2.7, .35, .25)])   # dome
-    slab(bm, color, [(0, Y(615), 2.3), (0, Y(690), 5.3), (0, Y(718), 5.3), (0, Y(700), 1.2), (0, Y(640), 1.2)], (.2, 0, 0))
+    slab(bm, color, [(0, Y(615), 2.3), (0, Y(690), 5.3), (0, Y(718), 5.3), (0, Y(692), -.8), (0, Y(640), 1.2)], (.2, 0, 0))
 
 
 # ── engine (origin on the hull aft face) ─────────────────────────────────────
@@ -137,24 +138,23 @@ def engine(bm, color):
     # first ring = the hull's aft outline, so the seam lines up; second ring = the stern's own outline
     front = [(w * TAPER[-1], z) for z, w in [l[::2] for l in LOWER + UPPER]]     # 9 lower + 6 upper, waist included
     back = [(1.5, -1.85), (2.9, -1.85), (4.2, -1.3), (4.75, 0), (4.75, .2), (4.75, .4), (4.2, 1.7), (2.9, 2.25),
-            (3.3, 3.15), (3.05, 3.08), (3.3, 3.5), (3.3, 3.9), (2.9, 4.6), (2.65, 5.0), (2.25, 5.5)]
-    rings = [[(x, y, z) for x, z in r] + [(-x, y, z) for x, z in r[::-1]] for y, r in ((0, front), (-.9, back))]
-    n = len(rings[0])                                # segment i and its mirror n - 2 - i
-    loft(bm, color, rings, painter=lambda s, i: GREEN if min(i, n - 2 - i) % (n - 1) in (0, 1, 2, 8, 9) or i == n - 1 else RED)
+            (3.3, 2.35), (3.3, 2.6), (3.3, 3.0), (3.3, 3.4), (3.0, 3.75), (2.6, 4.0), (2.1, 4.1)]       # low vent house
+    rings = [[(x, y, z) for x, z in r] + [(-x, y, z) for x, z in r[::-1]] for y, r in ((0, front), (-1.2, back), (-2.0, back))]
+    n = len(rings[0])                                # segment i and its mirror n - 2 - i; one skin from hull to vent
+    loft(bm, color, rings, painter=lambda s, i: GREEN if min(i, n - 2 - i) % (n - 1) in (0, 1, 2) or i == n - 1 else RED)
     def skirt(y, w, h):                                                   # rounded box round the nozzles
         r = h - .2
         return [(cx + r * math.cos(a), y, .2 + cz + r * math.sin(a))
                 for cx, cz, q in ((w - r, .2, 0), (r - w, .2, 1), (r - w, -.2, 2), (w - r, -.2, 3))
                 for a in ((q + i / 2) * math.pi / 2 for i in range(3))]
-    loft(bm, color, [skirt(-.9, 4.75, 2.05), skirt(-1.95, 4.75, 2.05)])             # base behind the skirt
+    loft(bm, color, [skirt(-1.2, 4.75, 2.05), skirt(-1.95, 4.75, 2.05)])             # base behind the skirt
     loft(bm, color, [skirt(-1.9, 4.75, 2.05), skirt(-3.9, 4.75, 2.05), skirt(-3.9, 4.45, 1.75), skirt(-2.2, 4.45, 1.75)],
          painter=lambda s, i: RED if s < 2 else GREEN, cap1=GREEN)
-    house = lambda y, w, top: [(x, y, z) for x, z in ((-w, 1.9), (w, 1.9), (w, 3.8), (w * .72, top),
-                                                      (-w * .72, top), (-w, 3.8))]
-    _, caps = loft(bm, color, [house(-.9, 3.3, 5.5), house(-2.0, 3.1, 5.35)])    # its whole back face is the vent
-    pane(bm, color, [caps[1]], GREEN, .25, .4)
-    for z, a in ((2.75, 2.75), (3.35, 2.75), (3.95, 2.6), (4.55, 2.2)):                        # louvres
-        slab(bm, color, [(-a, -1.55, z), (a, -1.55, z), (a, -1.95, z), (-a, -1.95, z)], (0, 0, .1))
+    frame = [(-3.3, 2.3), (3.3, 2.3), (3.3, 3.4), (3.0, 3.75), (2.6, 4.0), (-2.6, 4.0), (-3.0, 3.75), (-3.3, 3.4)]
+    _, caps = loft(bm, color, [[(x, y, z) for x, z in frame] for y in (-1.95, -2.35)])          # the vent: the whole back face
+    pane(bm, color, [caps[1]], GREEN, .22, .3)
+    for z in (2.9, 3.4):                                                                       # louvres
+        slab(bm, color, [(-2.9, -2.0, z), (2.9, -2.0, z), (2.9, -2.3, z), (-2.9, -2.3, z)], (0, 0, .09))
     for x in (-2.95, 0, 2.95):
         nozzle(bm, color, x, .2, -2.2, -4.9, 1.42)
 
