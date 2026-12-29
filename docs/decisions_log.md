@@ -4819,3 +4819,6 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 **2026-12-28 pilots built (P1-P4):** proposals in `system-pilots.md` §12: move orders act at once; capture gives a pool pilot, else a rookie; take crew moves the pilot to the pool; recovered commander also ends flee or rage; small sensor suite marks the command ship (1500 m); carrier transfer not built. Spec updated: yes.
 
 **2026-12-28 pilots checks:** CTU convoy tactic id `scatter` renamed `disperse` (it matched the response name in the no-ids check). CommanderCheck keeps the flagship alive for its losses-retreat steps. Spec updated: no.
+
+## 2026-12-29 Thrust directions
+- User: forward thrust is by far the strongest; hard values per direction in ship or part data (the 4x was an example). Added `reverse_thrust`, `left_thrust`, `right_thrust`; start values by ship role (`shipgen/thrust.py`). Spec updated: yes.

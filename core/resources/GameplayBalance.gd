@@ -51,6 +51,8 @@ class_name GameplayBalance
 @export var default_ai_engagement_ratio_far: float = 1.3
 @export var default_ai_retreat_distance: float = 200.0
 @export var default_ai_strafe_thrust_fraction: float = 0.3
+## Reverse / side thrust of a ship with no own value, as a share of thruster_force (physics spec).
+@export var default_side_thrust_fraction: float = 0.25
 @export var default_ai_fire_angle_threshold: float = 15.0
 @export var default_ai_aim_accuracy: float = 0.7
 @export var default_ai_emergency_stop_speed: float = 1.0

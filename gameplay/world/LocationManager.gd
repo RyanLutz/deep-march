@@ -500,7 +500,7 @@ func _update_arrivals() -> void:
 		if not lead.is_inside_tree():
 			continue   # deferred add
 		fu.update(get_process_delta_time())
-		var accel := lead.thruster_force / maxf(lead.mass, 0.001)
+		var accel := lead.reverse_thrust / maxf(lead.mass, 0.001)
 		if fu.rec:
 			fu.rec.warp_thrust = -clampf(lead.linear_velocity.dot(fu.heading)
 				/ maxf(accel * _warp_cfg.arrival_brake_response_sec, 0.001), 0.0, 1.0)

@@ -257,6 +257,17 @@ produce extra thrust.
 **Effect in play:** Corkscrewing around an enemy turns slower than straight-line
 flight. No UI explains this; players feel it.
 
+**Thrust directions (user 2026-12-29).** Forward thrust is by far the strongest. Each direction has
+its own value in newtons: `thruster_force` (forward), `reverse_thrust`, `left_thrust`,
+`right_thrust` (`right_thrust` pushes the ship to its right). Ship `base_stats` set them; parts and
+modules add to them, so one part can add thrust in one direction only. `thruster_force` stays the
+turning budget: turning cost takes the same share from all four directions. Thrust input is a share
+(0 to 1) of that direction's value. Damaged engines and cruise act on all four.
+A ship without a value uses `default_side_thrust_fraction` of `thruster_force` (balance data).
+`assets/blender/shipgen/thrust.py` writes the start values by ship role. The autopilot plans its
+braking with `reverse_thrust`, and its emergency stop turns the main engine against the velocity.
+The warp arrival brake uses reverse thrust.
+
 ### Linear Drag and Top Speed (as built; B-6)
 
 Jolt `linear_damp` (= the ship's `linear_drag` stat) removes speed in proportion to speed, so

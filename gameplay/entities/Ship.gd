@@ -24,7 +24,10 @@ var _hardpoints: Array = []
 var _turrets = null   # Array of TurretComponent, built on first get_turrets()
 
 # ─── Physics (populated from resolved stats) ─────────────────────────────────
-var thruster_force: float = 0.0
+var thruster_force: float = 0.0   # forward, and the turning budget
+var reverse_thrust: float = 0.0
+var left_thrust: float = 0.0
+var right_thrust: float = 0.0
 var torque_thrust_ratio: float = 0.0
 var max_torque: float = 0.0
 ## Share of max_torque the steering assist plans to brake with: below 1 it starts to brake earlier.
@@ -33,7 +36,7 @@ var steering_brake: float = 1.0
 var cruise: bool = false
 var _ghost := false           # cruise ended but the ship still overlaps a body: not solid yet
 var _solid: Array = [1, 1]    # [collision_layer, collision_mask] while not cruising
-var _pre_cruise: Array = []   # [thruster_force, max_speed, max_torque] from before cruise
+var _pre_cruise: Array = []   # [thruster_force, max_speed, max_torque, reverse, left, right] from before cruise
 
 # ─── Cargo (system-economy.md §4.7) ──────────────────────────────────────────
 ## good id (String) -> units (int). Set only through set_cargo.
@@ -182,6 +185,10 @@ func initialize_stats(stats: Dictionary) -> void:
 	alignment_drag_base = stats.get("alignment_drag_base", stats.get("alignment_drag", 0.3))
 	alignment_drag_current = alignment_drag_base
 	thruster_force = stats.get("thruster_force", 12000.0)
+	var side := thruster_force * _BALANCE.default_side_thrust_fraction
+	reverse_thrust = stats.get("reverse_thrust", side)
+	left_thrust = stats.get("left_thrust", side)
+	right_thrust = stats.get("right_thrust", side)
 	torque_thrust_ratio = stats.get("torque_thrust_ratio", 0.3)
 	max_torque = stats.get("max_torque", 4000.0)
 	steering_brake = stats.get("steering_brake", 1.0)
@@ -213,11 +220,19 @@ func apply_stats(stats: Dictionary) -> void:
 	shield_hp = minf(kept[1], shield_max)
 	power_current = minf(kept[2], power_capacity)
 	if cruise:   # keep the cruise scale on the new values
-		_pre_cruise = [thruster_force, max_speed, max_torque]
-		var cfg := SiteGenerator.config()
-		thruster_force *= cfg.cruise_thrust_scale
-		max_speed *= cfg.cruise_speed_scale
-		max_torque *= cfg.cruise_torque_scale
+		_start_cruise_stats()
+
+
+## Saves the normal values and applies the cruise scale.
+func _start_cruise_stats() -> void:
+	_pre_cruise = [thruster_force, max_speed, max_torque, reverse_thrust, left_thrust, right_thrust]
+	var cfg := SiteGenerator.config()
+	thruster_force *= cfg.cruise_thrust_scale
+	reverse_thrust *= cfg.cruise_thrust_scale
+	left_thrust *= cfg.cruise_thrust_scale
+	right_thrust *= cfg.cruise_thrust_scale
+	max_speed *= cfg.cruise_speed_scale
+	max_torque *= cfg.cruise_torque_scale
 
 
 ## Sets the hold and applies its mass (system-economy.md §4.7). Mass and inertia only: no
@@ -240,11 +255,7 @@ func set_cruise(on: bool) -> void:
 		return
 	cruise = on
 	if on:
-		var cfg := SiteGenerator.config()
-		_pre_cruise = [thruster_force, max_speed, max_torque]
-		thruster_force *= cfg.cruise_thrust_scale
-		max_speed *= cfg.cruise_speed_scale
-		max_torque *= cfg.cruise_torque_scale
+		_start_cruise_stats()
 		if not _ghost:
 			_solid = [collision_layer, collision_mask]
 		_ghost = false
@@ -254,6 +265,9 @@ func set_cruise(on: bool) -> void:
 		thruster_force = _pre_cruise[0]
 		max_speed = _pre_cruise[1]
 		max_torque = _pre_cruise[2]
+		reverse_thrust = _pre_cruise[3]
+		left_thrust = _pre_cruise[4]
+		right_thrust = _pre_cruise[5]
 		_ghost = true   # solid again when the ship overlaps nothing (_ghost_check)
 
 
@@ -439,7 +453,11 @@ func _apply_thrust_forces() -> void:
 
 	throttle = clampf(fwd, 0.0, 1.0)
 
-	var translation_force := (forward_dir * fwd + right_dir * strafe) * remaining
+	# Each direction has its own thrust; turning takes the same share from all of them.
+	var share := remaining / thruster_force if thruster_force > 0.0 else 0.0
+	var axial := fwd * (thruster_force if fwd >= 0.0 else reverse_thrust)
+	var lateral := strafe * (right_thrust if strafe >= 0.0 else left_thrust)
+	var translation_force := (forward_dir * axial + right_dir * lateral) * share
 
 	# 3. Hand off to Jolt
 	apply_central_force(translation_force)

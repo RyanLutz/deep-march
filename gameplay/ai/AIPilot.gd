@@ -382,7 +382,7 @@ func _dock_leg(delta: float, dest: Vector3, facing: Vector3, frac: float, arriva
 	while _dock_path.size() > 1 and p.distance_to(_dock_path[0]) <= _BALANCE.group_waypoint_radius:
 		_dock_path.remove_at(0)
 	# Slow to the ring speed before the ring, so the turn onto it stays outside the station.
-	var a := _ship.thruster_force / maxf(_ship.mass, 0.001) * frac / maxf(profile.brake_safety_margin, 1.0)
+	var a := _ship.reverse_thrust / maxf(_ship.mass, 0.001) * frac / maxf(profile.brake_safety_margin, 1.0)
 	var out_by := maxf(p.distance_to(centre) - radius, 0.0)
 	var speed := minf(_dock_cruise(frac), sqrt(a * (radius - float(_dock["clear"])) + 2.0 * a * out_by))
 	# rolling: arrived when slow enough to stop inside the slack, so the lane phase starts at once.
@@ -413,7 +413,7 @@ func _dock_drive_in(hold: Vector3, facing: Vector3, bands: Array, frac: float, a
 	var along := rel.dot(out)
 	var aim := hold + out * maxf(along - profile.dock_lane_lead, 0.0)
 	var d := rel.length()
-	var a := _ship.thruster_force / maxf(_ship.mass, 0.001) * frac / maxf(profile.brake_safety_margin, 1.0)
+	var a := _ship.reverse_thrust / maxf(_ship.mass, 0.001) * frac / maxf(profile.brake_safety_margin, 1.0)
 	var cap := BerthDefinition.limit_at(bands, d)
 	for b: Dictionary in bands:
 		var bd := float(b.get("distance", 0.0))
@@ -453,7 +453,9 @@ func _fly(target: Vector3, target_vel: Vector3, frac: float, facing: Vector3, ai
 	var a_full := _ship.thruster_force / maxf(_ship.mass, 0.001)
 	var a := a_full * frac
 	var u := to / d if d > 0.001 else Vector3.ZERO
-	var closing := minf(sqrt(2.0 * a * d / maxf(profile.brake_safety_margin, 1.0)), d / (4.0 * tau))
+	# The nose stays on the target, so the reverse thrust is what stops the ship.
+	var a_stop := _ship.reverse_thrust / maxf(_ship.mass, 0.001) * frac
+	var closing := minf(sqrt(2.0 * a_stop * d / maxf(profile.brake_safety_margin, 1.0)), d / (4.0 * tau))
 	var want := (target_vel + u * closing).limit_length(minf(_ship.max_speed if _ship.max_speed > 0.0 else INF, cap))
 	# + v · linear_damp: thrust that cancels the drag the ship will feel (no steady lag behind a
 	# moving slot); while braking it lets the drag do part of the work.
@@ -493,9 +495,17 @@ func _fly(target: Vector3, target_vel: Vector3, frac: float, facing: Vector3, ai
 		var wr := w.dot(right)
 		f = maxf(f, -maxf(wf, 0.0) / tau)
 		r = clampf(r, -maxf(wr, 0.0) / tau, maxf(-wr, 0.0) / tau)
-	_ship.input_forward = clampf(f / a_full, -1.0, 1.0)
-	_ship.input_strafe = clampf(r / a_full, -1.0, 1.0)
+	_set_thrust(f, r)
 	return false
+
+
+## Acceleration wanted ahead (f) and to the right (r) as a share of that direction's thrust.
+func _set_thrust(f: float, r: float) -> void:
+	var m := maxf(_ship.mass, 0.001)
+	var axial := _ship.thruster_force if f >= 0.0 else _ship.reverse_thrust
+	var side := _ship.right_thrust if r >= 0.0 else _ship.left_thrust
+	_ship.input_forward = clampf(f * m / maxf(axial, 1.0), -1.0, 1.0)
+	_ship.input_strafe = clampf(r * m / maxf(side, 1.0), -1.0, 1.0)
 
 
 ## MAINTAIN_DISTANCE: hold the preferred distance on the line from the threat, circling it.
@@ -526,9 +536,7 @@ func _brake_update() -> void:
 	var fwd := -_ship.global_transform.basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized()
-	var line := v.normalized()
-	if line.dot(fwd) < 0.0:
-		line = -line   # the end of the velocity line that needs the smaller turn
+	var line := -v.normalized()   # main engine against the velocity: far stronger than reverse
 	_ship.input_aim_target = _ship.global_position + line * 1000.0
 	# Full thrust against the velocity, limited to what stops the ship in this frame.
 	var a_full := _ship.thruster_force / maxf(_ship.mass, 0.001)
@@ -536,8 +544,7 @@ func _brake_update() -> void:
 	var right := _ship.global_transform.basis.x
 	right.y = 0.0
 	right = right.normalized()
-	_ship.input_forward = clampf(acc.dot(fwd) / a_full, -1.0, 1.0)
-	_ship.input_strafe = clampf(acc.dot(right) / a_full, -1.0, 1.0)
+	_set_thrust(acc.dot(fwd), acc.dot(right))
 
 
 # ─── Tactical order end and group move (F4, system-ai_pilot.md §4.1) ─────────
