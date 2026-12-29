@@ -26,7 +26,7 @@ A weapon has no type or archetype. The projectile sets the type.
 | `description` | String | yes | |
 | `faction` | faction id | no | No faction: any shop can sell it. |
 | `tier` | int | yes | Code never reads a tier from a name or an id. |
-| `size` | number | yes | Finer scale than small / medium / large. Values are not set (§5). |
+| `size` | size name | yes | A hardpoint size name (see Hardpoint sizes). |
 | `model` | file | yes | |
 | `icon` | file | yes | |
 
@@ -149,8 +149,34 @@ Code: `gameplay/entities/Fit.gd` (`modded`, `weapon_module_slots`), `core/resour
 
 ## 5. Open
 
-- The values of the weapon `size` scale. Hardpoints and ship parts must use the same scale.
+- Weapon `size` scale: see Hardpoint sizes below. Hardpoints and ship parts use the same scale.
 - Projectile data: see `system-projectile_data.md`.
+
+## Hardpoint sizes (user, 2026-12-29)
+
+Not built: the code still uses 1, 2, 3. The names are seen in game. OMF means ordnance mounting frame; the number is the mount diameter in cm. C4 to C0 are capital mounts, C0 the largest.
+
+| Size | Mount diameter | Barrel limit from the mount centre (3 x diameter) | Before |
+|---|---|---|---|
+| OMF60 | 0.6 m | 1.8 m |  |
+| OMF90 | 0.9 m | 2.7 m |  |
+| OMF120 | 1.2 m | 3.6 m | small |
+| OMF160 | 1.6 m | 4.8 m |  |
+| OMF200 | 2 m | 6 m | medium |
+| OMF250 | 2.5 m | 7.5 m |  |
+| OMF320 | 3.2 m | 9.6 m | large |
+| C4 | 4 m | 12 m |  |
+| C3 | 5 m | 15 m |  |
+| C2 | 6.4 m | 19.2 m |  |
+| C1 | 8 m | 24 m |  |
+| C0 | 10 m | 30 m |  |
+| SX | set by each ship model | set by each ship model | |
+
+SX is the spinal mount for super weapons: part of the hull, fixed (the ship aims), at most one per ship, only on the largest ships, never on a turret.
+
+A hardpoint accepts only a weapon of its own size (user, 2026-12-29).
+
+A turret is a ship part, custom modeled for its ship, that carries hardpoints (user, 2026-12-29). Its hardpoints use the sizes above. The turret has its own physical size, set by its model, not by this scale.
 
 ## Saved state
 
