@@ -14,6 +14,9 @@ import json, math, os
 import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/corsair_manowar") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -529,16 +532,16 @@ for part, make in BUILD.items():
                 z = top_z(ob, x, y) - 0.02
                 t = link(f"turret_{mid}__{name}", TURRETS[size], ob, (x, y, z), yaw)
                 for gid, gx in guns(mid, size, kind):
-                    link(f"HardpointEmpty_{gid}_{size}__{name}", None, t, (gx, 1.2 * k, .76 * k))
+                    link(f"HardpointEmpty_{gid}_{omf(size)}__{name}", None, t, (gx, 1.2 * k, .76 * k))
             else:
-                link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, (x, y, z), yaw)
+                link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, ob, (x, y, z), yaw)
 os.makedirs(DIR, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=DIR + "kit.blend")
 
 
 # ── ship.tres ────────────────────────────────────────────────────────────────
-def slot(name, categories, size="small"):
-    return {"id": name, "categories": categories.split(), "size": size}
+def slot(name, categories):
+    return {"id": name, "categories": categories.split()}
 
 
 def entry(part, hp, mass, power, price, module_slots=(), **stats):
@@ -553,15 +556,15 @@ def entry(part, hp, mass, power, price, module_slots=(), **stats):
 
 
 stats = {
-    "hull_A01": entry("hull", 700, 3200, 14, 42000, [slot("hull_shield", "shield", "medium"), slot("hull_shield_2", "shield", "medium"),
-                      slot("hull_cargo", "cargo", "medium"), slot("hull_utility", "utility", "medium")], power_capacity=60),
-    "sterncastle_A01": entry("sterncastle", 260, 900, 8, 18000, [slot("sterncastle_sensor", "sensor", "medium"),
-                             slot("sterncastle_utility", "utility", "medium")], power_capacity=30),
-    "engine_A01": entry("engine", 260, 1500, 24, 22000, [slot("engine_boost", "boost", "medium")], thruster_force=420000),
+    "hull_A01": entry("hull", 700, 3200, 14, 42000, [slot("hull_shield", "shield"), slot("hull_shield_2", "shield"),
+                      slot("hull_cargo", "cargo"), slot("hull_utility", "utility")], power_capacity=60),
+    "sterncastle_A01": entry("sterncastle", 260, 900, 8, 18000, [slot("sterncastle_sensor", "sensor jammer_medium jammer_large"),
+                             slot("sterncastle_utility", "utility")], power_capacity=30),
+    "engine_A01": entry("engine", 260, 1500, 24, 22000, [slot("engine_boost", "boost")], thruster_force=420000),
     "sail_R_A01": entry("sail_R", 60, 120, 1, 6000, power_regen=14, max_torque=4000),
     "sail_L_A01": entry("sail_L", 60, 120, 1, 6000, [slot("sail_utility", "utility")], power_regen=14, max_torque=4000),
     "bay_R_A01": entry("bay_R", 150, 500, 4, 8000, cargo_volume=120),
-    "bay_L_A01": entry("bay_L", 150, 500, 4, 8000, [slot("bay_cargo", "cargo", "medium")], cargo_volume=120),
+    "bay_L_A01": entry("bay_L", 150, 500, 4, 8000, [slot("bay_cargo", "cargo")], cargo_volume=120),
 }
 weapon_ids = [w for e in stats.values() for w in e.get("hardpoints", {})]
 size_of = {w: z for e in stats.values() for w, z in e.get("hardpoints", {}).items()}
@@ -579,7 +582,7 @@ data = {
                    "angular_drag": 3, "steering_brake": 0.5, "alignment_drag_base": 0.3, "thruster_force": 340000,
                    "torque_thrust_ratio": 0.28, "gyration_radius": 1.6, "max_torque": 60000, "power_capacity": 400,
                    "power_regen": 50},
-    "part_stats": stats,
+    "part_stats": omf_parts(stats),
 }
 tail = {
     "hardpoint_types": types,

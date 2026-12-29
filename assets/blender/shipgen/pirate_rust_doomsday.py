@@ -14,6 +14,9 @@ not symmetric.
 import json, math, os
 import bpy, bmesh
 from mathutils import Vector
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/rust_doomsday") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -630,16 +633,16 @@ for part, (make, mounts) in PARTS_MADE.items():
         if kind == "turret":
             t = link(f"turret_{mid}__{name}", TURRETS[size], ob, (x, y, z), math.radians(yaw))
             for hid, at in guns(mid, kind, size):
-                link(f"HardpointEmpty_{hid}_{size}__{name}", None, t, at)
+                link(f"HardpointEmpty_{hid}_{omf(size)}__{name}", None, t, at)
         else:
-            link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, (x, y, z))
+            link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, ob, (x, y, z))
 os.makedirs(DIR, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=DIR + "kit.blend")
 
 
 # ── ship.tres ────────────────────────────────────────────────────────────────
-def slot(name, categories, size="medium"):
-    return {"id": name, "categories": [categories], "size": size}
+def slot(name, categories):
+    return {"id": name, "categories": categories.split()}
 
 
 # part: (hp, mass, power, price, stats, module slots)
@@ -647,7 +650,7 @@ NUMBERS = {
     "hull": (650, 3200, 12, 34000, {"cargo_volume": 250, "power_capacity": 60},
              [slot("hull_shield", "shield"), slot("hull_cargo", "cargo"), slot("hull_cargo_2", "cargo")]),
     "plow": (420, 1800, 8, 18000, {}, [slot("plow_shield", "shield")]),
-    "citadel": (220, 900, 8, 16000, {"power_regen": 10}, [slot("citadel_sensor", "sensor"), slot("citadel_utility", "utility")]),
+    "citadel": (220, 900, 8, 16000, {"power_regen": 10}, [slot("citadel_sensor", "sensor jammer_medium jammer_large"), slot("citadel_utility", "utility")]),
     "crane": (60, 300, 3, 6000, {"cargo_volume": 80}, [slot("crane_utility", "utility")]),
     "engine": (260, 1600, 24, 22000, {"thruster_force": 80000, "max_torque": 3000}, [slot("engine_boost", "boost")]),
 }
@@ -673,7 +676,7 @@ data = {
                    "angular_drag": 3, "steering_brake": 0.45, "alignment_drag_base": 0.3, "thruster_force": 340000,
                    "torque_thrust_ratio": 0.26, "gyration_radius": 2.8, "max_torque": 30000, "power_capacity": 400,
                    "power_regen": 65},
-    "part_stats": stats,
+    "part_stats": omf_parts(stats),
 }
 tail = {
     "hardpoint_types": types,

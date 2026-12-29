@@ -99,9 +99,9 @@ build("maelstrom_breaker", {
     "arcs": {"hull_full": 240, "hull_partial_1": 150, "hull_partial_2": 150, "bridge_full": 360},
     "parts": {
         "hull": (360, 1900, 10, 17000, {"cargo_volume": 50, "power_capacity": 30},
-                 [slot("hull_shield", "shield"), slot("hull_cargo", "cargo"), slot("hull_utility", "utility", "small")]),
+                 [slot("hull_shield", "shield"), slot("hull_cargo", "cargo"), slot("hull_utility", "utility")]),
         "claws": (260, 1100, 4, 9000, {}, []),
-        "bridge": (110, 450, 8, 8000, {"power_regen": 6}, [slot("bridge_sensor", "sensor", "small")]),
+        "bridge": (110, 450, 8, 8000, {"power_regen": 6}, [slot("bridge_sensor", "sensor")]),
         "engine": (140, 700, 22, 12000, {"thruster_force": 150000, "max_torque": 16000}, [slot("engine_boost", "boost")]),
     },
     "base_stats": {"cargo_volume": 40, "hp": 180, "mass": 1100, "max_speed": 250, "linear_drag": 0.45,

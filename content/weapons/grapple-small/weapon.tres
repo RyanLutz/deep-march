@@ -8,6 +8,7 @@ id = "grapple-small"
 display_name = "Grapple"
 description = "Fires a hook on a cable. A raised shield stops the hook. Hold fire to reel in."
 model = "res://content/weapons/pulse_laser-small/pulse_laser-small.glb"
+size = &"OMF120"
 power_draw = 4.0
 price = 2000
 fire_rate = 4.0

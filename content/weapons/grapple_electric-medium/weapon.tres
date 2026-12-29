@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "grapple_electric-medium"
+display_name = "Electric Grapple"
+description = "A grapple that sends current down the cable and disrupts the ship on the hook."
+model = "res://content/weapons/pulse_laser-small/pulse_laser-small.glb"
+size = &"OMF200"
+family = &"grapple_electric"
+power_draw = 8.0
+price = 6000
+fire_rate = 4.0
+reload_time = 4.0
+shot_power = 10.0
+default_projectile = "grapple_hook_electric-small"

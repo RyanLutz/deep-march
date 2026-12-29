@@ -31,7 +31,7 @@ Non-goals: stats, target dummy, hit tests, loadout UI, flight. The old fire butt
 ## 4. Overlays (toggles)
 
 - **Join empties** (`Mount_*`): small axes at each join, named.
-- **Hardpoints** (`HardpointEmpty_*`): marker, size colour small or medium, and the forward direction.
+- **Hardpoints** (`HardpointEmpty_*`): marker, colour by mount size (under 2 m, or 2 m and larger), and the forward direction.
 - **Engine points** (`EngineEmpty_*`).
 - **Collision shapes**: translucent shapes of the collision the factory builds from each part outline (system-ship.md "Collision Shapes"). `build_visual` builds them only with the optional `keep_hulls` argument.
 - Missing data is a visible warning, not silence: a part with no join empty, a join pair that cannot meet, a hardpoint with no size.

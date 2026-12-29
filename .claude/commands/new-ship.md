@@ -67,10 +67,10 @@ Expected format: `<class_id> <class_type>`
     },
 
     "module_slots": [
-        { "id": "slot_shield",    "type": "shield",      "size": "medium" },
-        { "id": "slot_engine",    "type": "engine",      "size": "medium" },
-        { "id": "slot_power",     "type": "powerplant",  "size": "medium" },
-        { "id": "slot_armor",     "type": "armor",       "size": "medium" }
+        { "id": "slot_shield",    "type": "shield" },
+        { "id": "slot_engine",    "type": "engine" },
+        { "id": "slot_power",     "type": "powerplant" },
+        { "id": "slot_armor",     "type": "armor" }
     ],
 
     "default_loadout": {

@@ -706,7 +706,7 @@ for part, shapes in SHAPES.items():
                     tree = BVHTree.FromPolygons([v.co for v in ob.data.vertices], [p.vertices for p in ob.data.polygons])
                     z = tree.ray_cast(Vector((0, 1.0, 20)), Vector((0, 0, -1)))[0].z
                     turret = link(f"turret_{name}_1", turret_src.data, ob, (0, 1.0, z - 0.02))
-                    link(f"HardpointEmpty_turret_{name}_1_hp_1_small", None, turret, turret_hp_z)
+                    link(f"HardpointEmpty_turret_{name}_1_hp_1_OMF120", None, turret, turret_hp_z)
                 else:
                     own = CHILD_MARK.get(part, ("hull",))[0]
                     link(f"Mount_{own}__{name}", None, ob)

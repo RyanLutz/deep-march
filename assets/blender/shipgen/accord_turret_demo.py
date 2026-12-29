@@ -68,7 +68,7 @@ def main():
         sc.collection.objects.link(t)
         t.parent, t.location, t.rotation_euler = part, seat.location, (0, 0, math.radians(yaw))
         for n, x in enumerate(xs, 1):
-            hp = bpy.data.objects.new(f"HardpointEmpty_{t.name}_hp_{n}_small", None)
+            hp = bpy.data.objects.new(f"HardpointEmpty_{t.name}_hp_{n}_OMF120", None)
             sc.collection.objects.link(hp)
             hp.parent, hp.location, hp.empty_display_size = t, (x, 0.0, BARREL_Z), 0.4
             g = gun_root.copy()

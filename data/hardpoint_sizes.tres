@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="HardpointSizeConfig" format=3]
+
+[ext_resource type="Script" path="res://core/resources/HardpointSizeConfig.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+mount_diameters = {
+"OMF60": 0.6,
+"OMF90": 0.9,
+"OMF120": 1.2,
+"OMF160": 1.6,
+"OMF200": 2.0,
+"OMF250": 2.5,
+"OMF320": 3.2,
+"C4": 4.0,
+"C3": 5.0,
+"C2": 6.4,
+"C1": 8.0,
+"C0": 10.0,
+"SX": 0.0
+}
+barrel_limit_diameters = 3.0
+spinal = &"SX"
+legacy_names = {
+"small": "OMF120",
+"medium": "OMF200",
+"large": "OMF320"
+}

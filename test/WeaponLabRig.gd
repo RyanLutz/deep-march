@@ -81,9 +81,14 @@ func build(weapon_id: String, projectile_id: String, modules: Dictionary) -> voi
 	for c in shooter.get_children():
 		if c is AIController or c is AIPilot:
 			c.process_mode = Node.PROCESS_MODE_DISABLED
-	for hp: HardpointComponent in shooter.get_hardpoints():
-		hardpoint = hp
+	for hp: HardpointComponent in shooter.find_children("*", "HardpointComponent", true, false):
+		if hp.hardpoint_id == HARDPOINT:
+			hardpoint = hp
 	hardpoint.hardpoint_type = "full_turret"
+	if hardpoint.get_weapon() == null:   # test-only: the lab plays each size on the one mount
+		hardpoint.size = ContentRegistry.get_weapon(weapon_id).size
+		factory._attach_weapon(hardpoint.get_parent(), hardpoint, weapon_id,
+				{"weapon_modules": modules, "projectiles": {HARDPOINT: projectile_id}})
 	gun = hardpoint.get_weapon()
 	shooter.shield_max = 0.0
 	shooter.shield_hp = 0.0

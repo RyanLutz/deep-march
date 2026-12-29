@@ -26,9 +26,19 @@ Files are in `assets/blender/shipgen/`. Use the checkout where the work is. Do n
 ## Part contract (details in `partkit.py`)
 
 - Axes: +Y forward, +Z up, 1 unit = 1 m. A part's origin is at its joint face or attach flange.
+- **Foot (plot method, user 2026-12-29).** The foot is only the part's own base, extruded into the hull. Add no plate, flange, collar or plug that fills the opening or surrounds the base. Image sheets often draw base plates: do not model them. A part that sits in a hull hole forms out from the hole's outline with its own body.
+- **Weapon mounts (user 2026-12-29).** A mount is a clear flat square the size of the weapon base (the OMF diameter, `data/hardpoint_sizes.tres`), facing the fire direction. No socket and no block that exists only for the mount.
 - **Joins are marked with empties, never by offsets in a script.** Every join is a pair of empties named `Mount_<place>` (`Mount_fore`, `Mount_aft`, `Mount_pod_l`, `Mount_pod_r`, `Mount_hull`). They sit on the joint face centre or the attach flange centre, no rotation. A part that joins a child carries its parent mount, the child carries its own mount, and the class data lists the pairs (`joins`). `ShipFactory` moves the child so the two empties meet. Blender scripts must not compute where a part goes on another part.
 - Hardpoint mounts are empty sockets with no weapon barrels. The game maps weapons to hardpoints. Fixed hardpoints cant 2 degrees toward the aim point. Built-in turrets turn and carry their hardpoints.
 - Nozzles are empty openings with no glow. The game draws engine glow at the engine points. Paint the engine colour only on flat, vertical throat faces with aft normals, never on the bell walls.
+- **Hardpoint sizes (user 2026-12-29).** Each mount has one size name. It ends the empty name: `HardpointEmpty_<id>_<size>`. A hardpoint takes only a weapon of its own size. Data: `data/hardpoint_sizes.tres`. Spec: `docs/spec/system-weapons/system-weapon_data.md`, "Hardpoint sizes".
+
+  | Size | OMF60 | OMF90 | OMF120 | OMF160 | OMF200 | OMF250 | OMF320 | C4 | C3 | C2 | C1 | C0 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | Mount diameter, m | 0.6 | 0.9 | 1.2 | 1.6 | 2 | 2.5 | 3.2 | 4 | 5 | 6.4 | 8 | 10 |
+  | Barrel limit from the mount centre, m | 1.8 | 2.7 | 3.6 | 4.8 | 6 | 7.5 | 9.6 | 12 | 15 | 19.2 | 24 | 30 |
+
+  SX is the spinal mount: part of the hull, fixed, at most one per ship, only on the largest ships, never on a turret. The ship model sets its diameter. A turret has no scale size: its model sets its size; its hardpoints have sizes. In the scripts, write the size names (`sizes.py`: `omf()`; `small` / `medium` / `large` are turret model keys of the older scripts).
 - Never scale a picked part. Change the seat or the part instead.
 - Point math only: no booleans, no modifiers. Detail lives in baked images when needed (polygon budget in the spec).
 - Blender object names are global: add a suffix (`@<part id>`) when two parts share a name.

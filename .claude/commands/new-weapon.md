@@ -22,7 +22,7 @@ Expected format: `<weapon_id> <archetype>`
 {
     "display_name": "<Human-readable name>",
     "archetype": "ballistic",
-    "size": "small",
+    "size": "OMF120",
     "stats": {
         "damage":                  18,    // TUNE
         "fire_rate":               8.0,   // TUNE — shots per second
@@ -42,7 +42,7 @@ Expected format: `<weapon_id> <archetype>`
 {
     "display_name": "<Human-readable name>",
     "archetype": "energy_beam",
-    "size": "medium",
+    "size": "OMF200",
     "stats": {
         "damage_per_second":       80,    // TUNE
         "heat_per_second":         30,    // TUNE
@@ -59,7 +59,7 @@ Expected format: `<weapon_id> <archetype>`
 {
     "display_name": "<Human-readable name>",
     "archetype": "energy_pulse",
-    "size": "small",
+    "size": "OMF120",
     "stats": {
         "damage":                  22,    // TUNE
         "fire_rate":               6.0,   // TUNE — shots per second
@@ -77,7 +77,7 @@ Expected format: `<weapon_id> <archetype>`
 {
     "display_name": "<Human-readable name>",
     "archetype": "missile_dumb",
-    "size": "medium",
+    "size": "OMF200",
     "stats": {
         "damage":                  180,   // TUNE
         "blast_radius":            80,    // TUNE — world units
@@ -95,7 +95,7 @@ Expected format: `<weapon_id> <archetype>`
 {
     "display_name": "<Human-readable name>",
     "archetype": "missile_guided",
-    "size": "medium",
+    "size": "OMF200",
     "stats": {
         "damage":                  220,       // TUNE
         "blast_radius":            80,        // TUNE — world units
@@ -114,7 +114,7 @@ Expected format: `<weapon_id> <archetype>`
 ## Rules to follow
 
 - The `weapon_id` is the folder name and content ID. Use snake_case.
-- `size` must be `"small"`, `"medium"`, or `"large"` — this constrains which hardpoints can mount the weapon.
+- `size` must be a name in `data/hardpoint_sizes.tres` (`OMF60` to `OMF320`, `C4` to `C0`, `SX`). A hardpoint accepts only its own size.
 - Do not mix stat fields between archetypes. `damage_per_second` belongs only to `energy_beam`; `damage` + `fire_rate` belongs to discrete-shot archetypes. Using the wrong fields causes silent errors.
 - All stat values are placeholders. Mark them `// TUNE`. Do not invent final balance values.
 - `component_damage_ratio` controls what fraction of a hit routes to hardpoint HP vs ship hull HP. Default low — increase if hardpoint destruction feels too rare during playtesting.

@@ -133,9 +133,9 @@ HORDE = {
     "parts": {
         "hull": (260, 1600, 6, 11000, {"cargo_volume": 50}, [slot("hull_shield", "shield"), slot("hull_cargo", "cargo")]),
         "cupola": (80, 450, 4, 5000, {"power_capacity": 40, "power_regen": 6},
-                   [slot("cupola_sensor", "sensor", "small"), slot("cupola_utility", "utility", "small")]),
+                   [slot("cupola_sensor", "sensor"), slot("cupola_utility", "utility")]),
         "engine": (130, 800, 20, 10000, {"thruster_force": 110000, "max_torque": 20000}, [slot("engine_boost", "boost")]),
-        "wing": (130, 600, 4, 6000, {}, [slot("wing_utility", "utility", "small")]),
+        "wing": (130, 600, 4, 6000, {}, [slot("wing_utility", "utility")]),
         "horn": (60, 200, 0, 2000, {}, []),
     },
     "base_stats": {"cargo_volume": 50, "hp": 180, "mass": 1200, "max_speed": 290, "linear_drag": 0.23,

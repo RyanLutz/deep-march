@@ -9,6 +9,9 @@ import json, math, os, re
 import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 
 SHIPS = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -430,10 +433,10 @@ def build(cls, display, blurb, draugr, parts, mount_size_check=True):
                 base = link(f"turret_{mid}__{name}", turrets[size], ob, pos, math.radians(yaw))
                 for k, gx in enumerate(t["gx"]):
                     hid = mid + ("_b" if k else "")
-                    link(f"HardpointEmpty_{hid}_{size}__{name}", None, base, (gx, t["gy"], t["gz"]))
+                    link(f"HardpointEmpty_{hid}_{omf(size)}__{name}", None, base, (gx, t["gy"], t["gz"]))
                     have[hid] = size
             else:
-                link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, pos)
+                link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, ob, pos)
                 have[mid] = size
         entry = {k: v for k, v in ref["part_stats"][src + "_A01"].items() if k != "hardpoints"}
         entry["kind"] = "scrap"
@@ -447,15 +450,15 @@ def build(cls, display, blurb, draugr, parts, mount_size_check=True):
                               if k in hid.split("_"))
     sizes = {h: s for e in stats.values() for h, s in e.get("hardpoints", {}).items()}
     old = ref["part_stats"]
-    want = sorted(s for e in old.values() for s in e.get("hardpoints", {}).values())
-    assert not mount_size_check or sorted(sizes.values()) == want, (sorted(sizes.values()), want)
+    want = sorted(omf(s) for e in old.values() for s in e.get("hardpoints", {}).values())
+    assert not mount_size_check or sorted(map(omf, sizes.values())) == want, (sorted(sizes.values()), want)
     os.makedirs(SHIPS + cls, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=SHIPS + cls + "/kit.blend")
 
     arcs = [v for v in ref["turret_arcs"].values()]
     loadout = ref["default_loadout"]
     data = {
-        "base_stats": ref["base_stats"], "part_stats": stats,
+        "base_stats": ref["base_stats"], "part_stats": omf_parts(stats),
         "hardpoint_types": types,
         "turret_arcs": {h: (360 if t == "full_turret" else 180) for h, t in types.items() if t.endswith("turret")},
         "default_loadout": {"weapons": {h: WEAPON[sizes[h]] for h in types}, "fire_groups": {h: [1] for h in types},

@@ -29,6 +29,8 @@ Parts are not equipment. They are what the ship *is*. A player cannot swap hull 
 
 ## 2. Architecture
 
+> Size suffixes (2026-12-29): new models end in a size name (`OMF120`, `OMF200`, `OMF320`, ...), see `../system-weapons/system-weapon_data.md`, "Hardpoint sizes". The `small` / `medium` suffixes in the examples are the legacy form.
+
 ```
 ContentRegistry (autoload)
     └── Scans /content/ at startup

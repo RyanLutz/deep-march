@@ -295,6 +295,7 @@ The most recent decisions are summarised here for quick context. Full history in
 `docs/decisions_log.md`.
 
 <!-- RECENT-DECISIONS-START -->
+-4. **2026-12-29 — Hardpoint size scale** — OMF60 to C0 and SX (`data/hardpoint_sizes.tres`); a hardpoint takes only its own size; older models keep `small`/`medium`/`large` names (legacy map). Many script turrets and barrels do not agree with the scale yet. See `system-weapon_data.md` "Hardpoint sizes".
 -3. **2026-12-04** — Game renamed to Deep March. System map: names on hover, travel by the WARP button. Dead code and stale refs removed. See decisions_log.md.
 -2. **2026-11-24 … 2026-11-28 — P4–P7, Q0–Q8, F3–F5, R1a, R1b, R3** — see the Build Status rows above and `docs/decisions_log.md`.
 -1. **2026-11-24 — Revision P3** — Locations in a shared world (one active instance, others process-disabled), LocationDirectory definition cache, LocationManager warp transfer by ShipFactory rebuild (same net_id, escorts in formation), system map (Y), galaxy-map jump confirm (second click), boundary hold + loss, budget counters. ChunkStreamer, OriginShifter, SolarSystem, plotted warp deleted. N-11 thresholds and N-18 uniform_set spam fixed. See decisions_log.md.

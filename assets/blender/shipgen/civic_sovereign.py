@@ -16,6 +16,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 from civic_engines import mouth, one_face
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/civic_sovereign") + "/"
@@ -598,12 +599,12 @@ def turret(part_ob, name, mount, size, x, y, yaw=0.0):
     """A turret on the highest point under (x, y), one hardpoint socket at its front. yaw 180 faces aft at rest."""
     h = SIZE_W[size] / 2
     t = link(f"turret_{mount}__{name}", TURRETS[size], part_ob, (x, y, top_z(part_ob, x, y) - 0.05 * h), yaw)
-    link(f"HardpointEmpty_{mount}_{size}__{name}", None, t, (0, 0.85 * h, 0.5 * h))
+    link(f"HardpointEmpty_{mount}_{omf(size)}__{name}", None, t, (0, 0.85 * h, 0.5 * h))
 
 
 def socket(part_ob, name, mount, size, x, y, z):
     """A fixed or gimbal mount: an empty at a visible gun port, not under a turret."""
-    link(f"HardpointEmpty_{mount}_{size}__{name}", None, part_ob, (x, y, z))
+    link(f"HardpointEmpty_{mount}_{omf(size)}__{name}", None, part_ob, (x, y, z))
 
 
 # part -> role letter -> (builder, mounts); a mount = (id with {s} for l/r, kind, base size, x, y, z, yaw degrees).
@@ -666,52 +667,52 @@ bpy.ops.wm.save_as_mainfile(filepath=DIR + "kit.blend")
 
 
 # ── ship.tres ────────────────────────────────────────────────────────────────
-def slot(name, categories, size="small"):
-    return {"id": name, "categories": categories.split(), "size": size}
+def slot(name, categories):
+    return {"id": name, "categories": categories.split()}
 
 
-SHIELD = slot("hull_shield", "shield", "medium")
+SHIELD = slot("hull_shield", "shield")
 # position -> letter: (kind, hp, mass, power, price of tier 1, stats, [slots of tier 1, added at 2, added at 3])
 # gallery and fantail: one side; the price is for the pair; module slots on the left part only.
 PARTS = {
     "hull": {
         "A": ("cruise", 240, 1200, 8, 14000, {"power_capacity": 40},
-              [[SHIELD, slot("hull_cargo", "cargo", "medium")], [slot("hull_utility", "utility")],
-               [slot("hull_cargo_2", "cargo", "medium")]]),
+              [[SHIELD, slot("hull_cargo", "cargo")], [slot("hull_utility", "utility")],
+               [slot("hull_cargo_2", "cargo")]]),
         "B": ("luxury", 230, 1250, 8, 18000, {"steering_brake": 0.05, "alignment_drag_base": 0.04},
-              [[SHIELD, slot("hull_utility", "utility", "medium")], [slot("hull_cargo", "cargo")],
-               [slot("hull_utility_2", "utility", "medium")]]),
+              [[SHIELD, slot("hull_utility", "utility")], [slot("hull_cargo", "cargo")],
+               [slot("hull_utility_2", "utility")]]),
         "C": ("escort", 340, 1600, 10, 20000, {"thruster_force": 6000},
-              [[SHIELD, slot("hull_shield_2", "shield", "medium")], [slot("hull_utility", "utility")],
+              [[SHIELD, slot("hull_shield_2", "shield")], [slot("hull_utility", "utility")],
                [slot("hull_cargo", "cargo")]]),
     },
     "bridge": {
         "A": ("cruise", 60, 250, 3, 5000, {"power_capacity": 10},
               [[slot("bridge_sensor", "sensor")], [slot("bridge_utility", "utility")], []]),
         "B": ("luxury", 55, 280, 5, 7000, {"power_regen": 5},
-              [[slot("bridge_sensor", "sensor", "medium")], [slot("bridge_utility", "utility")], []]),
+              [[slot("bridge_sensor", "sensor jammer_medium jammer_large")], [slot("bridge_utility", "utility")], []]),
         "C": ("escort", 100, 380, 5, 7500, {"power_capacity": 30},
-              [[slot("bridge_sensor", "sensor", "medium")], [slot("bridge_shield", "shield", "medium")], []]),
+              [[slot("bridge_sensor", "sensor jammer_medium jammer_large")], [slot("bridge_shield", "shield")], []]),
     },
     "promenade": {
         "A": ("cruise", 90, 450, 4, 6000, {"cargo_volume": 30},
-              [[slot("promenade_cargo", "cargo", "medium")], [slot("promenade_utility", "utility")], []]),
+              [[slot("promenade_cargo", "cargo")], [slot("promenade_utility", "utility")], []]),
         "B": ("luxury", 70, 380, 6, 7500, {"power_regen": 4},
-              [[slot("promenade_utility", "utility", "medium")], [slot("promenade_utility_2", "utility")], []]),
+              [[slot("promenade_utility", "utility")], [slot("promenade_utility_2", "utility")], []]),
         "C": ("escort", 130, 620, 5, 8000, {},
-              [[slot("promenade_shield", "shield", "medium")], [slot("promenade_utility", "utility")], []]),
+              [[slot("promenade_shield", "shield")], [slot("promenade_utility", "utility")], []]),
     },
     "engine": {
         "A": ("cruise", 90, 700, 16, 9000, {"thruster_force": 20000},
-              [[slot("engine_boost", "boost", "medium")], [], [slot("engine_utility", "utility")]]),
+              [[slot("engine_boost", "boost")], [], [slot("engine_utility", "utility")]]),
         "B": ("luxury", 100, 760, 14, 11000, {"thruster_force": 28000, "power_regen": 6},
-              [[slot("engine_boost", "boost", "medium")], [slot("engine_utility", "utility")], []]),
+              [[slot("engine_boost", "boost")], [slot("engine_utility", "utility")], []]),
         "C": ("escort", 150, 960, 20, 13000, {"thruster_force": 55000},
-              [[slot("engine_boost", "boost", "medium")], [], [slot("engine_shield", "shield", "medium")]]),
+              [[slot("engine_boost", "boost")], [], [slot("engine_shield", "shield")]]),
     },
     "gallery": {
         "A": ("cruise", 40, 180, 3, 5000, {"cargo_volume": 30},
-              [[slot("gallery_cargo", "cargo", "medium")], [slot("gallery_utility", "utility")], []]),
+              [[slot("gallery_cargo", "cargo")], [slot("gallery_utility", "utility")], []]),
         "B": ("luxury", 30, 120, 2, 4500, {"power_regen": 2},
               [[slot("gallery_utility", "utility")], [slot("gallery_sensor", "sensor")], []]),
         "C": ("escort", 70, 260, 5, 8000, {},
@@ -774,7 +775,7 @@ data = {
                    "angular_drag": 3, "steering_brake": 0.5, "alignment_drag_base": 0.3, "thruster_force": 260000,
                    "torque_thrust_ratio": 0.28, "gyration_radius": 1.6, "max_torque": 16000, "power_capacity": 380,
                    "power_regen": 60},
-    "part_stats": stats,
+    "part_stats": omf_parts(stats),
 }
 tail = {
     "hardpoint_types": types,

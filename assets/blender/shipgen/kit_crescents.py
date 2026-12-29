@@ -35,7 +35,7 @@ for vid in PICKS:
     color.data.foreach_set("color", [1.0, 0.0, 0.0, 1.0] * len(color.data))
     kit_hulls.hull(ob)
     for pid, width, centre, floor, vertical in g["ports"](p):
-        size = "small" if width <= 1.0 else "medium"
+        size = "OMF120" if width <= 1.0 else "OMF200"
         e = bpy.data.objects.new(f"HardpointEmpty_nose_hp_{pid}_{size}@crescent_{vid}", None)
         e.empty_display_type, e.parent = "SINGLE_ARROW", ob
         face = round(floor - 0.3 * width, 3)                               # bottom of the U

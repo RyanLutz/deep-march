@@ -13,6 +13,7 @@ import bpy, bmesh
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 
 SHIPS = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships") + "/"
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -289,9 +290,9 @@ def build(spec):
                     t = link(f"turret_{mid}__{name}", turrets[size], ob, (x, y, z - 0.03), math.radians(yaw))
                     R, gz, xs, f, H, k = GUNS[size]
                     for gid, gx in zip(gun_ids(mid, size), xs):   # the breech ends just inside the mantlet face
-                        link(f"HardpointEmpty_{gid}_{size}__{name}", None, t, (gx, f - .4 * k - .04, gz))
+                        link(f"HardpointEmpty_{gid}_{omf(size)}__{name}", None, t, (gx, f - .4 * k - .04, gz))
                 else:
-                    link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, (x, y, z))
+                    link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, ob, (x, y, z))
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=out + "kit.blend")
 
@@ -301,7 +302,7 @@ def build(spec):
             e = {"kind": "raider", "tier": 1, "hp": hp, "mass": mass, "power_draw": power,
                  "price": price // 2 if side else price, **extra}
             if slots and side != "R":
-                e["module_slots"] = [{"id": i, "categories": [c], "size": z} for i, c, z in slots]
+                e["module_slots"] = [{"id": i, "categories": c.split()} for i, c in slots]
             hps = {}
             for mid, kind, size, x, y, z, yaw, arc in mounts.get(part, []):
                 mid = mid.format(s=side.lower())
@@ -318,7 +319,7 @@ def build(spec):
     kit_slots = [{"parts": {p: p + "_%s"}, "ids": ["A01"]} for p in singles]
     kit_slots += [{"parts": {p + "_l": p + "_L_%s", p + "_r": p + "_R_%s"}, "ids": ["A01"]} for p in pairs]
     children = [p for p in singles if p != "hull"] + [p + s for p in pairs for s in ("_l", "_r")]
-    data = {"base_stats": spec["base_stats"], "part_stats": stats}
+    data = {"base_stats": spec["base_stats"], "part_stats": omf_parts(stats)}
     tail = {
         "hardpoint_types": types,
         "turret_arcs": arcs,
@@ -454,9 +455,9 @@ WARLORD = {
     },
     "parts": {   # hp, mass, power, price, stats, module slots; pairs: one side, the price is for the pair
         "hull": (320, 1700, 10, 15000, {"cargo_volume": 40, "power_capacity": 30},
-                 [("hull_shield", "shield", "medium"), ("hull_cargo", "cargo", "medium"), ("hull_utility", "utility", "small")]),
-        "bridge": (110, 450, 8, 8000, {"power_regen": 6}, [("bridge_sensor", "sensor", "small")]),
-        "engine": (140, 700, 20, 11000, {"thruster_force": 130000, "max_torque": 14000}, [("engine_boost", "boost", "medium")]),
+                 [("hull_shield", "shield"), ("hull_cargo", "cargo"), ("hull_utility", "utility")]),
+        "bridge": (110, 450, 8, 8000, {"power_regen": 6}, [("bridge_sensor", "sensor")]),
+        "engine": (140, 700, 20, 11000, {"thruster_force": 130000, "max_torque": 14000}, [("engine_boost", "boost")]),
         "ram": (180, 600, 4, 6000, {}, []),
         "boarding": (60, 250, 5, 8000, {"thruster_force": 12000, "max_torque": 3000}, []),
     },

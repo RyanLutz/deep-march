@@ -17,6 +17,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 from civic_engines import mouth, one_face
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/civic_grand_tourer") + "/"
@@ -516,7 +517,7 @@ def roof_z(ob, x_list, y, half_len):
 def add_turret(ob, name, hp_id, size, loc, z, rot_z=0.0, ox=0.0):
     k = SIZES[size] / 2.1
     t = link(f"turret_{name}_1", TURRETS[size], ob, (loc[0], loc[1], z - 0.03), rot_z)
-    link(f"HardpointEmpty_{hp_id}_{size}__{name}", parent=t, loc=(0, 0.9 * k, 0.62 * k))
+    link(f"HardpointEmpty_{hp_id}_{omf(size)}__{name}", parent=t, loc=(0, 0.9 * k, 0.62 * k))
     return t
 
 
@@ -554,7 +555,7 @@ for shape in SHAPES:
             kind = "gimbal" if shape == "B" else "fixed"
             if shape != "C":
                 x, y, zz = PRONG_TIP[shape]
-                link(f"HardpointEmpty_prong_{side.lower()}_{kind}_{PRONG_SIZE[shape][t]}__{name}", parent=ob,
+                link(f"HardpointEmpty_prong_{side.lower()}_{kind}_{omf(PRONG_SIZE[shape][t])}__{name}", parent=ob,
                      loc=(s * x - at[0], y - at[1], zz - at[2]))
 
         shells = quarter(shape, tier)
@@ -577,8 +578,8 @@ bpy.ops.wm.save_as_mainfile(filepath=DIR + "kit.blend")
 
 
 # ── ship.tres ────────────────────────────────────────────────────────────────
-def slot(name, categories, size="small"):
-    return {"id": name, "categories": categories.split(), "size": size}
+def slot(name, categories):
+    return {"id": name, "categories": categories.split()}
 
 
 # shape: (kind, hp, mass, power, price, stats, [slots of tier 1, added at tier 2, added at tier 3])
@@ -586,15 +587,15 @@ def slot(name, categories, size="small"):
 PARTS = {
     "hull": {
         "A": ("patrol", 260, 1900, 8, 10000, {"max_torque": 2000},
-              [[slot("hull_shield", "shield", "medium"), slot("hull_sensor", "sensor")],
+              [[slot("hull_shield", "shield"), slot("hull_sensor", "sensor")],
                [slot("hull_utility", "utility")], [slot("hull_cargo", "cargo")]]),
         "B": ("courier", 190, 1600, 7, 11000, {"cargo_volume": 60, "max_speed": 8},
-              [[slot("hull_shield", "shield", "medium"), slot("hull_cargo", "cargo", "medium")],
-               [slot("hull_cargo_2", "cargo", "medium")], [slot("hull_cargo_3", "cargo", "medium")]]),
+              [[slot("hull_shield", "shield"), slot("hull_cargo", "cargo")],
+               [slot("hull_cargo_2", "cargo")], [slot("hull_cargo_3", "cargo")]]),
         "C": ("service", 280, 2200, 8, 10000, {"cargo_volume": 30, "power_capacity": 40, "power_regen": 6},
-              [[slot("hull_shield", "shield", "medium"), slot("hull_utility", "utility", "medium")],
-               [slot("hull_utility_2", "utility", "medium"), slot("hull_cargo", "cargo", "medium")],
-               [slot("hull_utility_3", "utility", "medium")]]),
+              [[slot("hull_shield", "shield"), slot("hull_utility", "utility")],
+               [slot("hull_utility_2", "utility"), slot("hull_cargo", "cargo")],
+               [slot("hull_utility_3", "utility")]]),
     },
     "deck": {
         "A": ("patrol", 70, 520, 4, 5000, {"max_speed": 8, "max_torque": 3000},
@@ -607,11 +608,11 @@ PARTS = {
     },
     "engine": {
         "A": ("patrol", 90, 800, 22, 8000, {"thruster_force": 90000, "max_speed": 20},
-              [[slot("engine_boost", "boost", "medium")], [], [slot("engine_boost_2", "boost")]]),
+              [[slot("engine_boost", "boost")], [], [slot("engine_boost_2", "boost")]]),
         "B": ("courier", 100, 850, 18, 7000, {"thruster_force": 70000, "max_speed": 25, "power_regen": 8},
-              [[slot("engine_boost", "boost", "medium")], [slot("engine_utility", "utility")], []]),
+              [[slot("engine_boost", "boost")], [slot("engine_utility", "utility")], []]),
         "C": ("service", 110, 750, 19, 7500, {"thruster_force": 55000, "max_torque": 14000},
-              [[slot("engine_boost", "boost", "medium"), slot("engine_utility", "utility")], [],
+              [[slot("engine_boost", "boost"), slot("engine_utility", "utility")], [],
                [slot("engine_utility_2", "utility")]]),
     },
     "prong": {
@@ -692,7 +693,7 @@ kit = {"parts_file": "kit.blend",
                  ["quarter_l", "hull", "Mount_quarter_l", "Mount_hull"], ["quarter_r", "hull", "Mount_quarter_r", "Mount_hull"]],
        "centre": True}
 data = {
-    "base_stats": base, "part_stats": part_stats, "core_size": "medium",
+    "base_stats": base, "part_stats": omf_parts(part_stats), "core_size": "medium",
     "hardpoint_types": types, "turret_arcs": arcs,
     # mounts a part mix does not have are dropped (ShipFactory.resolve_loadout)
     "default_loadout": {"weapons": {m: "pulse_laser-small" for m in types}, "fire_groups": {m: [1] for m in types},

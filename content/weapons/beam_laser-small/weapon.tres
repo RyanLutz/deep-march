@@ -8,6 +8,7 @@ id = "beam_laser-small"
 display_name = "Beam Laser"
 description = "Sustained energy beam. Effective against shields and hull at range."
 model = "res://content/weapons/beam_laser-small/beam_laser-small.glb"
+size = &"OMF120"
 fire_mode = "continuous"
 shot_power = 25.0
 shot_heat = 30.0

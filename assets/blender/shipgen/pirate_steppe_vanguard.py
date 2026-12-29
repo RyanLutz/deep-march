@@ -12,6 +12,7 @@ import bpy, bmesh
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
 # turret per size (metres): ring radius, barrel height, mantlet face y, roof height, gun model scale
@@ -217,8 +218,8 @@ def link(name, data, parent=None, loc=(0, 0, 0), yaw=0.0):
     return ob
 
 
-def slot(name, category, size="medium"):
-    return {"id": name, "categories": [category], "size": size}
+def slot(name, category):
+    return {"id": name, "categories": category.split()}
 
 
 def build(cid, spec):
@@ -259,9 +260,9 @@ def build(cid, spec):
                 R, gz, f, H, k = GUNS[size]
                 if kind == "turret":
                     t = link(f"turret_{mid}__{name}", turrets[size], ob, (x, y, z - 0.03), math.radians(yaw))
-                    link(f"HardpointEmpty_{mid}_{size}__{name}", None, t, (0, f - .4 * k - .04, gz))
+                    link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, t, (0, f - .4 * k - .04, gz))
                 else:     # (x, y, z) = the port face; the breech ends behind it
-                    link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, (x, y - .3 * k, z))
+                    link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, ob, (x, y - .3 * k, z))
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=out + "kit.blend")
 
@@ -282,7 +283,7 @@ def build(cid, spec):
     kit_slots = [{"parts": {p + "_l": p + "_L_%s", p + "_r": p + "_R_%s"} if p in pairs else {p: p + "_%s"},
                   "ids": ["A01"]} for p in spec["order"]]
     joins = [[c, "hull", "Mount_" + c, "Mount_hull"] for s in kit_slots for c in s["parts"] if c != "hull"]
-    data = {"base_stats": spec["base_stats"], "part_stats": stats}
+    data = {"base_stats": spec["base_stats"], "part_stats": omf_parts(stats)}
     tail = {
         "hardpoint_types": types,
         "turret_arcs": {w: spec["arcs"][w] for w, t in types.items() if t.endswith("turret")},
@@ -413,10 +414,10 @@ VANGUARD = {
                "dorsal": [("dorsal_full", "turret", "small", 0, -.1, 1.75, 0)]},
     "arcs": {"dorsal_full": 360},
     "parts": {
-        "hull": (90, 600, 3, 4200, {"cargo_volume": 10}, [slot("hull_shield", "shield"), slot("hull_cargo", "cargo", "small")]),
+        "hull": (90, 600, 3, 4200, {"cargo_volume": 10}, [slot("hull_shield", "shield"), slot("hull_cargo", "cargo")]),
         "engine": (50, 300, 10, 3600, {"thruster_force": 50000, "max_torque": 6000}, [slot("engine_boost", "boost")]),
         "ribs": (30, 120, 0, 1200, {}, []),
-        "dorsal": (30, 130, 3, 2200, {"power_capacity": 20}, [slot("dorsal_sensor", "sensor", "small")]),
+        "dorsal": (30, 130, 3, 2200, {"power_capacity": 20}, [slot("dorsal_sensor", "sensor")]),
     },
     "base_stats": {"cargo_volume": 10, "hp": 60, "mass": 350, "max_speed": 370, "linear_drag": 0.25,
                    "angular_drag": 0.7, "steering_brake": 0.9, "alignment_drag_base": 0.35, "thruster_force": 135000,

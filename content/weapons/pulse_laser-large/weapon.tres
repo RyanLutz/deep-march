@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pulse_laser-large"
+display_name = "Pulse Laser"
+description = "Energy weapon firing concentrated photon bursts. Effective against shields."
+model = "res://content/weapons/pulse_laser-small/pulse_laser-small.glb"
+size = &"OMF320"
+family = &"pulse_laser"
+power_draw = 6.0
+price = 1500
+fire_rate = 4.0
+shot_power = 8.0
+shot_heat = 12.0
+default_projectile = "laser_pulse-small"

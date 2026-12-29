@@ -416,9 +416,10 @@ func _decorate(ship: Node3D) -> void:
 			joins += 1
 			_add_gizmo(node, "joins", Color(1.0, 0.9, 0.2), true)
 		elif n.begins_with("HardpointEmpty_"):
-			var size := n.get_slice("__", 0).split("_")[-1]
-			_add_gizmo(node, "hardpoints", Color(1.0, 0.5, 0.1) if size == "medium" else Color(0.2, 1.0, 1.0), false)
-			if size != "small" and size != "medium":
+			var size := Fit.HARDPOINT_SIZES.from_name(n.get_slice("__", 0).split("_")[-1])
+			var small := float(Fit.HARDPOINT_SIZES.mount_diameters.get(String(size), 0.0)) < 2.0
+			_add_gizmo(node, "hardpoints", Color(0.2, 1.0, 1.0) if small else Color(1.0, 0.5, 0.1), false)
+			if size == &"":
 				push_warning("ShipViewer: hardpoint without size: %s" % n)
 		elif n.begins_with("EngineEmpty_"):
 			_add_gizmo(node, "engines", Color(1.0, 0.3, 0.9), false)

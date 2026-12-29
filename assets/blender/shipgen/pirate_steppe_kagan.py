@@ -13,6 +13,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 from pirate_steppe_nozzles import port, pair, ring, slits
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/steppe_kagan") + "/"
@@ -543,16 +544,16 @@ for part, make in BUILD.items():
                 t = link(f"turret_{mid}__{name}", TURRETS[size], ob, (x, y, z - 0.03), math.radians(yaw))
                 R, gz, xs, f, H, k = GUNS[size]
                 for gid, gx in zip(gun_ids(mid, size), xs):   # the breech ends just inside the mantlet face
-                    link(f"HardpointEmpty_{gid}_{size}__{name}", None, t, (gx, f - .4 * k - .04, gz))
+                    link(f"HardpointEmpty_{gid}_{omf(size)}__{name}", None, t, (gx, f - .4 * k - .04, gz))
             else:
-                link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, (x, y, z))
+                link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, ob, (x, y, z))
 os.makedirs(DIR, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=DIR + "kit.blend")
 
 
 # ── ship.tres ────────────────────────────────────────────────────────────────
-def slot(name, categories, size="medium"):
-    return {"id": name, "categories": [categories], "size": size}
+def slot(name, categories):
+    return {"id": name, "categories": categories.split()}
 
 
 # part: (hp, mass, power, price, stats, module slots); pair parts: one side, the price is for the pair
@@ -561,12 +562,12 @@ PARTS = {
              [slot("hull_shield", "shield"), slot("hull_shield_2", "shield"), slot("hull_cargo", "cargo"),
               slot("hull_utility", "utility")]),
     "citadel": (320, 1100, 8, 24000, {"power_capacity": 30, "power_regen": 6},
-                [slot("citadel_sensor", "sensor"), slot("citadel_utility", "utility")]),
+                [slot("citadel_sensor", "sensor jammer_medium jammer_large"), slot("citadel_utility", "utility")]),
     "engine": (380, 1600, 24, 34000, {"thruster_force": 220000, "max_torque": 9000},
                [slot("engine_boost", "boost"), slot("engine_utility", "utility")]),
     "horn": (110, 250, 0, 7000, {}, []),
     "pod": (220, 700, 8, 18000, {"thruster_force": 60000, "max_torque": 4000},
-            [slot("pod_utility", "utility", "small")]),
+            [slot("pod_utility", "utility")]),
 }
 stats, weapons, total_power = {}, {}, 0
 for part, (hp, mass, power, price, extra, slots) in PARTS.items():
@@ -594,7 +595,7 @@ data = {
                    "steering_brake": 0.5, "alignment_drag_base": 0.3, "thruster_force": 300000,
                    "torque_thrust_ratio": 0.28, "gyration_radius": 2.2, "max_torque": 34000, "power_capacity": 420,
                    "power_regen": 70},
-    "part_stats": stats,
+    "part_stats": omf_parts(stats),
 }
 tail = {
     "hardpoint_types": types,

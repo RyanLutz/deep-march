@@ -11,6 +11,7 @@ import bpy, bmesh
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf_parts
 
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
 
@@ -244,9 +245,9 @@ def build(cls, display, description, parts, seats, mounts, part_stats, base_stat
                 if kind.endswith("turret"):
                     mesh, socket = turrets[mid]
                     t = link(f"turret_{mid}__{name}", mesh, ob, pos)
-                    link(f"HardpointEmpty_{mid}_small__{name}", None, t, socket)
+                    link(f"HardpointEmpty_{mid}_OMF120__{name}", None, t, socket)
                 else:
-                    link(f"HardpointEmpty_{mid}_small__{name}", None, ob, pos)
+                    link(f"HardpointEmpty_{mid}_OMF120__{name}", None, ob, pos)
                 hardpoints.setdefault(key, {})[mid] = kind
     os.makedirs(out, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=out + "kit.blend")
@@ -255,7 +256,7 @@ def build(cls, display, description, parts, seats, mounts, part_stats, base_stat
     for key, entry in part_stats.items():
         e = {"kind": "raider", "tier": 1, **entry}
         if key in hardpoints:
-            e["hardpoints"] = {h: "small" for h in hardpoints[key]}
+            e["hardpoints"] = {h: "OMF120" for h in hardpoints[key]}
             types.update(hardpoints[key])
         stats[key + "_A01"] = e
     assert set(stats) == set(names), (sorted(stats), sorted(names))
@@ -265,7 +266,7 @@ def build(cls, display, description, parts, seats, mounts, part_stats, base_stat
         slots.append({"parts": fmt, "ids": ["A01"]})
     joins = [[c, "hull", "Mount_" + c, "Mount_hull"] for s in slots for c in s["parts"] if c != "hull"]
     data = {
-        "base_stats": base_stats, "part_stats": stats, "core_size": "small",
+        "base_stats": base_stats, "part_stats": omf_parts(stats), "core_size": "small",
         "hardpoint_types": types, "turret_arcs": arcs or {},
         "default_loadout": {"weapons": {h: "autocannon-small" for h in types}, "fire_groups": {h: [1] for h in types},
                             "core": "core_civic_small", "modules": {"hull_shield": "shield_standard"}},
@@ -355,9 +356,9 @@ if __name__ == "__main__":
           {"hull": [("hull_fixed_1", "fixed", -CHEEK[0], FACE - 2.4, CHEEK[1]),
                     ("hull_fixed_2", "fixed", CHEEK[0], FACE - 2.4, CHEEK[1])]},
           {"hull": {"hp": 30, "mass": 220, "power_draw": 2, "price": 1400,
-                    "module_slots": [{"id": "hull_shield", "categories": ["shield"], "size": "medium"}]},
+                    "module_slots": [{"id": "hull_shield", "categories": ["shield"]}]},
            "engine": {"hp": 16, "mass": 120, "power_draw": 6, "price": 900, "thruster_force": 12000, "max_speed": 15,
-                      "module_slots": [{"id": "engine_boost", "categories": ["boost", "engine"], "size": "medium"}]},
+                      "module_slots": [{"id": "engine_boost", "categories": ["boost", "engine"]}]},
            "horn_L": {"hp": 8, "mass": 20, "power_draw": 0, "price": 200},
            "horn_R": {"hp": 8, "mass": 20, "power_draw": 0, "price": 200},
            "fin_L": {"hp": 5, "mass": 15, "power_draw": 0, "price": 150, "max_torque": 300},

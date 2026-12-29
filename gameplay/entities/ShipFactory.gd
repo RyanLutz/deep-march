@@ -33,8 +33,11 @@ static func resolve_loadout(def: ShipDefinition, override: Dictionary, variant_i
 	if loadout.has("core"):   # weapons for mounts this ship does not have weigh nothing
 		var mounts := Fit.hardpoints(def, loadout)
 		for hp_id: String in loadout.get("weapons", {}).keys():
-			if not mounts.has(hp_id):
+			var sized := Fit.sized_weapon(loadout["weapons"][hp_id], mounts[hp_id]) if mounts.has(hp_id) else ""
+			if sized == "":
 				loadout["weapons"].erase(hp_id)
+			else:
+				loadout["weapons"][hp_id] = sized
 	return loadout
 
 
@@ -541,11 +544,13 @@ func _find_hardpoints_recursive(node: Node, result: Array[Node3D]) -> void:
 
 
 func _parse_hardpoint_name(node_name: String) -> Dictionary:
-	# "HardpointEmpty_sharps_hp_wing_port_small" → { id: "sharps_hp_wing_port", size: "small" }
+	# "HardpointEmpty_sharps_hp_wing_port_OMF120" → { id: "sharps_hp_wing_port", size: &"OMF120" }
 	# Format: HardpointEmpty_{part}_{location}_{size} — part prefix ensures uniqueness across tree
 	# A kit file adds `__<part>` to keep object names unique.
 	var tokens := node_name.get_slice("__", 0).split("_")
-	var size := tokens[-1]
+	var size := Fit.HARDPOINT_SIZES.from_name(tokens[-1])   # models before the scale end in small/medium/large
+	if size == &"":
+		push_warning("ShipFactory: '%s' has no hardpoint size" % node_name)
 	# Remove "HardpointEmpty" prefix and size suffix; everything in between is the id
 	var id := "_".join(tokens.slice(1, tokens.size() - 1))
 	return { "id": id, "size": size }
@@ -560,10 +565,16 @@ func _configure_hardpoints(ship: RigidBody3D, discovered: Array[Node3D],
 	var group_map: Dictionary = loadout.get("fire_groups", {})
 
 	var ship_script: Ship = ship as Ship
+	var has_spinal := false
 
 	for hp_node in discovered:
 		var parsed := _parse_hardpoint_name(hp_node.name)
 		var hp_id := parsed["id"] as String
+		if parsed["size"] == Fit.HARDPOINT_SIZES.spinal:
+			if has_spinal or type_map.get(hp_id, "fixed") != "fixed" or _on_turret(hp_node):
+				push_error("ShipFactory: '%s': one spinal mount per ship, fixed, not on a turret (%s)" % [class_data.ship_class, hp_id])
+				continue
+			has_spinal = true
 
 		var component := HardpointComponent.new()
 		hp_node.add_child(component)
@@ -594,6 +605,14 @@ func _configure_hardpoints(ship: RigidBody3D, discovered: Array[Node3D],
 		var weapon_id: String = weapon_map.get(hp_id, "")
 		if not weapon_id.is_empty():
 			_attach_weapon(hp_node, component, weapon_id, loadout)
+
+
+func _on_turret(node: Node) -> bool:
+	while node != null:
+		if node.name.begins_with("turret_"):
+			return true
+		node = node.get_parent()
+	return false
 
 
 ## Built-in turrets (system-ship.md §5 Turret Nodes): a TurretComponent on each `turret_` node that
@@ -628,6 +647,11 @@ func _attach_weapon(hp_node: Node3D, hardpoint: HardpointComponent, weapon_id: S
 	var weapon_data: WeaponDefinition = _content_registry.get_weapon(weapon_id)
 	if weapon_data == null:
 		push_warning("ShipFactory: weapon '%s' not found in ContentRegistry" % weapon_id)
+		return
+
+	if weapon_data.size != hardpoint.size:
+		push_warning("ShipFactory: weapon '%s' (%s) does not fit hardpoint '%s' (%s)" %
+			[weapon_id, weapon_data.size, hardpoint.hardpoint_id, hardpoint.size])
 		return
 
 	var model_scene := load(weapon_data.model) as PackedScene if ResourceLoader.exists(weapon_data.model) else null

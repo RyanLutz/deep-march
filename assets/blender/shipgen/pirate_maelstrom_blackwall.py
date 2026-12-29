@@ -16,6 +16,9 @@ import json, math, os
 import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 
 CLASS = "maelstrom_blackwall"
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/" + CLASS) + "/"
@@ -536,16 +539,16 @@ for part, make in MAKE.items():
                 t = link(f"turret_{mid}__{name}", TURRETS[size], ob, (x, y, top_z(ob, x, y) - 0.02),
                          math.radians(yaw * sgn if abs(yaw) != 180 else yaw))
                 for gid, gx in zip(gun_ids(mid, size), (-GUN_X * h, GUN_X * h) if GUNS[size] == 2 else (0,)):
-                    link(f"HardpointEmpty_{gid}_{size}__{name}", None, t, (gx, GUN_Y * h, GUN_Z * h))
+                    link(f"HardpointEmpty_{gid}_{omf(size)}__{name}", None, t, (gx, GUN_Y * h, GUN_Z * h))
             else:
-                link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, (x, y, z))
+                link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, ob, (x, y, z))
 os.makedirs(DIR, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=DIR + "kit.blend")
 
 
 # ── ship.tres ────────────────────────────────────────────────────────────────
-def slot(name, categories, size="medium"):
-    return {"id": name, "categories": categories.split(), "size": size}
+def slot(name, categories):
+    return {"id": name, "categories": categories.split()}
 
 
 def stat(part, hp, mass, power, price, slots=None, **extra):
@@ -562,11 +565,11 @@ stats = {
     "hull_A01": stat("hull", 900, 3200, 14, 68000,
                      [slot("hull_shield", "shield"), slot("hull_shield_2", "shield"), slot("hull_cargo", "cargo")],
                      power_capacity=60),
-    "tower_A01": stat("tower", 220, 600, 8, 22000, [slot("tower_sensor", "sensor"), slot("tower_utility", "utility")],
+    "tower_A01": stat("tower", 220, 600, 8, 22000, [slot("tower_sensor", "sensor jammer_medium jammer_large"), slot("tower_utility", "utility")],
                       power_regen=10),
-    "engine_A01": stat("engine", 450, 2000, 26, 42000, [slot("engine_boost", "boost"), slot("engine_utility", "utility", "small")],
+    "engine_A01": stat("engine", 450, 2000, 26, 42000, [slot("engine_boost", "boost"), slot("engine_utility", "utility")],
                        thruster_force=180000, max_torque=30000),
-    "pier_L_A01": stat("pier_L_A01", 260, 800, 4, 18000, [slot("pier_utility", "utility", "small")]),
+    "pier_L_A01": stat("pier_L_A01", 260, 800, 4, 18000, [slot("pier_utility", "utility")]),
     "pier_R_A01": stat("pier_R_A01", 260, 800, 4, 18000),
 }
 mount_ids = [w for s in stats.values() for w in s["hardpoints"]]
@@ -587,7 +590,7 @@ data = {
                    "angular_drag": 3, "steering_brake": 0.5, "alignment_drag_base": 0.3, "thruster_force": 420000,
                    "torque_thrust_ratio": 0.28, "gyration_radius": 1.6, "max_torque": 40000, "power_capacity": 500,
                    "power_regen": 80},
-    "part_stats": stats,
+    "part_stats": omf_parts(stats),
 }
 tail = {
     "hardpoint_types": types,

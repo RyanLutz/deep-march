@@ -395,7 +395,7 @@ const SHIP_TEXT_OFF       := "OFF"
 const SHIP_TEXT_PASSIVE   := "NO POWER"
 const FLEET_REASON_TEXT := {
 	"not_stored": "NOT IN STORAGE", "no_contract": "OFFER IS GONE", "contract_failed": "CONTRACT FAILED: DEPOSIT LOST", "not_for_sale": "NOT FOR SALE", "not_fittable": "THIS SHIP CANNOT BE FITTED",
-	"wrong_part": "WRONG PART", "wrong_category": "WRONG CATEGORY", "too_large": "TOO LARGE",
+	"wrong_part": "WRONG PART", "wrong_category": "WRONG CATEGORY", "too_large": "TOO LARGE", "wrong_size": "WRONG SIZE",
 	"cargo_full": "TOO MUCH CARGO", "unknown_place": "NO SUCH SLOT",
 	"unknown_item": "UNKNOWN ITEM", "no_core": "NO CORE",
 }

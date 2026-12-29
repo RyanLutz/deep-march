@@ -14,7 +14,7 @@ HALO_MOUNTS = {"forward": -1.0, "middle": -2.5, "back": -4.0}   # y of the halo 
 
 
 def hardpoint_size(size):
-    return "small" if size <= 1.0 else "medium"
+    return "OMF120" if size <= 1.0 else "OMF200"
 
 
 def attach(ns, shell, name):

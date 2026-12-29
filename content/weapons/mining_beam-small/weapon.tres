@@ -8,6 +8,7 @@ id = "mining_beam-small"
 display_name = "Mining Beam"
 description = "Cuts ore from asteroids into the ship's hold. Weak against ships."
 model = "res://content/weapons/mining_beam-small/mining_beam-small.glb"
+size = &"OMF120"
 icon = "res://content/weapons/mining_beam-small/icon.png"
 power_draw = 6.0
 price = 1500

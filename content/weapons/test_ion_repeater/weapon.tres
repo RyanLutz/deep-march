@@ -8,6 +8,7 @@ id = "test_ion_repeater"
 display_name = "Test Ion Repeater"
 description = "TEST DATA. Automatic with a spin-up. The magazine recharges."
 model = "res://content/weapons/pulse_laser-small/pulse_laser-small.glb"
+size = &"OMF120"
 fire_rate = 6.0
 charge_time = 0.4
 magazine_size = 10

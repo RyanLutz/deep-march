@@ -26,6 +26,7 @@ A weapon has no type or archetype. The projectile sets the type.
 | `description` | String | yes | |
 | `faction` | faction id | no | No faction: any shop can sell it. |
 | `tier` | int | yes | Code never reads a tier from a name or an id. |
+| `family` | name | no | The same weapon in other sizes (see Hardpoint sizes). |
 | `size` | size name | yes | A hardpoint size name (see Hardpoint sizes). |
 | `model` | file | yes | |
 | `icon` | file | yes | |
@@ -149,12 +150,11 @@ Code: `gameplay/entities/Fit.gd` (`modded`, `weapon_module_slots`), `core/resour
 
 ## 5. Open
 
-- Weapon `size` scale: see Hardpoint sizes below. Hardpoints and ship parts use the same scale.
 - Projectile data: see `system-projectile_data.md`.
 
 ## Hardpoint sizes (user, 2026-12-29)
 
-Not built: the code still uses 1, 2, 3. The names are seen in game. OMF means ordnance mounting frame; the number is the mount diameter in cm. C4 to C0 are capital mounts, C0 the largest.
+Built 2026-12-29. The names are seen in game. OMF means ordnance mounting frame; the number is the mount diameter in cm. C4 to C0 are capital mounts, C0 the largest.
 
 | Size | Mount diameter | Barrel limit from the mount centre (3 x diameter) | Before |
 |---|---|---|---|
@@ -177,6 +177,15 @@ SX is the spinal mount for super weapons: part of the hull, fixed (the ship aims
 A hardpoint accepts only a weapon of its own size (user, 2026-12-29).
 
 A turret is a ship part, custom modeled for its ship, that carries hardpoints (user, 2026-12-29). Its hardpoints use the sizes above. The turret has its own physical size, set by its model, not by this scale.
+
+**Build (2026-12-29).**
+- The list, the mount diameters, the barrel limit and the spinal name are data: `data/hardpoint_sizes.tres` (`HardpointSizeConfig`).
+- A size name is in `WeaponDefinition.size`, in `part_stats.*.hardpoints` and at the end of the `HardpointEmpty_` name.
+- LEGACY: models built before the scale end in `small`, `medium`, `large`. `ShipFactory` reads them as OMF120, OMF200, OMF320. The models are not rebuilt for this.
+- `Fit.check` refuses another size with `wrong_size`. A part swap sends a weapon of another size to storage. `ShipFactory` does not mount one.
+- **Default loadouts:** there is one default weapon per hardpoint id, but the mount size changes with the fitted part. `WeaponDefinition.family` names the same weapon in other sizes. `ShipFactory.resolve_loadout` takes the family member of the mount size. No member: the mount is empty. Members now: `pulse_laser` (OMF120, OMF200, OMF320), `autocannon` (OMF120, OMF200, OMF320), `grapple_electric` (OMF120, OMF200). The new pulse lasers and the new electric grapple have the stats and price of the small ones (placeholder, to confirm).
+- **SX:** `ShipFactory` refuses a second spinal mount, one that is not `fixed`, and one on a turret.
+- The UI shows the size name on each mount and after each weapon name.
 
 ## Saved state
 

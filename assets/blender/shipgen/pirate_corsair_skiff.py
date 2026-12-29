@@ -10,6 +10,9 @@ nozzles, struts, pads.
 import json, math, os, re, sys
 import bpy, bmesh
 from mathutils import Vector
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 
 ROOT = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships")
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
@@ -302,11 +305,11 @@ def build(cid, display, like, description, parts, seats, mounts, stats_from, sca
                 k, a = GUN_K[size], math.radians(yaw)
                 if arc:
                     t = link(f"turret_{mid}__{name}", turrets[size], ob, pos - Vector((0, 0, .02)), a)
-                    link(f"HardpointEmpty_{mid}_{size}__{name}", None, t, (0, 1.3 * k, .76 * k))
+                    link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, t, (0, 1.3 * k, .76 * k))
                     types[mid] = "full_turret" if "full" in mid else "partial_turret"
                     arcs[mid] = arc
                 else:
-                    link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob,
+                    link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, ob,
                          pos - Vector((-math.sin(a), math.cos(a), 0)) * .3 * k, a)
                     types[mid] = "fixed"
                 entry.setdefault("hardpoints", {})[mid] = size
@@ -321,7 +324,7 @@ def build(cid, display, like, description, parts, seats, mounts, stats_from, sca
     core = json.loads(field("default_loadout"))["core"]
     price = sum(e["price"] for e in stats.values())
     data = {"color_scheme": {"primary": "#8a4636", "secondary": "#6c7480"}, "base_stats": json.loads(field("base_stats")),
-            "part_stats": stats}
+            "part_stats": omf_parts(stats)}
     tail = {
         "hardpoint_types": types, "turret_arcs": arcs,
         "default_loadout": {"weapons": weapons, "fire_groups": {w: [1] for w in weapons}, "core": core,

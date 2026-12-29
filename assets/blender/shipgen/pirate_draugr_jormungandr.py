@@ -14,6 +14,7 @@ import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 from pirate_draugr_ports import port
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/draugr_jormungandr") + "/"
@@ -499,16 +500,16 @@ for part, make in PARTS.items():
             h = SIZE_W[size] / 2
             t = link(f"turret_{mid}__{name}", TURRETS[size], ob, (x, y, top_z(ob, x, y) - 0.05), math.radians(yaw))
             for hp, gx in zip(guns_of(mid, kind, size), GUNS[size][0]):
-                link(f"HardpointEmpty_{hp}_{size}__{name}", None, t, (gx * h, (FACE + .03) * h, GUNS[size][1] * h))
+                link(f"HardpointEmpty_{hp}_{omf(size)}__{name}", None, t, (gx * h, (FACE + .03) * h, GUNS[size][1] * h))
         else:
-            link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, (x, y, z))
+            link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, ob, (x, y, z))
 os.makedirs(DIR, exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=DIR + "kit.blend")
 
 
 # ── ship.tres ────────────────────────────────────────────────────────────────
-def slot(name, category, size):
-    return {"id": name, "categories": [category], "size": size}
+def slot(name, category):
+    return {"id": name, "categories": category.split()}
 
 
 def entry(part, hp, mass, power, price, stats, slots):
@@ -520,13 +521,13 @@ def entry(part, hp, mass, power, price, stats, slots):
 
 stats = {
     "hull_A01": entry("hull", 900, 4200, 14, 62000, {"cargo_volume": 200},
-                      [slot("hull_shield", "shield", "medium"), slot("hull_shield_2", "shield", "medium"),
-                       slot("hull_cargo", "cargo", "medium")]),
-    "prow_A01": entry("prow", 700, 2800, 6, 34000, {}, [slot("prow_shield", "shield", "medium")]),
+                      [slot("hull_shield", "shield"), slot("hull_shield_2", "shield"),
+                       slot("hull_cargo", "cargo")]),
+    "prow_A01": entry("prow", 700, 2800, 6, 34000, {}, [slot("prow_shield", "shield")]),
     "citadel_A01": entry("citadel", 350, 1400, 8, 26000, {"power_capacity": 60},
-                         [slot("citadel_sensor", "sensor", "medium"), slot("citadel_utility", "utility", "medium")]),
+                         [slot("citadel_sensor", "sensor jammer_medium jammer_large"), slot("citadel_utility", "utility")]),
     "engine_A01": entry("engine", 300, 1800, 28, 30000, {"thruster_force": 220000},
-                        [slot("engine_boost", "boost", "medium")]),
+                        [slot("engine_boost", "boost")]),
 }
 sizes = {hp: m[2] for p in PARTS for m in MOUNTS[p] for hp in guns_of(*m[:3])}
 ids = list(sizes)
@@ -537,7 +538,7 @@ data = {
                    "angular_drag": 3, "steering_brake": 0.5, "alignment_drag_base": 0.3, "thruster_force": 480000,
                    "torque_thrust_ratio": 0.22, "gyration_radius": 1.6, "max_torque": 32000, "power_capacity": 420,
                    "power_regen": 70},
-    "part_stats": stats,
+    "part_stats": omf_parts(stats),
 }
 tail = {
     "hardpoint_types": types,

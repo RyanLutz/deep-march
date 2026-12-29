@@ -8,13 +8,21 @@ class_name Fit
 ## "wmod:<hardpoint id>/<slot id>". Empty item id = remove.
 ## A position is one kit slot, named by its first category (wing_l covers both wings).
 
-const SIZES: Array[String] = ["small", "medium", "large"]
+const CORE_SIZES: Array[String] = ["small", "medium", "large"]
+const HARDPOINT_SIZES: HardpointSizeConfig = preload("res://data/hardpoint_sizes.tres")
 
 
-## Weapon size scale of a hardpoint size: small 1, medium 2, large 3. Placeholder until the user defines the
-## scale (system-weapon_data.md §5).
-static func size_number(mount_size: String) -> float:
-	return SIZES.find(mount_size) + 1.0
+## The weapon a default loadout puts on a mount of `mount_size`: `weapon_id` itself, or the member of its
+## family with that size. "" = none.
+static func sized_weapon(weapon_id: String, mount_size: StringName) -> String:
+	var weapon := ContentRegistry.get_weapon(weapon_id)
+	if weapon == null or weapon.size == mount_size:
+		return weapon_id
+	if weapon.family != &"":
+		for other: WeaponDefinition in ContentRegistry.weapons.values():
+			if other.family == weapon.family and other.size == mount_size:
+				return other.id
+	return ""
 
 
 ## Keys of a part_stats entry that are not ship stats.
@@ -59,7 +67,10 @@ static func item_name(item_id: String) -> String:
 		var def := ContentRegistry.get_ship(bits[0])
 		return part_name(def, bits[1], bits[2]) if def != null else item_id.to_upper()
 	var item := _item(item_id)
-	return String(item.display_name).to_upper() if item != null else item_id.to_upper()
+	if item == null:
+		return item_id.to_upper()
+	var text := String(item.display_name).to_upper()
+	return "%s %s" % [text, item.size] if item is WeaponDefinition else text
 
 
 static func item_icon(item_id: String) -> Texture2D:
@@ -202,7 +213,7 @@ static func check(def: ShipDefinition, loadout: Dictionary, place: String, item_
 			var core := ContentRegistry.get_core(item_id)
 			if core == null:
 				return _no("unknown_item")   # a ship always has a core
-			if SIZES.find(core.size) > SIZES.find(def.core_size):
+			if CORE_SIZES.find(core.size) > CORE_SIZES.find(def.core_size):
 				return _no("too_large")
 			_put(next, "core", item_id, removed, place)
 		"part":
@@ -227,7 +238,7 @@ static func check(def: ShipDefinition, loadout: Dictionary, place: String, item_
 			var mounts := hardpoints(def, next)
 			for hp_id: String in next.get("weapons", {}).keys():
 				var weapon := ContentRegistry.get_weapon(next["weapons"][hp_id])
-				if not mounts.has(hp_id) or weapon == null or weapon.size > size_number(mounts[hp_id]):
+				if not mounts.has(hp_id) or weapon == null or weapon.size != StringName(mounts[hp_id]):
 					_take_weapon_modules(next, hp_id, removed)
 					removed["weapon:" + hp_id] = next["weapons"][hp_id]
 					next["weapons"].erase(hp_id)
@@ -259,8 +270,8 @@ static func check(def: ShipDefinition, loadout: Dictionary, place: String, item_
 				var weapon := ContentRegistry.get_weapon(item_id)
 				if weapon == null:
 					return _no("unknown_item")
-				if weapon.size > size_number(mounts[at]):
-					return _no("too_large")
+				if weapon.size != StringName(mounts[at]):
+					return _no("wrong_size")
 				_take_weapon_modules(next, at, removed)
 				_put(next["weapons"], at, item_id, removed, place)
 		"wmod":

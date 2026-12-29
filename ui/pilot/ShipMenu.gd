@@ -77,7 +77,7 @@ func _rebuild() -> void:
 	_weapons.add_child(_label(UITokens.FLEET_TEXT_WEAPONS, UITokens.TEXT_MUTED))
 	for hp_id: String in _info["fire_groups"]:
 		var weapon := ContentRegistry.get_weapon(loadout["weapons"][hp_id])
-		_weapons.add_child(_label(weapon.display_name.to_upper(), UITokens.TEXT_PRIMARY))
+		_weapons.add_child(_label(Fit.item_name(weapon.id), UITokens.TEXT_PRIMARY))
 		var row := HBoxContainer.new()
 		_weapons.add_child(row)
 		var groups: Array = _info["fire_groups"][hp_id]

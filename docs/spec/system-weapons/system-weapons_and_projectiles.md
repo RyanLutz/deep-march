@@ -95,6 +95,8 @@ the Ship spec:
 HardpointEmpty_{part}_{id}_{size}
 ```
 
+`{size}` is a size name (`OMF120`, `C4`, `SX`): see `system-weapon_data.md`, "Hardpoint sizes". LEGACY: `small`, `medium`, `large` in older models mean OMF120, OMF200, OMF320.
+
 The empty's world transform defines both position and base muzzle facing direction.
 Forward (`-transform.basis.z`) is the muzzle direction. No position or orientation data
 belongs in any Resource — the artist bakes it into the node's transform.

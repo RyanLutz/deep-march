@@ -38,7 +38,7 @@ func _ready() -> void:
 
 	# A second hull with no shield slot (test data only).
 	def.kit["slots"][0]["ids"].append("Z99")
-	def.part_stats["hull_Z99"] = {"hp": 1, "mass": 1, "hardpoints": {"turret_hull_A01_1_hp_1": "small"}}
+	def.part_stats["hull_Z99"] = {"hp": 1, "mass": 1, "hardpoints": {"turret_hull_A01_1_hp_1": "OMF120"}}
 	r = Fit.check(def, load0, "part:hull", "Z99")
 	_expect(r.ok and r.removed == {"module:hull_shield": "shield_standard"}, "part swap removes modules: %s" % r)
 
@@ -48,9 +48,57 @@ func _ready() -> void:
 	def.part_stats["hull_A01"]["module_slots"][0]["categories"] = ["jammer_large"]
 	_expect(Fit.check(def, load0, "module:hull_shield", "jammer-large").ok, "a jammer_large slot takes it")
 
+	await _sizes()
 	_weapon_modules()
 	print("[FitCheck] %s" % ("PASS" if _fails == 0 else "FAIL (%d)" % _fails))
 	get_tree().quit(1 if _fails else 0)
+
+
+## Hardpoint sizes (system-weapon_data.md): own size only, legacy name suffixes, default loadouts, spinal mount.
+func _sizes() -> void:
+	var sizes := Fit.HARDPOINT_SIZES
+	_expect(sizes.from_name("small") == &"OMF120" and sizes.from_name("large") == &"OMF320" and sizes.from_name("C0") == &"C0"
+			and sizes.from_name("huge") == &"", "names and legacy suffixes")
+	var def: ShipDefinition = ContentRegistry.get_ship("civic_shuttle")
+	var lo := ShipFactory.resolve_loadout(def, {}, "civic_shuttle_a")
+	var at := "weapon:turret_hull_A01_1_hp_1"
+	_expect(Fit.check(def, lo, at, "autocannon-medium").reason == "wrong_size", "a larger weapon is refused")
+	var big: ShipDefinition = def.duplicate(true)
+	big.part_stats["hull_A01"]["hardpoints"]["turret_hull_A01_1_hp_1"] = "OMF200"
+	_expect(Fit.check(big, lo, at, "pulse_laser-small").reason == "wrong_size", "a smaller weapon is refused")
+	_expect(ShipFactory.resolve_loadout(big, {}, "civic_shuttle_a")["weapons"]["turret_hull_A01_1_hp_1"] == "pulse_laser-medium",
+			"a default loadout takes the weapon of the mount size")
+	# Every mount of a default ship takes its weapon (also the classes whose sizes come from the model).
+	var factory := ShipFactory.new()
+	add_child(factory)
+	for class_id: String in ContentRegistry.ships:
+		var ship_def: ShipDefinition = ContentRegistry.get_ship(class_id)
+		var variants: Array = ship_def.variants.keys() if not ship_def.variants.is_empty() else [""]
+		for variant: String in variants:
+			var want: Dictionary = ShipFactory.resolve_loadout(ship_def, {}, variant).get("weapons", {})
+			var ship := factory.spawn_ship(class_id, variant, Vector3.ZERO, "civic_transit_union") as Ship
+			if ship == null:
+				continue
+			for hp: HardpointComponent in ship.find_children("*", "HardpointComponent", true, false):
+				_expect(not want.has(hp.hardpoint_id) or hp.get_weapon() != null,
+						"%s %s: %s (%s) does not take %s" % [class_id, variant, hp.hardpoint_id, hp.size, want.get(hp.hardpoint_id)])
+			ship.queue_free()
+			await get_tree().process_frame
+	# Spinal mount: one per ship, fixed (test data only).
+	var host := Node3D.new()
+	var nodes: Array[Node3D] = []
+	for name_ in ["HardpointEmpty_a_SX", "HardpointEmpty_b_SX", "HardpointEmpty_c_SX"]:
+		var n := Node3D.new()
+		n.name = name_
+		host.add_child(n)
+		nodes.append(n)
+	var spinal_def := ShipDefinition.new()
+	spinal_def.hardpoint_types = {"a": "gimbal"}
+	var ship_node := Ship.new()
+	factory._configure_hardpoints(ship_node, nodes, spinal_def, {})
+	_expect(nodes.map(func(n: Node3D) -> int: return n.get_child_count()) == [0, 1, 0], "one fixed spinal mount")
+	host.free()
+	ship_node.free()
 
 
 ## Weapon modules (system-weapon_data.md §3): set, then add, then percent; off stops the changes.

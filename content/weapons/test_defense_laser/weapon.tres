@@ -8,6 +8,7 @@ id = "test_defense_laser"
 display_name = "Test Defense Laser"
 description = "TEST DATA. Beam against projectiles."
 model = "res://content/weapons/beam_laser-small/beam_laser-small.glb"
+size = &"OMF120"
 fire_mode = "continuous"
 shot_power = 8.0
 shot_heat = 10.0

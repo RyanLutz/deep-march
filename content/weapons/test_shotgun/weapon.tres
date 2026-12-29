@@ -8,6 +8,7 @@ id = "test_shotgun"
 display_name = "Test Shotgun"
 description = "TEST DATA. Automatic, no magazine: each shot takes a round from the hold."
 model = "res://content/weapons/autocannon-small/autocannon-small.glb"
+size = &"OMF120"
 fire_rate = 2.0
 shot_heat = 8.0
 default_projectile = "test_pellets"

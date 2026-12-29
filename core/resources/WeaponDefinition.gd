@@ -12,8 +12,10 @@ class_name WeaponDefinition
 ## Empty: any shop can sell it.
 @export var faction: String = ""
 @export var tier: int = 1
-## Placeholder scale until the user defines it: small 1, medium 2, large 3 (Fit.SIZES).
-@export var size: float = 1.0
+## Size name (data/hardpoint_sizes.tres). The weapon fits only a hardpoint of this size.
+@export var size: StringName = &"OMF120"
+## The same weapon in other sizes has the same family. A default loadout takes the member of the mount size.
+@export var family: StringName = &""
 @export_file("*.glb") var model: String = ""
 @export_file("*.png") var icon: String = ""
 

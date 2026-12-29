@@ -17,6 +17,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 from civic_engines import mouth, one_face
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/civic_atlas") + "/"
@@ -674,13 +675,13 @@ def build():
                     msize = m["size"]
                     mesh, hp = turrets[msize]
                     if "pos" in m:          # fixed and gimbal mounts: a port on the outline, not on a turret
-                        link(f"HardpointEmpty_{m['id']}_{msize}__{name}", None, ob, (-m["pos"][0] if side == "L" else m["pos"][0],
+                        link(f"HardpointEmpty_{m['id']}_{omf(msize)}__{name}", None, ob, (-m["pos"][0] if side == "L" else m["pos"][0],
                                                                                    m["pos"][1], m["pos"][2]))
                         continue
                     x, y = m["at"]
                     z = tree.ray_cast(Vector((x, y, 40)), Vector((0, 0, -1)))[0].z + 0.3 * TURRET_W[msize] / 3.0
                     t = link(f"turret_{m['id']}__{name}", mesh, ob, (x, y, z), m.get("yaw", 0))
-                    link(f"HardpointEmpty_{m['id']}_{msize}__{name}", None, t, hp)
+                    link(f"HardpointEmpty_{m['id']}_{omf(msize)}__{name}", None, t, hp)
     os.makedirs(DIR, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=DIR + "kit.blend")
     tris = {}
@@ -696,8 +697,10 @@ IDS = [f"{s}{t:02d}" for s in "ABC" for t in (1, 2, 3)]
 
 
 # ── ship data ────────────────────────────────────────────────────────────────
-def slot(name, categories, size="medium"):
-    return {"id": name, "categories": categories.split(), "size": size}
+def slot(name, categories):
+    if categories == "sensor":
+        categories += " jammer_medium jammer_large jammer_capital"
+    return {"id": name, "categories": categories.split()}
 
 
 # part -> shape: (kind, hp, mass, power, price of tier 1, stats, [slots of tier 1, added at 2, added at 3])
@@ -705,14 +708,14 @@ def slot(name, categories, size="medium"):
 PARTS = {
     "hull": {
         "A": ("freighter", 220, 1800, 6, 14000, {"cargo_volume": 120},
-              [[slot("hull_shield", "shield", "large"), slot("hull_cargo", "cargo", "large")],
-               [slot("hull_utility", "utility")], [slot("hull_cargo_2", "cargo", "large")]]),
+              [[slot("hull_shield", "shield"), slot("hull_cargo", "cargo")],
+               [slot("hull_utility", "utility")], [slot("hull_cargo_2", "cargo")]]),
         "B": ("tug", 280, 2200, 7, 16000, {"cargo_volume": 40, "thruster_force": 20000, "max_torque": 2000},
-              [[slot("hull_shield", "shield", "large"), slot("hull_utility", "utility")],
+              [[slot("hull_shield", "shield"), slot("hull_utility", "utility")],
                [slot("hull_cargo", "cargo")], [slot("hull_utility_2", "utility")]]),
         "C": ("express", 180, 1500, 8, 17000,
               {"cargo_volume": 60, "max_speed": 20, "power_capacity": 60, "power_regen": 8},
-              [[slot("hull_shield", "shield", "large"), slot("hull_utility", "utility")],
+              [[slot("hull_shield", "shield"), slot("hull_utility", "utility")],
                [slot("hull_sensor", "sensor")], [slot("hull_utility_2", "utility")]]),
     },
     "cab": {
@@ -724,15 +727,15 @@ PARTS = {
     },
     "engine": {
         "A": ("freighter", 90, 500, 16, 9000, {"thruster_force": 80000},
-              [[slot("engine_boost", "boost", "large")], [], [slot("engine_utility", "utility")]]),
+              [[slot("engine_boost", "boost")], [], [slot("engine_utility", "utility")]]),
         "B": ("tug", 110, 700, 20, 13000, {"thruster_force": 130000, "max_torque": 5000, "max_speed": -20},
-              [[slot("engine_boost", "boost", "large")], [slot("engine_utility", "utility")], []]),
+              [[slot("engine_boost", "boost")], [slot("engine_utility", "utility")], []]),
         "C": ("express", 80, 450, 14, 11000, {"thruster_force": 60000, "max_speed": 30},
-              [[slot("engine_boost", "boost", "large")], [], [slot("engine_boost_2", "boost")]]),
+              [[slot("engine_boost", "boost")], [], [slot("engine_boost_2", "boost")]]),
     },
     "forehold": {
         "A": ("freighter", 80, 500, 2, 3500, {"cargo_volume": 150},
-              [[slot("forehold_cargo", "cargo", "large")], [slot("forehold_cargo_2", "cargo")], [slot("forehold_utility", "utility")]]),
+              [[slot("forehold_cargo", "cargo")], [slot("forehold_cargo_2", "cargo")], [slot("forehold_utility", "utility")]]),
         "B": ("tug", 90, 450, 3, 5000, {"max_torque": 1200},
               [[slot("forehold_utility", "utility")], [slot("forehold_sensor", "sensor")], [slot("forehold_cargo", "cargo")]]),
         "C": ("express", 45, 250, 2, 4500, {"cargo_volume": 70, "max_speed": 10},
@@ -740,7 +743,7 @@ PARTS = {
     },
     "afthold": {
         "A": ("freighter", 90, 600, 3, 4000, {"cargo_volume": 180},
-              [[slot("afthold_cargo", "cargo", "large")], [slot("afthold_cargo_2", "cargo")], [slot("afthold_utility", "utility")]]),
+              [[slot("afthold_cargo", "cargo")], [slot("afthold_cargo_2", "cargo")], [slot("afthold_utility", "utility")]]),
         "B": ("tug", 120, 650, 6, 6000, {"cargo_volume": 20, "thruster_force": 25000, "max_torque": 1500},
               [[slot("afthold_boost", "boost")], [slot("afthold_utility", "utility")], [slot("afthold_cargo", "cargo")]]),
         "C": ("express", 50, 300, 3, 5000, {"cargo_volume": 60, "max_speed": 10, "max_torque": 1200},
@@ -793,7 +796,7 @@ def write(made):
                        "steering_brake": 0.7, "alignment_drag_base": 0.3, "thruster_force": 200000,
                        "torque_thrust_ratio": 0.28, "gyration_radius": 2.2, "max_torque": 14000, "power_capacity": 350,
                        "power_regen": 55},
-        "part_stats": part_stats,
+        "part_stats": omf_parts(part_stats),
         "core_size": "large",
         "hardpoint_types": dict(HP_TYPE),
         "turret_arcs": {i: (360 if t == "full_turret" else 120) for i, t in HP_TYPE.items() if t.endswith("turret")},

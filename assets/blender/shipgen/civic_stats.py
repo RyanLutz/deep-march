@@ -3,18 +3,21 @@ The shape letter is the role (kind), the number is the tier. Tune the numbers he
 Kinds: system-loadout.md §5.
 """
 import json, os, re
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf_parts
 
 TRES = os.path.dirname(os.path.abspath(__file__)) + "/../../../content/ships/civic_shuttle/ship.tres"
 CORE_FIT_POWER, DEFAULT_EXTRAS = 60, 8 + 6      # core_civic_small; shield_standard + pulse_laser
 
 
-def slot(name, categories, size="small"):
-    return {"id": name, "categories": categories.split(), "size": size}
+def slot(name, categories):
+    return {"id": name, "categories": categories.split()}
 
 
-SHIELD = slot("hull_shield", "shield", "medium")
-CARGO = slot("hull_cargo", "cargo", "medium")
-BOOST = slot("engine_boost", "boost", "medium")
+SHIELD = slot("hull_shield", "shield")
+CARGO = slot("hull_cargo", "cargo")
+BOOST = slot("engine_boost", "boost")
 SENSOR = slot("cab_sensor", "sensor")
 WING = slot("wing_utility", "utility cargo")
 
@@ -30,8 +33,8 @@ PARTS = {
         "C": ("yacht", 75, 650, 5, {"power_capacity": 30, "power_regen": 4},
               [[SHIELD, slot("hull_utility", "utility")], [slot("hull_sensor", "sensor")],
                [slot("hull_utility_2", "utility")]]),
-        "D": ("cargo", 120, 950, 3, {"cargo_volume": 60}, [[SHIELD, CARGO], [slot("hull_cargo_2", "cargo", "medium")],
-                                                           [slot("hull_cargo_3", "cargo", "medium")]]),
+        "D": ("cargo", 120, 950, 3, {"cargo_volume": 60}, [[SHIELD, CARGO], [slot("hull_cargo_2", "cargo")],
+                                                           [slot("hull_cargo_3", "cargo")]]),
     },
     "cab": {
         "A": ("standard", 30, 150, 3, {}, [[SENSOR], [slot("cab_utility", "utility")], []]),
@@ -93,7 +96,7 @@ def entry(part, letter, tier, side):
     if found and side != "R_":
         out["module_slots"] = found
     if part == "hull":
-        out["hardpoints"] = {f"turret_hull_{letter}{tier:02d}_1_hp_1": "small"}
+        out["hardpoints"] = {f"turret_hull_{letter}{tier:02d}_1_hp_1": "OMF120"}
     return out
 
 
@@ -109,7 +112,7 @@ for part, letters in PARTS.items():
 assert worst + DEFAULT_EXTRAS <= CORE_FIT_POWER, f"power {worst} + {DEFAULT_EXTRAS} > {CORE_FIT_POWER}"
 
 text = open(TRES).read()
-text, n = re.subn(r"^part_stats = .*$", lambda m: f"part_stats = {json.dumps(stats)}", text, flags=re.M)
+text, n = re.subn(r"^part_stats = .*$", lambda m: f"part_stats = {json.dumps(omf_parts(stats))}", text, flags=re.M)
 assert n == 1
 open(TRES, "w").write(text)
 print(f"STATS {len(stats)} entries, highest part power {worst}")

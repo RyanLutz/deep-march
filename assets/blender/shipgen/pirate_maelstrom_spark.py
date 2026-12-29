@@ -13,6 +13,9 @@ import json, math, os
 import bpy, bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 
 RED, GREEN, YELLOW, BLUE = (1, 0, 0, 1), (0, 1, 0, 1), (1, 1, 0, 1), (0, 0, 1, 1)
 TURRET_W = {"small": 1.9, "medium": 3.4, "large": 5.2}
@@ -276,8 +279,8 @@ def link(name, data, parent=None, loc=(0, 0, 0), yaw=0.0):
     return ob
 
 
-def slot(name, category, size="medium"):
-    return {"id": name, "categories": category.split(), "size": size}
+def slot(name, category):
+    return {"id": name, "categories": category.split()}
 
 
 def build(cid, spec):
@@ -323,7 +326,7 @@ def build(cid, spec):
                 if "fixed" in mid:
                     pos = Vector((x, y - PORT_R[size] * .6, z)) - origin
                     pos.x *= sgn
-                    link(f"HardpointEmpty_{mid}_{size}__{name}", None, ob, pos)
+                    link(f"HardpointEmpty_{mid}_{omf(size)}__{name}", None, ob, pos)
                     continue
                 if mid.endswith("_b"):
                     continue
@@ -336,7 +339,7 @@ def build(cid, spec):
                 pos.x *= sgn
                 t = link(f"turret_{mid}__{name}", turrets[size, twin], ob, pos, math.radians(yaw * sgn))
                 for gid, gx in zip([mid, mid + "_b"], (-GUN_X * h, GUN_X * h) if twin else (0,)):
-                    link(f"HardpointEmpty_{gid}_{size}__{name}", None, t, (gx, GUN_Y * h, GUN_Z * h))
+                    link(f"HardpointEmpty_{gid}_{omf(size)}__{name}", None, t, (gx, GUN_Y * h, GUN_Z * h))
             hp, mass, power, price, extra, slots = spec["parts"][part]
             e = {"kind": "raider", "tier": 1, "hp": hp, "mass": mass, "power_draw": power, "price": price, **extra}
             if slots and side != "R":
@@ -354,7 +357,7 @@ def build(cid, spec):
     kit_slots = [{"parts": {p + "_l": p + "_L_%s", p + "_r": p + "_R_%s"} if p in pairs else {p: p + "_%s"},
                   "ids": ["A01"]} for p in spec["order"]]
     joins = [[c, "hull", "Mount_" + c, "Mount_hull"] for s in kit_slots for c in s["parts"] if c != "hull"]
-    data = {"base_stats": spec["base_stats"], "part_stats": stats}
+    data = {"base_stats": spec["base_stats"], "part_stats": omf_parts(stats)}
     tail = {
         "hardpoint_types": types,
         "turret_arcs": {w: spec["arcs"][w.removesuffix("_b")] for w, t in types.items() if t.endswith("turret")},

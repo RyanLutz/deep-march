@@ -113,7 +113,7 @@ The generated ship must match a hand-made ship (`assets/blender/README.md`, `sys
 
 - Parts as top-level meshes: `core_*`, `engine_*`, `appendage_*`.
 - Face colour codes: primary (1,0,0), secondary (0,1,0), glow (1,1,0), engine (0,0,1). Each connected engine island = one plume.
-- Hardpoint markers with the `HardpointEmpty_<part>_<location>_<size>` meaning. Identity rotation fires forward.
+- Hardpoint markers with the `HardpointEmpty_<part>_<location>_<size>` meaning. `<size>` is a size name of the OMF scale (`system-weapon_data.md`, "Hardpoint sizes"). Identity rotation fires forward.
 - Hitbox per part: one convex shape per generated part, built from the part's parametric profile, not from the final mesh. The server's hitbox is authoritative. Client hitboxes are for prediction and effects only.
 - Faction materials from `data/factions/<faction>.tres`.
 
@@ -197,7 +197,7 @@ Parts share one origin, as on the Axum ships. Halos are the exception, because e
 
 ## Kit hardpoints and hulls (user 2026-12-12, branch `feat/blender-ships`)
 
-- Weapon hardpoints: the engine carries one empty per mount, mirrored left and right, at the face (y = `WALL_FRONT`) on the mount centre. No rotation: the muzzle faces the nose. Name `HardpointEmpty_engine_hp_<r|l><n>_<small|medium>@<engine id>`; mount size up to 1.0 m is `small`, larger is `medium`. Blender object names are global, so the kit adds `@<engine id>`. The script that builds a ship's `parts.blend` removes it, which gives the hardpoint id `engine_hp_<r|l><n>`.
+- Weapon hardpoints: the engine carries one empty per mount, mirrored left and right, at the face (y = `WALL_FRONT`) on the mount centre. No rotation: the muzzle faces the nose. Name `HardpointEmpty_engine_hp_<r|l><n>_<OMF120|OMF200>@<engine id>`; mount size up to 1.0 m is `OMF120`, larger is `OMF200` (2026-12-29; older kit files say `small` / `medium`). Blender object names are global, so the kit adds `@<engine id>`. The script that builds a ship's `parts.blend` removes it, which gives the hardpoint id `engine_hp_<r|l><n>`.
 - **Replaced 2026-12-16 (system-ship.md "Collision Shapes"): Godot builds the collision and ignores these hulls.** Was: every kit nose, engine and halo has a top-level `<part>-hitbox-convcolonly`. It is the convex hull of the vertex farthest out in each of 96 directions (`kit_hulls.py`): at most 96 points. Engines 50 to 61 points, noses 43 to 56, halos 10 to 16 (a halo is flat, so its hull is a thin plate). The hull can be up to 0.44 m inside the shell. The core has no hull in the kit yet.
 - Replaced 2026-12-14 by "Kit assembly in the game". Was: ship folder `<ship_folder>/<faction_name-ship_variant_name>/parts.blend` holds only the picked parts, copied from the kit by `assets/blender/shipgen/build_parts.py`. It runs by hand, never in the game: `Blender -b --factory-startup --python build_parts.py -- <ship folder>`. The folder holds `recipe.json` (`{"nose": "07", "engine": "C01", "halo": "F20", "core": true}`). Output: nose, engine, left and right halo and core, each with its hull. The halos are already moved onto the engine's empty for their mount, so the halo empties are removed and `ShipFactory` places nothing. The nose images `nose_<id>_normal.png` and `nose_<id>_glow.png` are copied beside `parts.blend`.
 

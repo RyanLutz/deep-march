@@ -8,5 +8,6 @@ id = "torpedo_launcher-small"
 display_name = "Dumb Rocket"
 description = "Unguided rocket."
 model = "res://content/weapons/torpedo_launcher-small/torpedo_launcher-small.glb"
+size = &"OMF120"
 fire_rate = 1.0
 default_projectile = "rocket-small"

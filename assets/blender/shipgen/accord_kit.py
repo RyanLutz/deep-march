@@ -6,6 +6,9 @@ import build_parts
 from accord_prows import loft
 import accord_engines, accord_iron, accord_pods, accord_prows, accord_spines, accord_turrets
 import kit_hulls
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf
 
 PICKS = {"prow": ("A01", "B03", "C01", "D04"), "spine": ("A01", "B04", "C01", "D03"),
          "engine_block": ("A01", "B01", "C03", "D02"),
@@ -140,7 +143,7 @@ def build_part(kind, vid, entry, at, meshes, data):
         t.location, t.parent, t.rotation_euler = (x, y, z + high), ob, (0, 0, math.radians(yaw))
         height = accord_turrets.GUN_Z * accord_turrets.GUN_SCALE[p["gun"]]
         for i, gx in enumerate(p["xs"], 1):
-            empty(f"HardpointEmpty_{t.name}_hp_{i}_{p['gun']}", (gx, 0.0, height), t)
+            empty(f"HardpointEmpty_{t.name}_hp_{i}_{omf(p['gun'])}", (gx, 0.0, height), t)
             data[f"{t.name}_hp_{i}"] = arc
     ob.location = at
     kit_hulls.hull(ob)

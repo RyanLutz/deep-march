@@ -4839,3 +4839,8 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 ## 2026-12-29 Weapon lab built (phase 3)
 - Built `test/WeaponLab.tscn` with the game's weapon, projectile, damage and weapon-module code. The automatic run writes `build/weapon_lab.csv`. Spec updated: yes.
 - Claude, to confirm (`system-weapon_lab.md` §7, §8): the fixed target set (7 targets), 15 s fire and 8 s drain, supply presets 160/40, 280/55, 420/70 with the game's heat values, target HP 500, linear lead aim, hit percentage of muzzle projectiles only. Spec updated: yes.
+
+## 2026-12-29 Hardpoint size scale built
+- User: size names OMF60 to OMF320, C4 to C0, SX. Old small / medium / large are OMF120 / OMF200 / OMF320. A hardpoint accepts only a weapon of its own size. SX is fixed only, one per ship, never on a turret. Turrets have no scale size. Spec updated: yes.
+- Built: `data/hardpoint_sizes.tres`, `Fit` exact-size rule, legacy name suffixes in `ShipFactory`, `sizes.py` in the ship scripts, module slots of the scripts equal to `ship.tres` (no `size`, jammer types). No model was rebuilt. Spec updated: yes.
+- Claude, to confirm: `WeaponDefinition.family` gives a default loadout the weapon of the mount size; new `pulse_laser-medium`, `pulse_laser-large`, `grapple_electric-medium` with the stats and price of the small ones; the Accord Frigate OMF200 turret mounts now start with `autocannon-medium`. Spec updated: yes.

@@ -101,8 +101,8 @@ BERSERKER = {
     "parts": {
         "hull": (240, 1500, 6, 11500, {"cargo_volume": 45}, [slot("hull_shield", "shield"), slot("hull_cargo", "cargo")]),
         "engine": (120, 750, 20, 10000, {"thruster_force": 110000, "max_torque": 20000}, [slot("engine_boost", "boost")]),
-        "ram": (200, 900, 0, 8000, {}, [slot("ram_utility", "utility", "small")]),
-        "house": (80, 450, 4, 5000, {"power_capacity": 40, "power_regen": 6}, [slot("house_sensor", "sensor", "small")]),
+        "ram": (200, 900, 0, 8000, {}, [slot("ram_utility", "utility")]),
+        "house": (80, 450, 4, 5000, {"power_capacity": 40, "power_regen": 6}, [slot("house_sensor", "sensor")]),
         "sponson": (90, 450, 4, 5000, {}, []),
     },
     "base_stats": {"cargo_volume": 45, "hp": 220, "mass": 1300, "max_speed": 285, "linear_drag": 0.23,

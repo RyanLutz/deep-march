@@ -2,7 +2,7 @@
 
 **Status: phases L1 to L3 built (user approved, L3 on 2026-12-24). L4, L5, the SHIPYARD tab is not built. The in-flight menu is built (2026-12-24). Open points in §12. Changed 2026-12-24 (decision 1): ship holds keep items too (built 2026-12-24).**
 
-> **Changed 2026-12-29 (user). Built in phase 1:** weapon `size` as a number (placeholder 1, 2, 3), ammunition as a hold item, the loaded projectile (`"projectiles"`: hardpoint id to projectile id) with its buttons in the ship menu (§9). **Built in phase 2:** one energy supply (§5), module tier and type, weapon modules (`system-weapon_data.md` §4b). **Not built:** the finer weapon size scale.
+> **Changed 2026-12-29 (user). Built in phase 1:** weapon `size` as a number (placeholder 1, 2, 3), ammunition as a hold item, the loaded projectile (`"projectiles"`: hardpoint id to projectile id) with its buttons in the ship menu (§9). **Built in phase 2:** one energy supply (§5), module tier and type, weapon modules (`system-weapon_data.md` §4b). **Built 2026-12-29:** the weapon size scale (`system-weapon_data.md`, "Hardpoint sizes").
 >
 > The notes of this date are now part of the sections below.
 
@@ -55,7 +55,7 @@ A player buys parts, cores, weapons and modules at stations, keeps spare ones in
 
 | Field | Type | Meaning |
 |---|---|---|
-| `tier` | int | Grade of the item. It does not restrict a fit. Weapons also have `size` (number); modules have none. |
+| `tier` | int | Grade of the item. It does not restrict a fit. Weapons also have `size` (a size name, `system-weapon_data.md` "Hardpoint sizes"); modules have none. |
 | `power_draw` | float | Modules only: energy per second while on. Weapons have no constant draw (`shot_power` per shot). |
 | `mass` | float | Added to ship mass, fitted or in a hold. |
 | `volume` | float | Hold space used when the item is in a hold (proposed by Claude). |
@@ -99,7 +99,7 @@ The civic shuttle numbers come from `assets/blender/shipgen/civic_stats.py`. Cha
 
 1. The place (part position, core, module slot or hardpoint) exists.
 2. A part fits only its own ship class and position. A module's category must be in the slot's `categories` list. A weapon goes only to a hardpoint.
-3. A weapon is not larger than the hardpoint; a core is not larger than `core_size`. A module needs no size: its type restricts it.
+3. A weapon has the size of the hardpoint, not larger and not smaller (2026-12-29); a core is not larger than `core_size`. A module needs no size: its type restricts it.
 
 A part swap that removes slots or hardpoints returns the items in them in `removed`; they go to station storage. A ship always has a core and one part in each position.
 

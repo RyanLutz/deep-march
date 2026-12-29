@@ -199,9 +199,9 @@ LONGSHIP = {
                         ("hull_partial", "turret", "small", 0, .3, DECK, 0)]},
     "arcs": {"hull_partial": 300},
     "parts": {
-        "hull": (80, 500, 6, 4200, {"cargo_volume": 12}, [slot("hull_shield", "shield"), slot("hull_cargo", "cargo", "small")]),
+        "hull": (80, 500, 6, 4200, {"cargo_volume": 12}, [slot("hull_shield", "shield"), slot("hull_cargo", "cargo")]),
         "engine": (40, 250, 10, 3200, {"thruster_force": 45000, "max_torque": 5000}, [slot("engine_boost", "boost")]),
-        "prow": (30, 90, 0, 900, {}, [slot("prow_sensor", "sensor", "small")]),
+        "prow": (30, 90, 0, 900, {}, [slot("prow_sensor", "sensor")]),
         "stern": (20, 70, 0, 700, {"power_capacity": 20}, []),
         "oars": (20, 90, 0, 1400, {"power_regen": 3}, []),
     },

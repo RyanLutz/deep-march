@@ -11,6 +11,7 @@ import bpy, bmesh
 from mathutils import Vector
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sizes import omf, omf_parts
 from civic_engines import mouth, one_face
 
 DIR = os.path.abspath(os.path.dirname(__file__) + "/../../../content/ships/civic_roadster") + "/"
@@ -609,9 +610,9 @@ for part, makers in SHAPES.items():
                     if "arc" in m:      # a turret node with the mount on it
                         mesh, socket = TURRETS[m["size"]]
                         turret = link(f"turret_{hid}__{name}", mesh, ob, at)
-                        link(f"HardpointEmpty_{hid}_{m['size']}__{name}", None, turret, socket)
+                        link(f"HardpointEmpty_{hid}_{omf(m['size'])}__{name}", None, turret, socket)
                     else:
-                        link(f"HardpointEmpty_{hid}_{m['size']}__{name}", None, ob, at)
+                        link(f"HardpointEmpty_{hid}_{omf(m['size'])}__{name}", None, ob, at)
                     if tier == 1:
                         mounts_of.setdefault((part, letter), []).append((hid, m["size"], m["type"], m.get("arc")))
 os.makedirs(DIR, exist_ok=True)
@@ -619,22 +620,22 @@ bpy.ops.wm.save_as_mainfile(filepath=DIR + "kit.blend")
 
 
 # ── ship.tres ────────────────────────────────────────────────────────────────
-def slot(name, categories, size="small"):
-    return {"id": name, "categories": categories.split(), "size": size}
+def slot(name, categories):
+    return {"id": name, "categories": categories.split()}
 
 
 # part -> letter: (hp, mass, power, price of tier 1, stats, [slots of tier 1, added at tier 2, added at tier 3])
 # Pairs: one side, the price is for the pair. Module slots are on the left side only.
 ROLES = {"A": "patrol", "B": "interceptor", "C": "enforcer"}
-SHIELD = slot("hull_shield", "shield", "medium")
-BOOST = slot("engine_boost", "boost engine", "medium")
+SHIELD = slot("hull_shield", "shield")
+BOOST = slot("engine_boost", "boost engine")
 PARTS = {
     "hull": {
         "A": (60, 420, 2, 2200, {}, [[SHIELD], [slot("hull_cargo", "cargo")], [slot("hull_utility", "utility")]]),
         "B": (48, 360, 2, 2800, {"max_speed": 8, "power_capacity": 20},
-              [[SHIELD], [slot("hull_boost", "boost engine", "medium")], [slot("hull_utility", "utility")]]),
+              [[SHIELD], [slot("hull_boost", "boost engine")], [slot("hull_utility", "utility")]]),
         "C": (95, 580, 2, 3200, {},
-              [[SHIELD, slot("hull_utility", "utility", "medium")], [slot("hull_utility_2", "utility")], [slot("hull_cargo", "cargo")]])},
+              [[SHIELD, slot("hull_utility", "utility")], [slot("hull_utility_2", "utility")], [slot("hull_cargo", "cargo")]])},
     "engine": {
         "A": (30, 180, 7, 1600, {}, [[BOOST], [], [slot("engine_utility", "utility")]]),
         "B": (24, 200, 7.5, 2400, {"thruster_force": 20000, "max_speed": 25, "max_torque": -600},
@@ -700,7 +701,7 @@ tres = {
     "base_stats": {"cargo_volume": 10, "hp": 60, "mass": 350, "max_speed": 340, "linear_drag": 0.25, "angular_drag": 0.7,
                    "steering_brake": 0.9, "alignment_drag_base": 0.35, "thruster_force": 125000, "torque_thrust_ratio": 0.32,
                    "gyration_radius": 1.4, "max_torque": 9000, "power_capacity": 160, "power_regen": 40},
-    "part_stats": stats,
+    "part_stats": omf_parts(stats),
     "core_size": "small",
     "hardpoint_types": {h: all_mounts[h][0] for h in ids},
     "turret_arcs": {h: all_mounts[h][1] for h in ids if all_mounts[h][1]},

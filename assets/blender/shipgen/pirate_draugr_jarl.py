@@ -198,10 +198,10 @@ JARL = {
     },
     "parts": {   # hp, mass, power, price, stats, module slots
         "hull": (360, 1900, 10, 17000, {"cargo_volume": 50, "power_capacity": 30},
-                 [("hull_shield", "shield", "medium"), ("hull_cargo", "cargo", "medium"), ("hull_utility", "utility", "small")]),
+                 [("hull_shield", "shield"), ("hull_cargo", "cargo"), ("hull_utility", "utility")]),
         "prow": (260, 1100, 4, 9000, {}, []),
-        "bridge": (110, 450, 8, 8000, {"power_regen": 6}, [("bridge_sensor", "sensor", "small")]),
-        "engine": (140, 700, 22, 12000, {"thruster_force": 150000, "max_torque": 16000}, [("engine_boost", "boost", "medium")]),
+        "bridge": (110, 450, 8, 8000, {"power_regen": 6}, [("bridge_sensor", "sensor")]),
+        "engine": (140, 700, 22, 12000, {"thruster_force": 150000, "max_torque": 16000}, [("engine_boost", "boost")]),
     },
     "base_stats": {"cargo_volume": 40, "hp": 180, "mass": 1100, "max_speed": 250, "linear_drag": 0.45, "angular_drag": 2.2,
                    "steering_brake": 0.55, "alignment_drag_base": 0.3, "thruster_force": 200000,
