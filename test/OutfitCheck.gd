@@ -64,7 +64,7 @@ func _ready() -> void:
 			"undock: the ship has the new shield (%.0f, was %.0f)" % [rebuilt.shield_max, shield_before])
 	Session.economy.wallets[account] += 1500
 	_buy("mining_beam-small", "")   # system-mining.md §5
-	_fit(rec, "weapon:turret_hull_A01_1_hp_1", "mining_beam-small", "")
+	_fit(rec, "weapon:nose_l", "mining_beam-small", "wrong_size")
 	_fit(rec, "module:hull_shield", "", "")
 	_expect(prec.stored(KEY, "shield_heavy") == 1 and not prec.loadout["modules"].has("hull_shield"), "remove: the slot is empty, the item is stored")
 	GameEventBus.request_outfit_sell.emit(KEY, 0, "shield_heavy", 1)
@@ -84,7 +84,7 @@ func _ready() -> void:
 	_expect(is_equal_approx(Cargo.volume(rec["cargo"], ContentRegistry.goods), 3.5), "hold: the item takes space")
 	_move(0, id, "iron", 1, "not_stored")
 	_move(id, 999, "shield_standard", 1, "bad_request")
-	rec["cargo"]["iron"] = 74
+	rec["cargo"]["iron"] = 134
 	_move(0, id, "shield_standard", 1, "hold_full")
 	rec["cargo"]["iron"] = 3
 	prec.store(KEY, "shield_standard", -prec.stored(KEY, "shield_standard"))

@@ -17,13 +17,13 @@ func _ready() -> void:
 	add_child(factory)
 
 	var st := factory._resolve_stats(def, "civic_shuttle_a")
-	_expect(st["power_draw"] == 39.0, "constant draw of parts and modules, none of weapons: %s" % st.get("power_draw"))
+	_expect(st["power_draw"] == 32.0, "constant draw of parts and modules, none of weapons: %s" % st.get("power_draw"))
 	_expect(st["power_regen"] == 55.0, "the core adds energy: %s" % st.get("power_regen"))
 	_expect(st["shield_max"] == 60, "shield module gives the shield: %s" % st.get("shield_max"))
-	_expect(st["mass"] == 1200 + 1400 + 150 + 50, "mass sum: %s" % st["mass"])
+	_expect(st["mass"] == 1200 + 1300 + 150 + 50 + 2.5, "mass sum: %s" % st["mass"])
 	_expect(not st.has("price") and not st.has("tier"), "part keys are not stats")
 	var off := factory._resolve_stats(def, "civic_shuttle_a", load0.merged({"off": ["hull_shield"]}, true))
-	_expect(off["power_draw"] == 31.0, "a module that is off draws nothing: %s" % off["power_draw"])
+	_expect(off["power_draw"] == 24.0, "a module that is off draws nothing: %s" % off["power_draw"])
 
 	var r := Fit.check(def, load0, "module:hull_shield", "")
 	_expect(r.ok and r.removed == {"module:hull_shield": "shield_standard"}, "remove module")
@@ -32,13 +32,13 @@ func _ready() -> void:
 	_expect(Fit.check(def, load0, "module:hull_cargo", "shield_standard").reason == "wrong_category", "wrong category")
 	_expect(Fit.check(def, load0, "module:nope", "shield_standard").reason == "unknown_place", "unknown slot")
 	_expect(Fit.check(def, load0, "module:hull_shield", "nope").reason == "unknown_item", "unknown item")
-	_expect(Fit.check(def, load0, "weapon:turret_hull_A01_1_hp_1", "").ok, "remove weapon")
+	_expect(Fit.check(def, load0, "weapon:nose_l", "").ok, "remove weapon")
 	_expect(Fit.check(def, load0, "core", "").reason == "unknown_item", "core cannot be removed")
 	_expect(Fit.check(def, load0, "part:hull", "Z99").reason == "wrong_part", "part of another kit")
 
 	# A second hull with no shield slot (test data only).
 	def.kit["slots"][0]["ids"].append("Z99")
-	def.part_stats["hull_Z99"] = {"hp": 1, "mass": 1, "hardpoints": {"turret_hull_A01_1_hp_1": "OMF120"}}
+	def.part_stats["hull_Z99"] = {"hp": 1, "mass": 1}
 	r = Fit.check(def, load0, "part:hull", "Z99")
 	_expect(r.ok and r.removed == {"module:hull_shield": "shield_standard"}, "part swap removes modules: %s" % r)
 
@@ -61,12 +61,12 @@ func _sizes() -> void:
 			and sizes.from_name("huge") == &"", "names and legacy suffixes")
 	var def: ShipDefinition = ContentRegistry.get_ship("civic_shuttle")
 	var lo := ShipFactory.resolve_loadout(def, {}, "civic_shuttle_a")
-	var at := "weapon:turret_hull_A01_1_hp_1"
+	var at := "weapon:nose_l"
 	_expect(Fit.check(def, lo, at, "autocannon-medium").reason == "wrong_size", "a larger weapon is refused")
 	var big: ShipDefinition = def.duplicate(true)
-	big.part_stats["hull_A01"]["hardpoints"]["turret_hull_A01_1_hp_1"] = "OMF200"
+	big.part_stats["nose_D01"]["hardpoints"]["nose_l"] = "OMF200"
 	_expect(Fit.check(big, lo, at, "pulse_laser-small").reason == "wrong_size", "a smaller weapon is refused")
-	_expect(ShipFactory.resolve_loadout(big, {}, "civic_shuttle_a")["weapons"]["turret_hull_A01_1_hp_1"] == "pulse_laser-medium",
+	_expect(ShipFactory.resolve_loadout(big, {}, "civic_shuttle_a")["weapons"]["nose_l"] == "pulse_laser-medium",
 			"a default loadout takes the weapon of the mount size")
 	# Every mount of a default ship takes its weapon (also the classes whose sizes come from the model).
 	var factory := ShipFactory.new()
@@ -104,7 +104,7 @@ func _sizes() -> void:
 ## Weapon modules (system-weapon_data.md §3): set, then add, then percent; off stops the changes.
 func _weapon_modules() -> void:
 	var def: ShipDefinition = ContentRegistry.get_ship("civic_shuttle")
-	var hp := "turret_hull_A01_1_hp_1"
+	var hp := "nose_l"
 	var lo := ShipFactory.resolve_loadout(def, {}, "civic_shuttle_a")
 	lo["weapons"][hp] = "test_railgun"
 	var at := "wmod:%s/" % hp

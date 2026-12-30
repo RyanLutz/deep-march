@@ -174,6 +174,18 @@ One general method serves every faction. A faction adds only a style file (`asse
 - **Scripts.** Blender-side tools only. The game reads their output: parts, mounts, picks JSON. The Sol and Iron Accord scripts below are examples of the method, not rules.
 - **Pirate Skiff kit** (first kit made with this method): 4 parts (core, prow, pod, outrigger), 4 variants each. Style in `factions/pirate.md`.
 
+## Hull with plots (user 2026-12-28)
+
+A second form of the part-kit method, for any class of any faction. It uses the kit assembly and the loadout system; it adds no second system. **Status: the civic shuttle uses it. The models come from `assets/blender/shipgen/hulltest/`.**
+
+- **Hull first.** The class hull is one large shape that is complete without its parts. It has plots: places for parts. There are no plot size classes. Parts belong to one class; factions share only the look. Some hulls are not mirrored.
+- **No seam matching.** A part plugs into a plot. It has no plate under it. Its foot is its own base extruded into the hull. A part in a hole forms out from the outline of the hole.
+- **Plots.** Each plot is a mount empty on the hull, `Mount_<place>__<hull id>`. The part has `Mount_hull__<part id>`. The join only moves the part.
+- **Roles first.** The user approves one role for each variant of a position before the part is designed.
+- **Fixed mounts** face outward in the play plane, never up or down. Each is a flat square of the weapon base size (`system-weapon_data.md` "Hardpoint sizes").
+- **Turrets** are on top and are part of their part, as in "Turrets (user 2026-12-14)". Not tested with plots.
+- **Method:** skill `shipbuilding`.
+
 ## Flat vertex style (user 2026-12-18)
 
 All new ship kits use one simple surface style: **vertex colours only, smooth shading with sharp edges marked** (the user replaced flat shading, 2026-12-24). This replaces the baked-image approach for kits made from now on.
