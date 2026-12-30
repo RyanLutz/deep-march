@@ -419,7 +419,7 @@ Client signals (`[G]`) are on `GameEventBus`; requests reach the server through 
 | `navigation_order_completed` | `ship_id: int` | `AIPilot` (move, group follower), `AIController` (attack) | `EscortQueue`, `AIController` (hold point) |
 | `ship_stance_changed` | `ship_id: int, stance: int` | `StanceController` (server, on the ship's instance bus) | `AIController` |
 | `ship_damaged` | `victim: Node, attacker: Node, amount: float` | `DamageResolver` | `StanceController` (fan-out), `AIController` (Defensive self-defence) |
-| `ship_destroyed` | `ship: Node, position: Vector3, faction: String` | `DamageResolver`, `LocationBoundary` (ship lost) | `SelectionState`, `EscortQueue`, `StanceController` |
+| `ship_destroyed` | `ship: Node, position: Vector3, faction: String, damage_type: String` | `DamageResolver`, `LocationBoundary` (ship lost) | `SelectionState`, `EscortQueue`, `StanceController` |
 | `player_ship_changed` | `ship: Node` | `PlayerState` | `InputManager`, `FormationController` |
 
 **`queue_mode` values:** `"replace"` (the only value sent). `"append"` is reserved for an order queue (not built, `docs/todo.md`); receivers treat it as `"replace"`.

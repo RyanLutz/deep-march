@@ -1,12 +1,23 @@
 [gd_resource type="Resource" script_class="EffectResource" format=3]
 
 [ext_resource type="Script" path="res://core/resources/effects/CompositeLayerResource.gd" id="1_1bnya"]
-[ext_resource type="Resource" path="res://content/effects/atoms/particle_spark_energy/atom.tres" id="2_7j5nn"]
+[ext_resource type="Resource" path="res://content/effects/atoms/sparks/atom.tres" id="2_7j5nn"]
 [ext_resource type="Script" path="res://core/resources/effects/EffectResource.gd" id="3_yjfk8"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectOverride.gd" id="eo"]
+
+[sub_resource type="Resource" id="values"]
+script = ExtResource("eo")
+color = Color(0.6, 0.9, 1, 1)
+lifetime = 0.3
+particle_count = 16
+speed_min = 25.0
+speed_max = 80.0
+spread = 40.0
 
 [sub_resource type="Resource" id="Resource_srd05"]
 script = ExtResource("1_1bnya")
 atom = ExtResource("2_7j5nn")
+override = SubResource("values")
 
 [resource]
 script = ExtResource("3_yjfk8")

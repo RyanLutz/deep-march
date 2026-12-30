@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
 [ext_resource type="Script" path="res://core/resources/CableData.gd" id="c"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 
 [sub_resource type="Resource" id="cable"]
 script = ExtResource("c")
@@ -87,6 +88,13 @@ condition = "time"
 value = 0.625
 results = Array[ExtResource("r")]([SubResource("t3_r0")])
 
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_lazer"
+color = Color(0.85, 0.8, 0.65, 1)
+scale = 2.0
+sustained = false
+
 [resource]
 script = ExtResource("d")
 id = "grapple_hook-small"
@@ -95,10 +103,5 @@ description = "Hook on a cable."
 movement = "coast"
 launch_speed = 400.0
 range = 250.0
-muzzle_flash = {
-"color": Color(0.85, 0.8, 0.65, 1),
-"id": "muzzle_lazer",
-"size": 2.0,
-"sustained": false
-}
+muzzle_flash = SubResource("muzzle_flash")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2"), SubResource("t3")])

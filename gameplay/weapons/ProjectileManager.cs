@@ -88,6 +88,9 @@ public partial class ProjectileManager : Node3D
 		public Color LookColor;
 		public float LookScale;
 		public float BeamWidth;       // instant: 0 = a line
+		public Color TrailColor;      // `trail` slot (EffectsService.trail_look); TrailWidth 0 = no trail
+		public float TrailSeconds;
+		public float TrailWidth;
 	}
 
 	private readonly Dictionary<string, ProjectileDef> _defs = new();
@@ -103,6 +106,7 @@ public partial class ProjectileManager : Node3D
 
 	private MultiMesh _projectileMultiMesh;
 	private MultiMeshInstance3D _multiMeshInstance;
+	private MultiMesh _trailMultiMesh;   // one streak behind each drawn shot
 
 	// ── Lifecycle ───────────────────────────────────────────────────────
 
@@ -144,11 +148,48 @@ public partial class ProjectileManager : Node3D
 		_projectileMultiMesh.InstanceCount = DebugMeshCount;
 		_multiMeshInstance.Multimesh = _projectileMultiMesh;
 
+		_trailMultiMesh = new MultiMesh();
+		_trailMultiMesh.TransformFormat = MultiMesh.TransformFormatEnum.Transform3D;
+		_trailMultiMesh.UseColors = true;
+		_trailMultiMesh.Mesh = _create_trail_mesh();
+		_trailMultiMesh.InstanceCount = DebugMeshCount;
+		AddChild(new MultiMeshInstance3D
+		{
+			Name = "ProjectileTrails",
+			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+			Multimesh = _trailMultiMesh,
+		});
+
 		for (int i = 0; i < DebugMeshCount; i++)
 		{
-			_projectileMultiMesh.SetInstanceTransform(i,
-				new Transform3D(Basis.Identity.Scaled(Vector3.Zero), Vector3.Zero));
+			_projectileMultiMesh.SetInstanceTransform(i, Hidden);
+			_trailMultiMesh.SetInstanceTransform(i, Hidden);
 		}
+	}
+
+	private static readonly Transform3D Hidden = new(Basis.Identity.Scaled(Vector3.Zero), Vector3.Zero);
+
+	/// A flat 1 x 1 quad from the shot (z = 0) to the tail (z = 1), which fades to nothing.
+	private static Mesh _create_trail_mesh()
+	{
+		var arrays = new Godot.Collections.Array();
+		arrays.Resize((int)Mesh.ArrayType.Max);
+		arrays[(int)Mesh.ArrayType.Vertex] = new Vector3[] { new(-0.5f, 0f, 0f), new(0.5f, 0f, 0f), new(0.5f, 0f, 1f), new(-0.5f, 0f, 1f) };
+		var clear = new Color(1f, 1f, 1f, 0f);
+		arrays[(int)Mesh.ArrayType.Color] = new Color[] { Colors.White, Colors.White, clear, clear };
+		arrays[(int)Mesh.ArrayType.Index] = new int[] { 0, 1, 2, 0, 2, 3 };
+		var mesh = new ArrayMesh();
+		mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+		mesh.SurfaceSetMaterial(0, new StandardMaterial3D
+		{
+			ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+			Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+			BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+			CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+			VertexColorUseAsAlbedo = true,
+			VertexColorIsSrgb = true,
+		});
+		return mesh;
 	}
 
 	private Mesh _create_projectile_mesh()
@@ -222,17 +263,28 @@ public partial class ProjectileManager : Node3D
 			var transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * proj.Def.LookScale), pos);
 			_projectileMultiMesh.SetInstanceTransform(meshIndex, transform);
 			_projectileMultiMesh.SetInstanceColor(meshIndex, proj.Def.LookColor);
+			_trailMultiMesh.SetInstanceTransform(meshIndex, TrailTransform(proj, pos));
+			_trailMultiMesh.SetInstanceColor(meshIndex, proj.Def.TrailColor);
 			meshIndex++;
 		}
 
 		for (int i = meshIndex; i < DebugMeshCount; i++)
 		{
-			_projectileMultiMesh.SetInstanceTransform(i,
-				new Transform3D(Basis.Identity.Scaled(Vector3.Zero), Vector3.Zero));
+			_projectileMultiMesh.SetInstanceTransform(i, Hidden);
+			_trailMultiMesh.SetInstanceTransform(i, Hidden);
 		}
 	}
 
-
+	/// The streak: speed x seconds long, never longer than the flight so far (system-effects.md §6).
+	private static Transform3D TrailTransform(in DumbProjectile proj, Vector3 pos)
+	{
+		float speed = proj.Velocity.Length();
+		float length = Mathf.Min(proj.Travelled, speed * proj.Def.TrailSeconds);
+		if (proj.Def.TrailWidth <= 0f || length < 0.01f)
+			return Hidden;
+		var back = -proj.Velocity / speed;
+		return new Transform3D(new Basis(Vector3.Up.Cross(back) * proj.Def.TrailWidth, Vector3.Up, back * length), pos);
+	}
 
 	// ── Dumb pool update ────────────────────────────────────────────────
 
@@ -812,6 +864,16 @@ public partial class ProjectileManager : Node3D
 			LookScale = res.Get("look_scale").AsSingle(),
 			BeamWidth = res.Get("beam_width").AsSingle(),
 		};
+		if (res.Get("movement").AsString() == "coast")
+		{
+			var look = GetNode("/root/EffectsService").Call("trail_look", res.Get("trail")).AsGodotDictionary();
+			if (look.Count > 0)
+			{
+				def.TrailColor = look["color"].AsColor();
+				def.TrailSeconds = look["seconds"].AsSingle();
+				def.TrailWidth = look["width"].AsSingle();
+			}
+		}
 		var triggers = res.Get("triggers").AsGodotArray();
 		for (int i = 0; i < triggers.Count; i++)
 		{

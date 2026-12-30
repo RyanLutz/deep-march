@@ -6,4 +6,3 @@
 [resource]
 script = ExtResource("2_lsbhd")
 effect_id = "shield_ripple"
-dynamic_params = Array[String](["color", "alpha", "scale"])

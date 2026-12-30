@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
@@ -34,6 +35,17 @@ condition = "time"
 value = 1.2
 results = Array[ExtResource("r")]([SubResource("t1_r0")])
 
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_plasma_burst"
+color = Color(1, 0.7, 0.25, 1)
+scale = 1.36
+
+[sub_resource type="Resource" id="trail"]
+script = ExtResource("es")
+id = "arc_solar_flare"
+color = Color(1, 0.7, 0.25, 1)
+
 [resource]
 script = ExtResource("d")
 id = "solar_flare-omf320"
@@ -52,9 +64,6 @@ arc_thickness_end = 27.2
 arc_fade_start = 0.35
 arc_segments = 24
 look_color = Color(1, 0.6, 0.15, 0.85)
-muzzle_flash = {
-"color": Color(1, 0.7, 0.25, 1),
-"id": "muzzle_plasma_burst",
-"scale": 1.36
-}
+trail = SubResource("trail")
+muzzle_flash = SubResource("muzzle_flash")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])

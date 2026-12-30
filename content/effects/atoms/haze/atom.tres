@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DistortionAtomResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/DistortionAtomResource.gd" id="a"]
+
+[sub_resource type="Gradient" id="over_life"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[resource]
+script = ExtResource("a")
+max_copies = 12
+atom_id = "haze"
+lifetime = 0.3
+color_over_life = SubResource("over_life")

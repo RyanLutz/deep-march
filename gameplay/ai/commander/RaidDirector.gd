@@ -213,7 +213,7 @@ func _spawn(r: Dictionary, inst: LocationInstance) -> void:
 
 
 ## Losses go back into the record.
-func _on_ship_destroyed(ship: Node, _pos: Vector3, _faction: String) -> void:
+func _on_ship_destroyed(ship: Node, _pos: Vector3, _faction: String, _damage_type: String) -> void:
 	var id := EntityRegistry.id_of(ship)
 	for r in records:
 		if (r.spawned as Dictionary).has(id):

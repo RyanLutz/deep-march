@@ -84,7 +84,9 @@ When `projectile_impact` fires (on the server, in one instance):
    `ship_damaged(target, attacker, shield_absorbed + hull_damage)` when the sum > 0 (also for a
    hit the shield absorbs fully, F5).
 9. A part that reaches 0 HP breaks: `part_destroyed`, and `hardpoint_destroyed` for each hardpoint on it.
-10. If the target hull ≤ 0, emit `ship_destroyed(target, position, faction)`.
+10. If the target hull ≤ 0, emit `ship_destroyed(target, position, faction, damage_type)`. `damage_type` is the type of
+    the hit that took the last hull point (user, 2026-12-30), `collision` for a collision, empty for a hazard. It selects
+    only the look of the explosion (`../system-vfx/system-effects.md` §6 Death explosion).
 
 The whole handler is wrapped in `HitDetection.component_resolve` (D-26).
 
@@ -248,7 +250,7 @@ No new Resources are required for the pipeline itself. It reads existing Resourc
 
 | Resource | Path | Fields Used |
 |---|---|---|
-| `DamageTypeData` | `/data/damage_types/<id>.tres` (`ballistic`, `energy_beam`, `energy_pulse`, `missile`, `emp`, `heat`, `mining`, `collision`) | `vs_shields`, `vs_hull`, `vs_rock`, `vs_systems`, `weapon_heat` |
+| `DamageTypeData` | `/data/damage_types/<id>.tres` (`ballistic`, `energy`, `missile`, `emp`, `heat`, `mining`, `collision`) | `vs_shields`, `vs_hull`, `vs_rock`, `vs_systems`, `weapon_heat` |
 | `ProjectileDefinition` | `/content/projectiles/<id>/projectile.tres` | `triggers` with `amount`, `damage_type`, `radius` |
 | `DamageConfig` | `/data/damage_config.tres` | collision and part values (§Data) |
 | `ShipDefinition` | `/content/ships/<id>/ship.tres` | `part_stats[<part>].hp`, `.armor`, `.systems`, `.module_slots` |

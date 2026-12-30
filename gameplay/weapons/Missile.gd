@@ -80,9 +80,8 @@ func _ready() -> void:
 	else:
 		_model = _stand_in()
 	add_child(_model)
-	var slot := EffectsUtils.resolve_slot(def.trail)
-	if slot[0] != "":
-		_trail = EffectsService.spawn_attached(slot[0], self, slot[1])
+	if def.trail != null and def.trail.id != "":
+		_trail = EffectsService.spawn_attached(def.trail.id, self, def.trail)
 
 
 func _stand_in() -> Node3D:

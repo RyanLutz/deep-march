@@ -79,7 +79,7 @@ func _ready() -> void:
 
 	# destroyed ship drops half, a second ship picks it up
 	ship.set_cargo({"iron": 8})
-	enc._on_ship_destroyed(ship, Vector3(400, 0, 0), "")
+	enc._on_ship_destroyed(ship, Vector3(400, 0, 0), "", "")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var drops := get_children().filter(func(n: Node) -> bool: return n is SiteBody and (n as SiteBody).look.get("loot", {}).get("good", "") == "iron")

@@ -156,7 +156,7 @@ func _adopt(s: Ship, side: int) -> void:
 	_sides[side].append(s)
 
 
-func _on_destroyed(ship: Node, _p: Vector3, _f: String) -> void:
+func _on_destroyed(ship: Node, _p: Vector3, _f: String, _t: String) -> void:
 	for side in 2:
 		if ship in _sides[side]:
 			_sides[side].erase(ship)

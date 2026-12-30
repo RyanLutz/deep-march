@@ -374,7 +374,7 @@ func _check_loss() -> void:
 			continue
 		var rec: Dictionary = carrier.bay_records[0]
 		rec["hull"] = 100.0
-		_bus.ship_destroyed.emit(carrier, carrier.global_position, carrier.faction)
+		_bus.ship_destroyed.emit(carrier, carrier.global_position, carrier.faction, "")
 		carrier.queue_free()
 		await get_tree().process_frame
 		await get_tree().physics_frame

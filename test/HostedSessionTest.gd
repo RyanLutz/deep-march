@@ -167,7 +167,7 @@ func _on_bus(bus: Node) -> void:
 		if peer != 0:
 			_hits[peer] = int(_hits.get(peer, 0)) + 1
 			_last_attacker[EntityRegistry.id_of(victim)] = peer)
-	b.ship_destroyed.connect(func(ship: Node, _p: Vector3, _f: String) -> void:
+	b.ship_destroyed.connect(func(ship: Node, _p: Vector3, _f: String, _t: String) -> void:
 		var peer := int(_last_attacker.get(EntityRegistry.id_of(ship), 0))
 		if peer != 0:
 			_kills[peer] = int(_kills.get(peer, 0)) + 1

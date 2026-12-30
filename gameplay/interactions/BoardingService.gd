@@ -234,7 +234,7 @@ func _capture(ship: Ship, target: Ship) -> void:
 	if old != null and target.is_player:
 		target.set_meta(&"death_cause", "boarded")
 		target.apply_damage(target.hull_hp + target.shield_hp)
-		_bus.ship_destroyed.emit(target, target.global_position, target.faction)
+		_bus.ship_destroyed.emit(target, target.global_position, target.faction, "")
 		return
 	if old != null:
 		old.on_ship_destroyed(target.net_id)   # the old owner loses it (escort, stance, owned)

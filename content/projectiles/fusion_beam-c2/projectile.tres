@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/effects/BeamSlot.gd" id="bs"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
@@ -18,6 +20,22 @@ kind = "effect"
 script = ExtResource("t")
 results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1")])
 
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_lazer"
+color = Color(1, 0.6, 0.2, 1)
+brightness = 6.0
+scale = 11.3
+sustained = true
+
+[sub_resource type="Resource" id="beam"]
+script = ExtResource("bs")
+id = "beam_fusion"
+color = Color(1, 0.55, 0.15, 0.6)
+flicker_hz = 9.0
+flicker_intensity = 0.2
+linger = 0.35
+
 [resource]
 script = ExtResource("d")
 id = "fusion_beam-c2"
@@ -30,18 +48,6 @@ range = 792.0
 beam_width = 5.22
 look_color = Color(1, 0.62, 0.2, 0.9)
 charge_glow = 4.35
-beam = {
-"color": Color(1, 0.55, 0.15, 0.6),
-"flicker_hz": 9.0,
-"flicker_intensity": 0.2,
-"id": "beam_laser",
-"linger": 0.35
-}
-muzzle_flash = {
-"color": Color(1, 0.6, 0.2, 1),
-"id": "muzzle_lazer",
-"size": 11.3,
-"sustained": true,
-"energy": 6.0
-}
+beam = SubResource("beam")
+muzzle_flash = SubResource("muzzle_flash")
 triggers = Array[ExtResource("t")]([SubResource("t0")])

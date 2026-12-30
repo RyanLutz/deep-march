@@ -7,6 +7,11 @@ class_name ArcProjectilePool
 
 const _EDGE_ALPHA := 0.08   # look: the rim of the band against its middle line
 
+## The `trail` effect of one arc: a carrier and a handle for each place along the band. The next arc uses it again.
+class Trail:
+	var carriers: Array[Node3D] = []
+	var handles: Array[EffectsService.SustainedHandle] = []
+
 ## One live arc.
 class Arc:
 	var def: ProjectileDefinition
@@ -18,17 +23,26 @@ class Arc:
 	var scale: float
 	var age := 0.0
 	var exclude: Array[RID] = []   # the launcher, then each body it hit
+	var trail: Trail = null
+
+	## `u`: -1 to 1, from end to end.
+	func point(u: float, at_age: float) -> Vector3:
+		return start + drift * at_age + turn * def.arc_point(u, at_age)
 
 	func points(at_age: float) -> PackedVector3Array:
 		var out := PackedVector3Array()
 		for i in def.arc_segments + 1:
-			out.append(start + drift * at_age + turn * def.arc_point(2.0 * i / def.arc_segments - 1.0, at_age))
+			out.append(point(2.0 * i / def.arc_segments - 1.0, at_age))
 		return out
+
+	func carrier_u(i: int) -> float:
+		return 2.0 * i / maxi(def.arc_effect_points - 1, 1) - 1.0
 
 var draw_only := false
 var _arcs: Array[Arc] = []
 var _event_bus: LocationEventBus = null
 var _mesh: ImmediateMesh = null
+var _idle_trails: Dictionary = {}   # ProjectileDefinition -> Array of Trail
 
 
 func _ready() -> void:
@@ -69,6 +83,8 @@ func _on_request_spawn_arc(from: Vector3, ship_velocity: Vector3, depth: int, pr
 	if launcher != null:
 		a.exclude.append(launcher.get_rid())
 	_arcs.append(a)
+	if _mesh != null:
+		_play_trail(a)
 
 
 func _physics_process(delta: float) -> void:
@@ -80,10 +96,42 @@ func _physics_process(delta: float) -> void:
 		a.age = minf(a.age + delta, a.def.life())
 		if not draw_only:
 			_hit(a, before)
+	for a in _arcs:
+		if a.age >= a.def.life() and a.trail != null:
+			for h in a.trail.handles:
+				h.stop()
+			_idle_trails.get_or_add(a.def, []).append(a.trail)
 	_arcs = _arcs.filter(func(a: Arc) -> bool: return a.age < a.def.life())
 	PerformanceMonitor.end("ProjectileManager.collision_checks")
 	if _mesh != null:
 		_draw()
+		for a in _arcs:
+			for i in a.trail.carriers.size() if a.trail != null else 0:
+				a.trail.carriers[i].position = a.point(a.carrier_u(i), a.age)
+
+
+## The `trail` effect along the band (system-effects.md §6, Arc trail). Sizes are shares of the band thickness.
+func _play_trail(a: Arc) -> void:
+	if a.def.trail == null or a.def.trail.id == "":
+		return
+	var idle: Array = _idle_trails.get(a.def, [])
+	var used: Trail = idle.pop_back()
+	a.trail = used if used != null else Trail.new()
+	var slot: EffectSlot = null
+	for i in a.def.arc_effect_points:
+		if used == null:
+			var carrier := Node3D.new()
+			add_child(carrier)
+			a.trail.carriers.append(carrier)
+		var out := Basis(Vector3.UP, a.carrier_u(i) * deg_to_rad(a.def.arc_degrees) * 0.5)
+		a.trail.carriers[i].transform = Transform3D(a.turn * out, a.point(a.carrier_u(i), a.age))
+		if used != null:
+			a.trail.handles[i].play()
+			continue
+		if slot == null:
+			slot = a.def.trail.duplicate()
+			slot.set(&"scale", float(slot.value(&"scale", 1.0)) * a.def.arc_thickness_end)
+		a.trail.handles.append(EffectsService.spawn_attached(slot.id, a.trail.carriers[i], slot))
 
 
 ## Every body that the band touched since `before`, one time each.

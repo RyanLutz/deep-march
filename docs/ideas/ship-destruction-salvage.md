@@ -38,3 +38,7 @@ Status: raw (user 2026-12-13).
 - Use as a salvage surveyor: mark wrecks and cargo so that your other ships come and pick them up. This could be a new gameplay dynamic.
 - A beacon is also dropped on death (user): when a ship dies, it leaves a beacon on its own wreck.
 - Claude's note, not decided: a husk already records its owner, so a beacon would add the "mark and send others" part and a warning to other players. Fleet orders to collect a marked wreck are open.
+
+## Husks at death (user, 2026-12-30)
+- A dying ship sometimes stays for a short time and cracks apart before the blast. It must not happen at every death.
+- The user wants to introduce husks on the weapons branch at a good time. Tabled for now.

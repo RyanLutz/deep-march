@@ -520,7 +520,7 @@ static func _flotsam_look(fd: FlotsamDefinition, rng: RandomNumberGenerator) -> 
 ## whose type has drop_flotsam leaves one flotsam body of that type where it died (not when lost past
 ## the boundary). Contents rolled on a random stream. The drop is outside the flotsam_table, so it
 ## is not counted or saved: it goes with the instance, like the ambient traffic.
-static func _drop_cargo(ship: Node, pos: Vector3, _faction: String, parent: Node3D) -> void:
+static func _drop_cargo(ship: Node, pos: Vector3, _faction: String, _damage_type: String, parent: Node3D) -> void:
 	if not is_instance_valid(ship) or not ship.has_meta(&"cargo_drop") or String(ship.get_meta(&"death_cause", "")) == "lost":
 		return
 	var fd: FlotsamDefinition = ContentRegistry.flotsam.get(String(ship.get_meta(&"cargo_drop")))

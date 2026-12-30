@@ -227,13 +227,13 @@ Argument contracts for these signals are in `system-locations/system-warp_transi
 
 | Signal | Args | Emitted By | Listened By |
 |---|---|---|---|
-| `projectile_hit` | `position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String` | DamageResolver (`effect` result) | EffectsService |
+| `projectile_hit` | `position: Vector3, normal: Vector3, effect_id: String, overrides: Dictionary, sound: String` | DamageResolver (`effect` result) | EffectsService |
 | `projectile_impact` | `position: Vector3, projectile_id: String, owner_id: int, target: Node, normal: Vector3, velocity: Vector3, scale: float, depth: int` | ProjectileManager, GuidedProjectilePool | DamageResolver, TetherService (hooks) |
 | `projectile_triggered` | `position: Vector3, projectile_id: String, trigger: int, owner_id: int, target: Node, velocity: Vector3, depth: int, scale: float` | ProjectileManager, GuidedProjectilePool | DamageResolver |
 | `missile_launched` | `missile: Node` | GuidedProjectilePool | SnapshotServer |
 | `projectile_loaded` | `ship: Node, hardpoint_id: String, projectile_id: String` | WeaponComponent (server) | WeaponComponent (replica) |
 | `weapon_charge_changed` | `ship: Node, hardpoint_id: String, charging: bool` | WeaponComponent (server) | WeaponComponent (replica) |
-| `ship_destroyed` | `ship: Node, position: Vector3, faction: String` | DamageResolver (hull 0), LocationBoundary (loss beyond the edge) | EffectsService, SelectionState, Session (fleet layer: EscortQueue, StanceController), future: Audio |
+| `ship_destroyed` | `ship: Node, position: Vector3, faction: String, damage_type: String` (empty: no damage type) | DamageResolver (hull 0), LocationBoundary (loss beyond the edge), BoardingService (player ship captured) | EffectsService, SelectionState, Session (fleet layer: EscortQueue, StanceController), future: Audio |
 | `weapon_fired` | `ship: Node, weapon_id: String, position: Vector3` | WeaponComponent | Reserved: future Audio |
 | `hardpoint_state_changed` | `ship: Node, hardpoint_id: String, new_state: String` | HardpointComponent (not emitted in play: hardpoint damage not built, todo) | Future: Ship (capability update), UI |
 | `hardpoint_destroyed` | `ship: Node, hardpoint_id: String` | Ship (a part broke, phase-damage_resolution.md §Part damage) | Future: UI, Audio |
@@ -245,13 +245,13 @@ Argument contracts for these signals are in `system-locations/system-warp_transi
 | `boarding_ended` | `ship: Node, target: Node, result: StringName` | BoardingService | BoardingPanel, Commander, InputManager |
 | `ship_captured` | `ship: Node, by: Node, faction: String, owner_peer: int` | BoardingService | Commander, Ship replica |
 | `shield_hit` | `ship: Node3D, hit_position_local: Vector3` | DamageResolver | ShieldEffectPlayer (per ship, self-subscribed), EffectsService |
-| `effect_requested` | `effect_id: String, position: Vector3, params: Dictionary` | Asteroid (destruction), any system | EffectsService |
+| `effect_requested` | `effect_id: String, position: Vector3, overrides: Dictionary` | Asteroid (destruction), any system | EffectsService |
 
 **`hardpoint_state_changed` — `new_state` values:** `"nominal"`, `"damaged"`, `"critical"`, `"destroyed"`
 
-**`projectile_hit` — note:** for looks and sound only. `effect_id` names a composite; `scale` multiplies it. The sound is not played yet.
+**`projectile_hit` — note:** for looks and sound only. `effect_id` names a composite; `overrides` holds the slot values of the `effect` result (`{color, scale}`, empty: none). The sound is not played yet.
 
-**`effect_requested` — note:** Generic world-space one-shot request — the general entry point for effects without a dedicated signal. `effect_id` names a composite under `content/effects/composites/`; `params` carries any of the composite's `dynamic_params` values. Consumed by EffectsService. See [`system-vfx/system-effects.md`](../system-vfx/system-effects.md).
+**`effect_requested` — note:** Generic world-space one-shot request — the general entry point for effects without a dedicated signal. `effect_id` names a composite under `content/effects/composites/`; `overrides` holds slot values such as `{"scale": 1.5}`. Consumed by EffectsService. See [`system-vfx/system-effects.md`](../system-vfx/system-effects.md).
 
 ---
 

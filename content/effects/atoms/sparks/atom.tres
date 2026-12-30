@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ParticleAtomResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/ParticleAtomResource.gd" id="1_1xg24"]
+
+[resource]
+script = ExtResource("1_1xg24")
+particle_count = 20
+speed_min = 30.0
+speed_max = 100.0
+start_radius = 0.0
+spread = 35.0
+atom_id = "sparks"
+max_copies = 40
+lifetime = 0.35
+color = Color(1, 0.6, 0.15, 1)
+start_size = 0.3
+end_size = 0.3
+fixed_size = true

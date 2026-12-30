@@ -249,7 +249,7 @@ func _fire_modes() -> void:
 	await _frames(62)
 	a.input_fire[0] = false
 	await _frames(5)
-	var want := 40.0 * ContentRegistry.get_damage_type("energy_beam").vs_hull
+	var want := 40.0 * ContentRegistry.get_damage_type("energy").vs_hull
 	_expect(_fired.size() == 1 and absf(hull - b.hull_hp - want) < want * 0.1, "continuous: %.1f damage in 1 s, want %.1f" % [hull - b.hull_hp, want])
 	await _done([a, b])
 

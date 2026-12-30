@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
@@ -10,11 +11,15 @@ kind = "damage"
 amount = 100.0
 damage_type = "missile"
 
+[sub_resource type="Resource" id="t0_r1_fx"]
+script = ExtResource("es")
+id = "explosion"
+scale = 0.4
+
 [sub_resource type="Resource" id="t0_r1"]
 script = ExtResource("r")
 kind = "effect"
-effect = "explosion"
-effect_scale = 0.4
+effect = SubResource("t0_r1_fx")
 
 [sub_resource type="Resource" id="t0_r2"]
 script = ExtResource("r")
@@ -31,22 +36,30 @@ amount = 30.0
 damage_type = "missile"
 radius = 20.0
 
+[sub_resource type="Resource" id="t1_r1_fx"]
+script = ExtResource("es")
+id = "explosion"
+scale = 0.4
+
 [sub_resource type="Resource" id="t1_r1"]
 script = ExtResource("r")
 kind = "effect"
-effect = "explosion"
-effect_scale = 0.4
+effect = SubResource("t1_r1_fx")
 
 [sub_resource type="Resource" id="t1"]
 script = ExtResource("t")
 condition = "destroyed"
 results = Array[ExtResource("r")]([SubResource("t1_r0"), SubResource("t1_r1")])
 
+[sub_resource type="Resource" id="t2_r0_fx"]
+script = ExtResource("es")
+id = "explosion"
+scale = 0.4
+
 [sub_resource type="Resource" id="t2_r0"]
 script = ExtResource("r")
 kind = "effect"
-effect = "explosion"
-effect_scale = 0.4
+effect = SubResource("t2_r0_fx")
 
 [sub_resource type="Resource" id="t2_r1"]
 script = ExtResource("r")
@@ -57,6 +70,18 @@ script = ExtResource("t")
 condition = "time"
 value = 6.0
 results = Array[ExtResource("r")]([SubResource("t2_r0"), SubResource("t2_r1")])
+
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_missile_launch"
+color = Color(1, 0.6, 0.2, 1)
+scale = 1.2
+
+[sub_resource type="Resource" id="trail"]
+script = ExtResource("es")
+id = "trail_missile_exhaust"
+color = Color(0.9, 0.7, 0.4, 0.7)
+scale = 1.0
 
 [resource]
 script = ExtResource("d")
@@ -85,15 +110,7 @@ thrust = 25000.0
 burn_time = 4.0
 turn_torque = 500.0
 max_speed = 600.0
-trail = {
-"color": Color(0.9, 0.7, 0.4, 0.7),
-"id": "trail_missile_exhaust",
-"scale": 1.0
-}
-muzzle_flash = {
-"color": Color(1, 0.6, 0.2, 1),
-"id": "muzzle_missile_launch",
-"scale": 1.2
-}
+trail = SubResource("trail")
+muzzle_flash = SubResource("muzzle_flash")
 test_data = true
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2")])

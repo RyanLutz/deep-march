@@ -42,4 +42,4 @@ func _lose(ship: Ship, pos: Vector3) -> void:
 	ship.set_meta(&"death_cause", "lost")
 	ship.apply_damage(ship.hull_hp + ship.shield_hp)
 	_last_warn.erase(ship.net_id)
-	_bus.ship_destroyed.emit(ship, pos, ship.faction)
+	_bus.ship_destroyed.emit(ship, pos, ship.faction, "")

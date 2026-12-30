@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
@@ -11,11 +12,15 @@ amount = 20.0
 damage_type = "missile"
 radius = 40.0
 
+[sub_resource type="Resource" id="t0_r1_fx"]
+script = ExtResource("es")
+id = "explosion"
+scale = 0.4
+
 [sub_resource type="Resource" id="t0_r1"]
 script = ExtResource("r")
 kind = "effect"
-effect = "explosion"
-effect_scale = 0.4
+effect = SubResource("t0_r1_fx")
 
 [sub_resource type="Resource" id="t0_r2"]
 script = ExtResource("r")
@@ -34,11 +39,15 @@ amount = 20.0
 damage_type = "missile"
 radius = 40.0
 
+[sub_resource type="Resource" id="t1_r1_fx"]
+script = ExtResource("es")
+id = "explosion"
+scale = 0.4
+
 [sub_resource type="Resource" id="t1_r1"]
 script = ExtResource("r")
 kind = "effect"
-effect = "explosion"
-effect_scale = 0.4
+effect = SubResource("t1_r1_fx")
 
 [sub_resource type="Resource" id="t1_r2"]
 script = ExtResource("r")
@@ -55,11 +64,15 @@ amount = 20.0
 damage_type = "missile"
 radius = 40.0
 
+[sub_resource type="Resource" id="t2_r1_fx"]
+script = ExtResource("es")
+id = "explosion"
+scale = 0.4
+
 [sub_resource type="Resource" id="t2_r1"]
 script = ExtResource("r")
 kind = "effect"
-effect = "explosion"
-effect_scale = 0.4
+effect = SubResource("t2_r1_fx")
 
 [sub_resource type="Resource" id="t2_r2"]
 script = ExtResource("r")
@@ -70,6 +83,12 @@ script = ExtResource("t")
 condition = "time"
 value = 1.5
 results = Array[ExtResource("r")]([SubResource("t2_r0"), SubResource("t2_r1"), SubResource("t2_r2")])
+
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_autocannon"
+color = Color(1, 0.75, 0.3, 1)
+scale = 1.0
 
 [resource]
 script = ExtResource("d")
@@ -86,10 +105,6 @@ mass = 2.0
 movement = "coast"
 launch_speed = 700.0
 range = 700.0
-muzzle_flash = {
-"color": Color(1, 0.75, 0.3, 1),
-"id": "muzzle_autocannon",
-"scale": 1.0
-}
+muzzle_flash = SubResource("muzzle_flash")
 test_data = true
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2")])

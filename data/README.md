@@ -10,6 +10,7 @@
 | `galaxy_data_config.tres` | **GalaxyDataConfig** — what the galaxy *is*: seed, system count, zones, star types, nebulae, warp ranges. |
 | `galaxy_scene_config.tres` | **GalaxySceneConfig** — how it is *presented*: scale, billboards, mesh/SDF LOD, procedural backdrop. |
 | `galaxy_camera_config.tres` | **GalaxyMapCameraConfig** — map-mode interaction: camera speeds, zoom, orbit, focus. |
+| `space_environment.tres` | The `Environment` of space (background, glow). `Main.tscn` and `test/WeaponLab.tscn` use it. |
 
 **Editing values:** Open the relevant `.tres` file directly in the Godot inspector. External `.tres` files persist inspector edits reliably; embedded sub-resources do not.
 

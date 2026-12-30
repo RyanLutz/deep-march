@@ -41,6 +41,7 @@ An arc leaps out of the muzzle and gets longer. Its middle goes far ahead. Its e
 | `arc_thickness`, `arc_thickness_end` | metres | Thickness of the band at the start and at the end of its life. |
 | `arc_fade_start` | 0 to 1 | Share of its life after which the look fades. |
 | `arc_segments` | int | Straight pieces of the curve. |
+| `arc_effect_points` | int | Places along the band that play the `trail` effect (visual only). |
 
 - A point `u` from -1 (one end) to 1 (other end) has the direction `u × arc_degrees / 2` from the aim. Its start speed goes from `launch_speed` at 0 to `arc_end_speed` at 1, with `u²`.
 - Its distance after `t` seconds is `speed × (1 - e^(-arc_drag × t)) / arc_drag`. The start point moves with the ship speed at launch.
@@ -112,12 +113,13 @@ One shot uses one round.
 
 ## 8. Effects
 
-Look, trail, muzzle flash, fire sound. `charge_glow`: diameter in metres of the glow at the muzzle at full charge, in `look_color`. 0: none. The muzzle flash and fire sound are projectile data (confirmed). Impact effects are `effect` results (confirmed).
+Look, trail, muzzle flash, fire sound. `muzzle_flash` and `trail` are `EffectSlot`, `beam` is `BeamSlot`: a composite `id` and the values that this projectile overrides (`../system-vfx/system-effects.md` §4 Overrides). A `coast` shot draws its `trail` as a streak. `charge_glow`: diameter in metres of the glow at the muzzle at full charge, in `look_color`. 0: none. The muzzle flash and fire sound are projectile data (confirmed). Impact effects are `effect` results (confirmed).
 
 ## 9. Surfaces and damage
 
 - A surface (shield, hull, rock, later others) is a data file: name and default effect.
 - Each damage type file has one multiplier per surface: today `vs_shields` and `vs_hull`, new `vs_rock` and `vs_systems`. `vs_systems` is the disruption added per point of damage, and applies only with no shield up (EMP: 0.01). Disruption goes to all systems. `weapon_heat` is the heat added to each weapon hardpoint of a ship per point of damage. It also applies only with no shield up (`heat`: 0.2). Larger ships take less of both, by the same size factor (`hit_scale` in `data/disruption_config.tres`). A `target_system` value on `damage` is a later idea. A mining damage type is strong against rock and weak against ships.
+- `explosion_family` of a damage type names the look of its explosions, of a blast and of a ship that it kills: `explosion`, `energy`, `heat` or `emp` (user, 2026-12-30). The pick is in `../system-vfx/system-effects.md` §6 Death explosion and Weapon explosion.
 - Each asteroid has a `hardness` tier. It gives ore only if `mine_tier` is equal or higher. A module can raise `mine_tier`.
 
 ## 9a. Build rules (phase 1, 2026-12-29)
@@ -130,7 +132,7 @@ These rules fill the gaps of §2 to §9. Code: `core/resources/ProjectileDefinit
 - **End of a flight:** an impact ends the projectile unless its results have `reflect` or `pierce`. `attach` with a `cable` gives the hook to `TetherService`. `attach` without a cable keeps a record on the object: its `time` and `interval` triggers then count from the attach. Nothing draws such a projectile yet, and it cannot be shot down.
 - **`damage`** hits only the object of the trigger. **`explode`** gives the full `amount` to each object in `radius`, also to the launcher and to projectiles. It has no falloff.
 - **`spawn`:** `projectile`, `count`, `spread` (degrees around the flight direction). A child keeps the speed of a parent in flight. A child of an impact starts at the surface and leaves it. `spawn_depth_max` in `GameplayBalance` is the fixed depth.
-- **`effect`:** a composite id, a scale and a sound. No id: the default effect of the surface.
+- **`effect`:** an `EffectSlot` (composite id, colour, scale) and a sound. No id: the default explosion when the trigger also has `explode` (`../system-vfx/system-effects.md` §6 Weapon explosion), else the default effect of the surface.
 - **`continuous` weapon:** `amount` and `mine_rate` are per second.
 - **Partial charge:** `scale` of a shot is its charge share. The spawn requests, `projectile_impact` and `projectile_triggered` carry it. It multiplies `damage`, `explode` and `mine`, and the children of a `spawn` keep it.
 - **`proximity`:** a ship of another faction, or a projectile when `hits_projectiles` is on. It fires one time per projectile.

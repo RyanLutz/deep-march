@@ -51,6 +51,8 @@ class_name ProjectileDefinition
 @export_range(0.0, 1.0) var arc_fade_start: float = 0.5
 ## Straight pieces of the curve.
 @export_range(2, 64) var arc_segments: int = 24
+## Places along the band that play the `trail` effect (visual only).
+@export_range(2, 32) var arc_effect_points: int = 5
 
 @export_group("Guidance")
 @export_enum("none", "cursor", "target") var guidance: String = "none"
@@ -89,10 +91,10 @@ class_name ProjectileDefinition
 @export var look_scale: float = 1.0
 ## Diameter (m) of the glow at the muzzle at full charge. 0: none.
 @export var charge_glow: float = 0.0
-## Effect slots: {id: composite, <param>: value} (EffectsUtils.resolve_slot). `beam` also has `linger` seconds.
-@export var beam: Dictionary = {}
-@export var trail: Dictionary = {}
-@export var muzzle_flash: Dictionary = {}
+## Effect slots: a composite and the values that this projectile overrides (system-effects.md §4).
+@export var beam: BeamSlot = null
+@export var trail: EffectSlot = null
+@export var muzzle_flash: EffectSlot = null
 @export var fire_sound: AudioStream = null
 
 @export_group("")

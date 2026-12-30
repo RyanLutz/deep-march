@@ -351,7 +351,7 @@ func _check_raid() -> void:
 	if arrived:
 		await get_tree().physics_frame
 		var victim: Ship = inst.registry.query(&"ship")[0]
-		inst.bus.ship_destroyed.emit(victim, victim.global_position, victim.faction)
+		inst.bus.ship_destroyed.emit(victim, victim.global_position, victim.faction, "")
 		victim.queue_free()
 		_expect(r.ships.size() == 2, "C4 a loss is written back to the record")
 		_expect(await _wait(func() -> bool: return r.task == &"return", 10.0), "C4 the raid ends and returns")

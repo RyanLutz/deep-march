@@ -4,6 +4,8 @@ extends Node
 ## by folder name. All content is Resource-driven (`.tres`) — adding a new ship
 ## requires only a new folder with a `.tres` file.
 
+const _BALANCE = preload("res://core/resources/default_balance.tres")
+
 var ships: Dictionary = {}       # id -> ShipDefinition
 var weapons: Dictionary = {}     # id -> WeaponDefinition
 var weapon_types: Dictionary = {} # id -> WeaponTypeDefinition
@@ -32,6 +34,7 @@ var _mining_config: MiningConfig
 var _factions: Dictionary = {}   # id -> FactionData
 var _ai_profiles: Dictionary = {} # id -> AIProfile
 var _damage_types: Dictionary = {} # id -> DamageTypeData
+var _mounts: Dictionary = {}       # projectile id -> size of its weapon, filled on demand
 var _surfaces: Dictionary = {}     # id -> SurfaceData
 
 var _perf: Node
@@ -219,6 +222,50 @@ func get_surface(id: String) -> SurfaceData:
 	return _surfaces.get(id, null)
 
 
+## Composite of an `effect` result without an id: of a blast in the same trigger, else of the surface that was hit
+## (system-effects.md §6 Weapon explosion).
+func default_effect(projectile: ProjectileDefinition, trigger: ProjectileTrigger, surface: String) -> String:
+	for r in trigger.results if trigger != null else []:
+		if r.kind == "explode":
+			var id := default_explosion(projectile.id, r.damage_type)
+			if id != "":
+				return id
+	var s := get_surface(surface if surface != "" else "hull")
+	return s.default_effect if s != null else ""
+
+
+## explosion_<family>_<size>, else another size of the family, else explosion_<size>, else "".
+func default_explosion(projectile_id: String, damage_type: String) -> String:
+	var dt := get_damage_type(damage_type)
+	var family := dt.explosion_family if dt != null else ""
+	var by_mount: Dictionary = _BALANCE.explosion_size_by_mount
+	var size: String = by_mount.get(_mount_of(projectile_id), "")
+	var ids: Array = ["explosion_%s_%s" % [family, size]]
+	for other: String in by_mount.values():
+		ids.append("explosion_%s_%s" % [family, other])
+	ids.append("explosion_" + size)
+	for id: String in ids:
+		if effect_composites.has(id):
+			return id
+	return ""
+
+
+## Size of the weapon that has this projectile as its default, else of the smallest one that takes it, else "".
+func _mount_of(projectile_id: String) -> String:
+	if not _mounts.has(projectile_id):
+		var order: Array = (load("res://data/hardpoint_sizes.tres") as HardpointSizeConfig).mount_diameters.keys()
+		var best := order.size()
+		for w: WeaponDefinition in weapons.values():
+			var at := order.find(String(w.size))
+			if w.default_projectile == projectile_id:
+				best = at
+				break
+			if at >= 0 and w.accepts(projectile_id):
+				best = mini(best, at)
+		_mounts[projectile_id] = order[best] if best >= 0 and best < order.size() else ""
+	return _mounts[projectile_id]
+
+
 func get_module(id: String) -> ModuleDefinition:
 	return modules.get(id, null)
 
@@ -248,6 +295,7 @@ func get_all_ids(category: String) -> Array:
 		"station_roles": return station_roles.keys()
 		"goods": return goods.keys()
 		"factions": return _factions.keys()
+		"damage_types": return _damage_types.keys()
 		_:
 			return []
 

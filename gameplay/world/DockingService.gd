@@ -269,7 +269,7 @@ func _on_stop(ship_ids: Array) -> void:
 		_wake()
 
 
-func _on_ship_destroyed(ship: Node, _pos_: Vector3, _faction: String) -> void:
+func _on_ship_destroyed(ship: Node, _pos_: Vector3, _faction: String, _damage_type: String) -> void:
 	_carrier.on_ship_destroyed(ship)
 	var id := EntityRegistry.id_of(ship)
 	var e: Dictionary = _entries.get(id, {})

@@ -1,0 +1,117 @@
+[gd_resource type="Resource" script_class="EffectResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/CompositeLayerResource.gd" id="CL"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectResource.gd" id="ER"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectOverride.gd" id="EO"]
+[ext_resource type="Resource" path="res://content/effects/atoms/light/atom.tres" id="a_light"]
+[ext_resource type="Resource" path="res://content/effects/atoms/glow/atom.tres" id="a_glow"]
+[ext_resource type="Resource" path="res://content/effects/atoms/sphere/atom.tres" id="a_sphere"]
+[ext_resource type="Resource" path="res://content/effects/atoms/ring/atom.tres" id="a_ring"]
+[ext_resource type="Resource" path="res://content/effects/atoms/haze/atom.tres" id="a_haze"]
+[ext_resource type="Resource" path="res://content/effects/atoms/sparks/atom.tres" id="a_sparks"]
+[ext_resource type="Material" path="res://content/effects/materials/soft_glow.tres" id="glow"]
+
+[sub_resource type="Gradient" id="life0"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("EO")
+color = Color(0.7, 0.88, 1, 1)
+brightness = 9.0
+start_size = 90.0
+end_size = 90.0
+lifetime = 0.45
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("CL")
+atom = ExtResource("a_light")
+override = SubResource("v0")
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("EO")
+color = Color(0.9, 0.96, 1, 1)
+color_over_life = SubResource("life0")
+material = ExtResource("glow")
+start_size = 24.0
+end_size = 70.0
+lifetime = 0.28
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("CL")
+atom = ExtResource("a_glow")
+override = SubResource("v1")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("EO")
+color = Color(0.6, 0.8, 1, 0.32)
+start_size = 4.0
+end_size = 60.0
+lifetime = 0.55
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("CL")
+atom = ExtResource("a_sphere")
+override = SubResource("v2")
+
+[sub_resource type="Resource" id="v3"]
+script = ExtResource("EO")
+color = Color(0.6, 0.82, 1, 0.45)
+start_size = 1.0
+end_size = 32.0
+lifetime = 0.45
+face_forward = false
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("CL")
+atom = ExtResource("a_ring")
+override = SubResource("v3")
+
+[sub_resource type="Resource" id="v4"]
+script = ExtResource("EO")
+color = Color(0.6, 0.82, 1, 0.35)
+start_size = 1.0
+end_size = 38.0
+lifetime = 0.6
+face_forward = false
+
+[sub_resource type="Resource" id="l4"]
+script = ExtResource("CL")
+atom = ExtResource("a_ring")
+override = SubResource("v4")
+delay = 0.2
+
+[sub_resource type="Resource" id="v5"]
+script = ExtResource("EO")
+start_size = 16.0
+end_size = 70.0
+lifetime = 0.7
+strength = 0.035
+
+[sub_resource type="Resource" id="l5"]
+script = ExtResource("CL")
+atom = ExtResource("a_haze")
+override = SubResource("v5")
+
+[sub_resource type="Resource" id="v6"]
+script = ExtResource("EO")
+color = Color(0.7, 0.88, 1, 1)
+color_over_life = SubResource("life0")
+particle_count = 44
+lifetime = 0.7
+speed_min = 20.0
+speed_max = 60.0
+start_size = 1.6
+end_size = 0.5
+spread = 180.0
+fixed_size = false
+
+[sub_resource type="Resource" id="l6"]
+script = ExtResource("CL")
+atom = ExtResource("a_sparks")
+override = SubResource("v6")
+
+[resource]
+script = ExtResource("ER")
+effect_id = "explosion_energy_large"
+layers = Array[ExtResource("CL")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6")])

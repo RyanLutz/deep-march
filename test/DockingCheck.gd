@@ -634,7 +634,7 @@ func _check_destroyed_timeout_cancel() -> void:
 	_request([s], _mixed)
 	await _frames(1)
 	_expect(_svc.state_of(sid) == &"APPROACHING" and _svc.lane_holder(_mixed.station_key, want) == sid, "far ship holds the lane while it approaches")
-	_bus.ship_destroyed.emit(s, s.global_position, "independent")
+	_bus.ship_destroyed.emit(s, s.global_position, "independent", "")
 	_expect(_svc.state_of(sid) == &"FREE" and _svc.lane_holder(_mixed.station_key, want) == 0 and _reason(sid) == "destroyed",
 			"ship_destroyed frees the lane (destroyed)")
 	await _free_ships([s])

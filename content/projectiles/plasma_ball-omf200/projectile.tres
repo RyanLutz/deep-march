@@ -3,19 +3,23 @@
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
 kind = "explode"
 amount = 100.0
-damage_type = "energy_pulse"
+damage_type = "energy"
 radius = 8.0
+
+[sub_resource type="Resource" id="t0_r1_fx"]
+script = ExtResource("es")
+scale = 0.4
 
 [sub_resource type="Resource" id="t0_r1"]
 script = ExtResource("r")
 kind = "effect"
-effect = "explosion"
-effect_scale = 0.4
+effect = SubResource("t0_r1_fx")
 
 [sub_resource type="Resource" id="t0_r2"]
 script = ExtResource("r")
@@ -35,6 +39,18 @@ condition = "time"
 value = 2.88
 results = Array[ExtResource("r")]([SubResource("t1_r0")])
 
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_plasma_burst"
+color = Color(0.6, 0.35, 1, 1)
+scale = 1.0
+
+[sub_resource type="Resource" id="trail"]
+script = ExtResource("es")
+id = "trail_ballistic"
+color = Color(0.6, 0.35, 1, 0.6)
+scale = 1.0
+
 [resource]
 script = ExtResource("d")
 id = "plasma_ball-omf200"
@@ -46,14 +62,6 @@ launch_speed = 250.0
 range = 600.0
 look_color = Color(0.6, 0.35, 1, 1)
 look_scale = 4.0
-muzzle_flash = {
-"color": Color(0.6, 0.35, 1, 1),
-"id": "muzzle_plasma_burst",
-"scale": 1.0
-}
-trail = {
-"color": Color(0.6, 0.35, 1, 0.6),
-"id": "trail_ballistic",
-"scale": 1.0
-}
+muzzle_flash = SubResource("muzzle_flash")
+trail = SubResource("trail")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])

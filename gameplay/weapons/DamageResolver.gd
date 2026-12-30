@@ -101,7 +101,7 @@ func _run(shot: Shot, trigger: ProjectileTrigger) -> void:
 					_mine(shot.target as SiteBody, shot.owner_id, r.mine_rate * shot.scale, r.mine_tier)
 					PerformanceMonitor.end("Mining.beam")
 			"effect":
-				_effect(shot, r)
+				_effect(shot, r, trigger)
 
 
 func _damage(shot: Shot, r: ProjectileResult) -> void:
@@ -119,10 +119,10 @@ func _damage(shot: Shot, r: ProjectileResult) -> void:
 func _typed_damage(target: Node, raw: float, damage_type: String, part: StringName, local: Vector3, owner_id: int) -> void:
 	var dt: DamageTypeData = _content_registry.get_damage_type(damage_type)
 	if dt == null:
-		_apply(target, raw, 1.0, 1.0, part, local, owner_id, false, 0.0, false)
+		_apply(target, raw, 1.0, 1.0, part, local, owner_id, false, 0.0, false, 0.0, damage_type)
 		return
 	var vs_body := dt.vs_rock if SurfaceData.of(target) == &"rock" else dt.vs_hull
-	_apply(target, raw, dt.vs_shields, vs_body, part, local, owner_id, false, raw * dt.vs_systems, false, raw * dt.weapon_heat)
+	_apply(target, raw, dt.vs_shields, vs_body, part, local, owner_id, false, raw * dt.vs_systems, false, raw * dt.weapon_heat, damage_type)
 
 
 ## Every object in the radius takes the full amount, also the launcher.
@@ -178,12 +178,11 @@ static func launch(bus: LocationEventBus, def: ProjectileDefinition, from: Vecto
 	return start
 
 
-func _effect(shot: Shot, r: ProjectileResult) -> void:
-	var id := r.effect
+func _effect(shot: Shot, r: ProjectileResult, trigger: ProjectileTrigger) -> void:
+	var id := r.effect.id if r.effect != null else ""
 	if id.is_empty():
-		var surface: SurfaceData = _content_registry.get_surface(shot.surface if shot.surface != &"" else &"hull")
-		id = surface.default_effect if surface != null else ""
-	_event_bus.projectile_hit.emit(shot.at, shot.normal, id, r.effect_scale,
+		id = _content_registry.default_effect(shot.def, trigger, String(shot.surface))
+	_event_bus.projectile_hit.emit(shot.at, shot.normal, id, r.effect.values() if r.effect != null else {},
 			r.sound.resource_path if r.sound != null else "")
 
 
@@ -278,13 +277,15 @@ func _on_ship_collided(ship: Node, _other: Node, part: StringName, closing_mps: 
 	if raw <= 0.0:
 		return
 	var dt: DamageTypeData = _content_registry.get_damage_type("collision") if _content_registry else null
-	_apply(ship, raw, dt.vs_shields if dt else 1.0, dt.vs_hull if dt else 1.0, part, Vector3.ZERO, 0, false, 0.0, false)
+	_apply(ship, raw, dt.vs_shields if dt else 1.0, dt.vs_hull if dt else 1.0, part, Vector3.ZERO, 0, false, 0.0, false,
+			0.0, "collision")
 
 
 ## The one damage path (phase-damage_resolution.md §One damage path): shield, part armor and HP, hull,
 ## ship_damaged, ship_destroyed. `always_report`: emit ship_damaged also when nothing was taken (hazards).
 func _apply(target: Node, raw: float, vs_shields: float, vs_hull: float, part: StringName, hit_local: Vector3,
-		owner_id: int, bypass_shields: bool, disruption: float, always_report: bool, weapon_heat := 0.0) -> void:
+		owner_id: int, bypass_shields: bool, disruption: float, always_report: bool, weapon_heat := 0.0,
+		damage_type := "") -> void:
 	if target == null or not is_instance_valid(target) or target.is_queued_for_deletion():
 		return
 	var shield_hp := _shield_of(target)
@@ -332,7 +333,7 @@ func _apply(target: Node, raw: float, vs_shields: float, vs_hull: float, part: S
 		target_hull = target.hull_hp
 	if target_hull <= 0.0 and _event_bus:
 		var faction: String = String(target.faction) if "faction" in target else "unknown"
-		_event_bus.ship_destroyed.emit(target, (target as Node3D).global_position if target is Node3D else Vector3.ZERO, faction)
+		_event_bus.ship_destroyed.emit(target, (target as Node3D).global_position if target is Node3D else Vector3.ZERO, faction, damage_type)
 
 static func _shield_of(target: Node) -> float:
 	if target is Ship:

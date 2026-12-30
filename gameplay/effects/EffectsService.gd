@@ -3,12 +3,8 @@ extends Node
 ## Autoload owner of the effects compositor and atom pools. Supersedes VFXManager.
 ##
 ## Subscribes to GameEventBus and fires composite EffectResources by driving an
-## atom-agnostic compositor: for each layer it waits the delay, acquires the
-## layer atom's runtime node (pooled or transient), positions it (Y=0 enforced),
-## applies scale, and plays it. One-shot composites are fire-and-forget; sustained
-## composites return a handle the caller stops. The compositor never branches on
-## atom type — it relies only on AtomResource.make_node() and the node's shared
-## play()/stop()/is_alive() interface.
+## atom-agnostic compositor: for each layer it waits the delay, takes a node of the atom, places it and plays it.
+## It uses only the atom interface (AtomResource) and never asks for the kind.
 ##
 ## Local, per-frame, node-attached effects (muzzle flashes, beams, engine plumes)
 ## are NOT routed here — they are called directly by their owning component.
@@ -19,28 +15,67 @@ var _event_bus: Node
 var _perf: Node
 
 var _pools: Dictionary = {}                 # atom_id (String) -> EffectPool
-var _transients: Array[Node] = []           # unpooled one-shot nodes awaiting reclaim
+var _colliders: ParticleColliders = null
+var _base_values: Dictionary = {}           # CompositeLayerResource -> joined atom and layer values
 var _sustained: Array = []                  # active SustainedHandle list (for counting + cleanup)
-var _ship_explosion_cache: Dictionary = {}  # int instance_id -> String explosion composite id
+var _ship_deaths: Dictionary = {}  # int net_id -> {slot: its own explosion, size_class}
+var _view := 0   # goes up when another location is shown
 var _ship_warp_handles: Dictionary = {}     # int instance_id -> SustainedHandle (warp field)
 
+const _BALANCE = preload("res://core/resources/default_balance.tres")
 const RECLAIM_INTERVAL := 0.5
 var _reclaim_accum := 0.0
 
 
 # ── Sustained handle ─────────────────────────────────────────────────────────
-## Returned by sustained spawns. The caller holds it and calls stop() to end the
-## effect (warp field on warp exit). Transient (non-pooled) nodes are freed.
+## The nodes of one attached or sustained effect. The owner keeps it and can play it again: no new nodes.
 class SustainedHandle extends RefCounted:
 	var nodes: Array[Node] = []
-	var _pooled: bool = false
+	var slot: EffectSlot = null
+	var _layers: Array[CompositeLayerResource] = []
+	var _anchor: Node3D = null        # null: a fixed place
+	var _at: Vector3
+	var _towards: Vector3
+	var _plays: int = 0               # a timer of an earlier play does nothing
+
+	func play() -> void:
+		stop()
+		_plays += 1
+		for i in nodes.size():
+			if _layers[i].delay > 0.0:
+				_later(_layers[i].delay, _play_layer.bind(i))
+			else:
+				_play_layer(i)
+
+	func _play_layer(i: int) -> void:
+		var layer := _layers[i]
+		if _anchor != null:
+			_at = _anchor.global_position
+			_towards = -_anchor.global_basis.z
+		EffectsService.play_layer(nodes[i], layer, _at, _towards, slot, _anchor != null)
+		if layer.stop_at > 0.0:
+			_later(layer.stop_at, nodes[i].stop)
+
+	func _later(seconds: float, what: Callable) -> void:
+		var play_nr := _plays
+		EffectsService.get_tree().create_timer(seconds).timeout.connect(func() -> void:
+			if play_nr == _plays and not nodes.is_empty() and is_instance_valid(nodes[0]):
+				what.call())
 
 	func stop() -> void:
+		_plays += 1
 		for n in nodes:
 			if is_instance_valid(n):
-				if n.has_method("stop"):
-					n.stop()
-				if not _pooled:
+				n.stop()
+
+	## Stop, and free each node when its tail is gone.
+	func release() -> void:
+		stop()
+		for n in nodes:
+			if is_instance_valid(n):
+				if n.is_alive():
+					n.connect(&"finished", n.queue_free)
+				else:
 					n.queue_free()
 		nodes.clear()
 
@@ -60,6 +95,8 @@ func _ready() -> void:
 	_event_bus.tether_attached.connect(_on_tether_attached)
 	_event_bus.tether_hook.connect(_on_tether_hook)
 
+	_colliders = ParticleColliders.new()
+	add_child(_colliders)
 	_build_pools()
 
 
@@ -97,7 +134,7 @@ func _process(delta: float) -> void:
 	if _reclaim_accum >= RECLAIM_INTERVAL:
 		_reclaim_accum = 0.0
 		_perf.begin("EffectsService.pool_reclaim")
-		_reclaim_transients()
+		_drop_dead_handles()
 		_perf.end("EffectsService.pool_reclaim")
 
 	_perf.set_count("EffectsService.active_atoms", _count_active_atoms())
@@ -109,16 +146,20 @@ func _process(delta: float) -> void:
 func _build_pools() -> void:
 	_perf.begin("EffectsService.pool_build")
 	var built := 0
+	var materials: Dictionary = {}   # AtomResource -> materials that layers put on it
+	for effect: EffectResource in _content_registry.effect_composites.values():
+		for layer in effect.layers:
+			if layer != null and layer.override != null and layer.override.has(&"material"):
+				materials.get_or_add(layer.atom, []).append(layer.override.value(&"material", null))
 	for atom_id in _content_registry.get_all_ids("effect_atoms"):
 		var atom: AtomResource = _content_registry.get_atom(atom_id)
 		if atom == null:
 			continue
-		var pool_size := _atom_pool_size(atom)
-		if pool_size <= 0:
-			continue   # 0 = atom disabled, no pool
+		if atom.max_copies <= 0:
+			continue   # no pool: _acquire makes a node per spawn
 		var pool := EffectPool.new()
 		pool.atom_id = atom_id
-		pool.build(pool_size, self, atom)
+		pool.build(atom.max_copies, self, atom, materials.get(atom, []))
 		if pool.size() > 0:
 			_pools[atom_id] = pool
 			built += 1
@@ -126,94 +167,134 @@ func _build_pools() -> void:
 	print("[EffectsService] Built %d atom pools" % built)
 
 
-func _atom_pool_size(atom: AtomResource) -> int:
-	if atom is ParticleAtomResource:
-		return (atom as ParticleAtomResource).pool_size
-	if atom is MeshAtomResource:
-		return (atom as MeshAtomResource).pool_size
-	return 0   # LightAtom / Decal are not pre-pooled; built transiently
+## Join the values again at the next question (weapon lab, at once after an edit; the pools follow with rebuild()).
+func forget_values() -> void:
+	_base_values.clear()
+
+
+## An atom or an effect was edited (weapon lab): drop the joined values and build the pools again.
+func rebuild() -> void:
+	forget_values()
+	for pool: EffectPool in _pools.values():
+		pool.free_all()
+	_pools.clear()
+	_build_pools()
+
+
+# ── Overrides ──────────────────────────────────────────────────────────────────
+
+## Every value that `layer` plays with, and `scale`: atom, the layer's overrides, the slot's (system-effects.md §4).
+## The only place that joins the levels.
+func layer_values(layer: CompositeLayerResource, slot: EffectSlot = null) -> Dictionary:
+	if not _base_values.has(layer):
+		var base: Dictionary = layer.atom.values()
+		if layer.override != null:
+			_replace(base, layer.override)
+		base[&"attractor"] = layer.attractor
+		_base_values[layer] = base
+	var out: Dictionary = _base_values[layer].duplicate()
+	if slot != null and not layer.atom is DistortionAtomResource:   # a slot colours the light, not the picture behind it
+		_replace(out, slot)
+	out[&"scale"] = layer_scale(layer, slot)
+	return out
+
+
+## A composite runs until it is stopped when one of its layers does. A layer with `stop_at` ends by itself.
+func is_sustained(effect: EffectResource, slot: EffectSlot = null) -> bool:
+	return effect.layers.any(func(layer: CompositeLayerResource) -> bool:
+		return layer != null and layer.atom != null and layer.stop_at <= 0.0 and layer_values(layer, slot)[&"sustained"])
+
+
+func _replace(values: Dictionary, by: EffectOverride) -> void:
+	var over := by.values()
+	for f: StringName in over:
+		if values.has(f):   # the atom has this value
+			values[f] = over[f]
+
+
+func layer_scale(layer: CompositeLayerResource, slot: EffectSlot = null) -> float:
+	return layer.scale * (float(slot.value(&"scale", 1.0)) if slot != null else 1.0)
+
+
+## The trail of a coast shot as one streak (ProjectileManager): {color, seconds, width}, or {} for none.
+func trail_look(slot: EffectSlot) -> Dictionary:
+	var effect := _resolve(slot.id) if slot != null else null
+	if effect != null:
+		for layer in effect.layers:
+			if layer != null and layer.atom is ParticleAtomResource:
+				var v := layer_values(layer, slot)
+				return {"color": v[&"color"], "seconds": v[&"lifetime"], "width": v[&"start_size"] * v[&"scale"]}
+	return {}
 
 
 # ── Public compositor API ────────────────────────────────────────────────────
 
-## Fire a composite at a world position (with optional orienting basis baked into
-## `base_xform`). Returns null for one-shot composites, a SustainedHandle for
-## sustained ones.
-func spawn(effect_or_id: Variant, base_xform: Transform3D, params: Dictionary = {}) -> Variant:
+## Fire a composite at a world position. It faces `direction` (no direction: up). Returns null for a one-shot
+## composite, a SustainedHandle for a sustained one. `slot` overrides values on all layers.
+func spawn(effect_or_id: Variant, position: Vector3, direction := Vector3.UP, slot: EffectSlot = null) -> Variant:
 	var effect := _resolve(effect_or_id)
 	if effect == null:
 		return null
-
-	if effect.sustained:
-		return _spawn_sustained(effect, base_xform, params, false, self)
+	if is_sustained(effect, slot):
+		return _make_handle(effect, null, position, direction, slot)
 
 	_perf.begin("EffectsService.composite_spawn")
 	for layer: CompositeLayerResource in effect.layers:
 		if layer == null or layer.atom == null:
 			continue
 		if layer.delay > 0.0:
-			get_tree().create_timer(layer.delay).timeout.connect(
-				_fire_layer.bind(layer, base_xform, params))
+			var view := _view
+			get_tree().create_timer(layer.delay).timeout.connect(func() -> void:
+				if view == _view:   # another location is shown now: not its effect
+					_fire_layer(layer, position, direction, slot))
 		else:
-			_fire_layer(layer, base_xform, params)
+			_fire_layer(layer, position, direction, slot)
 	_perf.end("EffectsService.composite_spawn")
 	return null
 
 
-## Spawn a sustained composite as children of `parent` so the effect follows it
-## (warp field on a moving ship). Returns a SustainedHandle.
-func spawn_attached(effect_or_id: Variant, parent: Node3D, params: Dictionary = {}) -> SustainedHandle:
+## Play a composite on `parent`: it follows and faces -Z of the parent. The caller keeps the handle.
+func spawn_attached(effect_or_id: Variant, parent: Node3D, slot: EffectSlot = null) -> SustainedHandle:
 	var effect := _resolve(effect_or_id)
 	if effect == null or parent == null:
 		return null
-	return _spawn_sustained(effect, parent.global_transform, params, true, parent)
+	return _make_handle(effect, parent, Vector3.ZERO, Vector3.UP, slot)
 
 
 # ── Internal firing ────────────────────────────────────────────────────────────
 
-func _fire_layer(layer: CompositeLayerResource, base_xform: Transform3D,
-		params: Dictionary) -> void:
+func _fire_layer(layer: CompositeLayerResource, position: Vector3, direction: Vector3, slot: EffectSlot) -> void:
 	var node := _acquire(layer.atom)
 	if node == null:
 		return
-	var xform := base_xform
-	var pos := base_xform.origin + base_xform.basis * layer.offset
-	pos.y = 0.0   # world-space effects live on the play plane
-	xform.origin = pos
-	# Master "scale" param multiplies every layer's authored scale, preserving
-	# per-layer art ratios (e.g. one explosion composite drives all size tiers).
-	node.play(xform, layer.scale * float(params.get("scale", 1.0)), params)
-
+	play_layer(node, layer, position, direction, slot, false)
 	# A sustained atom inside a one-shot composite with stop_at lives briefly.
-	if node.has_method("is_sustained") and node.is_sustained() and layer.stop_at > 0.0:
+	if node.is_sustained() and layer.stop_at > 0.0:
 		get_tree().create_timer(layer.stop_at).timeout.connect(
-			func(): if is_instance_valid(node): node.stop())
+			func() -> void: if is_instance_valid(node): node.stop())
 
 
-func _spawn_sustained(effect: EffectResource, base_xform: Transform3D,
-		params: Dictionary, attached: bool, parent: Node) -> SustainedHandle:
+## Place one atom node and play it. `attached`: the height comes from the owner, else the play plane (Y = 0).
+func play_layer(node: Node, layer: CompositeLayerResource, position: Vector3, direction: Vector3, slot: EffectSlot, attached: bool) -> void:
+	var off := EffectsUtils.facing(position, direction).basis * layer.offset * (float(slot.value(&"scale", 1.0)) if slot != null else 1.0)
+	var at := Vector3(position.x + off.x, position.y if attached else 0.0, position.z + off.z)
+	node.play(at, direction, layer_values(layer, slot))
+
+
+func _make_handle(effect: EffectResource, parent: Node3D, position: Vector3, direction: Vector3, slot: EffectSlot) -> SustainedHandle:
 	var handle := SustainedHandle.new()
-	handle._pooled = false
+	handle.slot = slot
+	handle._anchor = parent
+	handle._at = position
+	handle._towards = direction
 	for layer: CompositeLayerResource in effect.layers:
-		if layer == null or layer.atom == null:
-			continue
-		var node: Node3D = layer.atom.make_node()
+		var node: Node3D = layer.atom.make_node() if layer != null and layer.atom != null else null
 		if node == null:
 			continue
-		parent.add_child(node)
-		var xform: Transform3D
-		if attached:
-			# Local offset under the parent; Y kept at 0 relative to the parent.
-			var off := layer.offset
-			off.y = 0.0
-			xform = base_xform * Transform3D(Basis(), off)
-		else:
-			xform = base_xform
-			var pos := base_xform.origin + base_xform.basis * layer.offset
-			pos.y = 0.0
-			xform.origin = pos
-		node.play(xform, layer.scale * float(params.get("scale", 1.0)), params)
+		(parent if parent != null else self).add_child(node)
 		handle.nodes.append(node)
+		handle._layers.append(layer)
+	handle.play()
 	_sustained.append(handle)
 	return handle
 
@@ -223,24 +304,24 @@ func _acquire(atom: AtomResource) -> Node:
 		return null
 	if atom.atom_id != "" and _pools.has(atom.atom_id):
 		return _pools[atom.atom_id].acquire()
-	# Inline / unpooled atom: build a transient node reclaimed when it finishes.
+	# Inline atom, or no copies: a node for this play only.
 	var n := atom.make_node()
 	if n == null:
 		return null
 	add_child(n)
-	_transients.append(n)
+	n.connect(&"finished", n.queue_free)
 	return n
 
 
 # ── Signal handlers (carried over from VFXManager) ─────────────────────────────
 
-func _on_effect_requested(effect_id: String, position: Vector3, params: Dictionary) -> void:
-	spawn(effect_id, Transform3D(Basis(), position), params)
+func _on_effect_requested(effect_id: String, position: Vector3, overrides: Dictionary) -> void:
+	spawn(effect_id, position, Vector3.FORWARD, EffectSlot.of(overrides, effect_id))   # no direction: flat on the play plane
 
 
 ## `_sound` is not played yet: the line that places the player needs an entry in test/motion_lines.txt.
-func _on_projectile_hit(position: Vector3, normal: Vector3, effect_id: String, scale: float, _sound: String) -> void:
-	spawn(effect_id, Transform3D(_basis_from_normal(normal), position), {} if scale == 1.0 else {"scale": scale})
+func _on_projectile_hit(position: Vector3, normal: Vector3, effect_id: String, overrides: Dictionary, _sound: String) -> void:
+	spawn(effect_id, position, normal if normal.length_squared() > 0.0001 else Vector3.FORWARD, EffectSlot.of(overrides, effect_id))
 
 
 func _on_shield_hit(_ship: Node3D, _hit_position_local: Vector3) -> void:
@@ -249,19 +330,40 @@ func _on_shield_hit(_ship: Node3D, _hit_position_local: Vector3) -> void:
 	pass
 
 
-func _on_ship_destroyed(ship: Node, position: Vector3, _faction: String) -> void:
+func _on_ship_destroyed(ship: Node, position: Vector3, _faction: String, damage_type: String) -> void:
 	# Keyed by net_id: with network lag the ship may be gone when the event arrives
 	# (InstanceRelay.event_net_ids, system-netcode.md §5.1.1).
 	var nid: int = EntityRegistry.id_of(ship) if ship != null else \
 		(int(InstanceRelay.event_net_ids[0]) if not InstanceRelay.event_net_ids.is_empty() else 0)
-	var slot: Array = _ship_explosion_cache.get(nid, ["", {}])
-	_ship_explosion_cache.erase(nid)
+	var death: Dictionary = _ship_deaths.get(nid, {})
+	_ship_deaths.erase(nid)
 	if ship != null:
 		_ship_warp_handles.erase(ship.get_instance_id())
-	var explosion_id: String = slot[0]
-	if explosion_id.is_empty():
+	if not death.is_empty():
+		play_death(position, -(ship as Node3D).global_basis.z if ship != null else Vector3.FORWARD, damage_type,
+				_BALANCE.death_size_by_class.get(death["size_class"], ""), death["slot"])
+
+
+## The explosion of a ship (system-effects.md §6 Death explosion). `nose`: its forward direction. `own`: its `explosion`
+## slot; it plays when no death composite fits, and its scale sizes a death composite.
+func play_death(position: Vector3, nose: Vector3, damage_type: String, size: String, own: EffectSlot) -> void:
+	var id := death_effect(damage_type, size)
+	if id.is_empty():
+		if not own.id.is_empty():
+			spawn(own.id, position, Vector3.UP, own)
 		return
-	spawn(explosion_id, Transform3D(Basis(), position), slot[1])
+	spawn(id, position, nose, EffectSlot.of({"id": id, "scale": own.value(&"scale", 1.0)}))
+
+
+## death_<family>_<size>, else death_<family>, else "" (the ship's own explosion).
+func death_effect(damage_type: String, size: String) -> String:
+	var dt: DamageTypeData = _content_registry.get_damage_type(damage_type) if not damage_type.is_empty() else null
+	if dt == null or dt.explosion_family.is_empty():
+		return ""
+	for id: String in ["death_%s_%s" % [dt.explosion_family, size], "death_" + dt.explosion_family]:
+		if _content_registry.effect_composites.has(id):
+			return id
+	return ""
 
 
 func _on_warp_state_changed(ship: Node, _old_state: String, new_state: String) -> void:
@@ -271,15 +373,14 @@ func _on_warp_state_changed(ship: Node, _old_state: String, new_state: String) -
 	var warping := new_state == "CHARGING"   # warp field shows while the drive charges
 	if warping and not _ship_warp_handles.has(id):
 		var slot := _ship_effect_slot(ship, "warp_field")
-		var effect_id: String = slot[0]
-		if effect_id.is_empty():
+		if slot.id.is_empty():
 			return
-		var handle := spawn_attached(effect_id, ship as Node3D, slot[1])
+		var handle := spawn_attached(slot.id, ship as Node3D, slot)
 		if handle != null:
 			_ship_warp_handles[id] = handle
 	elif not warping and _ship_warp_handles.has(id):
 		var handle: SustainedHandle = _ship_warp_handles[id]
-		handle.stop()
+		handle.release()
 		_sustained.erase(handle)
 		_ship_warp_handles.erase(id)
 
@@ -287,18 +388,20 @@ func _on_warp_state_changed(ship: Node, _old_state: String, new_state: String) -
 ## Another instance is shown: stop the warp fields (system-instance_isolation.md §5).
 ## Engine plumes belong to their ships; pooled one-shot atoms expire on their own.
 func _on_shown_location_changed(_location_id: StringName) -> void:
+	_view += 1
 	for handle: SustainedHandle in _ship_warp_handles.values():
-		handle.stop()
+		handle.release()
 		_sustained.erase(handle)
 	_ship_warp_handles.clear()
+	_colliders.clear()
 
 
 func _on_ship_spawned(ship: Node) -> void:
-	# Cache the resolved [id, params] slot now — the ship's class is gone by the
-	# time it's destroyed. params carries e.g. explosion scale per size tier.
-	var slot := _ship_effect_slot(ship, "explosion")
-	if not String(slot[0]).is_empty():
-		_ship_explosion_cache[EntityRegistry.id_of(ship)] = slot
+	# Cache them now: the ship's class is gone by the time it's destroyed.
+	if ship is Ship:
+		var def: ShipDefinition = _content_registry.get_ship((ship as Ship).class_id)
+		_ship_deaths[EntityRegistry.id_of(ship)] = {"slot": _ship_effect_slot(ship, "explosion"),
+				"size_class": def.size_class if def != null else &""}
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
@@ -311,49 +414,19 @@ func _resolve(effect_or_id: Variant) -> EffectResource:
 	return null
 
 
-## Resolve a ship effect slot to [id, params]. Slot is a bare id String or a
-## { "id":..., <params> } Dictionary (e.g. explosion scale per ship size tier).
-func _ship_effect_slot(ship: Node, key: String) -> Array:
-	if ship == null or not (ship is Ship):
-		return ["", {}]
-	var class_id: String = (ship as Ship).class_id
-	if class_id.is_empty():
-		return ["", {}]
-	var class_data: ShipDefinition = _content_registry.get_ship(class_id)
-	if class_data == null:
-		return ["", {}]
-	return EffectsUtils.resolve_slot(class_data.effects.get(key, ""))
+## ShipDefinition.effects[key]; an empty id for none.
+func _ship_effect_slot(ship: Node, key: String) -> EffectSlot:
+	var class_data: ShipDefinition = _content_registry.get_ship((ship as Ship).class_id) if ship is Ship else null
+	return EffectSlot.of(class_data.effects.get(key, "") if class_data != null else "")
 
 
-func _reclaim_transients() -> void:
-	# Handles whose nodes went with their parent (a missile that hit).
+## Handles whose nodes went with their owner (a missile that hit).
+func _drop_dead_handles() -> void:
 	_sustained = _sustained.filter(func(h: SustainedHandle) -> bool: return h.nodes.any(is_instance_valid))
-	for i in range(_transients.size() - 1, -1, -1):
-		var n := _transients[i]
-		if not is_instance_valid(n):
-			_transients.remove_at(i)
-		elif not n.has_method("is_alive") or not n.is_alive():
-			n.queue_free()
-			_transients.remove_at(i)
 
 
 func _count_active_atoms() -> int:
 	var n := 0
 	for atom_id in _pools:
 		n += (_pools[atom_id] as EffectPool).count_active()
-	for t in _transients:
-		if is_instance_valid(t) and t.has_method("is_alive") and t.is_alive():
-			n += 1
 	return n
-
-
-func _basis_from_normal(normal: Vector3) -> Basis:
-	# Orthonormal basis with +Y aligned to the surface normal so a particle atom's
-	# local-+Y emission direction emits along the normal in world space.
-	if normal.length_squared() < 0.0001:
-		return Basis()
-	var nrm := normal.normalized()
-	var ref := Vector3.FORWARD if absf(nrm.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT
-	var x := ref.cross(nrm).normalized()
-	var z := nrm.cross(x).normalized()
-	return Basis(x, nrm, z)

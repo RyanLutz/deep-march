@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
@@ -11,11 +12,14 @@ amount = 43.3
 damage_type = "missile"
 radius = 11.5
 
+[sub_resource type="Resource" id="t0_r1_fx"]
+script = ExtResource("es")
+scale = 0.289
+
 [sub_resource type="Resource" id="t0_r1"]
 script = ExtResource("r")
 kind = "effect"
-effect = "explosion"
-effect_scale = 0.289
+effect = SubResource("t0_r1_fx")
 
 [sub_resource type="Resource" id="t0_r2"]
 script = ExtResource("r")
@@ -35,6 +39,18 @@ condition = "time"
 value = 1.62
 results = Array[ExtResource("r")]([SubResource("t1_r0")])
 
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_missile_launch"
+color = Color(1, 0.6, 0.2, 1)
+scale = 1.15
+
+[sub_resource type="Resource" id="trail"]
+script = ExtResource("es")
+id = "trail_missile_exhaust"
+color = Color(1, 0.6, 0.2, 0.6)
+scale = 1.15
+
 [resource]
 script = ExtResource("d")
 id = "rocket-omf250"
@@ -48,14 +64,6 @@ range = 623.0
 uses_ammo = true
 volume = 0.0868
 price = 22
-muzzle_flash = {
-"color": Color(1, 0.6, 0.2, 1),
-"id": "muzzle_missile_launch",
-"scale": 1.15
-}
-trail = {
-"color": Color(1, 0.6, 0.2, 0.6),
-"id": "trail_missile_exhaust",
-"scale": 1.15
-}
+muzzle_flash = SubResource("muzzle_flash")
+trail = SubResource("trail")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])

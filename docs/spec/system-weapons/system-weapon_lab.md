@@ -77,11 +77,55 @@ Cases: each weapon with each compatible projectile, and with each single weapon 
 
 Each target has `target_hp` 500. A weapon whose range is less than the distance shows 0.
 
-Saved state: none.
 
-## 9. Panel layout (user, 2026-12-29)
+## 9. Panel layout (user, 2026-12-29; new layout from Figma, user, 2026-12-30)
 
-- Two tabs: **Weapon** (weapon, projectile, modules, their values) and **Lab** (target, supply, automatic run). Save and Reset are above the tabs.
+Design: Figma file "UI", page "Weapon Lab" (4 frames).
+
+The lab uses the environment of the game, `data/space_environment.tres` (also in `Main.tscn`). Glow is the same in both.
+
+- **Right panel:** Save and Reset, then three tabs. **Weapons**: weapon, modules, weapon values. **Projectiles**: projectile, its values, its triggers with one row per result value. **Effects**: §10.
+- **Left block:** the stats, then **Kill target**, then **Lab settings** (target, supply, automatic run). Kill target and Lab settings are closed at the start. They open and close.
+- **Kill target (user, 2026-12-30):** a damage type, a ship size (`small`, `medium`, `large`) and a button. The target goes away and the death explosion of `../system-vfx/system-effects.md` §6 plays at its place, through the same function as in the game. The scale is the mean `explosion` scale of the ship classes of that size. The target is back after `kill_hide_s` (`data/weapon_lab.tres`). It is a look at the effect only: no damage, no numbers.
 - The weapon button opens a side drawer with search and filters for tier and type.
 - Each section is a box. Its arrow is on the right: up when open, down when closed.
 - A value change builds new targets and a new weapon. It does not build the panel again.
+- A reticle of 4 hairs (`ui/SpreadReticle.gd`) shows the weapon spread at the aim point, with the spread in degrees. Pellet spread is not in it.
+- **Save** writes every file with an edit since the last Save or Reset, also files that the panel does not show now. **Reset** loads the same files again from disk.
+
+## 10. Effects tab (user, 2026-12-30)
+
+Edits the effects of the loaded projectile (`../system-vfx/system-effects.md` §4 Overrides).
+
+- **Effects of this projectile:** one row per slot: muzzle flash, trail, beam, the effect on impact per surface, and effects of other triggers. A click selects the row.
+- **Override on this projectile:** the effect (from a list) and the slot values.
+- **Timeline (user, 2026-12-30):** one block per layer of the effect. The atom name, its times, a bar on a shared time axis, and the timing (delay, stop, offset, scale) always show. The stop time shows only for a sustained layer; a beam and a shell streak have only the scale. A dim bar to the right edge runs until stop.
+- **Tuning:** a closed section in each layer: the atom values as this layer plays them, the attractor, and the atom values. Its header counts the values that the layer changes. An edit makes an override on the layer.
+- **Source:** each value names its level: `atom`, `effect` or `projectile`. `default`: no level sets it. A click on `effect ×` or `projectile ×` removes that override. A layer value that the projectile overrides is read-only until then.
+- **Shared data:** a warning names the use of a shared effect (number of projectiles and ships, default of a surface) and of a shared atom (number of effects). A trigger that serves more than one surface also has a warning.
+- **All working fields** of an atom are here. A field that does nothing in this place is hidden (for example the end size of a sustained light). Curves and gradients have a small editor: click to add a point, drag to move it, right click to remove it, double click to set its colour (gradient). A particle layer can have an attractor (on / off and its values). `material` is a list of the shared effect materials.
+- An edit shows on the next shot.
+
+`--shots` saves a picture of each tab, of the drawer, and of each death explosion at several times (`death_<family>_<size>_<ms>.png`). It also edits a slot and an atom, fires, and resets them. `test/EffectDataCheck.tscn` (headless) checks the joined values.
+
+## 11. Composites (user, 2026-12-30)
+
+The user can edit each composite in the lab, also those that no projectile uses (death, impact, ship, warp).
+
+- **ALL COMPOSITES** at the top of the Effects tab opens a drawer like the weapon drawer: search, and a filter for the first word of
+  the id. A click opens that composite in the tab. **BACK TO PROJECTILE** goes back to the slots of the projectile.
+- **Play:** fires the composite without a weapon. `at`: `target` (the side of the target that faces the ship, as a hit) or `point`
+  (an empty place between the ship and the target). `direction`: `forward` or `up`. **Loop** plays it again when it ends. A sustained
+  composite runs until **STOP**. An edit shows at the next play; a sustained one starts again at once.
+- **Layers:** in the timeline each layer has up, down, duplicate and remove. The list `atom` changes its atom. The overrides that
+  the new atom does not have go away; the material and the attractor go away with another kind of atom. **ADD LAYER** adds one with
+  the atom of the list next to it. These controls are in both views.
+- **New, Duplicate, Delete:** a new id has only `a-z`, `0-9` and `_`, and is not in use. A copy has its own layers and overrides, and shares the atoms.
+  Delete first shows a warning with the names of all users, and asks again. It does not change the users.
+- **Used by N:** a warning with names shows above the timeline before the first edit: projectile slots, projectile defaults, surfaces, ships, ship
+  deaths, and files in `gameplay/`, `data/` and `content/sites/` that hold the id.
+- **Save and Reset:** as for other data. The registry of the running lab has a new or deleted composite at once; the files change at Save.
+  A deleted folder goes to the system trash. Reset brings back what was not saved.
+- The value levels and the atom member rules stay (`../system-vfx/system-effects.md` §3, §4).
+
+Saved state: none.

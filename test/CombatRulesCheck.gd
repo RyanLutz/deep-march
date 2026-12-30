@@ -48,7 +48,7 @@ func _ready() -> void:
 	b.hull_max = 1.0e6
 	b.hull_hp = 1.0e6
 	var dps: float = ContentRegistry.get_projectile(beam_id).impact_damage("hull", func(_type: String) -> float: return 1.0)
-	var vs_hull: float = ContentRegistry.get_damage_type("energy_beam").vs_hull
+	var vs_hull: float = ContentRegistry.get_damage_type("energy").vs_hull
 	var dir := (b.position - a.position).normalized()
 	var ticks := Engine.physics_ticks_per_second
 	for i in ticks:   # 1 s of beam: one hitscan per physics tick, as WeaponComponent fires it

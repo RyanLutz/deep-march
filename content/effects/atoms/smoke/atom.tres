@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ParticleAtomResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/ParticleAtomResource.gd" id="1_part"]
+[ext_resource type="Shader" uid="uid://t0vaa67cy50q" path="res://assets/shaders/radial_gradient_billboard.gdshader" id="2_shad"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMat_puff"]
+render_priority = 0
+shader = ExtResource("2_shad")
+shader_parameter/color = Color(1, 0.85, 0.6, 0.9)
+shader_parameter/falloff = 1.2
+
+[resource]
+script = ExtResource("1_part")
+particle_count = 6
+speed_min = 8.0
+speed_max = 12.0
+start_radius = 0.0
+spread = 15.0
+material = SubResource("ShaderMat_puff")
+atom_id = "smoke"
+max_copies = 14
+lifetime = 0.15
+color = Color(1, 0.85, 0.6, 0.9)
+start_size = 1.0
+end_size = 1.0
+size_random = 0.5

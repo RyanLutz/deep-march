@@ -8,3 +8,4 @@ vs_shields = 0.3
 vs_hull = 1.6
 vs_rock = 1.6
 weapon_heat = 0.2
+explosion_family = "heat"

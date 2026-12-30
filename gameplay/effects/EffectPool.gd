@@ -1,43 +1,51 @@
 extends RefCounted
 class_name EffectPool
 
-## Generic ring-buffer pool of atom runtime nodes for one atom_id. When the pool
-## is exhausted the oldest instance is silently recycled — a missed spark or flash
-## is visually invisible at speed. Pool members live flat under EffectsService and
-## are positioned in world space at play() time.
-##
-## Atom-agnostic: it holds whatever node AtomResource.make_node() produced and
-## only ever calls the shared is_alive() interface. See system-vfx/system-effects.md §5.
+## The runtime nodes of one atom. A node comes back with its `finished` signal. When none is free the oldest one plays
+## again: a missed spark is not visible at speed. The nodes live under EffectsService (system-effects.md §5).
 
 var atom_id: String = ""
-var _instances: Array[Node] = []
-var _next: int = 0
+var _free: Array[Node] = []
+var _busy: Array[Node] = []   # oldest first
 
 
-func build(count: int, parent: Node, atom: AtomResource) -> void:
+## `materials`: the ones that effect layers put on this atom.
+func build(count: int, parent: Node, atom: AtomResource, materials: Array = []) -> void:
 	for i in count:
 		var n := atom.make_node()
 		if n == null:
-			return   # atom produces no node (disabled / reserved) — leave pool empty
+			return   # atom produces no node (reserved): leave the pool empty
 		parent.add_child(n)
-		_instances.append(n)
+		n.connect(&"finished", _on_finished.bind(n))
+		for m: Material in materials:
+			n.own_material(m)
+		_free.append(n)
 
 
 func acquire() -> Node:
-	if _instances.is_empty():
+	if size() == 0:
 		return null
-	var inst := _instances[_next]
-	_next = (_next + 1) % _instances.size()
-	return inst
+	var n: Node = _free.pop_front() if not _free.is_empty() else _busy.pop_front()
+	_busy.append(n)
+	return n
+
+
+func _on_finished(n: Node) -> void:
+	if not n.is_alive() and _busy.has(n):   # not when the late signal of the engine meets a new play
+		_busy.erase(n)
+		_free.append(n)
+
+
+func free_all() -> void:
+	for n in _free + _busy:
+		n.queue_free()
+	_free.clear()
+	_busy.clear()
 
 
 func size() -> int:
-	return _instances.size()
+	return _free.size() + _busy.size()
 
 
 func count_active() -> int:
-	var n := 0
-	for inst in _instances:
-		if is_instance_valid(inst) and inst.has_method("is_alive") and inst.is_alive():
-			n += 1
-	return n
+	return _busy.size()

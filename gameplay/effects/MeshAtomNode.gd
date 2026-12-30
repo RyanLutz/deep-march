@@ -1,70 +1,68 @@
 class_name MeshAtomNode
 extends MeshInstance3D
 
-## Runtime node for a MeshAtomResource (shockwave rings, warp shells, beam bodies).
-## Implements the shared atom interface: play() / stop() / is_alive() / is_sustained().
-## One-shot atoms expand (start_scale→end_scale) and fade over their lifetime when
-## driven by the placeholder material; sustained atoms live until stop().
+## Runtime node for a mesh or distortion atom (shockwave rings, warp shells, muzzle glow, heat haze).
+## Atom interface: system-effects.md §3.
+## One-shot atoms take their size and colour over their lifetime; sustained atoms live until stop().
 
-var _res: MeshAtomResource = null
-var _sustained: bool = false
+signal finished
+
+## Values that an own material gets as shader parameters, next to `color`.
+const _SHADER_VALUES: Array[StringName] = [&"strength", &"ripples", &"ripple_speed"]
+
+var _values: Dictionary = {}   # of the last play()
+var _materials: Dictionary[Material, Material] = {}   # material of the data -> copy of this node, which holds its colour
+var _face_camera: bool = false
 var _lifetime: float = 0.5
 var _age: float = 0.0
 var _active: bool = false
 var _base_scale: float = 1.0
-var _placeholder_mat: StandardMaterial3D = null
-var _base_alpha: float = 1.0
 
 
-func configure(res: MeshAtomResource) -> void:
-	_res = res
-	_sustained = res.sustained
-	_lifetime = maxf(0.05, res.lifetime)
-	mesh = res.mesh
+## `data`: a MeshAtomResource or a DistortionAtomResource.
+func setup(data: AtomResource) -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	visible = false
-
-	if res.material != null:
-		material_override = res.material
+	if data is DistortionAtomResource:
+		mesh = QuadMesh.new()
+		material_override = DistortionAtomResource.make_material()
 	else:
-		_placeholder_mat = _build_placeholder_material(res)
-		_base_alpha = res.color.a
-		material_override = _placeholder_mat
-
+		var res := data as MeshAtomResource
+		mesh = res.mesh
+		_face_camera = res.face_camera
+		material_override = own_material(res.material)
 	set_process(false)
 
 
-func play(global_xform: Transform3D, scale_mult: float, params: Dictionary) -> void:
-	if params.has("sustained"):
-		_sustained = bool(params["sustained"])
-
-	_base_scale = maxf(0.01, scale_mult)
-	var t := global_xform
-	if _res != null and _res.orient_to_z:
+func play(at: Vector3, towards: Vector3, overrides: Dictionary) -> void:
+	_values = overrides
+	_lifetime = maxf(0.001, overrides[&"lifetime"])
+	_base_scale = maxf(0.01, overrides[&"scale"])
+	var t := EffectsUtils.facing(at, towards)
+	if overrides.get(&"face_forward", false):
 		t.basis = t.basis * EffectsUtils.Y_TO_Z
-	t.basis = t.basis.scaled(Vector3.ONE * _base_scale * _start_scale())
 	global_transform = t
 	_age = 0.0
 	_active = true
 	visible = true
-	# Per-spawn colour/alpha override. Always reapply so pooled reuse falls
-	# back to the resource default when a param is absent.
-	var col: Color = params.get("color", _res.color)
-	if params.has("alpha"):
-		col.a *= float(params["alpha"])
-	_base_alpha = col.a
-	if _placeholder_mat != null:
-		_placeholder_mat.albedo_color = col
-		_placeholder_mat.emission = Color(col.r, col.g, col.b)
-	elif material_override is ShaderMaterial:
-		(material_override as ShaderMaterial).set_shader_parameter("color", col)
+	if overrides.has(&"material"):
+		material_override = own_material(overrides[&"material"])
+	if material_override is ShaderMaterial:
+		for f in _SHADER_VALUES:
+			if overrides.has(f):
+				(material_override as ShaderMaterial).set_shader_parameter(f, overrides[f])
+	_show(0.0, 1.0)
 	set_process(true)
 
 
+## A mesh has no tail: it ends at once.
 func stop() -> void:
+	if not _active:
+		return
 	_active = false
 	visible = false
 	set_process(false)
+	finished.emit()
 
 
 func is_alive() -> bool:
@@ -72,55 +70,53 @@ func is_alive() -> bool:
 
 
 func is_sustained() -> bool:
-	return _sustained
+	return _values.get(&"sustained", false)
 
 
 func _process(delta: float) -> void:
-	if _sustained:
-		# Subtle energy throb while sustained (e.g. laser muzzle glow)
-		_age += delta
-		var pulse := 1.0 + 0.15 * sin(_age * 30.0)
-		var s := _start_scale() * _base_scale * pulse
-		var xf := global_transform
-		xf.basis = xf.basis.orthonormalized().scaled(Vector3.ONE * s)
-		global_transform = xf
-		if _placeholder_mat != null:
-			_placeholder_mat.albedo_color.a = _base_alpha * pulse
+	if not _active:   # the engine turns processing on when the node gets ready
+		set_process(false)
 		return
-
 	_age += delta
-	var t := clampf(_age / _lifetime, 0.0, 1.0)
-	# Expand from start→end scale and fade out (placeholder animation).
-	var s := lerpf(_start_scale(), _end_scale(), t) * _base_scale
+	if is_sustained():
+		# Subtle energy throb while sustained (e.g. laser muzzle glow)
+		_show(0.0, 1.0 + 0.15 * sin(_age * 30.0))
+		return
+	_show(clampf(_age / _lifetime, 0.0, 1.0), 1.0)
+	if _age >= _lifetime:
+		stop()
+
+
+func _show(t: float, pulse: float) -> void:
+	var s := maxf(EffectsUtils.life_size(_values, t), 0.001) * _base_scale * pulse
 	var xf := global_transform
 	xf.basis = xf.basis.orthonormalized().scaled(Vector3.ONE * s)
 	global_transform = xf
-	if _placeholder_mat != null:
-		_placeholder_mat.albedo_color.a = _base_alpha * (1.0 - t)
-	if _age >= _lifetime:
-		_active = false
-		visible = false
-		set_process(false)
+	var col := EffectsUtils.life_color(_values, t)
+	if material_override is ShaderMaterial:
+		(material_override as ShaderMaterial).set_shader_parameter("color", col)
+	else:
+		var mat := material_override as StandardMaterial3D
+		mat.albedo_color = Color(col, col.a * pulse)
+		mat.emission = Color(col.r, col.g, col.b)
 
 
-func _start_scale() -> float:
-	return _res.start_scale if _res != null else 1.0
+## The copy of `material` (null: built-in) that this node colours. EffectPool asks for each one at startup, so a play
+## makes no new material.
+func own_material(material: Material) -> Material:
+	if not _materials.has(material):
+		_materials[material] = material.duplicate() if material != null else _build_material(_face_camera)
+	return _materials[material]
 
 
-func _end_scale() -> float:
-	return _res.end_scale if _res != null else 1.0
-
-
-func _build_placeholder_material(res: MeshAtomResource) -> StandardMaterial3D:
+func _build_material(billboard: bool) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.albedo_color = res.color
 	mat.emission_enabled = true
-	mat.emission = Color(res.color.r, res.color.g, res.color.b)
 	mat.emission_energy_multiplier = 2.0
-	if res.billboard:
+	if billboard:
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	return mat

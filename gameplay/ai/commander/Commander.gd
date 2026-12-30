@@ -598,7 +598,7 @@ func _on_contact_changed(ship_id: int, target_id: int, seen: bool) -> void:
 		c.seen_by.erase(ship_id)
 
 
-func _on_ship_destroyed(ship: Node, pos: Vector3, _faction: String) -> void:
+func _on_ship_destroyed(ship: Node, pos: Vector3, _faction: String, _damage_type: String) -> void:
 	if ship is Ship and (ship as Ship).net_id in ship_ids:
 		_tractor.erase((ship as Ship).net_id)
 	var id := EntityRegistry.id_of(ship)

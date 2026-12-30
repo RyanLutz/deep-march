@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EffectResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/EffectResource.gd" id="e"]
+[ext_resource type="Script" path="res://core/resources/effects/CompositeLayerResource.gd" id="l"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectOverride.gd" id="eo"]
+[ext_resource type="Resource" path="res://content/effects/atoms/beam/atom.tres" id="beam"]
+[ext_resource type="Resource" path="res://content/effects/atoms/haze/atom.tres" id="haze"]
+
+[sub_resource type="Resource" id="beam_layer"]
+script = ExtResource("l")
+atom = ExtResource("beam")
+
+[sub_resource type="Resource" id="haze_values"]
+script = ExtResource("eo")
+start_size = 3.0
+sustained = true
+strength = 0.02
+
+[sub_resource type="Resource" id="haze_layer"]
+script = ExtResource("l")
+atom = ExtResource("haze")
+override = SubResource("haze_values")
+
+[resource]
+script = ExtResource("e")
+effect_id = "beam_fusion"
+layers = Array[ExtResource("l")]([SubResource("beam_layer"), SubResource("haze_layer")])

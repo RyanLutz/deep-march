@@ -5,16 +5,16 @@ extends Node
 ## Instance signals live on LocationEventBus. Block A of SIGNAL_CATALOG.md.
 
 # ─── Client mirror of the shown instance (re-emitted by InstanceRelay) ────────
-signal projectile_hit(position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String) # [I+M]
+signal projectile_hit(position: Vector3, normal: Vector3, effect_id: String, overrides: Dictionary, sound: String) # [I+M]
 signal projectile_loaded(ship: Node, hardpoint_id: String, projectile_id: String) # [I+M]
 signal weapon_charge_changed(ship: Node, hardpoint_id: String, charging: bool)     # [I+M]
-signal ship_destroyed(ship: Node, position: Vector3, faction: String)             # [I+M]
+signal ship_destroyed(ship: Node, position: Vector3, faction: String, damage_type: String)   # [I+M] damage_type: the type that killed it (data/damage_types/), "" = none
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
 signal hardpoint_state_changed(ship: Node, hardpoint_id: String, new_state: String) # [I+M]
 signal hardpoint_destroyed(ship: Node, hardpoint_id: String)                      # [I+M]
 signal part_destroyed(ship: Node, part: StringName)                               # [I+M] Ship (server): a part reached 0 HP and broke (phase-damage_resolution.md §Part damage) -> TetherPanel toast
 signal shield_hit(ship: Node3D, hit_position_local: Vector3)                      # [I+M]
-signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
+signal effect_requested(effect_id: String, position: Vector3, overrides: Dictionary) # [I+M]
 signal ship_spawned(ship: Node)                                                   # [I+M]
 signal shield_depleted(ship: Node)                                                # [I+M]
 signal hull_critical(ship: Node, percent: float)                                  # [I+M]

@@ -181,8 +181,28 @@ func _ready() -> void:
 	tgt.queue_free()
 	await _ram_charge()
 
+	await _kill_types(bus)
 	print("[DamageCheck] %s" % ("PASS" if _fails == 0 else "FAIL (%d)" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
+
+
+## ship_destroyed carries the damage type of the kill; a hazard has none.
+func _kill_types(bus: LocationEventBus) -> void:
+	var seen: Array = []
+	bus.ship_destroyed.connect(func(_s: Node, _p: Vector3, _f: String, type: String) -> void: seen.append(type))
+	var resolver := get_node("DamageResolver") as DamageResolver
+	for type: String in ["energy", "heat", "emp", "collision", ""]:
+		var s := _spawn("draugr_longship", Vector3(-9000, 0, 9000))
+		await _frames(2)
+		s.shield_hp = 0.0
+		if type == "":
+			bus.hazard_damage.emit(s, 1.0e9, true, &"test")
+		else:
+			resolver._typed_damage(s, 1.0e9, type, &"", Vector3.ZERO, 0)
+		_expect(s.is_queued_for_deletion() == (type != "emp"), "kill by '%s' (EMP does no hull damage)" % type)
+		s.queue_free()
+		await _frames(2)
+	_expect(seen == ["energy", "heat", "collision", ""], "ship_destroyed has the damage type: %s" % [seen])
 
 
 ## Draugr spearhead with `ram` on: a striker with a ram charges into the target (§Ramming) and hits it.

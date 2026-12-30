@@ -10,3 +10,6 @@ class_name DamageTypeData
 @export var vs_systems: float = 0.0
 ## Heat added to each weapon hardpoint of a ship per point of damage. Only with no shield up.
 @export var weapon_heat: float = 0.0
+## Look of the explosions of this type (system-effects.md §6): a ship that it kills (death_<family>...) and a blast of
+## it (explosion_<family>...). Empty: the ship's own explosion, and explosion_<size>.
+@export var explosion_family: String = ""

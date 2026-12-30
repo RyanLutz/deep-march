@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+emission_enabled = true
+emission_energy_multiplier = 2.0
+billboard_mode = 3
+billboard_keep_scale = true

@@ -235,8 +235,8 @@ func _check_live(factory: ShipFactory) -> void:
 	lost.set_meta(&"death_cause", "lost")
 	var died_at := trader.position   # the ship flies on after the signal
 	for s: Ship in [trader, lost, patrol]:
-		inst.bus.ship_destroyed.emit(s, s.position, s.faction)
-	inst.bus.ship_destroyed.emit(trader, trader.position, trader.faction)   # twice: still one drop
+		inst.bus.ship_destroyed.emit(s, s.position, s.faction, "")
+	inst.bus.ship_destroyed.emit(trader, trader.position, trader.faction, "")   # twice: still one drop
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var drops := inst.registry.query(&"asteroid").filter(func(a: Node) -> bool:

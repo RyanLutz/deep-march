@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
@@ -32,6 +33,18 @@ condition = "time"
 value = 1.19
 results = Array[ExtResource("r")]([SubResource("t1_r0")])
 
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_autocannon"
+color = Color(1, 0.75, 0.3, 1)
+scale = 0.866
+
+[sub_resource type="Resource" id="trail"]
+script = ExtResource("es")
+id = "trail_ballistic"
+color = Color(1, 0.75, 0.3, 0.6)
+scale = 0.866
+
 [resource]
 script = ExtResource("d")
 id = "gun_shell-omf90"
@@ -46,14 +59,6 @@ uses_ammo = true
 volume = 0.00225
 price = 1
 look_scale = 0.866
-muzzle_flash = {
-"color": Color(1, 0.75, 0.3, 1),
-"id": "muzzle_autocannon",
-"scale": 0.866
-}
-trail = {
-"color": Color(1, 0.75, 0.3, 0.6),
-"id": "trail_ballistic",
-"scale": 0.866
-}
+muzzle_flash = SubResource("muzzle_flash")
+trail = SubResource("trail")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])

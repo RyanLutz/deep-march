@@ -97,7 +97,7 @@ same call: `disrupt(system, amount)`. Part damage uses `set_broken(system, on)` 
 - A tether links a ship hardpoint to any physics body. On a static body only the user's ship moves.
 - It ends on: release, break, power empty, launcher or target destroyed, warp of either end.
 - One hardpoint holds one tether.
-- Only lasers (`energy_beam`, `energy_pulse`) damage a cable: it is a segment that laser hits test against.
+- Only lasers (`energy`) damage a cable: it is a segment that laser hits test against.
   Bullets, missiles and EMP pass it. Nothing damages a tractor beam.
 - A launcher is destroyed when the ship part that carries it breaks (part damage, `phase-damage_resolution.md`
   §Part damage, built 2026-12-28). The tether then ends with reason `lost`.

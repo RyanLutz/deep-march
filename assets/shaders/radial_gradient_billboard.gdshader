@@ -27,6 +27,6 @@ void fragment() {
 	// Radial gradient: bright center, transparent edge.
 	// falloff < 1 = soft / diffuse; falloff > 1 = sharp / crisp.
 	float glow = pow(max(0.0, 1.0 - dist * 2.0), falloff);
-	ALBEDO = color.rgb;
-	ALPHA = color.a * glow;
+	ALBEDO = color.rgb * COLOR.rgb;   // COLOR: colour over life; white on a mesh
+	ALPHA = color.a * COLOR.a * glow;
 }

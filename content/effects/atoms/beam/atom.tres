@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="MeshAtomResource" format=3 uid="uid://iohp28udacjh"]
+
+[ext_resource type="Script" uid="uid://bfc24vjvk8hru" path="res://core/resources/effects/MeshAtomResource.gd" id="1_tt6ga"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_rd6xs"]
+size = Vector3(0.08, 0.08, 1)
+
+[sub_resource type="Gradient" id="over_life"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[resource]
+script = ExtResource("1_tt6ga")
+mesh = SubResource("BoxMesh_rd6xs")
+sustained = true
+atom_id = "beam"
+lifetime = 0.5
+color = Color(0.55, 0.85, 1, 1)
+start_size = 1.0
+end_size = 1.0
+color_over_life = SubResource("over_life")

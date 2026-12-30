@@ -5,24 +5,24 @@ class_name BeamRenderer
 ## WeaponComponent calls update(from, to) every physics frame while firing and
 ## stop() when done. A beam is a sustained mesh stretched along its length —
 ## it is driven per-frame here rather than through the compositor (the compositor
-## is fire-and-forget). Colour comes from the weapon's beam effect slot
-## (`effects.beam.color` in weapon.tres) when set, else falls back to the beam
-## composite's MeshAtom colour; widths/flicker/linger are weapon overrides.
+## is fire-and-forget). Colour and start size: the joined values of the beam composite and the slot
+## (EffectsService.layer_values). Width, flicker and linger: the slot, else the defaults here.
 ## See docs/spec/system-vfx/system-effects.md §6.
 
 const SHADER := preload("res://assets/shaders/beam_core.gdshader")
-const _DEFAULT_WIDTH_CORE := 0.08
-const _DEFAULT_WIDTH_GLOW := 0.35
+const _WIDTH_CORE := 0.08
+const _WIDTH_GLOW := 0.35
+const _NO_EFFECT_COLOR := Color(0.55, 0.85, 1.0, 1.0)
+## Values of a beam whose slot does not override them.
+const DEFAULTS: Dictionary[StringName, float] = {&"width": 1.0, &"flicker_hz": 14.0, &"flicker_intensity": 0.15, &"linger": 0.15}
 
-var effect_id: String = ""
-var flicker_hz: float = 14.0
-var flicker_intensity: float = 0.15
-var _width_core: float = _DEFAULT_WIDTH_CORE
-var _width_glow: float = _DEFAULT_WIDTH_GLOW
-var _color_override: Color = Color.WHITE
-var _use_color_override: bool = false
+## Both before add_child(): _ready() builds the segments.
+var slot: BeamSlot = null
+## > 0: the glow is this wide (m), whatever the slot says.
+var width_m: float = 0.0
 var _core: MeshInstance3D = null
 var _glow: MeshInstance3D = null
+var _haze: MeshInstance3D = null   # a distortion layer of the beam composite
 var _active: bool = false
 var _linger_timer: float = 0.0
 var _linger_duration: float = 0.15
@@ -30,8 +30,10 @@ var _hit_flash_timer: float = 0.0
 
 
 func _ready() -> void:
-	var color := _resolve_beam_color()
-	_build_beam(color)
+	if slot == null:
+		slot = BeamSlot.new()
+	_linger_duration = _look(&"linger")
+	_build_beam(_beam_color())
 
 
 func _process(delta: float) -> void:
@@ -40,11 +42,13 @@ func _process(delta: float) -> void:
 		var progress := clampf(_linger_timer / _linger_duration, 0.0, 1.0)
 		_core.visible = progress > 0.0
 		_glow.visible = progress > 0.0
+		_fade_haze(progress)
 		_set_param("u_linger_progress", progress)
 		if _linger_timer <= 0.0:
 			_active = false
 			_core.visible = false
 			_glow.visible = false
+			_fade_haze(0.0)
 
 	if _hit_flash_timer > 0.0:
 		_hit_flash_timer -= delta
@@ -66,6 +70,9 @@ func update(from: Vector3, to: Vector3) -> void:
 	look_at(to, Vector3.UP)
 	_core.scale.z = length
 	_glow.scale.z = length
+	if _haze != null:
+		_haze.scale.z = length
+		_fade_haze(1.0)
 	_linger_timer = 0.0
 	_set_param("u_linger_progress", 1.0)
 
@@ -82,48 +89,64 @@ func trigger_hit_flash(duration: float = 0.1) -> void:
 	_set_param("u_hit_intensity", 1.0)
 
 
-## Must be called before add_child() — _ready() builds the segments.
-func set_color_override(c: Color) -> void:
-	_color_override = c
-	_use_color_override = true
-
-
-## Must be called before add_child() — _ready() builds the segments.
-func set_width_scale(s: float) -> void:
-	_width_core = _DEFAULT_WIDTH_CORE * maxf(0.1, s)
-	_width_glow = _DEFAULT_WIDTH_GLOW * maxf(0.1, s)
-
-
-## The glow is `metres` wide. Must be called before add_child().
-func set_width_m(metres: float) -> void:
-	set_width_scale(metres / _DEFAULT_WIDTH_GLOW)
-
-
-func set_visual_params(linger_duration: float) -> void:
-	_linger_duration = linger_duration
-
-
 # ── Construction ────────────────────────────────────────────────────────────────
 
-func _resolve_beam_color() -> Color:
-	if _use_color_override:
-		return _color_override
-	if effect_id.is_empty():
-		return Color(0.55, 0.85, 1.0, 1.0)
-	var composite: EffectResource = ContentRegistry.get_composite(effect_id)
-	if composite == null:
-		return Color(0.55, 0.85, 1.0, 1.0)
-	for layer in composite.layers:
-		if layer != null and layer.atom is MeshAtomResource:
-			return (layer.atom as MeshAtomResource).color
-	return Color(0.55, 0.85, 1.0, 1.0)
+func _look(field: StringName) -> float:
+	return slot.value(field, DEFAULTS[field])
+
+
+func _beam_color() -> Color:
+	var composite := ContentRegistry.get_composite(slot.id)
+	if composite != null:
+		for layer in composite.layers:
+			if layer != null and layer.atom is MeshAtomResource:
+				return EffectsService.layer_values(layer, slot)[&"color"]
+	return slot.value(&"color", _NO_EFFECT_COLOR)
 
 
 func _build_beam(color: Color) -> void:
-	_core = _make_segment(_width_core, color)
+	var width := maxf(0.1, width_m / _WIDTH_GLOW if width_m > 0.0 else _look(&"width"))
+	var composite := ContentRegistry.get_composite(slot.id)
+	for layer in composite.layers if composite != null else []:
+		if layer != null and layer.atom is MeshAtomResource:
+			var v := EffectsService.layer_values(layer, slot)
+			width *= v[&"start_size"] * v[&"scale"]
+			break
+	_core = _make_segment(_WIDTH_CORE * width, color)
 	add_child(_core)
-	_glow = _make_segment(_width_glow, Color(color.r, color.g, color.b, color.a * 0.4))
+	_glow = _make_segment(_WIDTH_GLOW * width, Color(color.r, color.g, color.b, color.a * 0.4))
 	add_child(_glow)
+	for layer in composite.layers if composite != null else []:
+		if layer != null and layer.atom is DistortionAtomResource:
+			_haze = _make_haze(layer, _WIDTH_GLOW * width)
+			add_child(_haze)
+
+
+## A flat band; its start_size is a multiple of the glow width.
+func _make_haze(layer: CompositeLayerResource, glow_width: float) -> MeshInstance3D:
+	var v := EffectsService.layer_values(layer)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE
+	var mat := DistortionAtomResource.make_material()
+	mat.set_shader_parameter("band", true)
+	for f: StringName in [&"color", &"strength", &"ripples", &"ripple_speed"]:
+		mat.set_shader_parameter(f, v[f])
+	plane.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = plane
+	mi.scale.x = glow_width * float(v[&"start_size"]) * v[&"scale"]
+	mi.visible = false
+	mi.set_meta(&"color", v[&"color"])
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+func _fade_haze(progress: float) -> void:
+	if _haze == null:
+		return
+	_haze.visible = progress > 0.0
+	var color: Color = _haze.get_meta(&"color")
+	_material(_haze).set_shader_parameter("color", Color(color, color.a * progress))
 
 
 func _make_segment(width: float, color: Color) -> MeshInstance3D:
@@ -132,8 +155,8 @@ func _make_segment(width: float, color: Color) -> MeshInstance3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	mat.set_shader_parameter("beam_color", color)
-	mat.set_shader_parameter("flicker_hz", flicker_hz)
-	mat.set_shader_parameter("flicker_intensity", flicker_intensity)
+	mat.set_shader_parameter("flicker_hz", _look(&"flicker_hz"))
+	mat.set_shader_parameter("flicker_intensity", _look(&"flicker_intensity"))
 	mat.set_shader_parameter("u_linger_progress", 0.0)
 	mat.set_shader_parameter("u_hit_intensity", 0.0)
 	mesh.material = mat

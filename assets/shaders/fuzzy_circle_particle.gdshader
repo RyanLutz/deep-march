@@ -27,6 +27,6 @@ void fragment() {
     vec2 uv = UV - 0.5;
     float dist = length(uv);
     float glow = smoothstep(0.5, 0.5 - glow_softness, dist);
-    ALBEDO = color.rgb;
-    ALPHA = color.a * glow;
+    ALBEDO = color.rgb * COLOR.rgb;   // COLOR: colour over life; white on a mesh
+    ALPHA = color.a * COLOR.a * glow;
 }

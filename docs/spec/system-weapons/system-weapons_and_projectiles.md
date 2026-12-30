@@ -418,7 +418,7 @@ All weapon signals are on the instance `LocationEventBus` (`system-game_event_bu
 | `weapon_fired` | ship, weapon_id, position | `WeaponComponent` on each shot (`continuous`: on start) |
 | `projectile_impact` | position, projectile_id, owner_id, target, normal, velocity, scale, depth | Pools → `DamageResolver`, `TetherService` |
 | `projectile_triggered` | position, projectile_id, trigger, owner_id, target, velocity, depth, scale | Pools → `DamageResolver` |
-| `projectile_hit` | position, normal, effect_id, scale, sound | `DamageResolver` (`effect` result) → `EffectsService` |
+| `projectile_hit` | position, normal, effect_id, overrides, sound | `DamageResolver` (`effect` result) → `EffectsService` |
 | `missile_launched` | missile | `GuidedProjectilePool` → `SnapshotServer` |
 | `projectile_loaded` | ship, hardpoint_id, projectile_id | `WeaponComponent` (server) → replica |
 | `weapon_charge_changed` | ship, hardpoint_id, charging | `WeaponComponent` (server) → replica |

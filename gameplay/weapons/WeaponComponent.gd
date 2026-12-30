@@ -265,6 +265,11 @@ func _launch(scale: float) -> void:
 			_event_bus.request_tether.emit(owner_id, hardpoint.hardpoint_id, projectile.id, from, velocity)
 
 
+## Degrees now: the full width of the cone that the next shot takes its direction from.
+func spread_now() -> float:
+	return _spread
+
+
 ## `direction` turned by a random angle inside a cone of `degrees` (full angle).
 static func _off_by(direction: Vector3, degrees: float) -> Vector3:
 	return direction if degrees <= 0.0 else direction.rotated(Vector3.UP, deg_to_rad(randf_range(-0.5, 0.5) * degrees))
@@ -390,7 +395,7 @@ func _set_projectile(p: ProjectileDefinition) -> void:
 	_build_looks()
 
 
-## Muzzle flash, beam and fire sound of the loaded projectile. Slots: EffectsUtils.resolve_slot.
+## Muzzle flash, beam and fire sound of the loaded projectile.
 func _build_looks() -> void:
 	for old: Node in [_muzzle_flash, _beam_renderer, _sound, _glow]:
 		if old != null:
@@ -405,33 +410,16 @@ func _build_looks() -> void:
 	if projectile == null:
 		return
 	var model := get_parent()
-	var slot := EffectsUtils.resolve_slot(projectile.muzzle_flash)
 	_muzzle_flash = MuzzleFlashPlayer.new()
 	_muzzle_flash.name = "MuzzleFlashPlayer"
-	_muzzle_flash.effect_id = slot[0]
-	_muzzle_flash.effect_params = slot[1]
-	_muzzle_flash.sustained = slot[1].get("sustained", false)
+	_muzzle_flash.slot = projectile.muzzle_flash
 	model.add_child(_muzzle_flash)
 	if projectile.movement == "instant":
-		slot = EffectsUtils.resolve_slot(projectile.beam)
-		var look: Dictionary = slot[1]
 		_beam_renderer = BeamRenderer.new()
 		_beam_renderer.name = "BeamRenderer"
-		_beam_renderer.effect_id = slot[0]
-		# Color, width and flicker must be set before add_child() (BeamRenderer builds in _ready).
-		if look.has("color"):
-			_beam_renderer.set_color_override(look["color"])
-		if look.has("width"):
-			_beam_renderer.set_width_scale(float(look["width"]))
-		if projectile.beam_width > 0.0:
-			_beam_renderer.set_width_m(projectile.beam_width)
-		if look.has("flicker_hz"):
-			_beam_renderer.flicker_hz = float(look["flicker_hz"])
-		if look.has("flicker_intensity"):
-			_beam_renderer.flicker_intensity = float(look["flicker_intensity"])
+		_beam_renderer.slot = projectile.beam   # before add_child: BeamRenderer builds in _ready
+		_beam_renderer.width_m = projectile.beam_width
 		model.add_child(_beam_renderer)
-		if look.has("linger"):
-			_beam_renderer.set_visual_params(float(look["linger"]))
 	if projectile.fire_sound != null:
 		_sound = AudioStreamPlayer3D.new()
 		_sound.stream = projectile.fire_sound

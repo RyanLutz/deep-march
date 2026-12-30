@@ -12,22 +12,6 @@ class_name EffectsUtils
 const Y_TO_Z := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
 
 
-## Resolve an effect-slot value from a `ShipDefinition`/`WeaponDefinition`
-## `effects` dictionary. A slot is either a bare composite-id String (no params)
-## or a `{ "id": "...", <param>: <value>, ... }` Dictionary whose remaining keys
-## become spawn params (e.g. `color`, `alpha`, `scale`). Returns `[id, params]`.
-## See docs/spec/system-vfx/system-effects.md §4 (Dynamic Parameters).
-static func resolve_slot(value: Variant) -> Array:
-	if value is String:
-		return [value as String, {}]
-	if value is Dictionary:
-		var d: Dictionary = value
-		var params: Dictionary = d.duplicate(true)
-		params.erase("id")
-		return [String(d.get("id", "")), params]
-	return ["", {}]
-
-
 ## Build a transform that places a Y-length mesh spanning `from`→`to`, oriented
 ## along its length, with the Y→Z correction applied. The mesh must still be
 ## scaled to the segment length by the caller (its local Y span = 1).
@@ -41,3 +25,23 @@ static func aim_y_mesh(from: Vector3, to: Vector3) -> Transform3D:
 	t.basis = t.basis * Y_TO_Z
 	t.origin = (from + to) * 0.5
 	return t
+
+
+## The place of an atom: local -Z is `direction`. Local Y is up, or forward when the direction is vertical.
+static func facing(position: Vector3, direction: Vector3) -> Transform3D:
+	var dir := direction.normalized() if direction.length_squared() > 0.0001 else Vector3.UP
+	return Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.FORWARD), position)
+
+
+## Size and colour of an atom at `t` (0..1) of its life, from its joined values (system-effects.md §4, AtomResource).
+## A sustained atom keeps its start size and its base colour.
+static func life_size(values: Dictionary, t: float) -> float:
+	if values[&"sustained"]:
+		return values[&"start_size"]
+	var curve: Curve = values[&"size_over_life"]
+	return lerpf(values[&"start_size"], values[&"end_size"], curve.sample(t) if curve != null else t)
+
+
+static func life_color(values: Dictionary, t: float) -> Color:
+	var over: Gradient = values[&"color_over_life"]
+	return values[&"color"] * over.sample(t) if over != null and not values[&"sustained"] else values[&"color"]

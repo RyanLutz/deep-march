@@ -1,7 +1,7 @@
 extends Node3D
 
 ## Weapon lab (system-weapon_lab.md). Play (windowed): mouse aims, left button or Space fires, T auto aim,
-## R reset the numbers, P hide the panel.
+## R reset the numbers, P hide the panels.
 ##   Godot --path . res://test/WeaponLab.tscn
 ## Automatic run (writes the CSV table and quits):
 ##   Godot --headless --fixed-fps 60 --path . res://test/WeaponLab.tscn -- --auto [--out <file>] [--only <weapon id part>]
@@ -10,9 +10,21 @@ extends Node3D
 const Rig := preload("res://test/WeaponLabRig.gd")
 const Panel_ := preload("res://test/WeaponLabPanel.gd")
 const Drawer := preload("res://test/WeaponLabDrawer.gd")
+const CompositeDrawer := preload("res://test/WeaponLabCompositeDrawer.gd")
+const Files := preload("res://test/WeaponLabFiles.gd")
+const Player := preload("res://test/WeaponLabPlayer.gd")
+const Effects := preload("res://test/WeaponLabEffects.gd")
+const SPACE_ENVIRONMENT := "res://data/space_environment.tres"   # of Main.tscn: the same glow as the game
 const CONFIG_PATH := "res://data/weapon_lab.tres"
 const PANEL_W := 340.0
 const DRAWER_W := 320.0
+const LEFT_W := 236.0
+const LEFT_FIELD_W := 92.0
+const _BALANCE = preload("res://core/resources/default_balance.tres")
+const PICTURE_MS: Array[int] = [60, 300, 700, 1500, 2800]
+const EXPLOSION_VIEW_M := 80.0
+const DEATH_VIEW_M := 45.0   # --shots: camera height over a death explosion, per 1.0 of scale
+const TABS: Array[String] = ["weapons", "projectiles", "effects"]
 const DEFAULT_OUT := "res://build/weapon_lab.csv"
 const COLUMNS: Array[String] = ["weapon", "projectile", "modules", "supply", "target", "surface", "size_m", "movement",
 		"speed_mps", "distance_m", "count", "target_hp", "aim", "fire_s", "shots", "hit_pct", "dps", "time_to_destroy_s",
@@ -24,13 +36,26 @@ var _projectile := ""
 var _modules: Dictionary = {}   # "<hardpoint>/<slot>" -> module id
 var _rig: Rig
 var _camera: Camera3D
-var _info: Label
+var _stats: Dictionary = {}     # row name -> value label
+var _spread: Label
+var _left: PanelContainer
+var _settings: Panel_
 var _panel: Panel_
+var _effects: Effects
+var _boxes: Dictionary = {}     # tab -> its contents
+var _heads: Dictionary = {}     # tab -> its button
 var _frame: PanelContainer
 var _drawer: Drawer
-var _tab := "weapon"
+var _composites: CompositeDrawer
+var _files := Files.new()
+var _player := Player.new()
+var _reticle: SpreadReticle
+var _tab := "weapons"
+var _dirty: Dictionary = {}     # file resource with an edit since the last Save or Reset -> true
 var _auto_aim := false
 var _scripted := false          # --shots: no mouse
+var _slot_shown := 0            # selected row of the Effects tab, kept when the panel is built again
+var _effects_of: ProjectileDefinition = null
 var _surface_dps: Dictionary = {}   # surface -> last damage per second
 
 
@@ -144,14 +169,8 @@ static func _modules_for(type: String) -> Array[String]:
 # ─── Play ────────────────────────────────────────────────────────────────────
 
 func _build_scene() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = UITokens.SURFACE_OPAQUE
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = UITokens.TEXT_PRIMARY
-	env.ambient_light_energy = 0.4
 	var we := WorldEnvironment.new()
-	we.environment = env
+	we.environment = load(SPACE_ENVIRONMENT)
 	add_child(we)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-50.0, 35.0, 0.0)
@@ -163,22 +182,31 @@ func _build_scene() -> void:
 	add_child(_camera)
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	_info = Label.new()
-	_info.position = Vector2(UITokens.SPACE_LG, UITokens.SPACE_LG)
-	UITokens.apply_font_data(_info, UITokens.SIZE_DATA)
-	layer.add_child(_info)
+	_reticle = SpreadReticle.new()
+	layer.add_child(_reticle)
+	_build_left(layer)
 	_frame = PanelContainer.new()
-	_frame.add_theme_stylebox_override("panel", UITokens.panel_style())
+	var frame_style := UITokens.panel_style()
+	frame_style.set_content_margin_all(UITokens.SPACE_MD)
+	_frame.add_theme_stylebox_override("panel", frame_style)
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	_frame.offset_left = -PANEL_W
 	_frame.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # wide contents grow into the view, not off screen
 	layer.add_child(_frame)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	UITokens.style_scroll(scroll)
-	_frame.add_child(scroll)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", UITokens.SPACE_SM)
+	_frame.add_child(column)
 	_panel = Panel_.new()
-	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row := HBoxContainer.new()
+	column.add_child(row)
+	_panel.button(row, "SAVE", _save)
+	_panel.button(row, "RESET", _reset)
+	var tabs := HBoxContainer.new()
+	column.add_child(tabs)
+	for tab in TABS:
+		_heads[tab] = _panel.button(tabs, tab.to_upper(), _show_tab.bind(tab))
+		_heads[tab].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_child(_scrolled(_panel))
 	_panel.edited.connect(_apply_edits)
 	_panel.shape_changed.connect(func() -> void: _build_panel.call_deferred())
 	_drawer = Drawer.new()
@@ -190,12 +218,131 @@ func _build_scene() -> void:
 		_projectile = ""
 		_rebuild.call_deferred())
 	layer.add_child(_drawer)
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, UITokens.SPACE_MD)
-	margin.add_child(_panel)
-	scroll.add_child(margin)
+	_composites = CompositeDrawer.new()
+	_composites.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	_composites.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_composites.picked.connect(func(id: String) -> void: _effects.open_composite(id))
+	layer.add_child(_composites)
+	_player.where = _play_place
+	add_child(_player)
+
+
+## The column in a scroll box.
+func _scrolled(column: Control) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITokens.style_scroll(scroll)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(column)
+	return scroll
+
+
+## Stats, the foldable lab settings and the keys, on the left.
+func _build_left(layer: CanvasLayer) -> void:
+	_spread = Label.new()
+	UITokens.apply_font_data(_spread, UITokens.SIZE_DATA_SMALL)
+	_spread.add_theme_color_override("font_color", UITokens.TEXT_MUTED)
+	layer.add_child(_spread)
+	_left = PanelContainer.new()
+	var style := UITokens.panel_style()
+	style.set_content_margin_all(UITokens.SPACE_MD)
+	_left.add_theme_stylebox_override("panel", style)
+	_left.anchor_bottom = 0.0
+	_left.offset_left = UITokens.SPACE_MD
+	_left.offset_top = UITokens.SPACE_MD
+	_left.offset_right = UITokens.SPACE_MD + LEFT_W
+	layer.add_child(_left)
+	_settings = Panel_.new()
+	_settings.field_w = LEFT_FIELD_W
+	_settings.edited.connect(_apply_edits)
+	_settings.shape_changed.connect(func() -> void: _build_settings.call_deferred())
+	var title := _settings.text(_settings, "STATS", UITokens.TEXT_PRIMARY)
+	UITokens.apply_font_label_weight(title, UITokens.SIZE_LABEL, UITokens.WEIGHT_STRONG)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", UITokens.SPACE_2XS)
+	_settings.add_child(rows)
+	for key: String in ["dps shield", "dps hull", "dps rock", "time to destroy", "hit", "energy /s", "heat /s", "stops after", "rounds", "aim"]:
+		var h := HBoxContainer.new()
+		rows.add_child(h)
+		_settings.text(h, key, UITokens.TEXT_MUTED).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_stats[key] = _settings.text(h, "", UITokens.TEXT_PRIMARY)
+	_build_kill(_settings.section(_settings, "Kill target", false))
+	_boxes["settings"] = _settings.section(_settings, "Lab settings", false)
+	_boxes["settings"].visibility_changed.connect(_fit_left)
+	_settings.text(_settings, "LMB / Space fire   T auto aim\nR reset numbers    P panel", UITokens.TEXT_MUTED)
+	_left.add_child(_scrolled(_settings))
+	_build_settings()
+	_settings.minimum_size_changed.connect(_fit_left)
+	get_viewport().size_changed.connect(_fit_left)
+	_fit_left.call_deferred()
+
+
+## As high as its contents, at most the window.
+func _fit_left() -> void:
+	var room := get_viewport().get_visible_rect().size.y - 2.0 * UITokens.SPACE_MD
+	_left.offset_bottom = _left.offset_top + minf(_settings.get_combined_minimum_size().y + 2.0 * UITokens.SPACE_MD + 2.0, room)
+
+
+func _build_settings() -> void:
+	var box: VBoxContainer = _boxes["settings"]
+	for c in box.get_children():
+		c.free()
+	_settings.add_object(box, _cfg)
+
+
+var _kill_type := ""
+var _kill_size := ""
+var _kills := 0
+
+## Choices and button of the death explosion (system-weapon_lab.md §9).
+func _build_kill(box: VBoxContainer) -> void:
+	box.visibility_changed.connect(_fit_left)
+	var types: Array = ContentRegistry.get_all_ids("damage_types")
+	types.sort()
+	var sizes: Array = []
+	for size: String in _BALANCE.death_size_by_class.values():
+		if not size in sizes:
+			sizes.append(size)
+	_kill_type = types[0]
+	_kill_size = sizes[0]
+	_settings.option(box, "damage type", types, 0, func(i: int) -> void: _kill_type = types[i])
+	_settings.option(box, "ship size", sizes, 0, func(i: int) -> void: _kill_size = sizes[i])
+	_settings.button(box, "KILL TARGET", _kill_target)
+
+
+## The target goes away and its death explosion plays, as for a ship of the chosen size. No damage.
+func _kill_target() -> void:
+	if _rig == null or not _rig.is_ready():
+		return
+	var target := _rig.targets[0]
+	target.hide()
+	_kills += 1
+	var kill := _kills
+	EffectsService.play_death(target.global_position, -target.global_basis.z, _kill_type, _kill_size, _ship_explosion(_kill_size))
+	await get_tree().create_timer(_cfg.kill_hide_s).timeout
+	if is_instance_valid(target) and kill == _kills:   # else: killed again
+		target.show()
+
+
+## The own explosion of the ship classes of this size, at their mean scale.
+func _ship_explosion(size: String) -> EffectSlot:
+	var slot := EffectSlot.new()
+	var scales: Array[float] = []
+	for def: ShipDefinition in ContentRegistry.ships.values():
+		if _BALANCE.death_size_by_class.get(def.size_class, "") == size and def.effects.has("explosion"):
+			slot = EffectSlot.of(def.effects["explosion"])
+			scales.append(slot.value(&"scale", 1.0))
+	if not scales.is_empty():
+		slot.set(&"scale", scales.reduce(func(a: float, b: float) -> float: return a + b) / scales.size())
+	return slot
+
+
+func _show_tab(tab: String) -> void:
+	_tab = tab
+	for t in TABS:
+		_boxes[t].visible = t == tab
+		UITokens.style_button(_heads[t], t == tab)
 
 
 var _building := false
@@ -239,40 +386,22 @@ func _build_rig() -> void:
 
 
 func _build_panel() -> void:
+	_slot_shown = _effects._selected if _effects != null else 0
 	for c in _panel.get_children():
 		c.free()
-	var row := HBoxContainer.new()
-	_panel.add_child(row)
-	_panel.button(row, "Save", _save)
-	_panel.button(row, "Reset", _reset)
-	var tabs := HBoxContainer.new()
-	_panel.add_child(tabs)
-	var boxes := {}
-	var heads := {}
-	for tab: String in ["weapon", "lab"]:
-		_panel.button(tabs, tab.capitalize(), func() -> void:
-			_tab = tab
-			for t: String in boxes:
-				boxes[t].visible = t == _tab
-				UITokens.style_button(heads[t], t == _tab))
-		heads[tab] = tabs.get_child(-1)
-		UITokens.style_button(heads[tab], tab == _tab)
-		boxes[tab] = VBoxContainer.new()
-		boxes[tab].visible = tab == _tab
-		_panel.add_child(boxes[tab])
-	var box: VBoxContainer = boxes["weapon"]
-	_panel.button(box, "%s  ▸" % ContentRegistry.get_weapon(_weapon).display_name, func() -> void:
+	for tab in TABS:
+		_boxes[tab] = VBoxContainer.new() if tab != "effects" else Effects.new()
+		_boxes[tab].add_theme_constant_override("separation", UITokens.SPACE_SM)
+		_boxes[tab].set_meta(&"path", tab)
+		_panel.add_child(_boxes[tab])
+	var w := ContentRegistry.get_weapon(_weapon)
+	var box: VBoxContainer = _boxes["weapons"]
+	_panel.button(box, "%s  >" % w.display_name.to_upper(), func() -> void:
 		if _drawer.visible:
 			_drawer.hide()
 		else:
 			_open_drawer())
-	var w := ContentRegistry.get_weapon(_weapon)
-	var fitted := Fit.modded(w, Rig.HARDPOINT, {"weapon_modules": _modules})
-	var choices := fitted.projectile_choices()
-	_panel.option(box, "projectile", choices, choices.find(_projectile), func(i: int) -> void:
-		_projectile = choices[i]
-		_rebuild.call_deferred())
-	var mods: VBoxContainer = _panel.section(box, "modules") if not w.module_slots.is_empty() else null
+	var mods: VBoxContainer = _panel.section(box, "Modules") if not w.module_slots.is_empty() else null
 	for slot: Dictionary in w.module_slots:
 		var place := "%s/%s" % [Rig.HARDPOINT, slot["id"]]
 		var items: Array = ["-"]
@@ -283,58 +412,97 @@ func _build_panel() -> void:
 			else:
 				_modules[place] = items[i]
 			_rebuild.call_deferred())
-	_panel.add_object(boxes["lab"], _cfg)
-	_panel.add_object(_panel.section(box, "weapon values"), w)
-	_panel.add_object(_panel.section(box, "projectile values", false), ContentRegistry.get_projectile(_projectile))
+	_panel.add_object(_panel.section(box, "Weapon values"), w)
 	for id: String in _modules.values():
 		_panel.add_object(_panel.section(box, id, false), ContentRegistry.get_module(id))
+	box = _boxes["projectiles"]
+	var choices := Fit.modded(w, Rig.HARDPOINT, {"weapon_modules": _modules}).projectile_choices()
+	_panel.option(box, "projectile", choices, choices.find(_projectile), func(i: int) -> void:
+		_projectile = choices[i]
+		_rebuild.call_deferred()).custom_minimum_size.x = Effects.SLOT_FIELD_W
+	var projectile := ContentRegistry.get_projectile(_projectile)
+	_panel.add_object(_panel.section(box, "Projectile values"), projectile)
+	var fresh: Effects = _boxes["effects"]
+	fresh.setup(_panel, _files, _player)
+	fresh.pick_composite.connect(func() -> void:
+		if _composites.visible:
+			_composites.hide()
+		else:
+			_open_beside(_composites, _player.composite))
+	fresh.open(projectile, _slot_shown if projectile == _effects_of else 0)
+	_effects = fresh
+	_effects_of = projectile
+	_show_tab(_tab)
 
 
 ## Left of the panel: its contents can make the panel wider than PANEL_W.
 func _open_drawer() -> void:
-	_drawer.offset_right = -_frame.size.x
-	_drawer.offset_left = _drawer.offset_right - DRAWER_W
-	_drawer.open(_weapon)
+	_open_beside(_drawer, _weapon)
+
+
+func _open_beside(drawer: Drawer, current: String) -> void:
+	for other: Drawer in [_drawer, _composites]:
+		other.hide()
+	drawer.offset_right = -_frame.size.x
+	drawer.offset_left = drawer.offset_right - DRAWER_W
+	drawer.open(current)
+
+
+## [place, forward direction] to play a composite. "target": on the side that faces the ship, as a hit.
+func _play_place(place: String) -> Array:
+	var target: RigidBody3D = _rig.targets[0] if _rig != null and not _rig.targets.is_empty() else null
+	if place == "target" and target != null:
+		var out := (target.global_position * Vector3(-1.0, 0.0, -1.0)).normalized()
+		return [target.global_position + out * _cfg.target.size_m, out]
+	return [Vector3(0.0, 0.0, -_cfg.target.distance_m * 0.5), Vector3.FORWARD]
 
 
 var _pending := false
 
 ## A panel value changed. The weapon and projectile take it at once; a target setting needs new targets.
-func _apply_edits() -> void:
+func _apply_edits(file: Resource = null) -> void:
+	if file != null:
+		_dirty[file] = true
 	if _pending:
 		return
 	_pending = true
 	await get_tree().create_timer(0.25).timeout
 	_pending = false
+	EffectsService.rebuild()
+	_player.refresh()
 	ContentRegistry.get_projectile(_projectile).emit_changed()   # ProjectileManager reads the values again
 	await _rebuild(false)
 
 
 func _scroll() -> ScrollContainer:
-	return _panel.get_parent().get_parent()
-
-
-## Every resource that the panel edits.
-func _edited_resources() -> Array:
-	var out: Array = [_cfg, ContentRegistry.get_weapon(_weapon), ContentRegistry.get_projectile(_projectile)]
-	for id: String in _modules.values():
-		out.append(ContentRegistry.get_module(id))
-	return out
+	return _panel.get_parent()
 
 
 func _save() -> void:
-	for r: Resource in _edited_resources():
+	_files.save()
+	for r: Resource in _dirty:
+		if r is EffectResource and ContentRegistry.effect_composites.get(r.effect_id) != r:
+			continue   # deleted
 		print("[WeaponLab] save %s: %s" % [r.resource_path, error_string(ResourceSaver.save(r, r.resource_path))])
+	_dirty.clear()
 
 
-## Values from disk, into the objects that the game code holds.
+## Values from disk, into the objects that the game code holds. References to other files stay the shared objects.
 func _reset() -> void:
-	for r: Resource in _edited_resources():
-		var fresh := ResourceLoader.load(r.resource_path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP)
+	_player.stop()
+	for r: Resource in _files.reset():
+		_dirty.erase(r)
+	for r: Resource in _dirty:
+		if not ResourceLoader.exists(r.resource_path):
+			continue   # a composite that was new and deleted again
+		var fresh := ResourceLoader.load(r.resource_path, "", ResourceLoader.CACHE_MODE_IGNORE)
 		for p: Dictionary in fresh.get_property_list():
 			if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_STORAGE:
 				r.set(p.name, fresh.get(p.name))
 		r.emit_changed()
+	_dirty.clear()
+	EffectsService.rebuild()
+	_build_settings()
 	_rebuild.call_deferred()
 
 
@@ -349,15 +517,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_rig.reset_meter()
 		KEY_P:
 			_frame.visible = not _frame.visible
+			_left.visible = _frame.visible
 			_drawer.hide()
+			_composites.hide()
 
 
 func _physics_process(_delta: float) -> void:
 	if _rig == null or not _rig.is_ready() or _scripted:
 		return
 	var mouse := get_viewport().get_mouse_position()
-	var over_panel := _frame.visible and _frame.get_global_rect().has_point(mouse)
-	_rig.trigger = not over_panel and not _drawer.visible and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE))
+	var over_panel := _frame.visible and (_frame.get_global_rect().has_point(mouse) or _left.get_global_rect().has_point(mouse))
+	_rig.trigger = not over_panel and not _drawer.visible and not _composites.visible and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE))
 	_rig.auto_aim = _auto_aim
 	var hit: Variant = Plane(Vector3.UP).intersects_ray(_camera.project_ray_origin(mouse), _camera.project_ray_normal(mouse))
 	if hit != null:
@@ -367,21 +537,31 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	if _rig == null or not _rig.is_ready():
 		return
+	# The hairs sit where the barrel points, at the range of the mouse (auto aim: of the target).
+	var muzzle: Vector3 = _rig.gun.get_muzzle_pos() * Vector3(1.0, 0.0, 1.0)
+	var reach := muzzle.distance_to(_rig.mouse_aim) if not _rig.auto_aim else _cfg.target.distance_m
+	_reticle.show_spread(_camera, muzzle, muzzle + _rig.hardpoint.get_aim_direction().normalized() * reach, _rig.gun.spread_now())
 	var t := maxf(_rig.time, 0.001)
 	if _rig.time > 0.0:
 		_surface_dps[_rig.surface] = _rig.damage / t
-	var per_surface := ""
+	var gun := _rig.gun
+	var rounds := str(gun.rounds_shown()) if gun.rounds_shown() >= 0 else "-"
+	var shown := {
+		"time to destroy": "%.2f s" % _rig.destroy_time if _rig.destroy_time >= 0.0 else "-",
+		"hit": "%.0f %%  (%d shots)" % [_rig.hit_percent(), _rig.shots],
+		"energy /s": "%.1f   %.0f / %.0f" % [_rig.energy / t, _rig.shooter.power_current, _rig.shooter.power_capacity],
+		"heat /s": "%.1f   %.0f / %.0f" % [_rig.heat / t, _rig.hardpoint.heat_current, _rig.hardpoint.heat_capacity],
+		"stops after": "%.2f s (%s)" % [_rig.stop_time, _rig.stop_reason] if _rig.stop_time >= 0.0 else "-",
+		"rounds": rounds + ("  RELOAD" if gun.is_reloading() else ""),
+		"aim": "auto, " + _rig.aim_method() if _rig.auto_aim else "mouse",
+	}
 	for s: String in ["shield", "hull", "rock"]:
-		per_surface += "\n  %s %s" % [s, "%.1f" % _surface_dps[s] if _surface_dps.has(s) else "-"]
-	_info.text = ("damage per second:%s\ntime to destroy %s\nhit %.0f %%  (%d shots)\nenergy per second %.1f   now %.0f / %.0f\n"
-			+ "heat per second %.1f   now %.0f / %.0f\nweapon stops after %s\nrounds %s%s\naim %s\n\n"
-			+ "left button / Space fire\nT auto aim   R reset numbers   P panel") % [per_surface,
-			"%.2f s" % _rig.destroy_time if _rig.destroy_time >= 0.0 else "-", _rig.hit_percent(), _rig.shots,
-			_rig.energy / t, _rig.shooter.power_current, _rig.shooter.power_capacity,
-			_rig.heat / t, _rig.hardpoint.heat_current, _rig.hardpoint.heat_capacity,
-			"%.2f s (%s)" % [_rig.stop_time, _rig.stop_reason] if _rig.stop_time >= 0.0 else "-",
-			str(_rig.gun.rounds_shown()) if _rig.gun.rounds_shown() >= 0 else "-", "  RELOAD" if _rig.gun.is_reloading() else "",
-			"auto, " + _rig.aim_method() if _rig.auto_aim else "mouse"]
+		shown["dps " + s] = "%.1f" % _surface_dps[s] if _surface_dps.has(s) else "-"
+	for key: String in shown:
+		_stats[key].text = shown[key]
+	_stats["rounds"].add_theme_color_override("font_color", UITokens.STATUS_WARNING if gun.is_reloading() else UITokens.TEXT_PRIMARY)
+	_spread.text = "spread %.1f°" % gun.spread_now()
+	_spread.position = _reticle.label_place()
 
 
 # ─── Pictures ────────────────────────────────────────────────────────────────
@@ -423,7 +603,7 @@ func _save_shots(dir: String) -> void:
 	for pass_name: String in ["edited", "reset"]:
 		if pass_name == "edited":
 			shell.amount = amount * 10.0
-			await _apply_edits()
+			await _apply_edits(p)
 		else:
 			_reset()
 			await get_tree().create_timer(0.5).timeout
@@ -431,11 +611,147 @@ func _save_shots(dir: String) -> void:
 		for i in 100:
 			await get_tree().physics_frame
 		print("[WeaponLab] %s: hits %d damage %.1f (file amount %.1f)" % [pass_name, _rig.hits, _rig.damage, amount])
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(dir.path_join("weapon_lab_reset.png"))
+	await _picture(dir, "reset")
+	for tab in TABS:
+		_show_tab(tab)
+		await _picture(dir, "tab_" + tab)
+	_effects.select(4)   # impact: hull
+	_boxes["settings"].get_parent().get_child(0).pressed.emit()   # opens the lab settings
+	await _picture(dir, "effects_impact")
+	var scroll: ScrollContainer = _panel.get_parent()
+	await _scroll_to(scroll, 440)
+	await _picture(dir, "effects_layer")
+	for title: String in ["Tuning", "more values"]:   # the second is in the first
+		for head: Button in _effects.find_children("*", "Button", true, false):
+			if head.text == title:
+				head.pressed.emit()
+	await _scroll_to(scroll, 720)
+	await _picture(dir, "effects_more_values")
+	scroll.scroll_vertical = 0
+	await _effect_edit(dir)
 	_open_drawer()
+	await _picture(dir, "drawer")
+	_drawer.hide()
+	await _composite_edit(dir)
+	await _death_pictures(dir)
+	get_tree().quit()
+
+
+## The composite view: picker, layers, new composite, play, delete question; Reset brings all back.
+func _composite_edit(dir: String) -> void:
+	_show_tab("effects")
+	_open_beside(_composites, "")
+	await _picture(dir, "composite_drawer")
+	_composites.picked.emit("explosion_medium")
+	_composites.hide()
+	_player.place = "target"
+	_player.loop = true
+	await _picture(dir, "composite_tab")
+	var effect := ContentRegistry.get_composite("explosion_medium")
+	var before := effect.layers.size()
+	for caption: String in ["ADD LAYER", "COPY", "DOWN", "REMOVE"]:
+		(_effects.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == caption)[0] as Button).pressed.emit()
+		for i in 3:
+			await get_tree().process_frame
+		print("[WeaponLab] %s: layers %s" % [caption, effect.layers.map(func(l: CompositeLayerResource) -> String: return l.atom.atom_id)])
+	(_effects.find_child("NewId", true, false) as LineEdit).text = "zz_lab"
+	for caption: String in ["DUPLICATE", "DELETE"]:
+		(_effects.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == caption)[0] as Button).pressed.emit()
+		for i in 3:
+			await get_tree().process_frame
+		print("[WeaponLab] %s: open %s, layers %d" % [caption, _player.composite, ContentRegistry.get_composite(_player.composite).layers.size()])
+	_effects.open_composite("explosion_small")
+	for title: String in ["New, duplicate, delete", "DELETE"]:
+		(_effects.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == title)[0] as Button).pressed.emit()
+		for i in 3:
+			await get_tree().process_frame
+	await _picture(dir, "composite_delete")
+	await get_tree().create_timer(0.6).timeout
+	_reset()
+	await get_tree().create_timer(0.6).timeout
+	print("[WeaponLab] composite reset: %d layers (before %d), zz_lab %s" % [ContentRegistry.get_composite("explosion_medium").layers.size(),
+			before, ContentRegistry.get_composite("zz_lab")])
+	_effects.open_composite("")
+
+
+## Pictures of an effect that starts now.
+func _timed(dir: String, id: String) -> void:
+	var start := Time.get_ticks_msec()
+	for ms in PICTURE_MS:
+		await get_tree().create_timer(maxf(ms - (Time.get_ticks_msec() - start), 1.0) / 1000.0).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(dir.path_join("%s_%d.png" % [id, ms]))
+
+
+## Each death explosion and weapon explosion at several times, from above, without the panels. One damage type per family.
+func _death_pictures(dir: String) -> void:
+	_drawer.hide()
+	_frame.hide()
+	_left.hide()
+	_reticle.modulate.a = 0.0
+	_spread.hide()
+	_rig.trigger = false
+	var height := _camera.position
+	var done: Array = []
+	for type: String in ContentRegistry.get_all_ids("damage_types"):
+		for size: String in ["small", "medium", "large"]:
+			var id := EffectsService.death_effect(type, size)
+			if id in done or id == "":
+				continue
+			done.append(id)
+			_kill_type = type
+			_kill_size = size
+			_camera.position = _rig.targets[0].global_position + Vector3.UP * DEATH_VIEW_M * float(_ship_explosion(size).value(&"scale", 1.0))
+			_kill_target()
+			await _timed(dir, id)
+			await get_tree().create_timer(_cfg.kill_hide_s - PICTURE_MS[-1] / 1000.0).timeout
+	_player.place = "point"
+	for id: String in ContentRegistry.effect_composites:
+		if not id.begins_with("explosion_"):
+			continue
+		_player.composite = id
+		_camera.position = _play_place("point")[0] + Vector3.UP * EXPLOSION_VIEW_M
+		_player.play()
+		await _timed(dir, id)
+	_player.composite = ""
+	_camera.position = height
+	print("[WeaponLab] death pictures: %s" % [done])
+
+
+func _scroll_to(scroll: ScrollContainer, y: int) -> void:
+	for i in 2:   # the layout first
+		await get_tree().process_frame
+	scroll.scroll_vertical = y
+
+
+func _picture(dir: String, shot: String) -> void:
 	for i in 3:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(dir.path_join("weapon_lab_drawer.png"))
-	get_tree().quit()
+	get_viewport().get_texture().get_image().save_png(dir.path_join("weapon_lab_%s.png" % shot))
+
+
+## An edit of the slot, the layer and the atom shows on the next shot; Reset brings the files back.
+func _effect_edit(dir: String) -> void:
+	_effects.select(0)
+	var controls := _panel.find_children("*", "SpinBox", true, false).size()
+	var slot := ContentRegistry.get_projectile(_projectile).muzzle_flash
+	var layer := ContentRegistry.get_composite(slot.id).layers[0]
+	var file := layer.atom.lifetime
+	slot.set(&"color", UITokens.ACCENT)
+	layer.override.clear(&"lifetime")
+	layer.atom.lifetime = 0.5
+	_dirty[layer.atom] = true
+	_dirty[ContentRegistry.get_composite(slot.id)] = true
+	await _apply_edits(ContentRegistry.get_projectile(_projectile))
+	print("[WeaponLab] effect edit: colour %s, lifetime %.3f, panel kept %s" % [EffectsService.layer_values(layer, slot)[&"color"],
+			EffectsService.layer_values(layer, slot)[&"lifetime"], controls == _panel.find_children("*", "SpinBox", true, false).size()])
+	_rig.trigger = true
+	for i in 12:
+		await get_tree().physics_frame
+	await _picture(dir, "effect_edited")
+	_reset()
+	await get_tree().create_timer(0.5).timeout
+	layer = ContentRegistry.get_composite(slot.id).layers[0]
+	print("[WeaponLab] effect reset: atom lifetime %.3f (file %.3f), layer lifetime %.3f" % [layer.atom.lifetime, file,
+			EffectsService.layer_values(layer)[&"lifetime"]])

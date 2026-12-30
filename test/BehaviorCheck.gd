@@ -347,7 +347,7 @@ func _check_rust() -> void:
 	_expect(swarming, "R swarm: all attack with guns and grapples (fire groups 1 and 2)")
 	_expect(await _wait(func() -> bool: return tools.has("tractor"), 40.0), "R the Crusher locks its tractor beam on the target")
 	_expect(await _wait(func() -> bool: return tools.has("grapple"), 60.0), "R a grapple hooks the target once its shield is down")
-	_bus.ship_destroyed.emit(me, me.global_position, me.faction)   # as DamageResolver does on a kill
+	_bus.ship_destroyed.emit(me, me.global_position, me.faction, "")   # as DamageResolver does on a kill
 	me.queue_free()
 	var stripping := await _wait(func() -> bool: return c.phase != null and c.phase.id == &"strip", 5.0)
 	_expect(stripping and c.has_kill, "R the target is destroyed: the group stays to strip the wreck")

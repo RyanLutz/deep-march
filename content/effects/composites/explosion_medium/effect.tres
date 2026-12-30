@@ -1,0 +1,103 @@
+[gd_resource type="Resource" script_class="EffectResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/CompositeLayerResource.gd" id="CL"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectResource.gd" id="ER"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectOverride.gd" id="EO"]
+[ext_resource type="Resource" path="res://content/effects/atoms/light/atom.tres" id="a_light"]
+[ext_resource type="Resource" path="res://content/effects/atoms/flame/atom.tres" id="a_flame"]
+[ext_resource type="Resource" path="res://content/effects/atoms/ring/atom.tres" id="a_ring"]
+[ext_resource type="Resource" path="res://content/effects/atoms/debris/atom.tres" id="a_debris"]
+[ext_resource type="Resource" path="res://content/effects/atoms/smoke/atom.tres" id="a_smoke"]
+
+[sub_resource type="Gradient" id="life0"]
+offsets = PackedFloat32Array(0, 0.25, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 0.75, 0.45, 1, 1, 0.3, 0.08, 0.7, 0.5, 0.08, 0.02, 0)
+
+[sub_resource type="Gradient" id="life1"]
+offsets = PackedFloat32Array(0, 0.15, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("EO")
+color = Color(1, 0.6, 0.3, 1)
+brightness = 6.0
+start_size = 60.0
+end_size = 60.0
+lifetime = 0.3
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("CL")
+atom = ExtResource("a_light")
+override = SubResource("v0")
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("EO")
+color = Color(1, 0.5, 0.16, 0.45)
+color_over_life = SubResource("life0")
+lifetime = 0.6
+start_size = 7.6
+end_size = 15.2
+size_random = 0.5
+particle_count = 24
+speed_min = 2.0
+speed_max = 24.7
+start_radius = 3.8
+spread = 180.0
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("CL")
+atom = ExtResource("a_flame")
+override = SubResource("v1")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("EO")
+color = Color(1, 0.75, 0.45, 0.35)
+start_size = 1.0
+end_size = 28.0
+lifetime = 0.45
+face_forward = false
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("CL")
+atom = ExtResource("a_ring")
+override = SubResource("v2")
+
+[sub_resource type="Resource" id="v3"]
+script = ExtResource("EO")
+particle_count = 18
+lifetime = 0.9
+speed_min = 20.0
+speed_max = 60.0
+start_size = 0.5
+end_size = 0.5
+size_random = 0.6
+spread = 180.0
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("CL")
+atom = ExtResource("a_debris")
+override = SubResource("v3")
+
+[sub_resource type="Resource" id="v4"]
+script = ExtResource("EO")
+color = Color(0.45, 0.36, 0.3, 0.2)
+color_over_life = SubResource("life1")
+particle_count = 10
+lifetime = 1.4
+start_radius = 7.0
+speed_min = 0.5
+speed_max = 2.5
+start_size = 5.0
+end_size = 11.0
+spread = 180.0
+
+[sub_resource type="Resource" id="l4"]
+script = ExtResource("CL")
+atom = ExtResource("a_smoke")
+override = SubResource("v4")
+delay = 0.12
+
+[resource]
+script = ExtResource("ER")
+effect_id = "explosion_medium"
+layers = Array[ExtResource("CL")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4")])

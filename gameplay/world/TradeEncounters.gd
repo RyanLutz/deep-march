@@ -104,7 +104,7 @@ func ambush(ship: Ship) -> Array:
 
 # ─── Drops and pickup ────────────────────────────────────────────────────────
 
-func _on_ship_destroyed(ship: Node, pos: Vector3, _faction: String) -> void:
+func _on_ship_destroyed(ship: Node, pos: Vector3, _faction: String, _damage_type: String) -> void:
 	# owner_peer, not the record: Session drops the ownership on this same signal first.
 	if not ship is Ship or String(ship.get_meta(&"death_cause", "")) == "lost" or (ship as Ship).owner_peer == 0:
 		return
@@ -176,7 +176,7 @@ func _on_jettison(ship_id: int, goods: Dictionary) -> void:
 		return
 	if goods.is_empty():
 		if ship.has_meta(&"cargo_drop"):
-			LocationSpawner._drop_cargo(ship, ship.global_position, ship.faction, get_parent())
+			LocationSpawner._drop_cargo(ship, ship.global_position, ship.faction, "", get_parent())
 		return
 	var cargo := ship.cargo.duplicate()
 	var drops: Array = []

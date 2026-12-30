@@ -1,3 +1,4 @@
+@tool
 extends AtomResource
 class_name DecalAtomResource
 
@@ -8,8 +9,8 @@ class_name DecalAtomResource
 ## null, which the pool treats as "disabled".
 
 @export var texture: Texture2D = null
+## Projection box; `lifetime` is the fade time.
 @export var size: Vector3 = Vector3(2, 2, 2)
-@export var fade_time: float = 2.0
 
 
 func make_node() -> Node3D:

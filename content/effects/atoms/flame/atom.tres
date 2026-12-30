@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ParticleAtomResource" format=3 uid="uid://dyew2b7j4bk1r"]
+
+[ext_resource type="Script" uid="uid://bmxp8mpunmnhh" path="res://core/resources/effects/ParticleAtomResource.gd" id="1_part"]
+[ext_resource type="Material" path="res://content/effects/materials/soft_dot.tres" id="2_dot"]
+
+[resource]
+script = ExtResource("1_part")
+material = ExtResource("2_dot")
+particle_count = 32
+speed_min = 4.0
+speed_max = 4.8
+start_radius = 0.0
+spread = 15.0
+atom_id = "flame"
+max_copies = 28
+lifetime = 0.12
+color = Color(1, 0.55, 0.15, 0.8)
+start_size = 0.1225
+end_size = 0.1225
+size_random = 0.5

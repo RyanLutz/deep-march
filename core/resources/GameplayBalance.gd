@@ -127,6 +127,14 @@ class_name GameplayBalance
 ## Asteroids spawn with a random yaw spin in ±this (rad/s), for visual variety (A-8).
 @export var asteroid_spin_max: float = 0.3
 
+# ─── Explosions ─────────────────────────────────────────────────────────────
+@export_group("Explosions")
+## Size class of a ship (StationConfig.ship_size_order) -> size of its death composite (system-effects.md §6).
+@export var death_size_by_class: Dictionary = {}
+## Size of the weapon that fires a projectile (data/hardpoint_sizes.tres) -> size of its default explosion composite.
+## "": a projectile that no weapon fires.
+@export var explosion_size_by_mount: Dictionary = {}
+
 # ─── Shield Mesh ─────────────────────────────────────────────────────────────
 @export_group("Shield Mesh")
 ## Shield bubble radius (m) = max(shield_radius_min, shield_radius_scale × (mass / shield_radius_mass_ref) ^ shield_radius_exponent).

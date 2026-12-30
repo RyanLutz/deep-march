@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LightAtomResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/LightAtomResource.gd" id="1_light"]
+
+[resource]
+script = ExtResource("1_light")
+brightness = 6.0
+sustained = false
+max_copies = 24
+atom_id = "light"
+lifetime = 0.18
+color = Color(1, 0.9, 0.7, 1)
+start_size = 10.0
+end_size = 10.0

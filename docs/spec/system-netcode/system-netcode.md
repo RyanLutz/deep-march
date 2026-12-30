@@ -209,7 +209,7 @@ in the shown instance's registry and re-emits the signal on `GameEventBus` with 
 and arguments. An event whose first node argument no longer resolves is dropped, except
 `ship_destroyed`, which is re-emitted with a null ship; `InstanceRelay.event_net_ids` holds
 the raw ids of the event being re-emitted (EffectsService keys its explosion cache by
-`net_id`). `navigation_order_completed` is not mirrored (the HUD polls the local ship, N-10).
+`net_id`). `ship_destroyed` carries the damage type of the kill, so a client picks the same death explosion as the server. `navigation_order_completed` is not mirrored (the HUD polls the local ship, N-10).
 
 Per-player events go from the server to the owner peer and are re-emitted on `GameEventBus`:
 `escort_queue_changed`, `escort_stance_changed`, the controlled ship (`PlayerState` then emits

@@ -25,16 +25,16 @@ Block A is `core/GameEventBus.gd`, block B is
 extends Node
 
 # ─── Client mirror of the shown instance (re-emitted by InstanceRelay) ────────
-signal projectile_hit(position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String) # [I+M]
+signal projectile_hit(position: Vector3, normal: Vector3, effect_id: String, overrides: Dictionary, sound: String) # [I+M]
 signal projectile_loaded(ship: Node, hardpoint_id: String, projectile_id: String) # [I+M]
 signal weapon_charge_changed(ship: Node, hardpoint_id: String, charging: bool)     # [I+M]
-signal ship_destroyed(ship: Node, position: Vector3, faction: String)             # [I+M]
+signal ship_destroyed(ship: Node, position: Vector3, faction: String, damage_type: String)   # [I+M] damage_type: the type that killed it (data/damage_types/), "" = none
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
 signal hardpoint_state_changed(ship: Node, hardpoint_id: String, new_state: String) # [I+M]
 signal hardpoint_destroyed(ship: Node, hardpoint_id: String)                      # [I+M]
 signal part_destroyed(ship: Node, part: StringName)                               # [I+M] Ship (server): a part reached 0 HP and broke (phase-damage_resolution.md §Part damage) -> TetherPanel toast
 signal shield_hit(ship: Node3D, hit_position_local: Vector3)                      # [I+M]
-signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
+signal effect_requested(effect_id: String, position: Vector3, overrides: Dictionary) # [I+M]
 signal ship_spawned(ship: Node)                                                   # [I+M]
 signal field_changed(site_key: String, population: int, gone_cells: PackedInt32Array) # [I+M] AsteroidField; replica field applies
 signal hollow_gate_changed(station_key: String, gate: int, state: StringName)     # [I+M] mirror; replica HollowGate follows the state
@@ -154,20 +154,20 @@ signal debug_toggled(visible: bool)                                             
 extends Node
 
 # ─── Combat ────────────────────────────────────────────────────────────────────
-signal projectile_hit(position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String) # [I+M] DamageResolver: an `effect` result; sound = resource path or ""
+signal projectile_hit(position: Vector3, normal: Vector3, effect_id: String, overrides: Dictionary, sound: String) # [I+M] DamageResolver: an `effect` result; sound = resource path or ""
 signal projectile_impact(position: Vector3, projectile_id: String, owner_id: int, target: Node, normal: Vector3, velocity: Vector3, scale: float, depth: int) # [I] pools: a hit; target null = another projectile; scale = physics tick of a continuous beam, else 1; depth = spawn depth
 signal projectile_triggered(position: Vector3, projectile_id: String, trigger: int, owner_id: int, target: Node, velocity: Vector3, depth: int, scale: float) # [I] pools: a trigger that is not an impact (index in ProjectileDefinition.triggers) -> DamageResolver
 signal missile_launched(missile: Node)                                            # [I] GuidedProjectilePool -> SnapshotServer (client_spawn)
 signal projectile_loaded(ship: Node, hardpoint_id: String, projectile_id: String) # [I+M] WeaponComponent (server): the change of projectile is done -> replica WeaponComponent
 signal weapon_charge_changed(ship: Node, hardpoint_id: String, charging: bool)     # [I+M] WeaponComponent (server): a charge began or ended -> replica WeaponComponent (glow)
-signal ship_destroyed(ship: Node, position: Vector3, faction: String)             # [I+M]
+signal ship_destroyed(ship: Node, position: Vector3, faction: String, damage_type: String)   # [I+M] damage_type: the type that killed it (data/damage_types/), "" = none
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
 signal hardpoint_state_changed(ship: Node, hardpoint_id: String, new_state: String) # [I+M]
 signal hardpoint_destroyed(ship: Node, hardpoint_id: String)                      # [I+M]
 signal part_destroyed(ship: Node, part: StringName)                               # [I+M] Ship (server): a part reached 0 HP and broke (phase-damage_resolution.md §Part damage) -> TetherPanel toast
 signal ship_collided(ship: Node, other: Node, part: StringName, closing_mps: float, reduced_mass: float) # [I] Ship (server): a contact above collision_min_speed_mps (phase-damage_resolution.md §Collision damage) -> DamageResolver
 signal shield_hit(ship: Node3D, hit_position_local: Vector3)                      # [I+M]
-signal effect_requested(effect_id: String, position: Vector3, params: Dictionary) # [I+M]
+signal effect_requested(effect_id: String, position: Vector3, overrides: Dictionary) # [I+M]
 signal explosion_triggered(position: Vector3, radius: float, intensity: float)    # [I+M]
 signal hazard_zone_changed(zone: Dictionary, active: bool)                        # [I+M] HazardZone (server): a zone built (true) or freed (false): key, kind, center, radius_m, warn_factor, falloff samples, noise, look
 signal hazard_damage(target: Node, amount: float, bypass_shields: bool, source: StringName) # [I] Mine, HazardZone, trapped wreck (server) -> DamageResolver (system-sites_hazard.md); radiation bypasses shields

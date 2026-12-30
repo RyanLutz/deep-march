@@ -57,3 +57,28 @@ shield_radius_min = 3.0
 shield_radius_scale = 4.0
 shield_radius_mass_ref = 1000.0
 shield_radius_exponent = 0.33
+death_size_by_class = {
+"drone": "small",
+"shuttle": "small",
+"fighter": "small",
+"corvette": "medium",
+"frigate": "large",
+"cruiser": "large",
+"capital": "large"
+}
+explosion_size_by_mount = {
+"": "small",
+"OMF60": "small",
+"OMF90": "small",
+"OMF120": "small",
+"OMF160": "small",
+"OMF200": "medium",
+"OMF250": "medium",
+"OMF320": "medium",
+"C4": "large",
+"C3": "large",
+"C2": "large",
+"C1": "large",
+"C0": "large",
+"SX": "large"
+}

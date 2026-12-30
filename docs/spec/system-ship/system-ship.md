@@ -425,7 +425,7 @@ All cross-system signals route through `GameEventBus`.
 | Signal | Payload | Description |
 |---|---|---|
 | `player_ship_changed` | ship node | Emitted when `PlayerState.set_active_ship()` is called — any change in which ship the player controls |
-| `ship_destroyed` | ship node, position, faction | Emitted when a ship's hull HP reaches zero, before the node is freed |
+| `ship_destroyed` | ship node, position, faction, damage type that killed it (or empty) | Emitted when a ship's hull HP reaches zero, before the node is freed |
 
 Local signals (within the ship scene itself) between `Ship.gd` and its child components use Godot signals directly and do not route through the bus.
 

@@ -96,7 +96,7 @@ func _collect_hardpoints(node: Node, result: Array[Node]) -> void:
 		_collect_hardpoints(child, result)
 
 
-func _on_ship_destroyed(ship: Node, destroy_pos: Vector3, faction: String) -> void:
+func _on_ship_destroyed(ship: Node, destroy_pos: Vector3, faction: String, _damage_type: String) -> void:
 	print("[ShipFactoryTest] Ship destroyed: %s at %s (faction: %s)" % [ship.display_name, destroy_pos, faction])
 
 

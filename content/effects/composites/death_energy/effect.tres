@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="EffectResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/CompositeLayerResource.gd" id="CL"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectResource.gd" id="ER"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectOverride.gd" id="EO"]
+[ext_resource type="Resource" path="res://content/effects/atoms/light/atom.tres" id="a_light"]
+[ext_resource type="Resource" path="res://content/effects/atoms/glow/atom.tres" id="a_glow"]
+[ext_resource type="Resource" path="res://content/effects/atoms/sphere/atom.tres" id="a_sphere"]
+[ext_resource type="Resource" path="res://content/effects/atoms/sparks/atom.tres" id="a_sparks"]
+[ext_resource type="Resource" path="res://content/effects/atoms/debris/atom.tres" id="a_debris"]
+[ext_resource type="Material" path="res://content/effects/materials/soft_glow.tres" id="glow"]
+
+[sub_resource type="Gradient" id="life0"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="Resource" id="v0"]
+script = ExtResource("EO")
+color = Color(0.8, 0.9, 1, 1)
+brightness = 8.0
+start_size = 60.0
+end_size = 60.0
+lifetime = 0.3
+
+[sub_resource type="Resource" id="l0"]
+script = ExtResource("CL")
+atom = ExtResource("a_light")
+override = SubResource("v0")
+
+[sub_resource type="Resource" id="v1"]
+script = ExtResource("EO")
+color = Color(1, 1, 1, 1)
+color_over_life = SubResource("life0")
+material = ExtResource("glow")
+start_size = 18.0
+end_size = 42.0
+lifetime = 0.3
+
+[sub_resource type="Resource" id="l1"]
+script = ExtResource("CL")
+atom = ExtResource("a_glow")
+override = SubResource("v1")
+
+[sub_resource type="Resource" id="v2"]
+script = ExtResource("EO")
+color = Color(0.55, 0.8, 1, 0.35)
+start_size = 2.0
+end_size = 34.0
+lifetime = 0.55
+
+[sub_resource type="Resource" id="l2"]
+script = ExtResource("CL")
+atom = ExtResource("a_sphere")
+override = SubResource("v2")
+
+[sub_resource type="Resource" id="v3"]
+script = ExtResource("EO")
+color = Color(0.7, 0.88, 1, 1)
+color_over_life = SubResource("life0")
+particle_count = 48
+lifetime = 0.7
+speed_min = 12.0
+speed_max = 45.0
+start_size = 0.5
+end_size = 0.2
+spread = 180.0
+
+[sub_resource type="Resource" id="l3"]
+script = ExtResource("CL")
+atom = ExtResource("a_sparks")
+override = SubResource("v3")
+
+[sub_resource type="Resource" id="v4"]
+script = ExtResource("EO")
+particle_count = 6
+lifetime = 1.2
+speed_min = 8.0
+speed_max = 35.0
+start_size = 0.5
+end_size = 0.5
+size_random = 0.6
+spread = 180.0
+
+[sub_resource type="Resource" id="l4"]
+script = ExtResource("CL")
+atom = ExtResource("a_debris")
+override = SubResource("v4")
+
+[resource]
+script = ExtResource("ER")
+effect_id = "death_energy"
+layers = Array[ExtResource("CL")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4")])

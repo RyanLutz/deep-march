@@ -4882,3 +4882,57 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 
 ## 2026-12-29 — Weapon generator script removed
 - User approved: `assets/blender/weapons/make_weapons.py` deleted (it is in git history, commit ded66bb). The `.tres` and model files are now the data. Spec updated: yes (system-weapon_data.md).
+
+## 2026-12-30 — Effect overrides, new effect fields, Effects tab
+- User: an atom is a customizable base. Each layer of an effect can override any atom value. A projectile slot overrides colour and size. Overrides are typed, with "not overridden". `trail` is drawn for coast shots.
+- User: general data for any effect: attractor on a layer, particle collision, heat distortion atom, turbulence. The solar flare uses all four; the fusion beam and plasma use distortion.
+- User: lab tabs Weapons / Projectiles / Effects; stats and lab settings on the left (Figma page "Weapon Lab"). The lab uses the environment of the game (`data/space_environment.tres`).
+- Values that had no effect before keep the old look: they are not in the converted files.
+- Claude, to confirm: all numbers of the new layers and of the streaks; an arc plays its `trail` effect at `arc_effect_points` (5) places; a slot colour does not tint a distortion; at most 24 particle colliders; the autocannon puff always grows to 2.5 (before: only from the second play of a pooled node).
+- Measured at 1080p with 12 large effects: distortion about +0.9 ms GPU; collision (24 colliders, 1200 particles) no measurable cost.
+- Spec updated: yes (`system-effects.md`, `system-projectile_data.md`, `system-weapon_lab.md`, `system-weapons_and_projectiles.md`, `system-game_event_bus.md`, `SIGNAL_CATALOG.md`).
+
+## 2026-12-30 — What an atom is
+- User: an atom is one visual thing with one job, one Godot node. Levels atom / composite / slot, one API for every kind (`setup`, `play(position, direction, overrides)`, `stop`, `finished`), common fields, 7 principles.
+- Field names in artist words: `burst`, `follow_source`, `start_shape`, `start_radius`, `spread`, `brightness`, `brightness_over_life`, `falloff`, `face_camera`, `face_forward`, `material`, `max_copies`. Removed: `process_material` (not used), `normal` and `point` shapes (radius 0 is a point).
+- Claude, to confirm: the exceptions in `system-effects.md` §3; an effect without a direction faces up; the numbers of `max_copies`.
+- Spec updated: yes (`system-effects.md` §3, §4, §5).
+- 2026-12-30: one light atom `light` (light_flash, light_muzzle_glow removed; light_point renamed). Muzzle composites have no real light layer; unused muzzle_beam_glow composite removed. Spec updated: yes
+
+## 2026-12-30 — 12 atoms, material override
+- User: the atoms go down to 12, named by look and not by use or kind: `light`, `glow`, `beam`, `ring`, `sphere`, `haze`, `sparks`, `embers`, `debris`, `flame`, `smoke`, `trail`. Merged: warp shell into `sphere`, energy spark into `sparks`, fireball, muzzle flame and engine plume into `flame`, both trails into `trail`. The values that differ are layer overrides, so each effect keeps its look.
+- User: a layer can override the `material`. The base of `flame` is the soft dot; `max_copies` of a merged atom is the sum of the old ones.
+- Shared materials are in `content/effects/materials/` (`soft_dot`, `additive_square`). Each node keeps its own copy, because the copy holds the colour; the pool makes the copies at startup.
+- Spec updated: yes (`system-effects.md` §3, §4, §10, `system-weapon_lab.md` §10).
+
+## 2026-12-30 — Sustained on the atom only, timeline in the lab
+- User: `sustained` is a value of the atom, and a layer can override it. `EffectResource.sustained` is removed: a composite is sustained when one of its layers is. No composite changed its behaviour.
+- Claude, to confirm: a sustained layer with `stop_at` does not count, because it ends by itself (no content uses `stop_at`).
+- User: the composites `muzzle_beam_ignite` and `muzzle_pulse_laser` are deleted (nothing used them).
+- User: the Effects tab shows an effect as a timeline; the tuning of each layer is folded, with the number of changed values.
+- Spec updated: yes (`system-effects.md` §4, §10, `system-weapon_lab.md` §10).
+
+## 2026-12-30 — What can be a member of an atom
+- User: five conditions for an atom member (visible, belongs to this one thing, needed by a real effect, works for that kind, a simple value with a real unit); a list of what is not a member and where it goes; `max_copies` is on the atom only and never overridable.
+- User: set each value as low as possible (atom: normal; composite: differs for this effect; slot: differs for this weapon, colour and size only).
+- Members that break a rule today are listed as known exceptions, not removed. Two layer overrides with the same value as the atom are removed (`direction` in `muzzle_autocannon` and `muzzle_plasma_burst`).
+- Spec updated: yes (`system-effects.md` §3).
+- 2026-12-30: damage types energy_beam and energy_pulse merged into `energy` (shields 1.7, hull and rock 0.55). Damage type says what hits, not how it is fired. Spec updated: yes
+
+## 2026-12-30 — Death explosions
+- User: a ship death looks different per damage family (`explosion`, `energy`, `heat`, `emp`) and size. Pick: `death_<family>_<size>`, else `death_<family>`, else the ship's own explosion. The main blast is at time 0. Husks are tabled.
+- `ship_destroyed` has a new argument `damage_type` ("" for a death without one: hazard, boundary, capture). `DamageTypeData.explosion_family` and `GameplayBalance.death_size_by_class` hold the mapping.
+- Claude, to confirm: a frigate is `large`; all numbers of the six composites; new `max_copies` of ten atoms; the `ring` atom is thinner (inner radius 0.92, before 0.8), this also changes `explosion`.
+- EMP does no hull damage, so `death_emp` shows only in the lab now.
+- Spec updated: yes (`system-effects.md` §4, §6, §7, §10, `system-projectile_data.md` §9, `phase-damage_resolution.md`, `SIGNAL_CATALOG.md`, `system-game_event_bus.md`, `system-weapon_lab.md` §9).
+
+## 2026-12-30 — Weapon explosions
+- User: seven composites (`explosion_small`, `_medium`, `_large`, `_energy_medium`, `_energy_large`, `_heat_small`, `_emp_small`). The small one is like a flash bang: one glow and a few sparks.
+- The default comes from the damage family of the blast and the size of the weapon (`GameplayBalance.explosion_size_by_mount`); a slot `id` on the projectile wins. 20 projectiles lost their `id = "explosion"` and keep their `scale`.
+- Claude, to confirm: the family is more important than the size when one is missing; scale 1 is a blast of about 30 m; an effect without a direction faces -Z, not up (before: up), so its ring lies on the play plane.
+- Spec updated: yes (`system-effects.md` §6, §10, `system-projectile_data.md`).
+
+## 2026-12-30 — Composites in the lab
+- User: every composite can be picked, played, edited, made, copied and deleted in the lab, without a weapon.
+- Claude, to confirm: a deleted composite goes to the system trash at Save; its users are named, not changed.
+- Spec updated: yes (`system-weapon_lab.md` §11).

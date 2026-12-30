@@ -122,7 +122,7 @@ func _ready() -> void:
 	GameEventBus.warp_request_rejected.connect(func(r: String) -> void:
 		_last_reject = r
 		_log("REJECTED %s" % r))
-	GameEventBus.ship_destroyed.connect(func(s: Node, _p: Vector3, _f: String) -> void:
+	GameEventBus.ship_destroyed.connect(func(s: Node, _p: Vector3, _f: String, _t: String) -> void:
 		_log("ship_destroyed %s cause=%s" % [s.get("display_name"), s.get_meta(&"death_cause", "weapon")]))
 
 

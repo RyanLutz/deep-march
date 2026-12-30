@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/effects/BeamSlot.gd" id="bs"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
@@ -14,7 +16,7 @@ mine_tier = 1
 script = ExtResource("r")
 kind = "damage"
 amount = 5.0
-damage_type = "energy_beam"
+damage_type = "energy"
 
 [sub_resource type="Resource" id="t0_r2"]
 script = ExtResource("r")
@@ -29,7 +31,7 @@ results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1"), S
 script = ExtResource("r")
 kind = "damage"
 amount = 5.0
-damage_type = "energy_beam"
+damage_type = "energy"
 
 [sub_resource type="Resource" id="t1_r1"]
 script = ExtResource("r")
@@ -39,6 +41,23 @@ kind = "effect"
 script = ExtResource("t")
 results = Array[ExtResource("r")]([SubResource("t1_r0"), SubResource("t1_r1")])
 
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_lazer"
+color = Color(0.4, 1, 0.35, 1)
+brightness = 4.0
+scale = 4.0
+sustained = true
+
+[sub_resource type="Resource" id="beam"]
+script = ExtResource("bs")
+id = "beam_laser"
+color = Color(0.35, 1, 0.3, 0.55)
+flicker_hz = 6.0
+flicker_intensity = 0.3
+linger = 0.15
+width = 1.6
+
 [resource]
 script = ExtResource("d")
 id = "mining_beam-small"
@@ -46,19 +65,6 @@ display_name = "Mining Beam"
 description = "Cutting beam."
 movement = "instant"
 range = 300.0
-beam = {
-"color": Color(0.35, 1, 0.3, 0.55),
-"flicker_hz": 6.0,
-"flicker_intensity": 0.3,
-"id": "beam_laser",
-"width": 1.6,
-"linger": 0.15
-}
-muzzle_flash = {
-"color": Color(0.4, 1, 0.35, 1),
-"id": "muzzle_lazer",
-"size": 4.0,
-"sustained": true,
-"energy": 4.0
-}
+beam = SubResource("beam")
+muzzle_flash = SubResource("muzzle_flash")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])

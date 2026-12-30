@@ -10,7 +10,7 @@ const FIELDS := {
 	"spawn": ["projectile", "count", "spread"],
 	"attach": ["cable"],
 	"mine": ["mine_rate", "mine_tier"],
-	"effect": ["effect", "effect_scale", "sound"],
+	"effect": ["effect", "sound"],
 	"reflect": [], "pierce": [], "end": [],
 }
 
@@ -32,9 +32,8 @@ const FIELDS := {
 @export var mine_rate: float = 0.0
 ## Ore only from a rock whose hardness is not higher.
 @export var mine_tier: int = 1
-## Composite id. Empty: the default effect of the surface that was hit.
-@export var effect: String = ""
-@export var effect_scale: float = 1.0
+## Composite and overrides. No slot or no id: the default effect of the surface that was hit.
+@export var effect: EffectSlot = null
 @export var sound: AudioStream = null
 ## Set: a cable to the launcher (TetherService). Empty: the projectile stays on the object.
 @export var cable: CableData = null

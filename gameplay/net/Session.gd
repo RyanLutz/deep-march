@@ -537,7 +537,7 @@ func _on_ship_spawned(ship: Node, bus: LocationEventBus) -> void:
 	rec.on_ship_spawned(ship)
 
 
-func _on_ship_destroyed(ship: Node, _pos: Vector3, _faction: String) -> void:
+func _on_ship_destroyed(ship: Node, _pos: Vector3, _faction: String, _damage_type: String) -> void:
 	var id := EntityRegistry.id_of(ship)
 	for rec: PlayerRecord in records.values():
 		rec.on_ship_destroyed(id)

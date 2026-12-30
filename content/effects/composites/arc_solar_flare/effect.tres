@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="EffectResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/EffectResource.gd" id="e"]
+[ext_resource type="Script" path="res://core/resources/effects/CompositeLayerResource.gd" id="l"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectOverride.gd" id="eo"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectAttractor.gd" id="at"]
+[ext_resource type="Resource" path="res://content/effects/atoms/embers/atom.tres" id="ember"]
+[ext_resource type="Resource" path="res://content/effects/atoms/haze/atom.tres" id="haze"]
+
+[sub_resource type="Gradient" id="haze_life"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="Resource" id="haze_values"]
+script = ExtResource("eo")
+color_over_life = SubResource("haze_life")
+lifetime = 1.2
+start_size = 0.6
+end_size = 1.5
+strength = 0.02
+
+[sub_resource type="Resource" id="haze_layer"]
+script = ExtResource("l")
+atom = ExtResource("haze")
+override = SubResource("haze_values")
+
+[sub_resource type="Resource" id="ember_values"]
+script = ExtResource("eo")
+lifetime = 0.55
+start_size = 0.09
+end_size = 0.02
+particle_count = 40
+speed_min = 0.2
+speed_max = 0.7
+start_radius = 0.3
+burst = 0.0
+follow_source = true
+turbulence = 1.5
+turbulence_scale = 2.0
+collides = true
+
+[sub_resource type="Resource" id="curl"]
+script = ExtResource("at")
+strength = 3.0
+radius = 1.0
+offset = Vector3(0, 0, 0.35)
+
+[sub_resource type="Resource" id="ember_layer"]
+script = ExtResource("l")
+atom = ExtResource("ember")
+override = SubResource("ember_values")
+attractor = SubResource("curl")
+
+[resource]
+script = ExtResource("e")
+effect_id = "arc_solar_flare"
+layers = Array[ExtResource("l")]([SubResource("haze_layer"), SubResource("ember_layer")])

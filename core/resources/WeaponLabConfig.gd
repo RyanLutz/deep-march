@@ -16,6 +16,10 @@ class_name WeaponLabConfig
 @export_enum("small", "medium", "large") var preset: String = "small"
 @export var supplies: Array[WeaponLabSupply] = []
 
+@export_group("Kill target")
+## Time until the killed target is back (s).
+@export_range(0.5, 10.0, 0.5) var kill_hide_s: float = 4.0
+
 @export_group("Automatic run")
 @export_range(1.0, 120.0, 1.0) var auto_fire_s: float = 15.0
 ## Time after the trigger is released, so that shots in flight arrive.

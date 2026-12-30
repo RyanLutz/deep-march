@@ -38,7 +38,7 @@ func _ready() -> void:
 	_bus.interaction_offered.connect(func(s: Node, _g: int, _f: String, _id: StringName, terms: Dictionary, _t: float) -> void:
 		_offered.append([s, terms]))
 	_bus.ship_captured.connect(func(s: Node, by: Node, _f: String, _p: int) -> void: _captured.append([s, by]))
-	_bus.ship_destroyed.connect(func(s: Node, _p: Vector3, _f: String) -> void: _destroyed.append([EntityRegistry.id_of(s), String(s.get_meta(&"death_cause", ""))]))
+	_bus.ship_destroyed.connect(func(s: Node, _p: Vector3, _f: String, _t: String) -> void: _destroyed.append([EntityRegistry.id_of(s), String(s.get_meta(&"death_cause", ""))]))
 	await _check_crew()
 	await _check_hire()
 	await _check_refusals()
