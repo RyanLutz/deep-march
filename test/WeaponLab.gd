@@ -9,8 +9,10 @@ extends Node3D
 
 const Rig := preload("res://test/WeaponLabRig.gd")
 const Panel_ := preload("res://test/WeaponLabPanel.gd")
+const Drawer := preload("res://test/WeaponLabDrawer.gd")
 const CONFIG_PATH := "res://data/weapon_lab.tres"
 const PANEL_W := 340.0
+const DRAWER_W := 320.0
 const DEFAULT_OUT := "res://build/weapon_lab.csv"
 const COLUMNS: Array[String] = ["weapon", "projectile", "modules", "supply", "target", "surface", "size_m", "movement",
 		"speed_mps", "distance_m", "count", "target_hp", "aim", "fire_s", "shots", "hit_pct", "dps", "time_to_destroy_s",
@@ -25,6 +27,8 @@ var _camera: Camera3D
 var _info: Label
 var _panel: Panel_
 var _frame: PanelContainer
+var _drawer: Drawer
+var _tab := "weapon"
 var _auto_aim := false
 var _scripted := false          # --shots: no mouse
 var _surface_dps: Dictionary = {}   # surface -> last damage per second
@@ -176,6 +180,16 @@ func _build_scene() -> void:
 	_panel = Panel_.new()
 	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_panel.edited.connect(_apply_edits)
+	_panel.shape_changed.connect(func() -> void: _build_panel.call_deferred())
+	_drawer = Drawer.new()
+	_drawer.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	_drawer.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_drawer.picked.connect(func(id: String) -> void:
+		_weapon = id
+		_modules = {}
+		_projectile = ""
+		_rebuild.call_deferred())
+	layer.add_child(_drawer)
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side: String in ["left", "right"]:
@@ -185,10 +199,12 @@ func _build_scene() -> void:
 
 
 var _building := false
+var _panel_due := false
 var _build_again := false
 
 ## A new rig for the chosen weapon, projectile, modules and target. One build at a time.
-func _rebuild() -> void:
+func _rebuild(panel := true) -> void:
+	_panel_due = _panel_due or panel
 	if _building:
 		_build_again = true
 		return
@@ -209,7 +225,11 @@ func _build_rig() -> void:
 	var w := ContentRegistry.get_weapon(_weapon)
 	var fitted := Fit.modded(w, Rig.HARDPOINT, {"weapon_modules": _modules})
 	_projectile = fitted.projectile_for(_projectile)
-	_build_panel()
+	if _panel_due:
+		_panel_due = false
+		var keep := _scroll().scroll_vertical
+		_build_panel()
+		_scroll().set_deferred("scroll_vertical", keep)
 	var rig := Rig.new(_cfg, _cfg.target, _cfg.preset)
 	add_child(rig)
 	_rig = rig
@@ -225,34 +245,56 @@ func _build_panel() -> void:
 	_panel.add_child(row)
 	_panel.button(row, "Save", _save)
 	_panel.button(row, "Reset", _reset)
-	var ids: Array = ContentRegistry.weapons.keys()
-	ids.sort()
-	_panel.option(_panel, "weapon", ids, ids.find(_weapon), func(i: int) -> void:
-		_weapon = ids[i]
-		_modules = {}
-		_projectile = ""
-		_rebuild.call_deferred())
+	var tabs := HBoxContainer.new()
+	_panel.add_child(tabs)
+	var boxes := {}
+	var heads := {}
+	for tab: String in ["weapon", "lab"]:
+		_panel.button(tabs, tab.capitalize(), func() -> void:
+			_tab = tab
+			for t: String in boxes:
+				boxes[t].visible = t == _tab
+				UITokens.style_button(heads[t], t == _tab))
+		heads[tab] = tabs.get_child(-1)
+		UITokens.style_button(heads[tab], tab == _tab)
+		boxes[tab] = VBoxContainer.new()
+		boxes[tab].visible = tab == _tab
+		_panel.add_child(boxes[tab])
+	var box: VBoxContainer = boxes["weapon"]
+	_panel.button(box, "%s  ▸" % ContentRegistry.get_weapon(_weapon).display_name, func() -> void:
+		if _drawer.visible:
+			_drawer.hide()
+		else:
+			_open_drawer())
 	var w := ContentRegistry.get_weapon(_weapon)
 	var fitted := Fit.modded(w, Rig.HARDPOINT, {"weapon_modules": _modules})
 	var choices := fitted.projectile_choices()
-	_panel.option(_panel, "projectile", choices, choices.find(_projectile), func(i: int) -> void:
+	_panel.option(box, "projectile", choices, choices.find(_projectile), func(i: int) -> void:
 		_projectile = choices[i]
 		_rebuild.call_deferred())
+	var mods: VBoxContainer = _panel.section(box, "modules") if not w.module_slots.is_empty() else null
 	for slot: Dictionary in w.module_slots:
 		var place := "%s/%s" % [Rig.HARDPOINT, slot["id"]]
 		var items: Array = ["-"]
 		items.append_array(_modules_for(slot["type"]))
-		_panel.option(_panel, slot["id"], items, maxi(items.find(_modules.get(place, "-")), 0), func(i: int) -> void:
+		_panel.option(mods, slot["id"], items, maxi(items.find(_modules.get(place, "-")), 0), func(i: int) -> void:
 			if i == 0:
 				_modules.erase(place)
 			else:
 				_modules[place] = items[i]
 			_rebuild.call_deferred())
-	_panel.add_object(_panel.section(_panel, "lab"), _cfg)
-	_panel.add_object(_panel.section(_panel, "weapon values"), w)
-	_panel.add_object(_panel.section(_panel, "projectile values", false), ContentRegistry.get_projectile(_projectile))
+	_panel.add_object(boxes["lab"], _cfg)
+	_panel.add_object(_panel.section(box, "weapon values"), w)
+	_panel.add_object(_panel.section(box, "projectile values", false), ContentRegistry.get_projectile(_projectile))
 	for id: String in _modules.values():
-		_panel.add_object(_panel.section(_panel, id, false), ContentRegistry.get_module(id))
+		_panel.add_object(_panel.section(box, id, false), ContentRegistry.get_module(id))
+
+
+## Left of the panel: its contents can make the panel wider than PANEL_W.
+func _open_drawer() -> void:
+	_drawer.offset_right = -_frame.size.x
+	_drawer.offset_left = _drawer.offset_right - DRAWER_W
+	_drawer.open(_weapon)
 
 
 var _pending := false
@@ -265,9 +307,7 @@ func _apply_edits() -> void:
 	await get_tree().create_timer(0.25).timeout
 	_pending = false
 	ContentRegistry.get_projectile(_projectile).emit_changed()   # ProjectileManager reads the values again
-	var keep := _scroll().scroll_vertical
-	await _rebuild()
-	_scroll().scroll_vertical = keep
+	await _rebuild(false)
 
 
 func _scroll() -> ScrollContainer:
@@ -309,6 +349,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_rig.reset_meter()
 		KEY_P:
 			_frame.visible = not _frame.visible
+			_drawer.hide()
 
 
 func _physics_process(_delta: float) -> void:
@@ -316,7 +357,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var mouse := get_viewport().get_mouse_position()
 	var over_panel := _frame.visible and _frame.get_global_rect().has_point(mouse)
-	_rig.trigger = not over_panel and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE))
+	_rig.trigger = not over_panel and not _drawer.visible and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE))
 	_rig.auto_aim = _auto_aim
 	var hit: Variant = Plane(Vector3.UP).intersects_ray(_camera.project_ray_origin(mouse), _camera.project_ray_normal(mouse))
 	if hit != null:
@@ -392,4 +433,9 @@ func _save_shots(dir: String) -> void:
 		print("[WeaponLab] %s: hits %d damage %.1f (file amount %.1f)" % [pass_name, _rig.hits, _rig.damage, amount])
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(dir.path_join("weapon_lab_reset.png"))
+	_open_drawer()
+	for i in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir.path_join("weapon_lab_drawer.png"))
 	get_tree().quit()

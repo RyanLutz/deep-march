@@ -78,3 +78,10 @@ Cases: each weapon with each compatible projectile, and with each single weapon 
 Each target has `target_hp` 500. A weapon whose range is less than the distance shows 0.
 
 Saved state: none.
+
+## 9. Panel layout (user, 2026-12-29)
+
+- Two tabs: **Weapon** (weapon, projectile, modules, their values) and **Lab** (target, supply, automatic run). Save and Reset are above the tabs.
+- The weapon button opens a side drawer with search and filters for tier and type.
+- Each section is a box. Its arrow is on the right: up when open, down when closed.
+- A value change builds new targets and a new weapon. It does not build the panel again.
