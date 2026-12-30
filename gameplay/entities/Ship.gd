@@ -16,6 +16,8 @@ var display_name: String = ""
 var is_player: bool = false
 ## Peer that controls this ship (0 = none: AI, or the server's own player; system-netcode.md §3.1.1).
 var owner_peer: int = 0
+## Drawn weapons of a world-spawned ship ({"weapons", "npc"}); empty for all others.
+var npc_loadout: Dictionary = {}
 ## Client copy driven by snapshots (system-netcode.md §5.3). Set by ShipFactory.
 var replica: bool = false
 ## Replica only: newest snapshot velocity (system-netcode.md §5.1.3); a frozen body reports none.
@@ -414,7 +416,13 @@ func disrupt_all(amount: float) -> void:
 		disrupt(system, amount)
 
 
-## Factor on the disruption of one hit: larger ships take less.
+## Heat from a hit on every weapon hardpoint (DamageTypeData.weapon_heat): the weapons can overheat.
+func heat_weapons(amount: float) -> void:
+	for hp: HardpointComponent in get_hardpoints():
+		hp.apply_heat(amount)
+
+
+## Factor on the disruption and the weapon heat of one hit: larger ships take less.
 func disruption_scale() -> float:
 	return float(systems.cfg.hit_scale.get(_size_class(), 1.0))
 

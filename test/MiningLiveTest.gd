@@ -12,7 +12,7 @@ extends Node
 
 const _MAIN := preload("res://Main.tscn")
 const BEAM := "mining_beam-small"
-const HP := "turret_hull_A01_1_hp_1"
+const HP := "spine_full"
 const CREDITS := 50000
 const _HELP := """[MiningLive] Hands-on mining test:
   - Fly to the asteroid field (local map: L). Aim at a rock and hold fire to mine it.
@@ -38,6 +38,9 @@ func _ready() -> void:
 		_shots = args[i + 1]
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_shots))
 	var world := load("res://data/world_config.tres") as WorldConfig   # changed in memory only
+	# the Civic shuttle takes no mining beam: this test starts in a roadster, which has a turret for it
+	world.orchestrator["player_ship_class"] = "civic_roadster"
+	world.orchestrator["player_ship_variant"] = "civic_roadster_a"
 	if not _auto:
 		world.orchestrator["player_starting_loadout"] = {"weapons": {HP: BEAM}, "fire_groups": {HP: [1]}}
 		world.orchestrator["player_starting_escorts"] = [{"ai_profile": "fleet_default", "offset": [0.0, 150.0],

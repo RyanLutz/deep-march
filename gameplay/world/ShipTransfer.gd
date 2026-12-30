@@ -45,7 +45,7 @@ static func capture(ship: Ship, lead: Ship) -> Dictionary:
 
 static func _loadout_of(ship: Ship) -> Dictionary:
 	var owner := Session.record_of_ship(ship.net_id) if ship.is_player else null
-	return owner.loadout if owner else {}
+	return owner.loadout if owner else ship.npc_loadout
 
 
 ## A new ship from record `r` under `parent`, with the same net_id, at `pos` with heading `yaw` and

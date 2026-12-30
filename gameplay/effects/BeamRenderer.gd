@@ -94,6 +94,11 @@ func set_width_scale(s: float) -> void:
 	_width_glow = _DEFAULT_WIDTH_GLOW * maxf(0.1, s)
 
 
+## The glow is `metres` wide. Must be called before add_child().
+func set_width_m(metres: float) -> void:
+	set_width_scale(metres / _DEFAULT_WIDTH_GLOW)
+
+
 func set_visual_params(linger_duration: float) -> void:
 	_linger_duration = linger_duration
 

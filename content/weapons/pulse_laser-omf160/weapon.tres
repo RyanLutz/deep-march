@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pulse_laser-omf160"
+display_name = "Pulse Laser"
+description = "Energy weapon firing concentrated photon bursts. Effective against shields."
+tier = 1
+size = &"OMF160"
+type = &"pulse_laser"
+model = "res://content/weapons/pulse_laser-omf160/pulse_laser-omf160.glb"
+price = 2560
+mass = 8.89
+volume = 3.56
+fire_rate = 4.0
+shot_power = 9.93
+shot_heat = 13.9
+default_projectile = "laser_pulse-omf160"

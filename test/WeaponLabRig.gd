@@ -320,9 +320,11 @@ func _watch_stop(delta: float) -> void:
 # ─── Shots and hits (the muzzle projectiles only) ────────────────────────────
 
 func _connect(bus: LocationEventBus) -> void:
-	bus.request_spawn_dumb.connect(func(_p: Vector3, _v: Vector3, depth: int, _id: String, owner_id: int) -> void:
+	bus.request_spawn_dumb.connect(func(_p: Vector3, _v: Vector3, depth: int, _id: String, owner_id: int, _s: float) -> void:
 		_count_shot(depth, owner_id))
-	bus.request_spawn_guided.connect(func(_p: Vector3, _v: Vector3, depth: int, _id: String, owner_id: int, _h: Vector3) -> void:
+	bus.request_spawn_guided.connect(func(_p: Vector3, _v: Vector3, depth: int, _id: String, owner_id: int, _h: Vector3, _s: float) -> void:
+		_count_shot(depth, owner_id))
+	bus.request_spawn_arc.connect(func(_p: Vector3, _v: Vector3, depth: int, _id: String, owner_id: int, _h: Vector3, _s: float) -> void:
 		_count_shot(depth, owner_id))
 	bus.request_fire_hitscan.connect(func(_o: Vector3, _d: Vector3, _r: float, _id: String, owner_id: int, _hp: String,
 			_s: float, depth: int) -> void: _count_shot(depth, owner_id))
@@ -331,9 +333,9 @@ func _connect(bus: LocationEventBus) -> void:
 		if depth == 0 and owner_id == shooter.net_id and target in targets:
 			hits += 1)
 	# A shot that bursts near a target without an impact (proximity, distance, time) also counts.
-	bus.projectile_triggered.connect(func(at: Vector3, id: String, i: int, owner_id: int, _t: Node, _v: Vector3, depth: int) -> void:
-		if depth != 0 or owner_id != shooter.net_id:
-			return
+	bus.projectile_triggered.connect(func(at: Vector3, id: String, i: int, owner_id: int, _t: Node, _v: Vector3, depth: int, _s: float) -> void:
+		if depth != 0 or owner_id != shooter.net_id or ContentRegistry.get_projectile(id).triggers[i].condition == "impact":
+			return   # an impact already counted
 		for r in ContentRegistry.get_projectile(id).triggers[i].results:
 			if r.kind == "explode" and targets.any(func(t: RigidBody3D) -> bool:
 					return t.global_position.distance_to(at) <= r.radius + target_cfg.size_m):

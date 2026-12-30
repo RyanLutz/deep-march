@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cannon-omf120"
+display_name = "30mm Cannon"
+description = "Slow cannon with heavy shells."
+tier = 1
+size = &"OMF120"
+type = &"cannon"
+model = "res://content/weapons/cannon-omf120/cannon-omf120.glb"
+price = 1260
+mass = 5.0
+volume = 2.0
+magazine_size = 60
+reload_time = 2.0
+shot_heat = 5.59
+fire_mode = "automatic"
+fire_rate = 4.0
+default_projectile = "cannon_shell-omf120"
+ammo_type = "shell_30mm"

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WeaponTypeDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponTypeDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "beam_laser"
+display_name = "Beam Laser"
+module_slots = Array[Dictionary]([{"id": "cooling_1", "type": "cooling"}])
+visual_notes = "Long thin barrel with three cooling rings."

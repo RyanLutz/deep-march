@@ -9,6 +9,7 @@ display_name = "Test Missile Launcher"
 description = "TEST DATA. Single launcher for the thrust projectiles."
 model = "res://content/weapons/torpedo_launcher-small/torpedo_launcher-small.glb"
 size = &"OMF120"
+type = &"missile_rack"
 fire_mode = "single"
 fire_rate = 2.0
 magazine_size = 4

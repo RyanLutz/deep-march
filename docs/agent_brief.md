@@ -295,6 +295,9 @@ The most recent decisions are summarised here for quick context. Full history in
 `docs/decisions_log.md`.
 
 <!-- RECENT-DECISIONS-START -->
+-7. **2026-12-29 — Fusion beam, solar flare, heat damage** — Sol weapon types `fusion_beam` and `solar_flare`. General data: partial charge, timed beam, beam width, movement `arc` (`ArcProjectilePool`), `weapon_heat` on a damage type. See `system-weapon_data.md` "Fusion beam and solar flare"; check: `test/ProjectileTriggerCheck.tscn`. Numbers are first values.
+-6. **2026-12-29 — Faction loadout tables** — spawned AI ships draw weapons from `loadout_table` in `data/factions/` (`Ship.npc_loadout`, spawn with `ShipFactory.NPC_DRAW`). A new ship needs `faction`, `roles`, `size_class` and a spawn list; check: `test/ShipSpawnDataCheck.tscn`.
+-5. **2026-12-29 — Basic weapon set** — 49 weapons, one or more per hardpoint size; data and grey-box models from `assets/blender/weapons/make_weapons.py` (do not edit the generated files). Each weapon has a `type` (`content/weapon_types/`, replaces `family`). Old autocannons stay unlimited; no screen sells ammunition yet. See `system-weapon_data.md` "Basic weapon set".
 -4. **2026-12-29 — Hardpoint size scale** — OMF60 to C0 and SX (`data/hardpoint_sizes.tres`); a hardpoint takes only its own size; older models keep `small`/`medium`/`large` names (legacy map). Many script turrets and barrels do not agree with the scale yet. See `system-weapon_data.md` "Hardpoint sizes".
 -3. **2026-12-04** — Game renamed to Deep March. System map: names on hover, travel by the WARP button. Dead code and stale refs removed. See decisions_log.md.
 -2. **2026-11-24 … 2026-11-28 — P4–P7, Q0–Q8, F3–F5, R1a, R1b, R3** — see the Build Status rows above and `docs/decisions_log.md`.

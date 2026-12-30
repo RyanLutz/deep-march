@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "beam_laser-c4"
+display_name = "Beam Laser"
+description = "Sustained energy beam. Effective against shields and hull at range."
+tier = 1
+size = &"C4"
+type = &"beam_laser"
+model = "res://content/weapons/beam_laser-c4/beam_laser-c4.glb"
+price = 24000
+mass = 55.6
+volume = 22.2
+fire_mode = "continuous"
+shot_power = 61.7
+shot_heat = 30.0
+default_projectile = "laser_beam-c4"

@@ -8,3 +8,5 @@ class_name DamageTypeData
 @export var vs_rock: float = 1.0
 ## Disruption of all ship systems per point of damage. Only with no shield up.
 @export var vs_systems: float = 0.0
+## Heat added to each weapon hardpoint of a ship per point of damage. Only with no shield up.
+@export var weapon_heat: float = 0.0

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cannon-omf160"
+display_name = "50mm Cannon"
+description = "Slow cannon with heavy shells."
+tier = 1
+size = &"OMF160"
+type = &"cannon"
+model = "res://content/weapons/cannon-omf160/cannon-omf160.glb"
+price = 2240
+mass = 8.89
+volume = 3.56
+magazine_size = 45
+reload_time = 2.24
+shot_heat = 8.12
+fire_mode = "automatic"
+fire_rate = 3.0
+default_projectile = "cannon_shell-omf160"
+ammo_type = "shell_50mm"

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cannon-c1"
+display_name = "600mm Cannon"
+description = "Slow cannon with heavy shells."
+tier = 1
+size = &"C1"
+type = &"cannon"
+model = "res://content/weapons/cannon-c1/cannon-c1.glb"
+price = 56000
+mass = 222.0
+volume = 88.9
+magazine_size = 9
+reload_time = 4.27
+shot_heat = 30.0
+fire_mode = "automatic"
+fire_rate = 0.6
+default_projectile = "cannon_shell-c1"
+ammo_type = "shell_600mm"

@@ -29,7 +29,7 @@ func _ready() -> void:
 		hits.append(target))
 	var seen := [null, 0.0]   # missile, highest |Y|
 	bus.missile_launched.connect(func(m: Node) -> void: seen[0] = m)
-	bus.request_spawn_guided.emit(Vector3(0, 0, -30), Vector3.ZERO, 0, projectile_id, EntityRegistry.id_of(a), Vector3.FORWARD)
+	bus.request_spawn_guided.emit(Vector3(0, 0, -30), Vector3.ZERO, 0, projectile_id, EntityRegistry.id_of(a), Vector3.FORWARD, 1.0)
 	for i in int(wait_sec * Engine.physics_ticks_per_second):
 		await get_tree().physics_frame
 		if not is_instance_valid(seen[0]):

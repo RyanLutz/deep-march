@@ -36,3 +36,8 @@ culture = "frontier"
 name_vocabulary = {"pilot": ["Hrolf", "Sigrun", "Ketil", "Yrsa", "Torvald", "Ragna", "Ulf", "Brynja"]}
 default_stance = "hostile"
 doctrines = {"warband": "draugr_raiders"}
+loadout_table = {
+"default": {"gun": 3.0, "cannon": 5.0, "pulse_laser": 1.0, "plasma": 2.0, "beam_laser": 1.0, "torpedo_tube": 1.0},
+"screen": {"gun": 4.0, "plasma": 1.0, "pulse_laser": 1.0},
+"striker": {"cannon": 5.0, "plasma": 3.0, "torpedo_tube": 2.0}
+}

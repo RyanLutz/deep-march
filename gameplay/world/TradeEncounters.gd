@@ -92,7 +92,7 @@ func ambush(ship: Ship) -> Array:
 		var a := start + i * 0.4
 		var pirate := _factory.spawn_ship(_cfg.ambush_ship_class, _cfg.ambush_variant,
 				ship.global_position + Vector3(cos(a), 0.0, sin(a)) * _cfg.ambush_distance, "pirate",
-				false, {}, "default", get_parent()) as Ship
+				false, ShipFactory.NPC_DRAW, "default", get_parent()) as Ship
 		if pirate != null:
 			pirate.add_to_group("enemies")
 			out.append(pirate)

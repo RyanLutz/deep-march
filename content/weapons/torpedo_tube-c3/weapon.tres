@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "torpedo_tube-c3"
+display_name = "Torpedo Tube"
+description = "Launches a slow, very heavy torpedo. It can be shot down."
+tier = 1
+size = &"C3"
+type = &"torpedo_tube"
+model = "res://content/weapons/torpedo_tube-c3/torpedo_tube-c3.glb"
+price = 62500
+mass = 86.8
+volume = 34.7
+fire_mode = "single"
+fire_rate = 0.224
+magazine_size = 2
+reload_time = 8.75
+shot_heat = 10.0
+default_projectile = "torpedo-c3"
+ammo_type = "torpedo_c3"

@@ -35,6 +35,7 @@ public partial class ProjectileManager : Node3D
 		public float HitPoints;       // > 0: can be shot down
 		public int ProximityFired;    // bit per proximity trigger
 		public int Depth;             // 0 = from a muzzle, +1 per `spawn` result
+		public float Scale;           // charge share of the shot, else 1
 		public ProjectileDef Def;
 		public ulong OwnerEntityId;   // owner ship net_id (EntityRegistry)
 		public string OwnerFaction;
@@ -86,6 +87,7 @@ public partial class ProjectileManager : Node3D
 		public float HitRadius;
 		public Color LookColor;
 		public float LookScale;
+		public float BeamWidth;       // instant: 0 = a line
 	}
 
 	private readonly Dictionary<string, ProjectileDef> _defs = new();
@@ -294,7 +296,7 @@ public partial class ProjectileManager : Node3D
 		int busy = _busySlot;
 		_busySlot = t.Ends ? -1 : slot;
 		_eventBus.EmitSignal("projectile_triggered", shot.Position, shot.Def.Id, t.Index,
-			(long)shot.OwnerEntityId, target, shot.Velocity, shot.Depth);
+			(long)shot.OwnerEntityId, target, shot.Velocity, shot.Depth, (double)shot.Scale);
 		_busySlot = busy;
 		return !t.Ends && _dumbPool[slot].Active;
 	}
@@ -340,7 +342,7 @@ public partial class ProjectileManager : Node3D
 
 			// A projectile in the way comes first.
 			if (proj.Def.HitsProjectiles && HitProjectile(prevPos, hitPos, true, (long)proj.OwnerEntityId,
-					proj.OwnerFaction, proj.Def.Id, 1f, slot, out var meet))
+					proj.OwnerFaction, proj.Def.Id, proj.Scale, slot, out var meet))
 			{
 				bool goesOn = Fate(proj.Def, "projectile") == "pierce";
 				Impact(slot, null, meet, -proj.Velocity.Normalized(), !goesOn);
@@ -381,7 +383,7 @@ public partial class ProjectileManager : Node3D
 		int busy = _busySlot;
 		_busySlot = ends ? -1 : slot;
 		_eventBus.EmitSignal("projectile_impact", hitPos, shot.Def.Id, (long)shot.OwnerEntityId, target,
-			normal, shot.Velocity, 1.0, shot.Depth);
+			normal, shot.Velocity, (double)shot.Scale, shot.Depth);
 		_busySlot = busy;
 	}
 
@@ -392,7 +394,7 @@ public partial class ProjectileManager : Node3D
 		n = n.LengthSquared() < 0.0001f ? -shot.Velocity.Normalized() : n.Normalized();
 		if (n.Dot(shot.Velocity) > 0f)
 			n = -n;
-		int slot = Spawn(at + n * 0.05f, shot.Velocity.Bounce(n), shot.Depth, shot.Def, (long)shot.OwnerEntityId);
+		int slot = Spawn(at + n * 0.05f, shot.Velocity.Bounce(n), shot.Depth, shot.Def, (long)shot.OwnerEntityId, shot.Scale);
 		if (slot < 0)
 			return;
 		_dumbPool[slot].Age = shot.Age;
@@ -448,6 +450,44 @@ public partial class ProjectileManager : Node3D
 				found.Add(n);
 		return found;
 	}
+
+	/// For the arc pool: every body, not in `exclude`, that a line of `radius` metres half width through `points` touches,
+	/// each one time: [body, rid, point on the line nearest its centre].
+	public Godot.Collections.Array BodiesOnLine(Vector3[] points, float radius, Godot.Collections.Array<Rid> exclude)
+	{
+		var found = new Godot.Collections.Array();
+		var seen = new Godot.Collections.Array<Rid>(exclude);
+		var space = GetWorld3D().DirectSpaceState;
+		var box = new Aabb(points[0], Vector3.Zero);
+		foreach (var p in points)
+			box = box.Expand(p);
+		_nearShape.Radius = box.Size.Length() * 0.5f + radius;   // most ticks nothing is near: one query
+		var near = new PhysicsShapeQueryParameters3D { Shape = _nearShape, Exclude = seen, Transform = new Transform3D(Basis.Identity, box.GetCenter()) };
+		if (space.IntersectShape(near, 1).Count == 0)
+			return found;
+		for (int i = 0; i + 1 < points.Length; i++)
+		{
+			var along = points[i + 1] - points[i];
+			float length = along.Length();
+			_lineShape.Radius = radius;
+			_lineShape.Height = length + radius * 2f;
+			var y = length > 0.001f ? along / length : Vector3.Right;
+			var query = new PhysicsShapeQueryParameters3D { Shape = _lineShape, Exclude = seen,
+				Transform = new Transform3D(new Basis(y.Cross(Vector3.Up), y, Vector3.Up).Orthonormalized(), points[i] + along * 0.5f) };
+			foreach (var r in space.IntersectShape(query))
+			{
+				var rid = r["rid"].AsRid();
+				if (seen.Contains(rid) || r["collider"].AsGodotObject() is not Node3D body)
+					continue;
+				seen.Add(rid);
+				found.Add(new Godot.Collections.Array { body, rid,
+					Geometry3D.GetClosestPointToSegment(body.GlobalPosition * new Vector3(1f, 0f, 1f), points[i], points[i + 1]) });
+			}
+		}
+		return found;
+	}
+
+	private readonly CapsuleShape3D _lineShape = new();
 
 	/// For the missile pool: NearShip around a missile.
 	public Node ShipNearMissile(Vector3 at, float radius, string faction, Rid launcher) =>
@@ -520,8 +560,8 @@ public partial class ProjectileManager : Node3D
 	}
 
 	/// For the missile pool: null or the meeting point.
-	public Variant MissileHitsProjectile(Vector3 from, Vector3 to, long ownerId, string faction, string attackerId) =>
-		HitProjectile(from, to, true, ownerId, faction, attackerId, 1f, -1, out var at) ? at : default(Variant);
+	public Variant MissileHitsProjectile(Vector3 from, Vector3 to, long ownerId, string faction, string attackerId, float scale) =>
+		HitProjectile(from, to, true, ownerId, faction, attackerId, scale, -1, out var at) ? at : default(Variant);
 
 	/// For the missile pool: a shootable projectile within `radius` of the segment.
 	public bool ProjectileNear(Vector3 from, Vector3 to, long ownerId, string faction, float radius) =>
@@ -575,7 +615,6 @@ public partial class ProjectileManager : Node3D
 			var endPoint = req.Origin + req.Direction * req.Range;
 			endPoint = new Vector3(endPoint.X, 0f, endPoint.Z);
 
-			var query = PhysicsRayQueryParameters3D.Create(req.Origin, endPoint);
 			var exclude = new Godot.Collections.Array<Rid>();
 			if (req.OwnerRid.IsValid)
 				exclude.Add(req.OwnerRid);
@@ -584,8 +623,7 @@ public partial class ProjectileManager : Node3D
 			bool hit = false;
 			for (int n = 0; n < MaxPierce; n++)
 			{
-				query.Exclude = exclude;
-				var result = spaceState.IntersectRay(query);
+				var result = BeamHit(spaceState, req, endPoint, exclude);
 				bool body = result.ContainsKey("collider");
 				var hitPos = body ? result["position"].AsVector3() : endPoint;
 				hitPos = new Vector3(hitPos.X, 0f, hitPos.Z);
@@ -609,7 +647,8 @@ public partial class ProjectileManager : Node3D
 					EmitBeamImpact(req, collider, hitPos, result["normal"].AsVector3());
 				if (fate != "pierce")
 				{
-					beamEnd = hitPos;
+					// A wide beam can touch beside its line: the drawn end stays on the line.
+					beamEnd = req.Origin + req.Direction * (hitPos - req.Origin).Dot(req.Direction);
 					break;
 				}
 				exclude.Add(result["rid"].AsRid());
@@ -624,6 +663,31 @@ public partial class ProjectileManager : Node3D
 		_hitscanQueue.Clear();
 	}
 
+	/// The first body on the beam as a ray result {position, normal, collider, rid}, or empty. `beam_width`: a sphere cast.
+	private Godot.Collections.Dictionary BeamHit(PhysicsDirectSpaceState3D space, HitscanRequest req, Vector3 end,
+		Godot.Collections.Array<Rid> exclude)
+	{
+		float radius = req.Def.BeamWidth * 0.5f;
+		if (radius <= 0f)
+		{
+			var ray = PhysicsRayQueryParameters3D.Create(req.Origin, end);
+			ray.Exclude = exclude;
+			return space.IntersectRay(ray);
+		}
+		_nearShape.Radius = radius;
+		var query = new PhysicsShapeQueryParameters3D { Shape = _nearShape, Exclude = exclude,
+			Transform = new Transform3D(Basis.Identity, req.Origin), Motion = req.Direction * Mathf.Max(req.Range - radius, 0f) };
+		var cast = space.CastMotion(query);
+		if (cast.Length < 2 || cast[1] >= 1f)
+			return new Godot.Collections.Dictionary();
+		query.Transform = new Transform3D(Basis.Identity, req.Origin + query.Motion * cast[1]);
+		var rest = space.GetRestInfo(query);
+		if (!rest.ContainsKey("rid"))
+			return new Godot.Collections.Dictionary();
+		return new Godot.Collections.Dictionary { ["position"] = rest["point"], ["normal"] = rest["normal"],
+			["rid"] = rest["rid"], ["collider"] = InstanceFromId(rest["collider_id"].AsUInt64()) };
+	}
+
 	private void EmitBeamImpact(HitscanRequest req, Node target, Vector3 at, Vector3 normal) =>
 		_eventBus.EmitSignal("projectile_impact", at, req.Def.Id, (long)req.OwnerEntityId, target,
 			normal, req.Direction, (double)req.Scale, req.Depth);
@@ -631,15 +695,15 @@ public partial class ProjectileManager : Node3D
 	// ── Signal handlers ─────────────────────────────────────────────────
 
 	private void OnRequestSpawnDumb(Vector3 position, Vector3 velocity,
-		int depth, string projectileId, long ownerId)
+		int depth, string projectileId, long ownerId, double scale)
 	{
 		var def = GetDef(projectileId);
 		if (def != null)
-			Spawn(position, velocity, depth, def, ownerId);
+			Spawn(position, velocity, depth, def, ownerId, (float)scale);
 	}
 
 	/// Puts a new shot in a free slot. Returns the slot, or -1.
-	private int Spawn(Vector3 position, Vector3 velocity, int depth, ProjectileDef def, long ownerId)
+	private int Spawn(Vector3 position, Vector3 velocity, int depth, ProjectileDef def, long ownerId, float scale)
 	{
 		// Find an inactive slot
 		for (int i = 0; i < _dumbPool.Length; i++)
@@ -658,6 +722,7 @@ public partial class ProjectileManager : Node3D
 			proj.HitPoints = def.HitPoints;
 			proj.ProximityFired = 0;
 			proj.Depth = depth;
+			proj.Scale = scale;
 			proj.Def = def;
 			proj.OwnerEntityId = (ulong)ownerId;
 			var owner = ResolveOwner(ownerId);
@@ -745,6 +810,7 @@ public partial class ProjectileManager : Node3D
 			HitRadius = res.Get("hit_radius").AsSingle(),
 			LookColor = res.Get("look_color").AsColor(),
 			LookScale = res.Get("look_scale").AsSingle(),
+			BeamWidth = res.Get("beam_width").AsSingle(),
 		};
 		var triggers = res.Get("triggers").AsGodotArray();
 		for (int i = 0; i < triggers.Count; i++)

@@ -21,7 +21,7 @@ class Shot:
 	var owner_id: int
 	var target: Node = null
 	var surface: StringName = &""   # "" = nothing was hit
-	var scale := 1.0        # share of one hit: 1, or the physics tick of a continuous beam
+	var scale := 1.0        # share of one hit: the charge share, times the physics tick of a continuous beam
 	var depth := 0
 
 
@@ -57,11 +57,12 @@ func _on_projectile_impact(position: Vector3, projectile_id: String, owner_id: i
 
 ## A time, distance, interval, proximity or destroyed trigger. `target`: the ship that is near, or null.
 func _on_projectile_triggered(position: Vector3, projectile_id: String, trigger: int, owner_id: int, target: Node,
-		velocity: Vector3, depth: int) -> void:
+		velocity: Vector3, depth: int, scale := 1.0) -> void:
 	var shot := _shot(position, projectile_id, owner_id, velocity, depth)
 	if shot.def == null:
 		return
 	shot.target = target
+	shot.scale = scale
 	PerformanceMonitor.begin("HitDetection.component_resolve")
 	_run(shot, shot.def.triggers[trigger])
 	PerformanceMonitor.end("HitDetection.component_resolve")
@@ -121,7 +122,7 @@ func _typed_damage(target: Node, raw: float, damage_type: String, part: StringNa
 		_apply(target, raw, 1.0, 1.0, part, local, owner_id, false, 0.0, false)
 		return
 	var vs_body := dt.vs_rock if SurfaceData.of(target) == &"rock" else dt.vs_hull
-	_apply(target, raw, dt.vs_shields, vs_body, part, local, owner_id, false, raw * dt.vs_systems, false)
+	_apply(target, raw, dt.vs_shields, vs_body, part, local, owner_id, false, raw * dt.vs_systems, false, raw * dt.weapon_heat)
 
 
 ## Every object in the radius takes the full amount, also the launcher.
@@ -155,7 +156,8 @@ func _spawn(shot: Shot, r: ProjectileResult) -> void:
 	var step := deg_to_rad(r.spread) / (r.count if r.spread >= 360.0 else maxi(r.count - 1, 1))
 	for i in r.count:
 		var angle := 0.0 if r.count == 1 else i * step - deg_to_rad(r.spread) * 0.5
-		launch(_event_bus, def, from, forward.rotated(Vector3.UP, angle), base, shot.owner_id, shot.depth + 1, "", 1.0)
+		launch(_event_bus, def, from, forward.rotated(Vector3.UP, angle), base, shot.owner_id, shot.depth + 1, "",
+				1.0 if shot.def.movement == "instant" else shot.scale)   # the scale of a beam can be its tick
 
 
 ## Starts one projectile of any movement. `velocity`: of the ship or the parent projectile. Returns the start
@@ -168,9 +170,11 @@ static func launch(bus: LocationEventBus, def: ProjectileDefinition, from: Vecto
 			bus.request_fire_hitscan.emit(Vector3(from.x, 0.0, from.z), direction, def.range, def.id, owner_id, hardpoint_id, scale, depth)
 		"coast":
 			start = direction * def.launch_speed + start
-			bus.request_spawn_dumb.emit(from, start, depth, def.id, owner_id)
+			bus.request_spawn_dumb.emit(from, start, depth, def.id, owner_id, scale)
 		"thrust":
-			bus.request_spawn_guided.emit(from, start, depth, def.id, owner_id, direction)
+			bus.request_spawn_guided.emit(from, start, depth, def.id, owner_id, direction, scale)
+		"arc":
+			bus.request_spawn_arc.emit(from, start, depth, def.id, owner_id, direction, scale)
 	return start
 
 
@@ -207,7 +211,7 @@ func _push(shot: Shot) -> void:
 # ponytail: a record, not a body: nothing draws it and it cannot be shot down; make it a node when a swarm needs that.
 func _attach(shot: Shot) -> void:
 	_attached.append({"def": shot.def, "target": shot.target, "at": (shot.target as Node3D).to_local(shot.at),
-		"owner_id": shot.owner_id, "depth": shot.depth, "age": 0.0})
+		"owner_id": shot.owner_id, "depth": shot.depth, "scale": shot.scale, "age": 0.0})
 
 
 func _physics_process(delta: float) -> void:
@@ -235,6 +239,7 @@ func _physics_process(delta: float) -> void:
 			shot.surface = SurfaceData.of(target)
 			shot.owner_id = a["owner_id"]
 			shot.depth = a["depth"]
+			shot.scale = a["scale"]
 			_run(shot, t)
 			if t.has_result("end"):
 				_attached.remove_at(i)
@@ -279,7 +284,7 @@ func _on_ship_collided(ship: Node, _other: Node, part: StringName, closing_mps: 
 ## The one damage path (phase-damage_resolution.md §One damage path): shield, part armor and HP, hull,
 ## ship_damaged, ship_destroyed. `always_report`: emit ship_damaged also when nothing was taken (hazards).
 func _apply(target: Node, raw: float, vs_shields: float, vs_hull: float, part: StringName, hit_local: Vector3,
-		owner_id: int, bypass_shields: bool, disruption: float, always_report: bool) -> void:
+		owner_id: int, bypass_shields: bool, disruption: float, always_report: bool, weapon_heat := 0.0) -> void:
 	if target == null or not is_instance_valid(target) or target.is_queued_for_deletion():
 		return
 	var shield_hp := _shield_of(target)
@@ -313,6 +318,8 @@ func _apply(target: Node, raw: float, vs_shields: float, vs_hull: float, part: S
 	if disrupts:
 		(target as Ship).disrupt_all(disruption * (target as Ship).disruption_scale())
 		(target as Ship).time_since_last_hit = 0.0
+	if weapon_heat > 0.0 and shield_hp <= 0.0 and target is Ship:
+		(target as Ship).heat_weapons(weapon_heat * (target as Ship).disruption_scale())
 	if (taken > 0.0 or disrupts or always_report) and _event_bus:   # a disrupting hit is an attack, also with amount 0
 		_event_bus.ship_damaged.emit(target, attacker, taken)
 

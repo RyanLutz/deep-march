@@ -192,10 +192,11 @@ func _spawn(r: Dictionary, inst: LocationInstance) -> void:
 		var e: Dictionary = r.ships[i]
 		var to := goals[0] - entry
 		var ship := _factory.spawn_ship(e.ship_class, e.variant, entry + side * config.arrival_spacing_m * i,
-			r.faction, false, {}, doctrine.raid_ai_profile, inst, 0, false, atan2(-to.x, -to.z)) as Ship
+			r.faction, false, e.get("loadout", ShipFactory.NPC_DRAW), doctrine.raid_ai_profile, inst, 0, false, atan2(-to.x, -to.z)) as Ship
 		if ship == null:
 			continue
 		ship.pilot = e["pilot"]   # shared, so a change (commander) stays in the record
+		e["loadout"] = ship.npc_loadout
 		var ai := ship.get_node("AIController") as AIController
 		ai.route.assign(goals)
 		ai.route_dwell.assign(goals.map(func(_g: Vector3) -> float: return 0.0))

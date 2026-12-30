@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "damage"
+amount = 60.0
+damage_type = "emp"
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "damage"
+amount = 60.0
+damage_type = "heat"
+
+[sub_resource type="Resource" id="t0_r2"]
+script = ExtResource("r")
+kind = "effect"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1"), SubResource("t0_r2")])
+
+[sub_resource type="Resource" id="t1_r0"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("t")
+condition = "time"
+value = 1.2
+results = Array[ExtResource("r")]([SubResource("t1_r0")])
+
+[resource]
+script = ExtResource("d")
+id = "solar_flare-omf250"
+display_name = "Solar Flare Shot"
+description = "Casts an arc of plasma that drains shields and disrupts systems. Short range."
+faction = "sol"
+tier = 1
+movement = "arc"
+launch_speed = 396.0
+range = 162.0
+arc_end_speed = 119.0
+arc_degrees = 75.0
+arc_drag = 2.0
+arc_thickness = 7.0
+arc_thickness_end = 24.0
+arc_fade_start = 0.35
+arc_segments = 24
+look_color = Color(1, 0.6, 0.15, 0.85)
+muzzle_flash = {
+"color": Color(1, 0.7, 0.25, 1),
+"id": "muzzle_plasma_burst",
+"scale": 1.2
+}
+triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cannon-c3"
+display_name = "300mm Cannon"
+description = "Slow cannon with heavy shells."
+tier = 1
+size = &"C3"
+type = &"cannon"
+model = "res://content/weapons/cannon-c3/cannon-c3.glb"
+price = 21880
+mass = 86.8
+volume = 34.7
+magazine_size = 14
+reload_time = 3.54
+shot_heat = 30.0
+fire_mode = "automatic"
+fire_rate = 0.96
+default_projectile = "cannon_shell-c3"
+ammo_type = "shell_300mm"

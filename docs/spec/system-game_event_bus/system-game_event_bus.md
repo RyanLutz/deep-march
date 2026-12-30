@@ -73,6 +73,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `projectile_triggered` | I | Server only (DamageResolver) |
 | `missile_launched` | I | Server only (SnapshotServer) |
 | `projectile_loaded` | I+M | Replica WeaponComponent |
+| `weapon_charge_changed` | I+M | Replica WeaponComponent |
 | `ship_destroyed` | I+M | |
 | `weapon_fired` | I+M | Reserved listener (Audio). Client projectile visuals use the fire events (`request_spawn_*`, `hitscan_resolved`, `system-netcode.md`) |
 | `hardpoint_state_changed` | I+M | Reserved: hardpoint damage not built (todo, D-4) |
@@ -94,6 +95,7 @@ but no emitter or no listener yet (kept for a planned feature; do not delete).
 | `request_fire_hitscan` | I | |
 | `hitscan_resolved` | I | |
 | `request_spawn_guided` | I | |
+| `request_spawn_arc` | I | |
 | `ship_spawned` | I+M | |
 | `shield_depleted` | I+M | Reserved: no listener |
 | `hull_critical` | I+M | Reserved: no listener |
@@ -227,9 +229,10 @@ Argument contracts for these signals are in `system-locations/system-warp_transi
 |---|---|---|---|
 | `projectile_hit` | `position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String` | DamageResolver (`effect` result) | EffectsService |
 | `projectile_impact` | `position: Vector3, projectile_id: String, owner_id: int, target: Node, normal: Vector3, velocity: Vector3, scale: float, depth: int` | ProjectileManager, GuidedProjectilePool | DamageResolver, TetherService (hooks) |
-| `projectile_triggered` | `position: Vector3, projectile_id: String, trigger: int, owner_id: int, target: Node, velocity: Vector3, depth: int` | ProjectileManager, GuidedProjectilePool | DamageResolver |
+| `projectile_triggered` | `position: Vector3, projectile_id: String, trigger: int, owner_id: int, target: Node, velocity: Vector3, depth: int, scale: float` | ProjectileManager, GuidedProjectilePool | DamageResolver |
 | `missile_launched` | `missile: Node` | GuidedProjectilePool | SnapshotServer |
 | `projectile_loaded` | `ship: Node, hardpoint_id: String, projectile_id: String` | WeaponComponent (server) | WeaponComponent (replica) |
+| `weapon_charge_changed` | `ship: Node, hardpoint_id: String, charging: bool` | WeaponComponent (server) | WeaponComponent (replica) |
 | `ship_destroyed` | `ship: Node, position: Vector3, faction: String` | DamageResolver (hull 0), LocationBoundary (loss beyond the edge) | EffectsService, SelectionState, Session (fleet layer: EscortQueue, StanceController), future: Audio |
 | `weapon_fired` | `ship: Node, weapon_id: String, position: Vector3` | WeaponComponent | Reserved: future Audio |
 | `hardpoint_state_changed` | `ship: Node, hardpoint_id: String, new_state: String` | HardpointComponent (not emitted in play: hardpoint damage not built, todo) | Future: Ship (capability update), UI |
@@ -259,10 +262,11 @@ receiver directly. The receiver owns the behavior; the sender owns the trigger.
 
 | Signal | Args | Emitted By | Listened By |
 |---|---|---|---|
-| `request_spawn_dumb` | `position: Vector3, velocity: Vector3, depth: int, projectile_id: String, owner_id: int` | DamageResolver.launch (WeaponComponent, `spawn` result) | ProjectileManager, SnapshotServer (fire event) |
+| `request_spawn_dumb` | `position: Vector3, velocity: Vector3, depth: int, projectile_id: String, owner_id: int, scale: float` | DamageResolver.launch (WeaponComponent, `spawn` result) | ProjectileManager, SnapshotServer (fire event) |
 | `request_fire_hitscan` | `origin: Vector3, direction: Vector3, range_val: float, projectile_id: String, owner_id: int, hardpoint_id: String, scale: float, depth: int` | DamageResolver.launch | ProjectileManager |
 | `hitscan_resolved` | `origin: Vector3, end: Vector3, hit: bool, projectile_id: String, owner_id: int, hardpoint_id: String, scale: float` | ProjectileManager | WeaponComponent (beam visual), TetherService (cable cut), SnapshotServer (fire event) |
-| `request_spawn_guided` | `position: Vector3, ship_velocity: Vector3, depth: int, projectile_id: String, owner_id: int, heading: Vector3` | DamageResolver.launch | GuidedProjectilePool, SnapshotServer (fire event: flash only) |
+| `request_spawn_guided` | `position: Vector3, ship_velocity: Vector3, depth: int, projectile_id: String, owner_id: int, heading: Vector3, scale: float` | DamageResolver.launch | GuidedProjectilePool, SnapshotServer (fire event: flash only) |
+| `request_spawn_arc` | `position: Vector3, ship_velocity: Vector3, depth: int, projectile_id: String, owner_id: int, heading: Vector3, scale: float` | DamageResolver.launch | ArcProjectilePool, SnapshotServer (fire event) |
 
 On a client, `SnapshotServer` fire events re-emit `request_spawn_*` / `hitscan_resolved`
 in the replica instance for visuals only (`system-netcode.md`).

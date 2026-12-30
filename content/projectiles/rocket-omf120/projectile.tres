@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "explode"
+amount = 30.0
+damage_type = "missile"
+radius = 8.0
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "effect"
+effect = "explosion"
+effect_scale = 0.2
+
+[sub_resource type="Resource" id="t0_r2"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1"), SubResource("t0_r2")])
+
+[sub_resource type="Resource" id="t1_r0"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("t")
+condition = "time"
+value = 1.3
+results = Array[ExtResource("r")]([SubResource("t1_r0")])
+
+[resource]
+script = ExtResource("d")
+id = "rocket-omf120"
+display_name = "Rocket Pod Round"
+description = "Fires a barrage of unguided rockets."
+tier = 1
+ammo_type = "rocket_omf120"
+movement = "coast"
+launch_speed = 500.0
+range = 500.0
+uses_ammo = true
+volume = 0.02
+price = 5
+muzzle_flash = {
+"color": Color(1, 0.6, 0.2, 1),
+"id": "muzzle_missile_launch",
+"scale": 0.8
+}
+trail = {
+"color": Color(1, 0.6, 0.2, 0.6),
+"id": "trail_missile_exhaust",
+"scale": 0.8
+}
+triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])

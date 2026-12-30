@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 ship_class = "steppe_warlord"
+faction = "steppe_horde"
 display_name = "Warlord"
 class_type = "corvette"
 size_class = &"corvette"

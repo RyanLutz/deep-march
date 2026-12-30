@@ -101,3 +101,15 @@ Expected format: `<class_id> <class_type>`
 - Hardpoint IDs in `hardpoint_types` and `default_loadout.fire_groups` must match the `HardpointEmpty_{id}_{size}` naming convention baked into the GLB by the artist.
 - Do not add fields that are not in the schema. ContentRegistry ignores unknown fields silently, making debugging harder.
 - All stat values are placeholders until playtesting. Mark them `// TUNE`.
+
+## Last step: make the ship appear (always)
+
+The ship data is `content/ships/<class_id>/ship.tres` (the JSON schema above is old). A new ship needs:
+
+1. `faction`: a `data/factions/` id. That faction needs a `loadout_table` (system-weapon_data.md "Faction loadout tables").
+2. `roles`: for example `screen`, `striker`, `escorted`.
+3. `size_class`: one of `StationConfig.ship_size_order`.
+4. An entry in a spawn list, for example `content/traffic_types/<id>/traffic_type.tres` (`ships`). Ask the user which list.
+
+Then run `test/ShipSpawnDataCheck.tscn` headless. It must show no FAIL line for the new ship.
+

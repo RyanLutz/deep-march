@@ -15,6 +15,7 @@ var owner_id := 0            # net_id of the launching ship
 var faction := ""            # of the launching ship at launch
 var hit_points := 0.0        # 0: cannot be shot down
 var depth := 0               # 0 = from a muzzle, +1 per `spawn` result
+var scale_by := 1.0          # charge share of the shot
 var replica := false
 var age := 0.0
 var travelled := 0.0

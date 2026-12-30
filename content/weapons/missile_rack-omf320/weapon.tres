@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "missile_rack-omf320"
+display_name = "Missile Rack"
+description = "Launches fast guided missiles."
+tier = 1
+size = &"OMF320"
+type = &"missile_rack"
+model = "res://content/weapons/missile_rack-omf320/missile_rack-omf320.glb"
+price = 15360
+mass = 35.6
+volume = 14.2
+fire_mode = "single"
+fire_rate = 0.612
+magazine_size = 6
+reload_time = 5.92
+shot_heat = 10.0
+default_projectile = "missile-omf320"
+ammo_type = "missile_omf320"

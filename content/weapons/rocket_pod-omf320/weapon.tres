@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "rocket_pod-omf320"
+display_name = "Rocket Pod"
+description = "Fires a barrage of unguided rockets."
+tier = 1
+size = &"OMF320"
+type = &"rocket_pod"
+model = "res://content/weapons/rocket_pod-omf320/rocket_pod-omf320.glb"
+price = 7680
+mass = 35.6
+volume = 14.2
+fire_mode = "burst"
+fire_rate = 0.4
+burst_count = 11
+burst_interval = 0.08
+spread = 6.0
+spread_max = 6.0
+magazine_size = 33
+reload_time = 4.44
+shot_heat = 1.0
+default_projectile = "rocket-omf320"
+ammo_type = "rocket_omf320"

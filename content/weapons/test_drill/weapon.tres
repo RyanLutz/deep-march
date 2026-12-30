@@ -9,6 +9,7 @@ display_name = "Test Drill"
 description = "TEST DATA. Mining beam of tier 2."
 model = "res://content/weapons/mining_beam-small/mining_beam-small.glb"
 size = &"OMF120"
+type = &"mining_beam"
 fire_mode = "continuous"
 shot_power = 4.0
 shot_heat = 8.0

@@ -7,6 +7,7 @@ extends Node
 # ─── Client mirror of the shown instance (re-emitted by InstanceRelay) ────────
 signal projectile_hit(position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String) # [I+M]
 signal projectile_loaded(ship: Node, hardpoint_id: String, projectile_id: String) # [I+M]
+signal weapon_charge_changed(ship: Node, hardpoint_id: String, charging: bool)     # [I+M]
 signal ship_destroyed(ship: Node, position: Vector3, faction: String)             # [I+M]
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
 signal hardpoint_state_changed(ship: Node, hardpoint_id: String, new_state: String) # [I+M]

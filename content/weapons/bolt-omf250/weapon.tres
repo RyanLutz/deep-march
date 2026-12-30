@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bolt-omf250"
+display_name = "Bolt Shooter"
+description = "Fires energy bolts. Needs no ammunition."
+tier = 1
+size = &"OMF250"
+type = &"bolt"
+model = "res://content/weapons/bolt-omf250/bolt-omf250.glb"
+price = 6250
+mass = 21.7
+volume = 8.68
+fire_rate = 2.41
+shot_power = 10.4
+shot_heat = 11.5
+default_projectile = "energy_bolt-omf250"

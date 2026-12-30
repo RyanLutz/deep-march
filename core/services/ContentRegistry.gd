@@ -6,6 +6,7 @@ extends Node
 
 var ships: Dictionary = {}       # id -> ShipDefinition
 var weapons: Dictionary = {}     # id -> WeaponDefinition
+var weapon_types: Dictionary = {} # id -> WeaponTypeDefinition
 var projectiles: Dictionary = {} # id -> ProjectileDefinition (system-projectile_data.md)
 var modules: Dictionary = {}     # id -> ModuleDefinition
 var cores: Dictionary = {}       # id -> CoreDefinition (system-loadout.md §5)
@@ -42,6 +43,7 @@ func _ready() -> void:
 
 	_scan_content_directory("res://content/ships", ships, "ship.tres")
 	_scan_content_directory("res://content/weapons", weapons, "weapon.tres")
+	_scan_content_directory("res://content/weapon_types", weapon_types, "type.tres")
 	_scan_content_directory("res://content/projectiles", projectiles, "projectile.tres")
 	_scan_content_directory("res://content/modules", modules, "module.tres")
 	_scan_content_directory("res://content/cores", cores, "core.tres")
@@ -137,6 +139,11 @@ func _check_weapons() -> void:
 		var w: WeaponDefinition = weapons[id]
 		if w.id != id:
 			push_error("ContentRegistry: weapon '%s': id is '%s'" % [id, w.id])
+		var t := get_weapon_type(w.type)
+		if t == null:
+			push_error("ContentRegistry: weapon '%s': unknown type '%s'" % [id, w.type])
+		elif not w.test_data and w.ammo_type != "" and (t.ammo_class == "" or not w.ammo_type.begins_with(t.ammo_class + "_")):
+			push_error("ContentRegistry: weapon '%s': ammo_type '%s' is not of class '%s'" % [id, w.ammo_type, t.ammo_class])
 		if not projectiles.has(w.default_projectile):
 			push_error("ContentRegistry: weapon '%s': unknown default projectile '%s'" % [id, w.default_projectile])
 
@@ -198,6 +205,10 @@ func get_ship(id: String) -> ShipDefinition:
 
 func get_weapon(id: String) -> WeaponDefinition:
 	return weapons.get(id, null)
+
+
+func get_weapon_type(id: StringName) -> WeaponTypeDefinition:
+	return weapon_types.get(String(id), null)
 
 
 func get_projectile(id: String) -> ProjectileDefinition:

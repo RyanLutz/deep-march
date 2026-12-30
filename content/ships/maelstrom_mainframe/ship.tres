@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 ship_class = "maelstrom_mainframe"
+faction = "maelstrom_syndicate"
 display_name = "Mainframe"
 class_type = "frigate"
 size_class = &"frigate"

@@ -21,6 +21,9 @@ class_name FactionData
 ## Station ids of this faction's hideout layouts, one picked per location; empty = generated from
 ## its kit (system-pirates.md).
 @export var hideout_stations: Array[StringName] = []
+## Weapons of its AI ships: "default" or a ship role -> {weapon type: weight} (system-weapon_data.md
+## "Faction loadout tables"). Empty: the default loadout of the class.
+@export var loadout_table: Dictionary = {}
 
 
 static func has_black_market(faction_id: String) -> bool:

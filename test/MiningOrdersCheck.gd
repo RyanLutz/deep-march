@@ -5,7 +5,7 @@ extends Node
 ## Godot --headless --path . --fixed-fps 60 res://test/MiningOrdersCheck.tscn
 
 const BEAM := "mining_beam-small"
-const HP := "turret_hull_A01_1_hp_1"
+const HP := "spine_full"
 
 var _fail: int = 0
 var _status: Array = []   # [ship id, status, units]
@@ -33,8 +33,9 @@ func _ready() -> void:
 
 	var factory := ShipFactory.new()
 	add_child(factory)
-	_shuttle = factory.spawn_ship("civic_shuttle", "civic_shuttle_a", Vector3(5000, 0, 700), rec.faction, true,
+	_shuttle = factory.spawn_ship("civic_roadster", "civic_roadster_a", Vector3(5000, 0, 700), rec.faction, true,
 			{"weapons": {HP: BEAM}, "fire_groups": {HP: [1]}}, "default", _inst) as Ship
+	_shuttle.cargo_volume = 40.0   # the roadster has a turret for the beam, but a small hold
 	_atlas = factory.spawn_ship("civic_atlas", "civic_atlas_a", Vector3(4400, 0, 1100), rec.faction, false, {}, "fleet_default", _inst) as Ship
 	_atlas.owner_peer = rec.peer_id
 	_atlas.add_to_group("player_fleet")

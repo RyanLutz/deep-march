@@ -349,7 +349,10 @@ func _save_shots(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	_scripted = true
 	var setups: Array = [["autocannon-small", "hull", "still", 200.0, 1], ["beam_laser-small", "shield", "circle", 400.0, 1],
-			["test_missile_launcher", "hull", "line", 400.0, 3], ["test_shotgun", "rock", "still", 200.0, 5]]
+			["test_missile_launcher", "hull", "line", 400.0, 3], ["test_shotgun", "rock", "still", 200.0, 5],
+			["fusion_beam-omf320", "hull", "still", 200.0, 1, 110], ["fusion_beam-omf320", "hull", "still", 200.0, 1, 160],
+			["solar_flare-omf250", "shield", "still", 150.0, 1, 12], ["solar_flare-omf250", "shield", "still", 150.0, 1, 30],
+			["solar_flare-omf250", "shield", "still", 150.0, 1, 50]]   # the last value: ticks before the picture
 	for s: Array in setups:
 		_weapon = s[0]
 		_projectile = ""
@@ -358,11 +361,12 @@ func _save_shots(dir: String) -> void:
 		_cfg.target.distance_m = s[3]
 		_cfg.target.count = s[4]
 		await _rebuild()
+		var ticks: int = s[5] if s.size() > 5 else 100
 		_rig.trigger = true
-		for i in 100:
+		for i in ticks:
 			await get_tree().physics_frame
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(dir.path_join("weapon_lab_%s.png" % s[0]))
+		get_viewport().get_texture().get_image().save_png(dir.path_join("weapon_lab_%s_%d.png" % [s[0], ticks]))
 		print("[WeaponLab] saved %s: shots %d hits %d damage %.1f" % [s[0], _rig.shots, _rig.hits, _rig.damage])
 	# A panel edit and Reset: the next shots use the values.
 	_weapon = "autocannon-small"

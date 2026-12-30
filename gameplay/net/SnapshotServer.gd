@@ -10,7 +10,7 @@ class_name SnapshotServer
 
 ## Arguments 0 = position, 2 = spawn depth (not in hitscan_resolved) and 4 = owner_id are read by index.
 ## request_spawn_guided: for the flash only, the missile is replicated as a body (client_spawn).
-const FIRE: Array[StringName] = [&"request_spawn_dumb", &"request_spawn_guided", &"hitscan_resolved"]
+const FIRE: Array[StringName] = [&"request_spawn_dumb", &"request_spawn_guided", &"request_spawn_arc", &"hitscan_resolved"]
 
 const HEADER := 6        # u32 server time ms, u16 count
 const ENTRY := 24        # see _write_entry
@@ -124,7 +124,7 @@ func _send_spawn(rec: PlayerRecord, e: Node, kind: StringName) -> void:
 		var owner := Session.record_of_ship(id)
 		d.merge({ "class": s.class_id, "variant": s.variant_id, "faction": s.faction,
 			"player": s.is_player, "owner": s.owner_peer,
-			"loadout": owner.loadout if owner and s.is_player else {},
+			"loadout": owner.loadout if owner and s.is_player else s.npc_loadout,
 			"enemy": s.is_in_group("enemies"), "fleet": s.is_in_group("player_fleet") })
 	elif kind == &"missile":
 		d.merge({"projectile": (e as Missile).projectile_id, "height": (e as Missile).muzzle_height})

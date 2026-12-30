@@ -602,7 +602,7 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 					var ship := factory.spawn_ship(
 						String(entry.get("ship_class", "axum-fighter-1")),
 						String(entry.get("variant", "axum_fighter_patrol")),
-						pos, String(entry.get("faction", "pirate")), false, {},
+						pos, String(entry.get("faction", "pirate")), false, ShipFactory.NPC_DRAW,
 						String(entry.get("ai_profile", "default")), parent)
 					if ship:
 						ship.add_to_group("enemies")
@@ -634,7 +634,7 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 					var ship := factory.spawn_ship(String(pick.get("ship_class", "")),
 						String(pick.get("variant", "")),
 						at + Vector3(cos(ang), 0.0, sin(ang)) * rng.randf() * radius,
-						String(entry.get("faction", "")), false, {},
+						String(entry.get("faction", "")), false, ShipFactory.NPC_DRAW,
 						String(entry.get("ai_profile", "default")), parent)
 					if ship == null:
 						continue

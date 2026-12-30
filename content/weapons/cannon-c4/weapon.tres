@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cannon-c4"
+display_name = "200mm Cannon"
+description = "Slow cannon with heavy shells."
+tier = 1
+size = &"C4"
+type = &"cannon"
+model = "res://content/weapons/cannon-c4/cannon-c4.glb"
+price = 14000
+mass = 55.6
+volume = 22.2
+magazine_size = 18
+reload_time = 3.24
+shot_heat = 26.7
+fire_mode = "automatic"
+fire_rate = 1.2
+default_projectile = "cannon_shell-c4"
+ammo_type = "shell_200mm"

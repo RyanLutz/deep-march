@@ -38,3 +38,8 @@ culture = "frontier"
 name_vocabulary = {"pilot": ["Black Morrow", "Sable Quinn", "Red Anselm", "Tall Ysolde", "One-Eye Brisk", "Calico Vane", "Mad Orsino", "Silk Delacroix"]}
 default_stance = "hostile"
 doctrines = {"boarders": "corsair_fleet"}
+loadout_table = {
+"default": {"gun": 3.0, "cannon": 5.0, "pulse_laser": 1.0, "missile_rack": 1.0, "torpedo_tube": 1.0, "beam_laser": 1.0},
+"screen": {"gun": 4.0, "pulse_laser": 1.0, "rocket_pod": 1.0},
+"striker": {"cannon": 5.0, "missile_rack": 2.0, "torpedo_tube": 1.0}
+}

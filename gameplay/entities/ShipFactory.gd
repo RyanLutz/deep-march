@@ -15,6 +15,10 @@ func _ready() -> void:
 ## The loadout a ship is built with: the class default with `override` on top. An override marked
 ## "fitted" (a refit, system-loadout.md §8) is complete and replaces the default. The parts of a kit variant
 ## count as fitted, so its own hardpoints and slots keep their default items.
+## Override for a ship that the world spawns: its weapons come from the faction loadout table.
+const NPC_DRAW := {"draw": true}
+
+
 static func resolve_loadout(def: ShipDefinition, override: Dictionary, variant_id: String) -> Dictionary:
 	if override.get("fitted", false):
 		return override.duplicate(true)
@@ -74,9 +78,12 @@ func spawn_ship(
 
 	_perf.begin("ShipFactory.assemble")
 
-	# 1. Resolve loadout, then stats
+	# 1. Resolve loadout (stats after the hardpoints: a drawn loadout needs their sizes)
 	var loadout := resolve_loadout(class_data, weapon_loadout_override, variant_id)
-	var resolved_stats := _resolve_stats(class_data, variant_id, loadout)
+	if parent == null:
+		parent = get_tree().get_root()
+	var new_ai := not is_player and not replica and net_id == 0
+	var seed_value := Pilots.spawn_seed(parent) if new_ai else 0
 
 	# 2. Instantiate base scene
 	var ship_scene := preload("res://gameplay/entities/Ship.tscn")
@@ -109,6 +116,13 @@ func spawn_ship(
 
 	# 5. Discover and configure hardpoints
 	var discovered := _discover_hardpoints(ship_visual)
+	var npc_loadout := {}
+	if weapon_loadout_override.get("draw", false):
+		_draw_loadout(loadout, class_data, faction, discovered, seed_value)
+		npc_loadout = {"weapons": loadout.get("weapons", {}).duplicate(), "npc": true}
+	elif weapon_loadout_override.get("npc", false):   # rebuild or replica of a drawn ship
+		npc_loadout = weapon_loadout_override.duplicate(true)
+	var resolved_stats := _resolve_stats(class_data, variant_id, loadout)
 	_configure_hardpoints(ship, discovered, class_data, loadout)
 	_configure_turrets(ship, ship_visual)
 
@@ -138,6 +152,7 @@ func spawn_ship(
 	ship_script.faction = faction
 	ship_script.display_name = display_name
 	ship_script.is_player = is_player
+	ship_script.npc_loadout = npc_loadout
 	ship_script.set_crew_limits(resolved_stats)   # full crew (system-crew_and_boarding.md §3)
 
 	_perf.end("ShipFactory.assemble")
@@ -173,12 +188,10 @@ func spawn_ship(
 	ship.add_child(warp)
 
 	# Identity: net_id from the instance registry (system-instance_isolation.md §4).
-	if parent == null:
-		parent = get_tree().get_root()
 	ship_script.net_id = net_id
 	# A new AI ship gets its pilot; a rebuild (net_id) restores it from the record (ShipTransfer).
-	if not is_player and not replica and net_id == 0:
-		Pilots.assign(ship_script, Pilots.spawn_seed(parent))
+	if new_ai:
+		Pilots.assign(ship_script, seed_value)
 	EntityRegistry.of(parent if parent.is_inside_tree() else self).register(ship, &"ship")
 
 	parent.add_child.call_deferred(ship)
@@ -605,6 +618,30 @@ func _configure_hardpoints(ship: RigidBody3D, discovered: Array[Node3D],
 		var weapon_id: String = weapon_map.get(hp_id, "")
 		if not weapon_id.is_empty():
 			_attach_weapon(hp_node, component, weapon_id, loadout)
+
+
+## Replaces the weapons of `loadout` with a draw from the faction's table; utility pins stay.
+func _draw_loadout(loadout: Dictionary, class_data: ShipDefinition, faction: String,
+		discovered: Array[Node3D], seed_value: int) -> void:
+	var data := ContentRegistry.get_faction(faction)
+	if data == null or data.loadout_table.is_empty():
+		return
+	var pinned: Dictionary = {}
+	for hp_id: String in loadout.get("weapons", {}):
+		var weapon := ContentRegistry.get_weapon(loadout["weapons"][hp_id])
+		var type := ContentRegistry.get_weapon_type(weapon.type) if weapon != null else null
+		if type != null and type.utility:
+			pinned[hp_id] = weapon.id
+	var sizes := {}
+	for hp_node in discovered:
+		var parsed := _parse_hardpoint_name(hp_node.name)
+		if not pinned.has(parsed["id"]):
+			sizes[parsed["id"]] = parsed["size"]
+	var weapons := Fit.draw_weapons(data.loadout_table, class_data.roles, sizes, seed_value)
+	for hp_id: String in weapons:
+		loadout.get("projectiles", {}).erase(hp_id)   # chosen for the default weapon
+	weapons.merge(pinned)
+	loadout["weapons"] = weapons
 
 
 func _on_turret(node: Node) -> bool:

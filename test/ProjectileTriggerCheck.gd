@@ -1,7 +1,7 @@
 extends Node3D
 
 ## Weapon and projectile data (system-weapon_data.md, system-projectile_data.md): every trigger condition and result,
-## fire modes, charge, spread, magazine, recharge, ammunition, projectile change, guidance, shoot-down, mining tier.
+## fire modes, charge, partial charge, timed beam, arc, weapon heat, spread, magazine, recharge, ammunition, projectile change, guidance, shoot-down, mining tier.
 ## Headless (--fixed-fps 60), with the test_ files in content/. Prints [ProjectileTriggerCheck], quits 0 on PASS.
 
 const HP := "donut_hp_wing_port"
@@ -24,9 +24,9 @@ func _ready() -> void:
 	_bus = LocationEventBus.of(self)
 	_bus.projectile_impact.connect(func(p: Vector3, id: String, _o: int, t: Node, _n: Vector3, _v: Vector3, s: float, d: int) -> void:
 		_impacts.append([id, t, p, d, s]))
-	_bus.projectile_triggered.connect(func(p: Vector3, id: String, i: int, _o: int, _t: Node, _v: Vector3, _d: int) -> void:
+	_bus.projectile_triggered.connect(func(p: Vector3, id: String, i: int, _o: int, _t: Node, _v: Vector3, _d: int, _s: float) -> void:
 		_triggered.append([id, i, p]))
-	_bus.request_spawn_dumb.connect(func(_p: Vector3, v: Vector3, d: int, id: String, _o: int) -> void: _dumb.append([id, v, d]))
+	_bus.request_spawn_dumb.connect(func(_p: Vector3, v: Vector3, d: int, id: String, _o: int, _s: float) -> void: _dumb.append([id, v, d]))
 	_bus.weapon_fired.connect(func(_s: Node, _w: String, _p: Vector3) -> void: _fired.append(Engine.get_physics_frames()))
 	_bus.missile_launched.connect(func(m: Node) -> void: _missiles.append(m))
 	_data()
@@ -40,6 +40,10 @@ func _ready() -> void:
 	await _supply()
 	await _switching()
 	await _mining()
+	await _partial_charge()
+	await _arc()
+	await _heat()
+	await _replica()
 	print("[ProjectileTriggerCheck] %s" % ("PASS" if _fails == 0 else "FAIL (%d)" % _fails))
 	get_tree().quit(1 if _fails else 0)
 
@@ -62,7 +66,7 @@ func _data() -> void:
 		_expect(ResourceLoader.exists(w.model), "%s: model" % id)
 		seen[w.fire_mode] = true
 		seen[w.refill_type] = true
-	for name: String in ["instant", "coast", "thrust", "guidance target", "guidance cursor", "impact", "time", "distance",
+	for name: String in ["instant", "coast", "thrust", "arc", "guidance target", "guidance cursor", "impact", "time", "distance",
 			"proximity", "interval", "destroyed", "damage", "explode", "spawn", "attach", "reflect", "pierce", "mine", "effect",
 			"end", "single", "automatic", "burst", "continuous", "reload", "recharge"]:
 		_expect(seen.has(name), "an example of '%s' in the data" % name)
@@ -127,7 +131,7 @@ func _flight_triggers() -> void:
 	_expect(parts.size() == 6 and parts.all(func(d: Array) -> bool: return d[2] == 1) and _triggered[0][1] == 0
 			and absf(_triggered[0][2].distance_to(a.position) - 330.0) < 20.0, "distance and spawn: %d parts at %s" % [parts.size(), _triggered])
 	_dumb.clear()
-	_bus.projectile_triggered.emit(a.position, "test_shell_cluster", 0, a.net_id, null, Vector3.FORWARD, 3)
+	_bus.projectile_triggered.emit(a.position, "test_shell_cluster", 0, a.net_id, null, Vector3.FORWARD, 3, 1.0)
 	_expect(_dumb.is_empty(), "spawn_depth_max stops a chain")
 	await _frames(60)
 	_clear_log()
@@ -159,7 +163,7 @@ func _guidance() -> void:
 func _shoot_down() -> void:
 	var a := await _ship(Vector3.ZERO, "independent")
 	var enemy := await _ship(Vector3(0, 0, -900), "pirate")
-	_bus.request_spawn_guided.emit(enemy.position + Vector3(0, 0, 30), Vector3.ZERO, 0, "test_missile_seeker", enemy.net_id, Vector3.BACK)
+	_bus.request_spawn_guided.emit(enemy.position + Vector3(0, 0, 30), Vector3.ZERO, 0, "test_missile_seeker", enemy.net_id, Vector3.BACK, 1.0)
 	await _frames(20)
 	var m: Missile = _missiles[0]
 	for i in 3:   # 40 per second: half a second for 20 hit points
@@ -170,7 +174,7 @@ func _shoot_down() -> void:
 	await _frames(2)
 	_expect(not is_instance_valid(m) and _triggered.size() == 1 and _triggered[0][1] == 1, "destroyed trigger: %s" % [_triggered])
 	# Its own side does not shoot it down.
-	_bus.request_spawn_guided.emit(enemy.position + Vector3(0, 0, 30), Vector3.ZERO, 0, "test_missile_seeker", enemy.net_id, Vector3.BACK)
+	_bus.request_spawn_guided.emit(enemy.position + Vector3(0, 0, 30), Vector3.ZERO, 0, "test_missile_seeker", enemy.net_id, Vector3.BACK, 1.0)
 	await _frames(5)
 	m = _missiles[1]
 	_beam(enemy, m.position, "test_defense_beam", 1.0)
@@ -178,7 +182,7 @@ func _shoot_down() -> void:
 	_expect(is_instance_valid(m) and m.hit_points == 20.0, "a beam of the launcher does not hit its missile")
 	# Flak near it.
 	_clear_log()
-	_bus.request_spawn_dumb.emit(m.position + Vector3(12, 0, 200), Vector3(0, 0, -700), 0, "test_shell_flak", a.net_id)
+	_bus.request_spawn_dumb.emit(m.position + Vector3(12, 0, 200), Vector3(0, 0, -700), 0, "test_shell_flak", a.net_id, 1.0)
 	await _frames(30)
 	_expect(not is_instance_valid(m) and _triggered.any(func(t: Array) -> bool: return t[0] == "test_shell_flak" and t[1] == 0),
 			"flak shoots a missile down: %s" % [_triggered])
@@ -331,6 +335,157 @@ func _mining() -> void:
 
 func _tick_beam(from: Ship, rock: Node3D, id: String, scale_by: float) -> void:
 	_bus.projectile_impact.emit(rock.global_position, id, from.net_id, rock, Vector3.BACK, Vector3.FORWARD, scale_by, 0)
+
+
+# ─── Partial charge, timed beam, arc, weapon heat ────────────────────────────
+
+func _partial_charge() -> void:
+	var a := await _ship(Vector3.ZERO, "independent")
+	var b := await _ship(Vector3(0, 0, -300), "pirate")
+	var gun := _mount(a, "fusion_beam-omf320")
+	var full: float = gun.projectile.impact_damage("hull", func(_t: String) -> float: return 1.0) * gun.def.fire_duration
+	var dealt := func() -> float: return full / gun.def.fire_duration * _impacts.reduce(func(sum: float, i: Array) -> float: return sum + i[4], 0.0)
+	b.hull_hp = 1.0e6
+	b.hull_max = 1.0e6
+	a.power_capacity = 1000.0
+	a.power_current = 1000.0
+	var charges: Array = []
+	_bus.weapon_charge_changed.connect(func(_s: Node, _h: String, on: bool) -> void: charges.append(on))
+	await _press(a, 20)   # 0.33 s of 2 s: below min_charge
+	await _frames(30)
+	_expect(_fired.is_empty() and _impacts.is_empty() and charges == [true, false], "below min_charge a release cancels: %s" % [charges])
+	var power := a.power_current
+	await _press(a, 60)
+	await _frames(240)
+	var ticks := roundi(gun.def.fire_duration * 60.0)
+	_expect(_fired.size() == 1 and absi(_impacts.size() - ticks) <= 1 and absf(dealt.call() / full - 0.5) < 0.02,
+			"half charge: %d ticks of %d, damage share %.3f" % [_impacts.size(), ticks, dealt.call() / full])
+	_expect(_impacts.all(func(i: Array) -> bool: return i[1] == b) and power - a.power_current <= gun.def.shot_power * gun.def.fire_duration, "the wide beam hits the ship")
+	_clear_log()
+	await _press(a, 122)   # full, then released
+	await _frames(240)
+	_expect(_fired.size() == 1 and absi(_impacts.size() - ticks) <= 1 and absf(dealt.call() / full - 1.0) < 0.02,
+			"full charge: the beam runs %d ticks after the release, damage share %.3f" % [_impacts.size(), dealt.call() / full])
+	# The width counts: the edge of the beam touches the hull where a line passes beside it.
+	_clear_log()
+	var reach := 0.0
+	for x in range(0, 40):
+		_impacts.clear()
+		_bus.request_fire_hitscan.emit(b.position + Vector3(x * 0.5, 0, 100), Vector3.FORWARD, 200.0, "test_defense_beam", 0, "", 0.0, 0)
+		await _frames(2)
+		if _impacts.is_empty():
+			reach = x * 0.5
+			break
+	_impacts.clear()
+	_bus.request_fire_hitscan.emit(b.position + Vector3(reach + 0.5, 0, 100), Vector3.FORWARD, 200.0, "fusion_beam-omf320", 0, "", 0.0, 0)
+	await _frames(2)
+	_expect(reach > 0.0 and _impacts.size() == 1 and _impacts[0][1] == b, "beam_width: hit %.1f m beside the centre, where a line misses" % (reach + 0.5))
+	# An AI ship keeps the trigger while the weapon charges, also when the aim is lost.
+	_clear_log()
+	gun.hardpoint.heat_current = 0.0
+	var ai: AIController = a.get_children().filter(func(c: Node) -> bool: return c is AIController)[0]
+	ai._fire_groups.assign([0])
+	ai._set_fire(true, 300.0, true)
+	await _frames(10)
+	for i in 130:
+		ai._set_fire(false, 300.0, true)
+		await _frames(1)
+	_expect(_fired.size() == 1 and not a.input_fire[0] and is_equal_approx(gun._share, 1.0), "AI: holds to full charge, then lets go")
+	await _done([a, b])
+
+	# Any other weapon can use it: a shell carries its share.
+	a = await _ship(Vector3.ZERO, "independent", "test_railgun")
+	b = await _ship(Vector3(0, 0, -200), "pirate")
+	gun = _gun(a)
+	gun.def = gun.def.duplicate()
+	gun.def.partial_charge = true
+	await _press(a, 24)   # 0.4 s of 0.8 s
+	await _frames(40)
+	_expect(_fired.size() == 1 and _impacts.size() == 1 and absf(_impacts[0][4] - 0.5) < 0.03, "partial charge of a coast shot: scale %s" % [_impacts.map(func(i: Array) -> float: return i[4])])
+	await _done([a, b])
+
+
+func _arc() -> void:
+	var a := await _ship(Vector3.ZERO, "independent")
+	var def := ContentRegistry.get_projectile("solar_flare-omf250")
+	var pool: ArcProjectilePool = find_children("*", "ArcProjectilePool", true, false)[0]
+	var ahead := def.arc_point(0.0, def.life())
+	var end := def.arc_point(1.0, def.life())
+	_expect(ahead.length() >= def.range and end.length() < ahead.length() * 0.5, "arc: middle %.0f m ahead, ends %.0f m behind it" % [ahead.length(), end.z - ahead.z])
+	var b := await _ship(Vector3(0, 0, -100), "pirate")
+	var side := await _ship(end + Vector3(end.x * 1.0, 0, 0), "pirate")   # beside the end of the arc
+	var behind := await _ship(Vector3(0, 0, -def.range * 2.0), "pirate")
+	for s: Ship in [b, side]:
+		s.hull_hp = 1.0e6
+		s.hull_max = 1.0e6
+	_mount(a, "solar_flare-omf250")
+	await _press(a, 2)
+	_expect(pool._arcs.size() == 1, "one arc")
+	await _frames(100)
+	_expect(_fired.size() == 1 and _impacts.size() == 1 and _impacts[0][1] == b, "arc: one hit on the ship in its way, none beside or beyond: %s" % [_impacts.map(func(i: Array) -> Node: return i[1])])
+	_expect(pool._arcs.is_empty() and b.systems.level(&"weapons") > 0.0 and b.hull_hp < b.hull_max and side.hull_hp == side.hull_max and behind.hull_hp > 0.0,
+			"arc: EMP disrupts, heat hits the hull, then the arc is gone")
+	await _done([a, b, side, behind])
+
+
+func _heat() -> void:
+	var a := await _ship(Vector3.ZERO, "independent")
+	var b := await _ship(Vector3(0, 0, -200), "pirate", "test_railgun")
+	var dt := ContentRegistry.get_damage_type("heat")
+	var hp := _gun(b).hardpoint
+	b.hull_hp = 1.0e6
+	b.shield_max = 1.0e6
+	b.shield_hp = 1.0e6
+	_tick_beam(a, b, "fusion_beam-omf320", 0.1)
+	_expect(hp.heat_current == 0.0 and b.shield_hp < b.shield_max, "a shield keeps the heat away from the weapons")
+	b.shield_max = 0.0
+	b.shield_hp = 0.0
+	_tick_beam(a, b, "fusion_beam-omf320", 0.1)
+	_expect(is_equal_approx(hp.heat_current, 20.0 * dt.weapon_heat * b.disruption_scale()), "no shield: %.2f heat on the weapon" % hp.heat_current)
+	_tick_beam(a, b, "fusion_beam-omf320", 5.0)
+	_expect(hp.is_overheated and not hp.can_fire(), "enough heat stops the weapon")
+	await _done([a, b])
+
+
+## A client draws the server's charge and arcs, and tests no hits (system-netcode.md §5.3).
+func _replica() -> void:
+	var a := await _ship(Vector3.ZERO, "independent")
+	var b := await _ship(Vector3(0, 0, -100), "pirate")
+	a.replica = true
+	var gun := _mount(a, "fusion_beam-omf320")
+	await _frames(2)
+	GameEventBus.weapon_charge_changed.emit(a, HP, true)
+	await _frames(30)
+	_expect(gun.is_charging() and gun._glow.visible and absf(gun._glow.scale.x - 0.25) < 0.03, "replica: the glow grows with the charge")
+	GameEventBus.weapon_charge_changed.emit(a, HP, false)
+	await _frames(2)
+	_expect(not gun._glow.visible, "replica: the glow ends")
+	var pool: ArcProjectilePool = find_children("*", "ArcProjectilePool", true, false)[0]
+	pool.draw_only = true
+	_bus.request_spawn_arc.emit(a.position, Vector3.ZERO, 0, "solar_flare-omf250", a.net_id, Vector3.FORWARD, 1.0)
+	await _frames(40)
+	_expect(pool._arcs.size() == 1 and _impacts.is_empty(), "replica: the arc flies, no hits")
+	pool.draw_only = false
+	await _done([a, b])
+	_expect(&"request_spawn_arc" in SnapshotServer.FIRE and &"weapon_charge_changed" in InstanceRelay.MIRRORED, "the server sends both to clients")
+
+
+## Holds the trigger for `frames` ticks.
+func _press(s: Ship, frames: int) -> void:
+	s.input_fire[0] = true
+	await _frames(frames)
+	s.input_fire[0] = false
+
+
+## Puts any weapon on the test mount, whatever its size (as the weapon lab does).
+func _mount(s: Ship, weapon: String) -> WeaponComponent:
+	for hp: HardpointComponent in s.find_children("*", "HardpointComponent", true, false):
+		if hp.hardpoint_id == HP:
+			hp.size = ContentRegistry.get_weapon(weapon).size
+			_factory._attach_weapon(hp.get_parent(), hp, weapon, {})
+			s._hardpoints.clear()
+			return hp.get_weapon()
+	return null
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────────

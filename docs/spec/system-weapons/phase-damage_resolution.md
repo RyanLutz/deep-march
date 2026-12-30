@@ -76,7 +76,8 @@ When `projectile_impact` fires (on the server, in one instance):
 6. Hull damage = `remaining × vs_hull` (a rock: `vs_rock`). A type with `vs_systems` that hits a ship
    with no shield adds `raw × vs_systems` disruption to all its systems
    (`system-equipment/system-tethers_and_disruption.md` §4), resets the shield regen delay and emits
-   `ship_damaged` also with amount 0.
+   `ship_damaged` also with amount 0. A type with `weapon_heat` that hits a ship with no shield adds
+   `raw × weapon_heat` heat to each of its weapon hardpoints, by the same size factor (`Ship.heat_weapons`).
 7. Part armor and part HP (§Part damage): `hull = hull × (1 − armor)`; the part loses the same amount.
 8. `target.apply_damage(hull_damage, owner_id)` when > 0. The attacker is resolved from
    `owner_id` (`net_id`) through the instance `EntityRegistry`. Emit
@@ -247,7 +248,7 @@ No new Resources are required for the pipeline itself. It reads existing Resourc
 
 | Resource | Path | Fields Used |
 |---|---|---|
-| `DamageTypeData` | `/data/damage_types/<id>.tres` (`ballistic`, `energy_beam`, `energy_pulse`, `missile`, `emp`) | `vs_shields`, `vs_hull` |
+| `DamageTypeData` | `/data/damage_types/<id>.tres` (`ballistic`, `energy_beam`, `energy_pulse`, `missile`, `emp`, `heat`, `mining`, `collision`) | `vs_shields`, `vs_hull`, `vs_rock`, `vs_systems`, `weapon_heat` |
 | `ProjectileDefinition` | `/content/projectiles/<id>/projectile.tres` | `triggers` with `amount`, `damage_type`, `radius` |
 | `DamageConfig` | `/data/damage_config.tres` | collision and part values (§Data) |
 | `ShipDefinition` | `/content/ships/<id>/ship.tres` | `part_stats[<part>].hp`, `.armor`, `.systems`, `.module_slots` |

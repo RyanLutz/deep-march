@@ -12,16 +12,64 @@ const CORE_SIZES: Array[String] = ["small", "medium", "large"]
 const HARDPOINT_SIZES: HardpointSizeConfig = preload("res://data/hardpoint_sizes.tres")
 
 
-## The weapon a default loadout puts on a mount of `mount_size`: `weapon_id` itself, or the member of its
-## family with that size. "" = none.
+## The weapon a default loadout puts on a mount of `mount_size`: `weapon_id` itself, or a weapon of that size
+## of its type, one that needs no ammunition first. "" = none.
 static func sized_weapon(weapon_id: String, mount_size: StringName) -> String:
 	var weapon := ContentRegistry.get_weapon(weapon_id)
 	if weapon == null or weapon.size == mount_size:
 		return weapon_id
-	if weapon.family != &"":
-		for other: WeaponDefinition in ContentRegistry.weapons.values():
-			if other.family == weapon.family and other.size == mount_size:
-				return other.id
+	var found := ""
+	for other: WeaponDefinition in ContentRegistry.weapons.values():
+		if other.type != weapon.type or other.size != mount_size or other.test_data:
+			continue
+		var shot := ContentRegistry.get_projectile(other.default_projectile)
+		if shot != null and not shot.uses_ammo:
+			return other.id
+		if found == "":
+			found = other.id
+	return found
+
+
+## hardpoint id -> weapon id from a faction loadout table (system-weapon_data.md "Faction loadout tables").
+## `sizes`: hardpoint id -> size of every mount. One draw per size. "" = the mount stays empty.
+static func draw_weapons(table: Dictionary, roles: Array[StringName], sizes: Dictionary, seed_value: int) -> Dictionary:
+	var row: Dictionary = table.get("default", {})
+	for role in roles:
+		if table.has(String(role)):
+			row = table[String(role)]
+			break
+	var by_size := {}
+	var out := {}
+	var rng := RandomNumberGenerator.new()
+	for hp_id: String in sizes:
+		var size: StringName = sizes[hp_id]
+		if not by_size.has(size):
+			rng.seed = hash([seed_value, size])
+			var id := _pick_weapon(row, size, rng)
+			by_size[size] = id if id != "" else _pick_weapon(table.get("default", {}), size, rng)
+		out[hp_id] = by_size[size]
+	return out
+
+
+## One weighted draw over the types of `row` that have a weapon of `size`. "" = none.
+static func _pick_weapon(row: Dictionary, size: StringName, rng: RandomNumberGenerator) -> String:
+	var types := row.keys()
+	types.sort()
+	var found := {}   # type -> weapon ids of the size
+	var total := 0.0
+	for type: String in types:
+		var ids := ContentRegistry.weapons.values().filter(func(w: WeaponDefinition) -> bool:
+			return w.type == StringName(type) and w.size == size and not w.test_data) \
+			.map(func(w: WeaponDefinition) -> String: return w.id)
+		if not ids.is_empty() and float(row[type]) > 0.0:
+			ids.sort()
+			found[type] = ids
+			total += float(row[type])
+	var at := rng.randf() * total
+	for type: String in found:
+		at -= float(row[type])
+		if at <= 0.0:
+			return found[type][rng.randi_range(0, found[type].size() - 1)]
 	return ""
 
 

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cannon-omf250"
+display_name = "105mm Cannon"
+description = "Slow cannon with heavy shells."
+tier = 1
+size = &"OMF250"
+type = &"cannon"
+model = "res://content/weapons/cannon-omf250/cannon-omf250.glb"
+price = 5470
+mass = 21.7
+volume = 8.68
+magazine_size = 29
+reload_time = 2.68
+shot_heat = 14.5
+fire_mode = "automatic"
+fire_rate = 1.92
+default_projectile = "cannon_shell-omf250"
+ammo_type = "shell_105mm"

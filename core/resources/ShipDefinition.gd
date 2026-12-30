@@ -7,6 +7,8 @@ class_name ShipDefinition
 @export var ship_class: String = ""
 @export var display_name: String = ""
 @export var class_type: String = ""   # "fighter", "corvette", etc.
+## Faction that owns the class (data/factions id). Its ships spawn under any faction a spawn list names.
+@export var faction: String = ""
 ## Size class for docking (system-docking.md §3.1). One of StationConfig.ship_size_order.
 @export var size_class: StringName = &""
 ## Commander role tags (system-ai_commander.md §5), for example "screen" or "escorted".

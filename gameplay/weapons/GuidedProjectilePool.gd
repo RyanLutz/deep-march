@@ -57,7 +57,7 @@ func get_active_count() -> int:
 # ─── Launch and end ──────────────────────────────────────────────────────────
 
 func _on_request_spawn_guided(from: Vector3, ship_velocity: Vector3, depth: int, projectile_id: String, owner_id: int,
-		heading: Vector3) -> void:
+		heading: Vector3, scale := 1.0) -> void:
 	var def := ContentRegistry.get_projectile(projectile_id)
 	if def == null:
 		return
@@ -70,6 +70,7 @@ func _on_request_spawn_guided(from: Vector3, ship_velocity: Vector3, depth: int,
 	m.name = "Missile"
 	m.owner_id = owner_id
 	m.depth = depth
+	m.scale_by = scale
 	var launcher := _event_bus.registry.get_entity(owner_id) as Ship
 	if launcher != null:
 		m.faction = launcher.faction
@@ -118,7 +119,7 @@ func _step(m: Missile, delta: float, jammers: Array) -> void:
 ## Runs one trigger that is not an impact. `target`: the ship that is near, or null.
 func _fire(m: Missile, index: int, target: Node) -> void:
 	m.busy = true
-	_event_bus.projectile_triggered.emit(m.global_position, m.projectile_id, index, m.owner_id, target, m.velocity_xz, m.depth)
+	_event_bus.projectile_triggered.emit(m.global_position, m.projectile_id, index, m.owner_id, target, m.velocity_xz, m.depth, m.scale_by)
 	m.busy = false
 
 
@@ -162,7 +163,7 @@ func _hits(m: Missile, from: Vector3, to: Vector3, delta: float, pool: Node) -> 
 		var hit := space.intersect_ray(query)
 		var end: Vector3 = hit["position"] * Vector3(1, 0, 1) if not hit.is_empty() else to
 		if m.def.hits_projectiles:
-			var meet: Variant = pool.call(&"MissileHitsProjectile", from, end, m.owner_id, m.faction, m.projectile_id)
+			var meet: Variant = pool.call(&"MissileHitsProjectile", from, end, m.owner_id, m.faction, m.projectile_id, m.scale_by)
 			if meet != null:
 				var goes_on := m.def.fate("projectile") == "pierce"
 				_impact(m, null, meet, -m.velocity_xz.normalized(), not goes_on)
@@ -187,5 +188,5 @@ func _impact(m: Missile, body: Node, at: Vector3, normal: Vector3, ends: bool) -
 	if ends:
 		_remove(m)
 	m.busy = true
-	_event_bus.projectile_impact.emit(at, m.projectile_id, m.owner_id, body, normal, velocity, 1.0, m.depth)
+	_event_bus.projectile_impact.emit(at, m.projectile_id, m.owner_id, body, normal, velocity, m.scale_by, m.depth)
 	m.busy = false

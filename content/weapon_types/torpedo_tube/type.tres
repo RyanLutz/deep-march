@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeaponTypeDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponTypeDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "torpedo_tube"
+display_name = "Torpedo Tube"
+module_slots = Array[Dictionary]([{"id": "magazine", "type": "magazine"}])
+ammo_class = "torpedo"
+visual_notes = "One large tube with a collar."

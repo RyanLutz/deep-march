@@ -14,9 +14,10 @@ var registry: EntityRegistry = null
 # ─── Combat ────────────────────────────────────────────────────────────────────
 signal projectile_hit(position: Vector3, normal: Vector3, effect_id: String, scale: float, sound: String) # [I+M] DamageResolver: an `effect` result; sound = resource path or ""
 signal projectile_impact(position: Vector3, projectile_id: String, owner_id: int, target: Node, normal: Vector3, velocity: Vector3, scale: float, depth: int) # [I] pools: a hit; target null = another projectile; scale = physics tick of a continuous beam, else 1; depth = spawn depth
-signal projectile_triggered(position: Vector3, projectile_id: String, trigger: int, owner_id: int, target: Node, velocity: Vector3, depth: int) # [I] pools: a trigger that is not an impact (index in ProjectileDefinition.triggers) -> DamageResolver
+signal projectile_triggered(position: Vector3, projectile_id: String, trigger: int, owner_id: int, target: Node, velocity: Vector3, depth: int, scale: float) # [I] pools: a trigger that is not an impact (index in ProjectileDefinition.triggers) -> DamageResolver
 signal missile_launched(missile: Node)                                            # [I] GuidedProjectilePool -> SnapshotServer (client_spawn)
 signal projectile_loaded(ship: Node, hardpoint_id: String, projectile_id: String) # [I+M] WeaponComponent (server): the change of projectile is done -> replica WeaponComponent
+signal weapon_charge_changed(ship: Node, hardpoint_id: String, charging: bool)     # [I+M] WeaponComponent (server): a charge began or ended -> replica WeaponComponent (glow)
 signal resource_dropped(position: Vector3, good: StringName, units: int, site_key: String)  # [I] SiteBody (server), natural §3; no listener yet (pickup is not designed)
 signal ship_destroyed(ship: Node, position: Vector3, faction: String)             # [I+M]
 signal weapon_fired(ship: Node, weapon_id: String, position: Vector3)             # [I+M]
@@ -33,7 +34,7 @@ signal hazard_zone_changed(zone: Dictionary, active: bool)                      
 
 # ─── Requests ──────────────────────────────────────────────────────────────────
 signal request_spawn_dumb(position: Vector3, velocity: Vector3, depth: int,
-                          projectile_id: String, owner_id: int)                   # [I] `coast`; depth 0 = from a muzzle
+                          projectile_id: String, owner_id: int, scale: float)    # [I] `coast`; depth 0 = from a muzzle; scale = charge share, else 1
 signal request_fire_hitscan(origin: Vector3, direction: Vector3, range_val: float,
                             projectile_id: String, owner_id: int, hardpoint_id: String,
                             scale: float, depth: int)                             # [I] `instant`
@@ -41,7 +42,11 @@ signal hitscan_resolved(origin: Vector3, end: Vector3, hit: bool,
                         projectile_id: String, owner_id: int, hardpoint_id: String,
                         scale: float)                                             # [I]
 signal request_spawn_guided(position: Vector3, ship_velocity: Vector3, depth: int,
-                            projectile_id: String, owner_id: int, heading: Vector3) # [I] `thrust`
+                            projectile_id: String, owner_id: int, heading: Vector3,
+                            scale: float)                                         # [I] `thrust`
+signal request_spawn_arc(position: Vector3, ship_velocity: Vector3, depth: int,
+                         projectile_id: String, owner_id: int, heading: Vector3,
+                         scale: float)                                            # [I] `arc` -> ArcProjectilePool
 
 # ─── Ship State ────────────────────────────────────────────────────────────────
 signal ship_spawned(ship: Node)                                                   # [I+M]

@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "explode"
+amount = 241.0
+damage_type = "missile"
+radius = 17.3
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "effect"
+effect = "explosion"
+effect_scale = 0.577
+
+[sub_resource type="Resource" id="t0_r2"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1"), SubResource("t0_r2")])
+
+[sub_resource type="Resource" id="t1_r0"]
+script = ExtResource("r")
+kind = "explode"
+amount = 48.3
+damage_type = "missile"
+radius = 17.3
+
+[sub_resource type="Resource" id="t1_r1"]
+script = ExtResource("r")
+kind = "effect"
+effect = "explosion"
+effect_scale = 0.4
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("t")
+condition = "destroyed"
+results = Array[ExtResource("r")]([SubResource("t1_r0"), SubResource("t1_r1")])
+
+[sub_resource type="Resource" id="t2_r0"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t2"]
+script = ExtResource("t")
+condition = "time"
+value = 6.0
+results = Array[ExtResource("r")]([SubResource("t2_r0")])
+
+[resource]
+script = ExtResource("d")
+id = "missile-omf250"
+display_name = "OMF250 Missile Rack Round"
+description = "Launches fast guided missiles."
+tier = 1
+ammo_type = "missile_omf250"
+movement = "thrust"
+launch_speed = 40.0
+range = 2100.0
+mass = 86.8
+thrust = 21700.0
+burn_time = 6.0
+turn_torque = 434.0
+max_speed = 500.0
+guidance = "target"
+lock_cone = 60.0
+guidance_delay = 0.2
+lost_target = "reacquire"
+jam_resistance = 0.5
+hit_points = 41.7
+hit_radius = 2.89
+signature = 1.0
+damage_multipliers = {
+"emp": 2.0
+}
+uses_ammo = true
+volume = 0.868
+price = 174
+look_scale = 1.8
+muzzle_flash = {
+"color": Color(1, 0.6, 0.2, 1),
+"id": "muzzle_missile_launch",
+"scale": 1.73
+}
+trail = {
+"color": Color(1, 0.6, 0.2, 0.6),
+"id": "trail_missile_exhaust",
+"scale": 1.73
+}
+triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2")])

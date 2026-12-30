@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pulse_laser-omf90"
+display_name = "Pulse Laser"
+description = "Energy weapon firing concentrated photon bursts. Effective against shields."
+tier = 1
+size = &"OMF90"
+type = &"pulse_laser"
+model = "res://content/weapons/pulse_laser-omf90/pulse_laser-omf90.glb"
+price = 810
+mass = 2.81
+volume = 1.12
+fire_rate = 4.0
+shot_power = 6.45
+shot_heat = 10.4
+default_projectile = "laser_pulse-omf90"

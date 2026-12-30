@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "missile_rack-omf160"
+display_name = "Missile Rack"
+description = "Launches fast guided missiles."
+tier = 1
+size = &"OMF160"
+type = &"missile_rack"
+model = "res://content/weapons/missile_rack-omf160/missile_rack-omf160.glb"
+price = 3840
+mass = 8.89
+volume = 3.56
+fire_mode = "single"
+fire_rate = 0.866
+magazine_size = 6
+reload_time = 4.49
+shot_heat = 10.0
+default_projectile = "missile-omf160"
+ammo_type = "missile_omf160"

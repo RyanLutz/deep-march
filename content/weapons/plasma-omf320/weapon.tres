@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "plasma-omf320"
+display_name = "Plasma Caster"
+description = "Slow ball of plasma with a small blast. Makes much heat."
+tier = 1
+size = &"OMF320"
+type = &"plasma"
+model = "res://content/weapons/plasma-omf320/plasma-omf320.glb"
+price = 17920
+mass = 35.6
+volume = 14.2
+fire_rate = 0.632
+shot_power = 39.8
+shot_heat = 36.2
+default_projectile = "plasma_ball-omf320"

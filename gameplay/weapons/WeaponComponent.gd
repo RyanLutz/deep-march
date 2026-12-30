@@ -24,6 +24,8 @@ var _reload_left: float = 0.0
 var _next: ProjectileDefinition = null   # replaces the projectile when the reload ends
 var _recharge: float = 0.0               # part of the next round
 var _charge: float = 0.0
+var _share: float = 1.0                  # charge share of the shot that runs: scales damage, energy and heat
+var _beam_left: float = 0.0              # seconds left of a beam with a `fire_duration`
 var _spent: bool = false                 # `single`: this press has fired
 var _burst_left: int = 0
 var _burst_wait: float = 0.0
@@ -38,6 +40,9 @@ var _beam_renderer: BeamRenderer = null
 var _sound: AudioStreamPlayer3D = null
 var _flash_beam_timer: float = 0.0       # a beam shot that is not `continuous` shows this long
 var _beam_end: Vector3 = Vector3.INF     # from hitscan_resolved; INF: the full range
+var _charging: bool = false              # also on a replica (weapon_charge_changed)
+var _glow: MeshInstance3D = null
+var _glow_t: float = 0.0                 # seconds the glow has grown
 
 
 func initialize(id: String, weapon: WeaponDefinition, loaded: String) -> void:
@@ -55,6 +60,9 @@ func _ready() -> void:
 		GameEventBus.projectile_loaded.connect(func(ship: Node, hp_id: String, id: String) -> void:
 			if ship == hardpoint.owner_ship and hp_id == hardpoint.hardpoint_id:
 				_set_projectile(ContentRegistry.get_projectile(id)))
+		GameEventBus.weapon_charge_changed.connect(func(ship: Node, hp_id: String, charging: bool) -> void:
+			if ship == hardpoint.owner_ship and hp_id == hardpoint.hardpoint_id:
+				_charging = charging)
 	_muzzle_node = get_parent().find_child("Muzzle", true, false) as Node3D
 	_build_looks.call_deferred()
 
@@ -73,6 +81,11 @@ func _physics_process(delta: float) -> void:
 	_update_beam_look(delta)
 	if not hardpoint.owner_ship.replica:
 		_update(delta)
+		var charging := _charge > 0.0 and _charge < def.charge_time
+		if charging != _charging:
+			_charging = charging
+			_event_bus.weapon_charge_changed.emit(hardpoint.owner_ship, hardpoint.hardpoint_id, charging)
+	_update_glow(delta)
 	PerformanceMonitor.end("Weapons.update")
 
 
@@ -90,13 +103,18 @@ func shot_speed() -> float:
 	return projectile.launch_speed if projectile.movement == "coast" else maxf(projectile.launch_speed, projectile.max_speed)
 
 
+## The trigger is held and the charge is not full yet.
+func is_charging() -> bool:
+	return _charging
+
+
 func is_reloading() -> bool:
 	return _reload_left > 0.0
 
 
 ## Rounds for the screen: the magazine, else the hold; -1: the shot uses no rounds.
 func rounds_shown() -> int:
-	if projectile == null or (def.magazine_size <= 0 and not projectile.uses_ammo):
+	if projectile == null or (def.magazine_size <= 0 and not _from_hold()):
 		return -1
 	return rounds if def.magazine_size > 0 else _in_hold()
 
@@ -121,10 +139,15 @@ func _update(delta: float) -> void:
 	var able := ship.system_on(&"weapons") and ship.has_power() and hardpoint.can_fire()
 	if not held:
 		_spent = false
+	var partial := _partial_share() if able and not held else 0.0
 	if not held or not able:
 		_charge = 0.0
 	if def.fire_mode == "continuous":
-		_update_beam(held and able, delta)
+		if def.fire_duration > 0.0:
+			_update_timed_beam(held, able, partial, delta)
+		else:
+			_share = 1.0
+			_update_beam(held and able and _charged(delta), delta)
 		return
 	if _burst_left > 0:   # a started burst ends by itself
 		_burst_wait -= delta
@@ -134,9 +157,12 @@ func _update(delta: float) -> void:
 			_burst_left = _burst_left - 1 if _shoot() else 0
 			_burst_wait += def.burst_interval
 		return
-	if not held or not able or _spent or _fire_cooldown > 0.0 or not _loaded():
+	if not (held or partial > 0.0) or not able or _spent or _fire_cooldown > 0.0 or not _loaded():
 		return
-	if not _charged(delta) or hardpoint.roll_misfire() or not _shoot():
+	if held and not _charged(delta):
+		return
+	_share = 1.0 if held else partial
+	if hardpoint.roll_misfire() or not _shoot():
 		return
 	_fire_cooldown = 1.0 / (def.fire_rate * hardpoint.get_fire_rate_multiplier())
 	if def.fire_mode != "automatic":
@@ -154,19 +180,27 @@ func _charged(delta: float) -> bool:
 	return _charge >= def.charge_time
 
 
+## The charge share that a release fires now (`partial_charge`). 0: the release cancels.
+func _partial_share() -> float:
+	if not def.partial_charge or _charge <= 0.0 or _charge >= def.charge_time:
+		return 0.0
+	var share := _charge / def.charge_time
+	return share if share >= def.min_charge else 0.0
+
+
 ## One shot: energy, heat, one round, then all its pellets. False: no shot.
 func _shoot() -> bool:
 	var ship := hardpoint.owner_ship
 	if not _loaded():
 		return false
-	var power := def.shot_power * projectile.power_multiplier
+	var power := def.shot_power * projectile.power_multiplier * _share
 	if power > 0.0 and not ship.draw_power(power):
 		return false
-	hardpoint.apply_heat(def.shot_heat * projectile.heat_multiplier)
+	hardpoint.apply_heat(def.shot_heat * projectile.heat_multiplier * _share)
 	if hardpoint.is_overheated:
 		return false
 	_take_round()
-	_launch(1.0)
+	_launch(_share)
 	_flash_beam_timer = _BALANCE.pulse_beam_duration
 	play_muzzle_flash()
 	_spread = minf(maxf(def.spread_max, def.spread), _spread + def.spread_per_shot)
@@ -174,17 +208,32 @@ func _shoot() -> bool:
 	return true
 
 
+## `continuous` with a `fire_duration`: once started, the beam runs its full time, also after a release.
+func _update_timed_beam(held: bool, able: bool, partial: float, delta: float) -> void:
+	if _beam_left <= 0.0 and able and _loaded() and (partial > 0.0 or (held and _charged(delta))):
+		_share = partial if partial > 0.0 else 1.0
+		_beam_left = def.fire_duration
+		_charge = 0.0
+	if _beam_left <= 0.0:
+		return
+	var step := minf(delta, _beam_left)   # the damage does not depend on the tick
+	_update_beam(able, step)   # sets _beam_left to 0 when it cannot fire
+	_beam_left -= step
+	if _beam_left <= 0.0001:
+		_stop_beam()
+
+
 ## `continuous`: costs and damage are per second, one round per activation.
 func _update_beam(firing: bool, delta: float) -> void:
 	var ship := hardpoint.owner_ship
-	firing = firing and _charged(delta) and (_beam_on or _loaded())
+	firing = firing and (_beam_on or _loaded())
 	if firing:
-		firing = ship.draw_power(def.shot_power * projectile.power_multiplier * delta)
+		firing = ship.draw_power(def.shot_power * projectile.power_multiplier * _share * delta)
 	if not firing:
 		_stop_beam()
 		return
-	hardpoint.apply_heat(def.shot_heat * projectile.heat_multiplier * delta)
-	_launch(delta)
+	hardpoint.apply_heat(def.shot_heat * projectile.heat_multiplier * _share * delta)
+	_launch(_share * delta)
 	if not _beam_on:
 		_beam_on = true
 		_take_round()
@@ -193,6 +242,7 @@ func _update_beam(firing: bool, delta: float) -> void:
 
 
 func _stop_beam() -> void:
+	_beam_left = 0.0
 	if not _beam_on:
 		return
 	_beam_on = false
@@ -230,7 +280,13 @@ static func _flat(v: Vector3) -> Vector3:
 func _loaded() -> bool:
 	if tethered or is_reloading():
 		return false
-	return rounds > 0 if def.magazine_size > 0 else (not projectile.uses_ammo or _in_hold() > 0)
+	return rounds > 0 if def.magazine_size > 0 else (not _from_hold() or _in_hold() > 0)
+
+
+## Ammunition comes from the hold. An AI ship with a drawn loadout and no owner has no stock limit.
+func _from_hold() -> bool:
+	var ship := hardpoint.owner_ship
+	return projectile.uses_ammo and (ship.owner_peer != 0 or ship.npc_loadout.is_empty())
 
 
 func _in_hold() -> int:
@@ -240,7 +296,7 @@ func _in_hold() -> int:
 func _take_round() -> void:
 	if def.magazine_size > 0:
 		rounds -= 1
-	elif projectile.uses_ammo:
+	elif _from_hold():
 		hardpoint.owner_ship.add_cargo(projectile.id, -1)
 
 
@@ -255,7 +311,7 @@ func _refill(delta: float) -> void:
 			if _recharge >= 1.0:
 				_recharge -= 1.0
 				_fill(1)
-		elif rounds <= 0 and (not projectile.uses_ammo or _in_hold() > 0):
+		elif rounds <= 0 and (not _from_hold() or _in_hold() > 0):
 			_reload_left = def.reload_time
 
 
@@ -270,7 +326,7 @@ func _end_reload() -> void:
 
 
 func _fill(count: int) -> void:
-	if projectile.uses_ammo:
+	if _from_hold():
 		count = mini(count, _in_hold())
 		if count > 0:
 			hardpoint.owner_ship.add_cargo(projectile.id, -count)
@@ -287,7 +343,7 @@ func load_projectile(id: String) -> void:
 	_stop_beam()
 	_burst_left = 0
 	var ship := hardpoint.owner_ship
-	if projectile.uses_ammo and rounds > 0:   # back to the hold, as many as fit
+	if _from_hold() and rounds > 0:   # back to the hold, as many as fit
 		var free := maxf(ship.cargo_volume - Cargo.volume(ship.cargo, ContentRegistry.goods), 0.0)
 		ship.add_cargo(projectile.id, mini(rounds, int(free / projectile.volume)) if projectile.volume > 0.0 else rounds)
 	rounds = 0
@@ -311,7 +367,7 @@ func apply_def(weapon: WeaponDefinition) -> void:
 	var extra := rounds - def.magazine_size
 	if extra > 0:
 		rounds = def.magazine_size
-		if projectile != null and projectile.uses_ammo and not hardpoint.owner_ship.replica:
+		if projectile != null and _from_hold() and not hardpoint.owner_ship.replica:
 			hardpoint.owner_ship.add_cargo(projectile.id, extra)
 
 
@@ -336,7 +392,7 @@ func _set_projectile(p: ProjectileDefinition) -> void:
 
 ## Muzzle flash, beam and fire sound of the loaded projectile. Slots: EffectsUtils.resolve_slot.
 func _build_looks() -> void:
-	for old: Node in [_muzzle_flash, _beam_renderer, _sound]:
+	for old: Node in [_muzzle_flash, _beam_renderer, _sound, _glow]:
 		if old != null:
 			if old.has_method(&"stop"):
 				old.call(&"stop")
@@ -345,6 +401,7 @@ func _build_looks() -> void:
 	_muzzle_flash = null
 	_beam_renderer = null
 	_sound = null
+	_glow = null
 	if projectile == null:
 		return
 	var model := get_parent()
@@ -366,6 +423,8 @@ func _build_looks() -> void:
 			_beam_renderer.set_color_override(look["color"])
 		if look.has("width"):
 			_beam_renderer.set_width_scale(float(look["width"]))
+		if projectile.beam_width > 0.0:
+			_beam_renderer.set_width_m(projectile.beam_width)
 		if look.has("flicker_hz"):
 			_beam_renderer.flicker_hz = float(look["flicker_hz"])
 		if look.has("flicker_intensity"):
@@ -377,6 +436,35 @@ func _build_looks() -> void:
 		_sound = AudioStreamPlayer3D.new()
 		_sound.stream = projectile.fire_sound
 		model.add_child(_sound)
+	if projectile.charge_glow > 0.0 and def.charge_time > 0.0:
+		_glow = _build_glow()
+		(_muzzle_node if _muzzle_node != null else model).add_child(_glow)
+
+
+func _build_glow() -> MeshInstance3D:
+	var ball := SphereMesh.new()
+	ball.radius = projectile.charge_glow * 0.5
+	ball.height = projectile.charge_glow
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = projectile.look_color
+	ball.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = ball
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	return mi
+
+
+## The glow grows with the charge.
+func _update_glow(delta: float) -> void:
+	if _glow == null or (not _charging and not _glow.visible):
+		return
+	_glow_t = _glow_t + delta if _charging else 0.0
+	_glow.visible = _charging
+	_glow.scale = Vector3.ONE * clampf(_glow_t / def.charge_time, 0.01, 1.0)
 
 
 func _update_beam_look(delta: float) -> void:

@@ -138,7 +138,7 @@ func _ready() -> void:
 	a.input_fire.fill(false)
 
 	# ─── turrets ─────────────────────────────────────────────────────────────
-	var ts: Ship = factory.spawn_ship("civic_shuttle", "civic_shuttle_a", Vector3(-3000, 0, 0),
+	var ts: Ship = factory.spawn_ship("civic_roadster", "civic_roadster_a", Vector3(-3000, 0, 0),
 		"independent", false, {}, "default", self)
 	await _frames(5)
 	_freeze_ai(ts)

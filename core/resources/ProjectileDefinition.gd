@@ -20,11 +20,13 @@ class_name ProjectileDefinition
 @export_file("*.png") var icon: String = ""
 
 @export_group("Movement")
-@export_enum("instant", "coast", "thrust") var movement: String = "coast"
+@export_enum("instant", "coast", "thrust", "arc") var movement: String = "coast"
 ## The ship speed is added.
 @export var launch_speed: float = 0.0
 ## Instant: length of the beam. Coast and thrust: useful range for the AI; it does not end the projectile.
 @export var range: float = 500.0
+## Instant only: width of the beam (m), for the hit and the look. 0: a line hit; the look uses `beam.width`.
+@export var beam_width: float = 0.0
 ## Coast and thrust: the push on a hit comes from mass and speed. A round in the hold has this mass.
 @export var mass: float = 0.0
 ## Instant only: push of the beam (N; one shot pushes for one physics tick).
@@ -34,6 +36,21 @@ class_name ProjectileDefinition
 @export var turn_torque: float = 0.0
 ## Limit under thrust.
 @export var max_speed: float = 0.0
+
+@export_group("Arc")
+## Start speed of the two ends (m/s). The middle has `launch_speed`.
+@export var arc_end_speed: float = 0.0
+## Full angle (degrees) between the directions of the ends.
+@export var arc_degrees: float = 90.0
+## How fast all points slow down (1/s). 0: constant speed.
+@export var arc_drag: float = 0.0
+## Thickness of the band (m) at the start and at the end of its life.
+@export var arc_thickness: float = 0.0
+@export var arc_thickness_end: float = 0.0
+## Share of its life after which the look fades.
+@export_range(0.0, 1.0) var arc_fade_start: float = 0.5
+## Straight pieces of the curve.
+@export_range(2, 64) var arc_segments: int = 24
 
 @export_group("Guidance")
 @export_enum("none", "cursor", "target") var guidance: String = "none"
@@ -67,9 +84,11 @@ class_name ProjectileDefinition
 @export var pellet_spread: float = 0.0
 
 @export_group("Effects")
-## Look of a coast shot (a glowing ball).
+## Look of a coast shot (a glowing ball), an arc and the charge glow.
 @export var look_color: Color = Color(1.0, 0.85, 0.3)
 @export var look_scale: float = 1.0
+## Diameter (m) of the glow at the muzzle at full charge. 0: none.
+@export var charge_glow: float = 0.0
 ## Effect slots: {id: composite, <param>: value} (EffectsUtils.resolve_slot). `beam` also has `linger` seconds.
 @export var beam: Dictionary = {}
 @export var trail: Dictionary = {}
@@ -150,6 +169,16 @@ func life() -> float:
 	return out
 
 
+## Place of point `u` (-1 to 1: from end to end) of an arc after `age` seconds, from its start; forward is -Z.
+func arc_point(u: float, age: float) -> Vector3:
+	var gone := (1.0 - exp(-arc_drag * age)) / arc_drag if arc_drag > 0.0 else age
+	return Vector3.FORWARD.rotated(Vector3.UP, u * deg_to_rad(arc_degrees) * 0.5) * lerpf(launch_speed, arc_end_speed, u * u) * gone
+
+
+func arc_thickness_at(age: float) -> float:
+	return lerpf(arc_thickness, arc_thickness_end, clampf(age / life(), 0.0, 1.0))
+
+
 ## Data errors (system-projectile_data.md §5 rules).
 func errors() -> Array[String]:
 	var out: Array[String] = []
@@ -157,6 +186,11 @@ func errors() -> Array[String]:
 		out.append("a %s projectile needs a time trigger with end" % movement)
 	if movement == "thrust" and (mass <= 0.0 or thrust <= 0.0):
 		out.append("a thrust projectile needs mass and thrust")
+	if movement == "arc":
+		if launch_speed <= 0.0 or minf(arc_thickness, arc_thickness_end) <= 0.0:
+			out.append("an arc projectile needs launch_speed and thickness")
+		if triggers.any(func(t: ProjectileTrigger) -> bool: return t.condition != "impact" and not (t.condition == "time" and t.has_result("end"))):
+			out.append("an arc projectile uses only impact triggers and a time trigger with end")
 	for t in triggers:
 		if t.condition in ["time", "distance", "proximity", "interval"] and t.value <= 0.0:
 			out.append("%s trigger needs a value" % t.condition)

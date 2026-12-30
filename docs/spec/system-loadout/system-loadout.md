@@ -65,17 +65,21 @@ A player buys parts, cores, weapons and modules at stations, keeps spare ones in
 
 **Part entry** (per ship class, one for each part node): the `part_stats` entry. Stat keys (with `mass`) stay as before, plus `tier`, `kind`, `power_draw` (energy per second), `price`, `module_slots: [{id, categories}]` and `hardpoints: {hardpoint id: size}`. A **position** is one kit slot, named by its first category (`wing_l` is the wing pair). A part id is the kit id (`A01`). The loadout is `{parts: {position: id}, core, modules: {slot id: module id}, weapons, fire_groups}`.
 
-**Kinds** (user, 2026-12-24: the variants are role based). `kind` is the role name of a part. All tiers of a shape have the same kind. The parts list shows it: `HULL LIMOUSINE B02`. Civic shuttle kinds (names proposed by Claude):
+**Kinds** (user, 2026-12-24: the variants are role based). `kind` is the role name of a part. All tiers of a shape have the same kind. The parts list shows it: `CAB COMBAT B01`. The civic shuttle is a class with plots, with one tier:
 
 | Position | A | B | C | D |
 |---|---|---|---|---|
-| hull | standard | limousine (smooth ride) | yacht (power, sensor) | cargo (hold, heavy) |
-| cab | standard | survey (sensor) | sport (light, fast) | touring (comfort, cargo) |
-| engine | standard | cruiser (low power) | sprint (thrust, speed) | agile (turn) |
-| wing | standard | cargo (pods) | sport (turn, light) | utility (module slots) |
-| nacelle | standard | efficient (low power) | heavy (thrust) | agile (turn) |
+| hull | standard | | | |
+| cab | exploration (`sensor_range`) | combat (hull, mass) | trade (cargo) | transport (crew) |
+| engine | exploration (top speed) | transport (power) | trade (thrust) | combat (side, reverse thrust) |
+| side pair | wing (`sensor_range`, turn) | passenger (crew) | tank (cargo) | sponson (one fixed OMF90 each) |
+| nose | sensor (`sensor_range`) | deflector (shield capacity) | scanner (`cargo_scan`) | gun (two fixed OMF60) |
 
-The civic shuttle numbers come from `assets/blender/shipgen/civic_stats.py`. Change them there, then run it.
+The civic shuttle parts and numbers come from `assets/blender/shipgen/civic_plot_kit.py`. Change them there, then run it. All numbers are first values (proposed by Claude). The default is cab A, engine A, tank, gun nose.
+
+**Classes with plots** (`system-shipgen.md` "Hull with plots"). No new loadout rules: each plot (or mirrored pair of plots) is one position in `kit.slots`, and a player swaps its part like any other. New part stats: `sensor_range` (needs the detection spec, `docs/ideas/detection-scanning-evasion.md`) and `cargo_scan` (needs a scan spec). Both have no effect until those systems are built.
+
+The old civic shuttle (turret, wings, nacelles) is in `assets/archive/civic_shuttle/` (user, 2026-12-29). The new one has no turret and no OMF120 mount, so it takes no mining beam, EMP or grapple (user, 2026-12-29: accepted).
 
 **Default of a kit variant** (2026-12-24): the parts of a kit variant count as fitted. `ShipFactory.resolve_loadout(def, override, variant_id)` takes them first, so the ship keeps the default weapons and modules of its own mounts and slots.
 

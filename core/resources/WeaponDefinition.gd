@@ -14,8 +14,8 @@ class_name WeaponDefinition
 @export var tier: int = 1
 ## Size name (data/hardpoint_sizes.tres). The weapon fits only a hardpoint of this size.
 @export var size: StringName = &"OMF120"
-## The same weapon in other sizes has the same family. A default loadout takes the member of the mount size.
-@export var family: StringName = &""
+## A weapon type id (content/weapon_types/). A default loadout takes the weapon of this type in the mount size.
+@export var type: StringName = &""
 @export_file("*.glb") var model: String = ""
 @export_file("*.png") var icon: String = ""
 
@@ -34,6 +34,12 @@ class_name WeaponDefinition
 @export var burst_interval: float = 0.0
 ## Seconds before the shot. A release before the end cancels it. Automatic: only before the first shot.
 @export var charge_time: float = 0.0
+## A release before the end of the charge fires a weaker shot: damage, energy and heat times the charge share.
+@export var partial_charge: bool = false
+## `partial_charge`: a release below this share of the charge cancels the shot.
+@export_range(0.0, 1.0) var min_charge: float = 0.25
+## `continuous`: seconds that the beam stays on, also after a release. 0: while the trigger is held.
+@export var fire_duration: float = 0.0
 
 @export_group("Accuracy")
 ## Full angle (degrees) of the first shot.
@@ -64,8 +70,14 @@ class_name WeaponDefinition
 @export var ammo_type: String = ""
 
 @export_group("Modules")
-## List of {id, type} (system-weapon_data.md §2.8). A weapon module of that type fits it.
-@export var module_slots: Array[Dictionary] = []
+## The slots of the type: every weapon of a type has the same.
+var module_slots: Array[Dictionary]:
+	get:
+		var out: Array[Dictionary] = []
+		var t := ContentRegistry.get_weapon_type(type)
+		if t != null:
+			out = t.module_slots
+		return out
 
 @export_group("")
 ## Content for tests and the weapon lab only: placeholder numbers, no shop.

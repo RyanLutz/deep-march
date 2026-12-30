@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WeaponTypeDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponTypeDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bolt"
+display_name = "Bolt Shooter"
+module_slots = Array[Dictionary]([{"id": "barrel", "type": "barrel"}, {"id": "trigger", "type": "trigger"}, {"id": "cooling_1", "type": "cooling"}])
+visual_notes = "Two rails beside a thin core."

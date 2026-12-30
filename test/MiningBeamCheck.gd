@@ -6,7 +6,7 @@ extends Node
 ## Godot --headless --path . res://test/MiningBeamCheck.tscn
 
 const BEAM := "mining_beam-small"
-const HP := "turret_hull_A01_1_hp_1"
+const HP := "spine_full"
 
 var _fail: int = 0
 var _mined: Array = []
@@ -46,8 +46,13 @@ func _ready() -> void:
 	# Beam of the fitted weapon on the Civic shuttle.
 	var factory := ShipFactory.new()
 	add_child(factory)
-	_ship = factory.spawn_ship("civic_shuttle", "civic_shuttle_a", Vector3(5000, 0, 0), rec.faction, false,
-			{"weapons": {HP: BEAM}, "fire_groups": {HP: [1]}}, "default", _inst) as Ship
+	var guns := {}   # only the beam: the other roadster mounts stay empty
+	for mount: String in ContentRegistry.get_ship("civic_roadster").hardpoint_types:
+		guns[mount] = ""
+	guns[HP] = BEAM
+	_ship = factory.spawn_ship("civic_roadster", "civic_roadster_a", Vector3(5000, 0, 0), rec.faction, false,
+			{"weapons": guns, "fire_groups": {HP: [1]}}, "default", _inst) as Ship
+	_ship.cargo_volume = 40.0   # the roadster has a turret for the beam, but a small hold
 	for c in _ship.get_children():
 		if c is AIController:
 			c.process_mode = Node.PROCESS_MODE_DISABLED

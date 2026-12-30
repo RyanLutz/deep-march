@@ -507,7 +507,7 @@ func _on_weapon_fired(ship: Node, weapon_id: String, pos: Vector3) -> void:
 		print("[CombatTest] Player weapon fired: %s at (%.1f, %.1f, %.1f)" % [weapon_id, pos.x, pos.y, pos.z])
 
 
-func _on_request_spawn_dumb(pos: Vector3, velocity: Vector3, _depth: int, projectile_id: String, _owner_id: int) -> void:
+func _on_request_spawn_dumb(pos: Vector3, velocity: Vector3, _depth: int, projectile_id: String, _owner_id: int, _scale: float) -> void:
 	print("[CombatTest] REQUEST spawn dumb: %s at (%.1f, %.1f) vel=(%.1f, %.1f)" % [projectile_id, pos.x, pos.z, velocity.x, velocity.z])
 
 

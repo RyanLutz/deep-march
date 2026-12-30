@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "cannon-c2"
+display_name = "400mm Cannon"
+description = "Slow cannon with heavy shells."
+tier = 1
+size = &"C2"
+type = &"cannon"
+model = "res://content/weapons/cannon-c2/cannon-c2.glb"
+price = 35840
+mass = 142.0
+volume = 56.9
+magazine_size = 11
+reload_time = 3.91
+shot_heat = 30.0
+fire_mode = "automatic"
+fire_rate = 0.75
+default_projectile = "cannon_shell-c2"
+ammo_type = "shell_400mm"

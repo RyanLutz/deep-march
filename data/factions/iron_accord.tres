@@ -34,3 +34,9 @@ glow_strength = 2.5
 engine_color = Color(1, 0.55, 0.15, 1)
 culture = "iron_accord"
 stances = {"pirate": "hostile"}
+loadout_table = {
+"default": {"gun": 3.0, "pulse_laser": 3.0, "cannon": 3.0, "beam_laser": 2.0, "missile_rack": 1.0, "torpedo_tube": 1.0},
+"screen": {"gun": 4.0, "pulse_laser": 4.0},
+"striker": {"cannon": 4.0, "missile_rack": 2.0, "torpedo_tube": 2.0, "beam_laser": 1.0},
+"escorted": {"pulse_laser": 6.0, "gun": 2.0, "beam_laser": 2.0}
+}

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fusion_beam-c4"
+display_name = "Fusion Beam"
+description = "Charges, then fires a wide beam of extreme heat. An early release fires a weaker beam."
+faction = "sol"
+tier = 1
+size = &"C4"
+type = &"fusion_beam"
+model = "res://content/weapons/fusion_beam-c4/fusion_beam-c4.glb"
+price = 36000
+mass = 55.6
+volume = 22.2
+fire_mode = "continuous"
+charge_time = 2.19
+partial_charge = true
+min_charge = 0.25
+fire_duration = 3.0
+shot_power = 53.2
+shot_heat = 30.0
+default_projectile = "fusion_beam-c4"

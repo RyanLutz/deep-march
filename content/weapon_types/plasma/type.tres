@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WeaponTypeDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponTypeDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "plasma"
+display_name = "Plasma Caster"
+module_slots = Array[Dictionary]([{"id": "barrel", "type": "barrel"}, {"id": "cooling_1", "type": "cooling"}])
+visual_notes = "Short fat barrel with two prongs at the mouth."

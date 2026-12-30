@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "beam_laser-omf250"
+display_name = "Beam Laser"
+description = "Sustained energy beam. Effective against shields and hull at range."
+tier = 1
+size = &"OMF250"
+type = &"beam_laser"
+model = "res://content/weapons/beam_laser-omf250/beam_laser-omf250.glb"
+price = 9380
+mass = 21.7
+volume = 8.68
+fire_mode = "continuous"
+shot_power = 43.4
+shot_heat = 30.0
+default_projectile = "laser_beam-omf250"

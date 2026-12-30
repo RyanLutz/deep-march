@@ -49,6 +49,7 @@ Owners (2026-12-20): `[Ryan]` = needs Ryan (play test, design decision, intervie
 [ ] [Claude] StanceCheck "repeat attack" is unstable; it also fails without the M5 code
 
 ## Weapons System
+[ ] [Ryan] Decide how the player gets ammunition (station shop row, and whether the old autocannons use it) (system-weapon_data.md "Basic weapon set")
 [ ] [Ryan] Decide the equipment groups and the weapon kit, then an equipment spec (docs/ideas/weapons-and-equipment.md)
 [ ] [Claude] Model separate medium and large autocannon meshes; today they are the small mesh scaled by make_cannons.py (user accepts this for now, 2026-12-26)
 [x] [Claude] Build tethers and system disruption, phases E1 to E4 (docs/spec/system-equipment/system-tethers_and_disruption.md)
@@ -236,6 +237,8 @@ User 2026-12-09. Drafts: docs/spec/system-ship/system-faction_fleets.md, docs/sp
 [ ] [Ryan] Codex of seen variants: design interview
 
 [ ] [Claude] Sensor range as a ship stat that parts can change (first use: exploration cab) ([idea](ideas/detection-scanning-evasion.md); write the spec first)
+
+- [x] Replace the `civic_shuttle` kit with the plot shuttle ([loadout spec](spec/system-loadout/system-loadout.md))
 
 ## Economy
 [x] [Claude] Trade depth T1 to T5 (system-trade.md), built 2026-12-24

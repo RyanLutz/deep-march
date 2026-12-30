@@ -13,3 +13,4 @@ fire_mode = "continuous"
 shot_power = 25.0
 shot_heat = 30.0
 default_projectile = "laser_beam-small"
+type = &"beam_laser"

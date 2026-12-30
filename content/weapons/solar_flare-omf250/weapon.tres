@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "solar_flare-omf250"
+display_name = "Solar Flare"
+description = "Casts an arc of plasma that drains shields and disrupts systems. Short range."
+faction = "sol"
+tier = 1
+size = &"OMF250"
+type = &"solar_flare"
+model = "res://content/weapons/solar_flare-omf250/solar_flare-omf250.glb"
+price = 12500
+mass = 21.7
+volume = 8.68
+fire_mode = "automatic"
+fire_rate = 0.4
+shot_power = 45.0
+shot_heat = 35.0
+default_projectile = "solar_flare-omf250"

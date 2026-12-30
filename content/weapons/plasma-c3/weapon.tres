@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "plasma-c3"
+display_name = "Plasma Caster"
+description = "Slow ball of plasma with a small blast. Makes much heat."
+tier = 1
+size = &"C3"
+type = &"plasma"
+model = "res://content/weapons/plasma-c3/plasma-c3.glb"
+price = 43750
+mass = 86.8
+volume = 34.7
+fire_rate = 0.506
+shot_power = 52.0
+shot_heat = 40.0
+default_projectile = "plasma_ball-c3"

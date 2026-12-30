@@ -4844,3 +4844,38 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 - User: size names OMF60 to OMF320, C4 to C0, SX. Old small / medium / large are OMF120 / OMF200 / OMF320. A hardpoint accepts only a weapon of its own size. SX is fixed only, one per ship, never on a turret. Turrets have no scale size. Spec updated: yes.
 - Built: `data/hardpoint_sizes.tres`, `Fit` exact-size rule, legacy name suffixes in `ShipFactory`, `sizes.py` in the ship scripts, module slots of the scripts equal to `ship.tres` (no `size`, jammer types). No model was rebuilt. Spec updated: yes.
 - Claude, to confirm: `WeaponDefinition.family` gives a default loadout the weapon of the mount size; new `pulse_laser-medium`, `pulse_laser-large`, `grapple_electric-medium` with the stats and price of the small ones; the Accord Frigate OMF200 turret mounts now start with `autocannon-medium`. Spec updated: yes.
+
+## 2026-12-29 — Basic weapon set (49 cells)
+- User approved the weapon table per size, and asked for rocket pods. Built: data and grey-box models from `assets/blender/weapons/make_weapons.py`. Spec updated: yes (system-weapon_data.md, "Basic weapon set").
+- Claude, to confirm: all scaling anchors and exponents; new family names; `torpedo_launcher-small` is now the OMF120 rocket pod; the old autocannon shells stay unlimited; `pulse_laser-medium` and `-large` are outside the table and keep the small pulse stats; the weapons of the set now have mass.
+
+## 2026-12-29 — Weapon types
+- User: weapons have a `type`; it replaces `family`. Each type is a data file in `content/weapon_types/`. Hardpoints still check size only. Spec updated: yes (system-weapon_data.md, "Weapon types").
+- Claude, to confirm: module slot lists per type; `stand_in` for default loadouts (gun and cannon); grapple and electric grapple are two types.
+
+## 2026-12-29 — Hull with plots
+
+- User: a hull is one large shape with plots; parts plug in; no seam matching; roles first; players swap parts at a station (existing loadout system).
+- Test shuttle: four positions (cab, engine, side pair, nose); new stats `sensor_range`, `cargo_scan` declared, no effect yet.
+- Spec updated: yes (`system-shipgen.md`, `system-loadout.md`).
+
+## 2026-12-29 — Plot shuttle replaces the Civic shuttle
+
+- User: the plot-method shuttle replaces the current `civic_shuttle`.
+- Spec updated: yes (`system-loadout.md`).
+
+## 2026-12-29 — Faction loadout tables
+- User: one chance table per faction gives the weapons of spawned AI ships (row `default` or ship role; weapon type -> weight; one draw per mount size; no mount names). `stand_in` is removed. Player-owned, new-game and bought ships keep their default or chosen loadout. Spec updated: yes (system-weapon_data.md "Faction loadout tables", system-saving.md §3).
+- Claude, to confirm: weights; `utility` types (EMP, grapples, mining beam) are pins; drawn AI ships take no ammunition from the hold; `ShipDefinition.faction`; rust_crusher `hull_full` default is now `autocannon-medium`.
+- Open: ships with no role or no spawn list (`test/ShipSpawnDataCheck` fails on them).
+
+## 2026-12-29 — Plot shuttle built
+
+- User: archive the current Civic shuttle and replace it; no mining beam, EMP or grapple on the new one is accepted.
+- Old class in `assets/archive/civic_shuttle/`; new kit from `assets/blender/shipgen/civic_plot_kit.py`; turret tests now use the Civic roadster.
+- Spec updated: yes (`system-loadout.md`, `system-shipgen.md`).
+
+## 2026-12-29 — Fusion beam, solar flare and heat damage
+- User: two Sol weapon types. Fusion beam: charges, then fires its full time, also after a release; an early release fires a weaker shot; below 25% it cancels. Solar flare: an arc whose middle leaps ahead while the ends drift behind; heat and much EMP; one hit per ship. New damage type `heat`: strong on hull, weak on shields, heats the weapons of the target. Spec updated: yes (system-weapon_data.md, system-projectile_data.md §3a, system-weapons_and_projectiles.md, system-netcode.md, system-ai_behavior.md §7, signal documents).
+- General data for any weapon: `partial_charge`, `min_charge`, `fire_duration`, `beam_width`, `charge_glow`, movement `arc` (`ArcProjectilePool`), `DamageTypeData.weapon_heat`. The signal `weapon_charge_changed` and a `scale` argument on the shot signals carry the charge.
+- Claude, to confirm: all numbers; energy and heat scale with the charge share like the damage; a beam charges again while the trigger stays held; larger ships take less weapon heat (same size factor as disruption); module slots barrel and one cooling; Sol weights 1.5 (default), 1.5 fusion and 1.0 flare (striker); an AI ship holds its trigger while a weapon charges.

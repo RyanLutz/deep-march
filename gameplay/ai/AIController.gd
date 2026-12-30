@@ -287,7 +287,7 @@ func _fire_ahead() -> void:
 			if to.length() <= profile.engage_distance and _in_fire_angle(ship, to):
 				on_target = true
 				break
-	_set_fire(_held_on_target(ship, on_target))
+	_set_fire(_held_on_target(ship, on_target), 0.0, true)
 
 
 func _in_fire_angle(ship: Ship, to: Vector3) -> bool:
@@ -459,16 +459,22 @@ func _attack(target: Node3D) -> void:
 	if not ship.has_lock() and to_predicted.length() > profile.detection_range * _sensor_factor:
 		_set_fire(false)
 		return
-	_set_fire(_held_on_target(ship, _in_fire_angle(ship, to_predicted)), to_predicted.length())
+	_set_fire(_held_on_target(ship, _in_fire_angle(ship, to_predicted)), to_predicted.length(), true)
 
 
 ## Fire (or stop) the fire groups of the current order; the other groups stay off. With a target
 ## distance, a group fires only when one of its weapons reaches it (system-ai_behavior.md §7).
-func _set_fire(on: bool, distance := 0.0) -> void:
+## `keep_charge`: a group with a charging weapon stays held, so that it fires at full charge.
+func _set_fire(on: bool, distance := 0.0, keep_charge := false) -> void:
 	var ship := get_parent() as Ship
 	for i in ship.input_fire.size():
-		ship.input_fire[i] = on and i in _fire_groups and distance <= _group_range(ship, i) \
-				and not (_tool_t > 0.0 and i in _tool_groups)
+		ship.input_fire[i] = i in _fire_groups and not (_tool_t > 0.0 and i in _tool_groups) \
+				and (on and distance <= _group_range(ship, i) or keep_charge and _group_charges(ship, i))
+
+
+func _group_charges(ship: Ship, i: int) -> bool:
+	return ship.get_hardpoints().any(func(hp: HardpointComponent) -> bool:
+		return i in hp.fire_groups and hp.get_weapon().is_charging())
 
 
 ## Longest weapon range of fire group `i` (0-based); INF when the group has no weapon.

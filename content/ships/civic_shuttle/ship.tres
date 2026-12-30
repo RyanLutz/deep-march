@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 ship_class = "civic_shuttle"
+faction = "civic_transit_union"
 display_name = "Runabout"
 class_type = "shuttle"
 size_class = &"shuttle"

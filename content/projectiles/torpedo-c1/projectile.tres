@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "explode"
+amount = 3390.0
+damage_type = "missile"
+radius = 31.0
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "effect"
+effect = "explosion"
+effect_scale = 1.03
+
+[sub_resource type="Resource" id="t0_r2"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1"), SubResource("t0_r2")])
+
+[sub_resource type="Resource" id="t1_r0"]
+script = ExtResource("r")
+kind = "explode"
+amount = 679.0
+damage_type = "missile"
+radius = 31.0
+
+[sub_resource type="Resource" id="t1_r1"]
+script = ExtResource("r")
+kind = "effect"
+effect = "explosion"
+effect_scale = 0.4
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("t")
+condition = "destroyed"
+results = Array[ExtResource("r")]([SubResource("t1_r0"), SubResource("t1_r1")])
+
+[sub_resource type="Resource" id="t2_r0"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t2"]
+script = ExtResource("t")
+condition = "time"
+value = 18.0
+results = Array[ExtResource("r")]([SubResource("t2_r0")])
+
+[resource]
+script = ExtResource("d")
+id = "torpedo-c1"
+display_name = "C1 Torpedo Tube Round"
+description = "Launches a slow, very heavy torpedo. It can be shot down."
+tier = 1
+ammo_type = "torpedo_c1"
+movement = "thrust"
+launch_speed = 40.0
+range = 1890.0
+mass = 1200.0
+thrust = 72000.0
+burn_time = 18.0
+turn_torque = 6000.0
+max_speed = 150.0
+guidance = "target"
+lock_cone = 60.0
+guidance_delay = 0.2
+lost_target = "reacquire"
+jam_resistance = 0.5
+hit_points = 300.0
+hit_radius = 5.16
+signature = 1.0
+damage_multipliers = {
+"emp": 2.0
+}
+uses_ammo = true
+volume = 12.0
+price = 2400
+look_scale = 5.22
+muzzle_flash = {
+"color": Color(1, 0.6, 0.2, 1),
+"id": "muzzle_missile_launch",
+"scale": 3.1
+}
+trail = {
+"color": Color(1, 0.6, 0.2, 0.6),
+"id": "trail_missile_exhaust",
+"scale": 3.1
+}
+triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2")])

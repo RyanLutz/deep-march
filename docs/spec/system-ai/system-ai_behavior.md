@@ -301,6 +301,8 @@ target.
 - A fire group fires only when the target is within the longest `range` of the
   weapons in that group (2026-12-28). A shot that cannot reach does not waste a
   reload (a grapple reloads for 4 s).
+- While a weapon of the group charges (`charge_time`), the ship holds the trigger, also when its aim or the range
+  is lost for a moment (2026-12-29). So the weapon fires at full charge. A new state or Hold Fire releases it.
 - Each frame, verify the threat is still valid.
 
 **Transition to IDLE:** Threat is destroyed, contact is lost (R1b, B-3: the target left

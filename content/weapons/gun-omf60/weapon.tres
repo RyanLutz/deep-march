@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "gun-omf60"
+display_name = "7mm Gun"
+description = "Fast automatic gun with small shells."
+tier = 1
+size = &"OMF60"
+type = &"gun"
+model = "res://content/weapons/gun-omf60/gun-omf60.glb"
+price = 250
+mass = 1.25
+volume = 0.5
+magazine_size = 380
+reload_time = 2.5
+shot_heat = 2.14
+spread = 0.6
+spread_max = 3.0
+spread_per_shot = 0.15
+spread_recovery = 8.0
+fire_mode = "automatic"
+fire_rate = 12.1
+default_projectile = "gun_shell-omf60"
+ammo_type = "shell_7mm"

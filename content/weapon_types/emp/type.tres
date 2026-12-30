@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WeaponTypeDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponTypeDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "emp"
+display_name = "EMP Pulse Gun"
+module_slots = Array[Dictionary]([{"id": "cooling_1", "type": "cooling"}])
+visual_notes = "No own model yet: it uses the laser and autocannon models."
+utility = true

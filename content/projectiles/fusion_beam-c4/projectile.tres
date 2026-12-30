@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "damage"
+amount = 236.0
+damage_type = "heat"
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "effect"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1")])
+
+[resource]
+script = ExtResource("d")
+id = "fusion_beam-c4"
+display_name = "Fusion Beam Shot"
+description = "Charges, then fires a wide beam of extreme heat. An early release fires a weaker beam."
+faction = "sol"
+tier = 1
+movement = "instant"
+range = 656.0
+beam_width = 3.59
+look_color = Color(1, 0.62, 0.2, 0.9)
+charge_glow = 2.99
+beam = {
+"color": Color(1, 0.55, 0.15, 0.6),
+"flicker_hz": 9.0,
+"flicker_intensity": 0.2,
+"id": "beam_laser",
+"linger": 0.35
+}
+muzzle_flash = {
+"color": Color(1, 0.6, 0.2, 1),
+"id": "muzzle_lazer",
+"size": 8.94,
+"sustained": true,
+"energy": 6.0
+}
+triggers = Array[ExtResource("t")]([SubResource("t0")])

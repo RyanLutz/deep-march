@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 ship_class = "axum-fighter-1"
+faction = "axum"
 display_name = "Axum Fighter Mk.1"
 class_type = "fighter"
 base_value = 1500

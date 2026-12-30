@@ -35,3 +35,8 @@ glow_strength = 3.0
 engine_color = Color(1, 0.6, 0.25, 1)
 culture = "frontier"
 default_stance = "hostile"
+loadout_table = {
+"default": {"gun": 4.0, "pulse_laser": 2.0, "cannon": 4.0, "beam_laser": 1.0, "bolt": 1.0, "missile_rack": 1.0, "torpedo_tube": 1.0, "rocket_pod": 2.0},
+"screen": {"gun": 5.0, "pulse_laser": 1.0, "rocket_pod": 1.0},
+"striker": {"cannon": 5.0, "rocket_pod": 3.0, "missile_rack": 1.0}
+}

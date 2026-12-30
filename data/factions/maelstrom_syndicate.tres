@@ -37,3 +37,8 @@ culture = "frontier"
 name_vocabulary = {"pilot": ["null.vex", "Kestrel-9", "Ghost Tanaka", "Wire", "Hexley", "Zero Sum", "Pale Cipher", "Static"]}
 default_stance = "hostile"
 doctrines = {"warband": "maelstrom_syndicate"}
+loadout_table = {
+"default": {"pulse_laser": 4.0, "bolt": 4.0, "gun": 2.0, "plasma": 2.0, "beam_laser": 3.0, "missile_rack": 2.0, "cannon": 1.0},
+"screen": {"pulse_laser": 4.0, "bolt": 4.0, "gun": 1.0},
+"striker": {"beam_laser": 3.0, "plasma": 3.0, "missile_rack": 4.0, "bolt": 2.0}
+}

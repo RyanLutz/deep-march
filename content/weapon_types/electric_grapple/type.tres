@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="WeaponTypeDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/WeaponTypeDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "electric_grapple"
+display_name = "Electric Grapple"
+visual_notes = "No own model yet: it uses the pulse laser model."
+utility = true

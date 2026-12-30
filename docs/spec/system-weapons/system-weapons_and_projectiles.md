@@ -346,6 +346,7 @@ Handles all `coast` and `instant` projectiles. C# is used here for the tight upd
   and `proximity` triggers, and sweeps a ray from the last position to the current one. Y is always 0.
 - **Instant:** a ray from the muzzle up to `range`, resolved in the next physics step. Every shot emits
   `hitscan_resolved`; the firing `WeaponComponent` draws the beam to its end point.
+  A `beam_width` above 0 casts a sphere of that width along the beam, in place of the ray.
 - **Hits:** `projectile_impact` for a hit, `projectile_triggered` for the other conditions. `DamageResolver` runs
   the results. The pool itself does `end`, `pierce` (up to 8 bodies per step) and `reflect`.
 - **Projectiles as targets:** a projectile with `hits_projectiles` meets those with `hit_points`, in both pools.
@@ -356,6 +357,11 @@ Handles all `coast` and `instant` projectiles. C# is used here for the tight upd
 Runs the `thrust` projectiles. Each one is a `Missile` (`gameplay/weapons/Missile.gd`), a `SpaceBody` that moves
 by force and torque only. The pool exists on the server only. Clients get missiles as replicated bodies
 (`system-netcode.md` §5). Details: `system-guided_missiles.md`.
+
+### ArcProjectilePool (GDScript)
+
+Runs and draws the `arc` projectiles (`system-projectile_data.md` §3a). `ProjectileManager.BodiesOnLine` does the shape queries.
+On a client it only draws.
 
 ---
 
@@ -391,6 +397,7 @@ a `DamageTypeData` file in `/data/damage_types/`.
 | Energy pulse | 1.5× | 0.6× | Slightly less extreme than continuous beam |
 | Missile (explosion) | 0.6× | 1.4× | Full hull damage only after shields are stripped |
 | EMP (`emp`) | 2.5× | 0× | Drains shields; `vs_systems` 0.01 disrupts systems without a shield |
+| Heat (`heat`) | 0.3× | 1.6× | Strong on the hull; `weapon_heat` 0.2 heats the weapons of a ship without a shield |
 | Mining (`mining`) | 0.1× | 0.1× | `vs_rock` 3.0; test data |
 
 `vs_rock` of the other types equals their `vs_hull`: rocks take the same damage as before.
@@ -403,16 +410,18 @@ All weapon signals are on the instance `LocationEventBus` (`system-game_event_bu
 
 | Signal | Payload | Description |
 |---|---|---|
-| `request_spawn_dumb` | position, velocity, depth, projectile_id, owner_id | `DamageResolver.launch` → `ProjectileManager.cs` (`coast`) |
+| `request_spawn_dumb` | position, velocity, depth, projectile_id, owner_id, scale | `DamageResolver.launch` → `ProjectileManager.cs` (`coast`) |
 | `request_fire_hitscan` | origin, direction, range_val, projectile_id, owner_id, hardpoint_id, scale, depth | the same (`instant`) |
-| `request_spawn_guided` | position, ship_velocity, depth, projectile_id, owner_id, heading | the same → `GuidedProjectilePool` (`thrust`) |
+| `request_spawn_guided` | position, ship_velocity, depth, projectile_id, owner_id, heading, scale | the same → `GuidedProjectilePool` (`thrust`) |
+| `request_spawn_arc` | position, ship_velocity, depth, projectile_id, owner_id, heading, scale | the same → `ArcProjectilePool` (`arc`) |
 | `hitscan_resolved` | origin, end, hit, projectile_id, owner_id, hardpoint_id, scale | `ProjectileManager.cs` → `WeaponComponent`, `TetherService`, `SnapshotServer` |
 | `weapon_fired` | ship, weapon_id, position | `WeaponComponent` on each shot (`continuous`: on start) |
 | `projectile_impact` | position, projectile_id, owner_id, target, normal, velocity, scale, depth | Pools → `DamageResolver`, `TetherService` |
-| `projectile_triggered` | position, projectile_id, trigger, owner_id, target, velocity, depth | Pools → `DamageResolver` |
+| `projectile_triggered` | position, projectile_id, trigger, owner_id, target, velocity, depth, scale | Pools → `DamageResolver` |
 | `projectile_hit` | position, normal, effect_id, scale, sound | `DamageResolver` (`effect` result) → `EffectsService` |
 | `missile_launched` | missile | `GuidedProjectilePool` → `SnapshotServer` |
 | `projectile_loaded` | ship, hardpoint_id, projectile_id | `WeaponComponent` (server) → replica |
+| `weapon_charge_changed` | ship, hardpoint_id, charging | `WeaponComponent` (server) → replica |
 | `mining_too_hard` | ship, hardness | `DamageResolver` → `PilotHUD` |
 | `hardpoint_destroyed` | ship node, hardpoint_id | Not emitted in play (hardpoint damage not built, §5) |
 

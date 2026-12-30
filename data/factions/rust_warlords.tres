@@ -38,3 +38,8 @@ culture = "frontier"
 name_vocabulary = {"pilot": ["Gristle", "Old Sprocket", "Vera Scrap", "Knuckle", "Dust Mara", "Torch", "Axle Jim", "Cinder"]}
 default_stance = "hostile"
 doctrines = {"boarders": "rust_warlords"}
+loadout_table = {
+"default": {"gun": 4.0, "cannon": 5.0, "rocket_pod": 3.0, "pulse_laser": 1.0, "beam_laser": 1.0},
+"screen": {"gun": 5.0, "rocket_pod": 2.0},
+"striker": {"cannon": 5.0, "rocket_pod": 4.0}
+}

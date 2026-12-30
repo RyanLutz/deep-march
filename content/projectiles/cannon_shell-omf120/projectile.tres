@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
+
+[ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+
+[sub_resource type="Resource" id="t0_r0"]
+script = ExtResource("r")
+kind = "damage"
+amount = 13.8
+damage_type = "ballistic"
+
+[sub_resource type="Resource" id="t0_r1"]
+script = ExtResource("r")
+kind = "effect"
+
+[sub_resource type="Resource" id="t0_r2"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t0"]
+script = ExtResource("t")
+results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1"), SubResource("t0_r2")])
+
+[sub_resource type="Resource" id="t1_r0"]
+script = ExtResource("r")
+kind = "end"
+
+[sub_resource type="Resource" id="t1"]
+script = ExtResource("t")
+condition = "time"
+value = 1.25
+results = Array[ExtResource("r")]([SubResource("t1_r0")])
+
+[resource]
+script = ExtResource("d")
+id = "cannon_shell-omf120"
+display_name = "30mm Cannon Round"
+description = "Slow cannon with heavy shells."
+tier = 1
+ammo_type = "shell_30mm"
+movement = "coast"
+launch_speed = 725.0
+range = 758.0
+uses_ammo = true
+volume = 0.02
+price = 5
+look_scale = 1.0
+muzzle_flash = {
+"color": Color(1, 0.75, 0.3, 1),
+"id": "muzzle_autocannon",
+"scale": 1.0
+}
+trail = {
+"color": Color(1, 0.75, 0.3, 0.6),
+"id": "trail_ballistic",
+"scale": 1.0
+}
+triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])

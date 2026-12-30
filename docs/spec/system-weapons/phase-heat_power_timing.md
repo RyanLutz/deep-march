@@ -101,6 +101,12 @@ While `is_overheated`, the hardpoint refuses to fire.
 
 ---
 
+### Heat from hits (2026-12-29)
+
+A hit of a damage type with `weapon_heat` also calls `apply_heat` on each weapon hardpoint of a ship with no shield up. The weapons can overheat and stop. See `system-projectile_data.md` §9.
+
+---
+
 ## Files
 
 | Path | Description |

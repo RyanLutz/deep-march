@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1")
 ship_class = "draugr_drakkar"
+faction = "draugr_raiders"
 display_name = "Drakkar"
 class_type = "frigate"
 size_class = &"frigate"
