@@ -204,7 +204,7 @@ A turret is a ship part, custom modeled for its ship, that carries hardpoints (u
 
 49 weapons: each cell of the approved size table has one data file and one grey-box model.
 
-- **Source:** `assets/blender/weapons/make_weapons.py` writes the weapon files, projectile files and models. Change numbers there and run it again. Do not edit the generated files.
+- **Source:** the `.tres` and model files are the data. Edit them directly (the weapon lab saves them).
 - **Scaling rule:** value = anchor x (mount diameter / anchor diameter) ^ exponent. Each type has its own anchor and exponents in the script. The anchors are the existing autocannons (OMF200, OMF320) and lasers (OMF120).
 - **Ids:** `<type>-<size>`, for example `gun-omf60`. The weapons that existed before keep their ids.
 - **Types:** see Weapon types. `autocannon-small` is a gun. `autocannon-medium` and `-large` are cannons.
@@ -244,7 +244,7 @@ The slot lists are Claude's choice. The user has not confirmed them.
 
 ## Fusion beam and solar flare (user approved, 2026-12-29)
 
-Two weapon types of the Sol faction. The generator `make_weapons.py` writes them. All behaviour is data. No code names a type or a faction.
+Two weapon types of the Sol faction. All behaviour is data. No code names a type or a faction.
 
 | Type | Sizes | Behaviour |
 |---|---|---|
