@@ -1,6 +1,6 @@
 extends "res://test/WeaponLabEffects.gd"
 
-## Effect slots, triggers and results of one projectile in the Projectiles tab of the weapon lab (system-weapon_lab.md §12).
+## Effect slots, triggers and results of one projectile in the Projectiles tab of the weapon lab (system-weapon_lab.md §10, §12).
 ## The conditions, kinds and fields come from ProjectileTrigger and ProjectileResult.
 
 ## Text values that are an id of a registry category -> [category, text of the choice without an id, its value].

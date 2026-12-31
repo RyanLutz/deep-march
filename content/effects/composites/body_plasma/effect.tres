@@ -20,4 +20,5 @@ override = SubResource("values")
 [resource]
 script = ExtResource("e")
 effect_id = "body_plasma"
+description = "Long plasma bolt"
 layers = Array[ExtResource("l")]([SubResource("layer")])

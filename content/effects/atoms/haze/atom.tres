@@ -9,5 +9,6 @@ colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 script = ExtResource("a")
 max_copies = 12
 atom_id = "haze"
+description = "Moving hot air"
 lifetime = 0.3
 color_over_life = SubResource("over_life")

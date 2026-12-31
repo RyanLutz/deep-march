@@ -1,7 +1,7 @@
 extends RefCounted
 
-## New, copied and deleted composites, weapons and projectiles of the weapon lab, and who uses them (system-weapon_lab.md
-## §11, §13). The registry changes at once, the files at save().
+## The content files of the weapon lab and the effects lab: new, copied, deleted and edited items, who uses them, and files that
+## something else changed (system-weapon_lab.md §13, system-effects_lab.md §6). The registry changes at once, the files at save().
 
 const COMPOSITE := "composite"
 const WEAPON := "weapon"
@@ -11,6 +11,14 @@ const KINDS := {
 	COMPOSITE: ["res://content/effects/composites/", "effect.tres", "^[a-z][a-z0-9_]*$", "a-z, 0-9 and _"],
 	WEAPON: ["res://content/weapons/", "weapon.tres", "^[a-z][a-z0-9_-]*$", "a-z, 0-9, _ and -"],
 	PROJECTILE: ["res://content/projectiles/", "projectile.tres", "^[a-z][a-z0-9_-]*$", "a-z, 0-9, _ and -"],
+}
+## Folder -> [file name, registry]: files that look() reads again when they change on disk.
+const WATCHED := {
+	"res://content/effects/atoms/": ["atom.tres", "effect_atoms"],
+	"res://content/effects/composites/": ["effect.tres", "effect_composites"],
+	"res://content/weapons/": ["weapon.tres", "weapons"],
+	"res://content/projectiles/": ["projectile.tres", "projectiles"],
+	"res://content/modules/": ["module.tres", "modules"],
 }
 ## Places whose code or data names a composite as text.
 const TEXT_FOLDERS: Array[String] = ["res://gameplay", "res://data", "res://content/sites"]
@@ -25,6 +33,11 @@ const PROJECTILE_BASE: Array[String] = ["tier", "ammo_type", "uses_ammo", "movem
 var _new := {COMPOSITE: {}, WEAPON: {}, PROJECTILE: {}}       # kind -> id -> resource without a file
 var _deleted := {COMPOSITE: {}, WEAPON: {}, PROJECTILE: {}}   # kind -> id -> resource whose file goes at save()
 var _texts: Dictionary = {}     # folder -> path -> text, read one time
+var _stamps: Dictionary = {}    # path -> [time, md5] of the file that the object here has the values of
+## Files with an edit since the last save or reset -> true.
+var dirty: Dictionary = {}
+## Path -> true: the file changed on disk and has an edit here. save() leaves it alone until keep() or take().
+var conflicts: Dictionary = {}
 
 
 static func path_of(id: String, kind := COMPOSITE) -> String:
@@ -77,6 +90,7 @@ func make(kind: String, id: String, from: Resource, copy: bool) -> Resource:
 func create(id: String, from: EffectResource = null) -> EffectResource:
 	var effect := EffectResource.new()
 	effect.effect_id = id
+	effect.description = from.description if from != null else ""
 	for layer in from.layers if from != null else []:
 		effect.layers.append(copy_layer(layer))
 	_add(COMPOSITE, id, effect)
@@ -131,19 +145,45 @@ static func set_atom(layer: CompositeLayerResource, atom: AtomResource) -> void:
 		layer.attractor = null
 
 
-## Files of the new and the deleted items. Edits of the others: the lab saves them as all data.
-func save() -> void:
+func unsaved() -> bool:
+	return not dirty.is_empty() or KINDS.keys().any(func(kind: String) -> bool: return not _new[kind].is_empty() or not _deleted[kind].is_empty())
+
+
+## Writes all edits, or only the item `only`. A file in `conflicts` stays as it is, and its edit stays here.
+func save(only: Resource = null) -> void:
+	look(true)
+	var done: Array = []   # paths
 	for kind: String in KINDS:
-		for id: String in _deleted[kind]:
-			if not _new[kind].has(id):   # made again: the file is written over
-				var dir := ProjectSettings.globalize_path(KINDS[kind][0] + id)
-				print("[WeaponLab] trash %s: %s" % [dir, error_string(OS.move_to_trash(dir))])
-		for id: String in _new[kind]:
+		for id: String in _deleted[kind].keys():
 			var path := path_of(id, kind)
-			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
-			print("[WeaponLab] save %s: %s" % [path, error_string(ResourceSaver.save(_new[kind][id], path))])
-		_deleted[kind].clear()
-		_new[kind].clear()
+			if only != null or conflicts.has(path):
+				continue
+			if not _new[kind].has(id):   # made again: the file is written over
+				var dir := ProjectSettings.globalize_path(path.get_base_dir())
+				print("[Lab] trash %s: %s" % [dir, error_string(OS.move_to_trash(dir))])
+				done.append(path)
+			_deleted[kind].erase(id)
+		for id: String in _new[kind].keys():
+			var path := path_of(id, kind)
+			if (only == null or only == _new[kind][id]) and not conflicts.has(path) and _write(_new[kind][id], path):
+				done.append(path)
+				_new[kind].erase(id)
+	for r: Resource in dirty.keys():
+		if (only != null and only != r) or conflicts.has(r.resource_path):
+			continue
+		if is_gone(r) or r.resource_path in done or _write(r, r.resource_path):
+			done.append(r.resource_path)
+			dirty.erase(r)
+	if not _stamps.is_empty():
+		for path: String in done:
+			_stamp(path)
+
+
+static func _write(r: Resource, path: String) -> bool:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	var error := ResourceSaver.save(r, path)
+	print("[Lab] save %s: %s" % [path, error_string(error)])
+	return error == OK
 
 
 ## Back to the files. Returns the objects that have none.
@@ -154,12 +194,177 @@ func reset() -> Array:
 		for id: String in _new[kind]:
 			registry(kind).erase(id)
 		for id: String in _deleted[kind]:
-			_deleted[kind][id].take_over_path(path_of(id, kind))
-			registry(kind)[id] = _deleted[kind][id]
+			_restore(kind, id)
 		_new[kind].clear()
 		_deleted[kind].clear()
+	for r: Resource in dirty:
+		if not r in gone:
+			_read_again(r)
+	dirty.clear()
+	for path: String in conflicts:
+		_stamps[path] = [-1, "-"]   # look() takes it
+	conflicts.clear()
+	look(true)
 	ContentRegistry._mounts.clear()
 	return gone
+
+
+func _restore(kind: String, id: String) -> void:
+	_deleted[kind][id].take_over_path(path_of(id, kind))
+	registry(kind)[id] = _deleted[kind][id]
+
+
+## One item back to its file.
+func revert(r: Resource) -> void:
+	if dirty.erase(r):
+		_read_again(r)
+
+
+## Values from disk, into the object that the game code holds. References to other files stay the shared objects.
+static func _read_again(r: Resource) -> bool:
+	if not FileAccess.file_exists(r.resource_path):
+		return false   # new and deleted again
+	var fresh := ResourceLoader.load(r.resource_path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if fresh == null:
+		return false
+	for p: Dictionary in fresh.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_STORAGE:
+			r.set(p.name, fresh.get(p.name))
+	r.emit_changed()
+	return true
+
+
+# ─── Files that something else changes ───────────────────────────────────────
+
+## Remember the files as they are now. Call at the start, before the first look().
+func watch() -> void:
+	for path: String in _paths():
+		_stamp(path)
+
+
+func _stamp(path: String) -> void:
+	if not WATCHED.has(path.get_base_dir().get_base_dir() + "/"):
+		return   # the settings of a lab
+	if FileAccess.file_exists(path):
+		_stamps[path] = [FileAccess.get_modified_time(path), FileAccess.get_md5(path)]
+	else:
+		_stamps.erase(path)
+
+
+static func _paths() -> Array:
+	var out: Array = []
+	for folder: String in WATCHED:
+		for d in DirAccess.get_directories_at(folder):
+			var path: String = folder + d + "/" + WATCHED[folder][0]
+			if FileAccess.file_exists(path):
+				out.append(path)
+	return out
+
+
+## Takes over what changed on disk since the last look; an item with an edit here goes to `conflicts`. True: something is new.
+## `sure`: compare the contents too (before a save), else only files with a new time.
+func look(sure := false) -> bool:
+	if _stamps.is_empty():
+		return false   # watch() was not called
+	var changed := false
+	var found := _paths()
+	for path: String in found + _stamps.keys().filter(func(p: String) -> bool: return not p in found):
+		var there: bool = path in found
+		var old: Array = _stamps.get(path, [0, ""])
+		var time := FileAccess.get_modified_time(path) if there else 0
+		if not sure and there and (time == old[0] or time + 1 >= Time.get_unix_time_from_system()):
+			continue   # the same, or perhaps written now: the next look
+		var md5 := FileAccess.get_md5(path) if there else ""
+		if md5 == old[1]:
+			_stamps[path] = [time, md5]
+			conflicts.erase(path)
+		elif _edited_here(path):
+			changed = changed or not conflicts.has(path)
+			conflicts[path] = true
+		elif _take(path, there):
+			changed = true
+			if there:
+				_stamps[path] = [time, md5]
+			else:
+				_stamps.erase(path)
+	if changed:
+		ContentRegistry._mounts.clear()
+		_texts.clear()
+	return changed
+
+
+## The registry of a watched file.
+static func _registry_at(path: String) -> Dictionary:
+	return ContentRegistry.get(WATCHED[path.get_base_dir().get_base_dir() + "/"][1])
+
+
+static func _id_at(path: String) -> String:
+	return path.get_base_dir().get_file()
+
+
+static func _kind_at(path: String) -> String:
+	for kind: String in KINDS:
+		if path.begins_with(KINDS[kind][0]):
+			return kind
+	return ""
+
+
+func _edited_here(path: String) -> bool:
+	var kind := _kind_at(path)
+	var id := _id_at(path)
+	return dirty.has(_registry_at(path).get(id)) or (kind != "" and (_new[kind].has(id) or _deleted[kind].has(id)))
+
+
+static func _take(path: String, there: bool) -> bool:
+	var items := _registry_at(path)
+	var id := _id_at(path)
+	if not there:
+		items.erase(id)
+		return true
+	if items.has(id):
+		return _read_again(items[id])
+	var fresh := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if fresh == null:
+		return false
+	fresh.take_over_path(path)
+	items[id] = fresh
+	return true
+
+
+## A conflict: the edit here wins, the next save() writes it.
+func keep(path: String) -> void:
+	conflicts.erase(path)
+	_stamp(path)
+
+
+## A conflict: the file wins, the edit here is lost.
+func take(path: String) -> void:
+	var kind := _kind_at(path)
+	var id := _id_at(path)
+	if kind != "":
+		_new[kind].erase(id)
+		if _deleted[kind].has(id):
+			_restore(kind, id)
+			_deleted[kind].erase(id)
+	dirty.erase(_registry_at(path).get(id))
+	conflicts.erase(path)
+	_stamps[path] = [-1, "-"]
+	look(true)
+
+
+## A warning with both choices for each conflict, in `box`. `changed` runs after a choice.
+func show_conflicts(box: Container, ui: Control, changed: Callable) -> void:
+	for c in box.get_children():
+		c.queue_free()
+	for path: String in conflicts:
+		var h := HBoxContainer.new()
+		box.add_child(h)
+		ui.warning(h, "%s: the file changed, and it has an edit here. SAVE does not write it." % _id_at(path))
+		(h.get_child(-1) as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for choice: Array in [["KEEP MINE", keep], ["LOAD THE FILE", take]]:
+			ui.button(h, choice[0], func() -> void:
+				(choice[1] as Callable).call(path)
+				changed.call(), true)
 
 
 # ─── Users ───────────────────────────────────────────────────────────────────
@@ -170,7 +375,7 @@ func users(id: String, kind := COMPOSITE) -> PackedStringArray:
 	if kind != COMPOSITE:
 		return _item_users(id, kind)
 	for p: ProjectileDefinition in ContentRegistry.projectiles.values():
-		if _projectile_plays(p, id):
+		if p.resource_path != "" and _projectile_plays(p, id):   # no path: the shot of the effects lab
 			out.append(p.id)
 	for s: String in ContentRegistry.get_all_ids("surfaces"):
 		if ContentRegistry.get_surface(s).default_effect == id:

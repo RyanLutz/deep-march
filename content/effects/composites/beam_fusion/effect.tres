@@ -24,4 +24,5 @@ override = SubResource("haze_values")
 [resource]
 script = ExtResource("e")
 effect_id = "beam_fusion"
+description = "Wide fusion beam with hot moving air"
 layers = Array[ExtResource("l")]([SubResource("beam_layer"), SubResource("haze_layer")])

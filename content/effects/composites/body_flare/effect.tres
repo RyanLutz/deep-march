@@ -18,4 +18,5 @@ override = SubResource("values")
 [resource]
 script = ExtResource("e")
 effect_id = "body_flare"
+description = "Colors of a solar flare arc"
 layers = Array[ExtResource("l")]([SubResource("layer")])

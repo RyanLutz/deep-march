@@ -18,6 +18,7 @@ start_radius = 0.0
 spread = 15.0
 material = SubResource("ShaderMat_puff")
 atom_id = "smoke"
+description = "Soft puffs"
 max_copies = 14
 lifetime = 0.15
 color = Color(1, 0.85, 0.6, 0.9)

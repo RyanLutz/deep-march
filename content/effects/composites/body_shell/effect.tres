@@ -11,4 +11,5 @@ atom = ExtResource("a")
 [resource]
 script = ExtResource("e")
 effect_id = "body_shell"
+description = "Ball of a solid shell"
 layers = Array[ExtResource("l")]([SubResource("layer")])

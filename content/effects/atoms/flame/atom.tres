@@ -12,6 +12,7 @@ speed_max = 4.8
 start_radius = 0.0
 spread = 15.0
 atom_id = "flame"
+description = "Burning gas"
 max_copies = 28
 lifetime = 0.12
 color = Color(1, 0.55, 0.15, 0.8)

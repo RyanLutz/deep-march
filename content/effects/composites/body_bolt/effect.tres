@@ -18,4 +18,5 @@ override = SubResource("values")
 [resource]
 script = ExtResource("e")
 effect_id = "body_bolt"
+description = "Energy bolt"
 layers = Array[ExtResource("l")]([SubResource("layer")])

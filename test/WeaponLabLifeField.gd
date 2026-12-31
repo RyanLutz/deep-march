@@ -6,15 +6,17 @@ extends Control
 
 signal changed(value: Resource)
 
+const ColorField := preload("res://test/WeaponLabColor.gd")
 const HEIGHT := 40.0
 const POINT := 4.0
 const GRAB := 8.0
 
 var is_gradient := false
 var disabled := false
+var own := false   # accent border: set here, not a default
 var _res: Resource = null   # null: nothing set
 var _held := -1
-var _picker: ColorPickerButton = null
+var _picker: ColorField = null
 var _picked := -1
 
 
@@ -22,7 +24,7 @@ func _ready() -> void:
 	custom_minimum_size.y = HEIGHT
 	tooltip_text = "click: add   drag: move   right click: remove" + ("   double click: colour" if is_gradient else "")
 	if is_gradient:
-		_picker = ColorPickerButton.new()
+		_picker = ColorField.new()
 		_picker.hide()
 		_picker.color_changed.connect(func(c: Color) -> void:
 			(_res as Gradient).set_color(_picked, c)
@@ -120,7 +122,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), UITokens.FILL_SUBTLE)
-	draw_rect(Rect2(Vector2.ZERO, size), UITokens.BORDER, false)
+	draw_rect(Rect2(Vector2.ZERO, size), UITokens.ACCENT_DIM if own else UITokens.BORDER, false)
 	var steps := 48
 	if is_gradient and _res != null:
 		for i in steps:

@@ -30,4 +30,5 @@ override = SubResource("values")
 [resource]
 script = ExtResource("3_ktvv8")
 effect_id = "engine_plume_standard"
+description = "Blue engine plume, runs until stopped"
 layers = Array[ExtResource("1_3yf8e")]([SubResource("Resource_pfkjh")])

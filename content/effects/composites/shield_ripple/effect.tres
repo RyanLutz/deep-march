@@ -6,3 +6,4 @@
 [resource]
 script = ExtResource("2_lsbhd")
 effect_id = "shield_ripple"
+description = "No layers: the ship shield draws the ripple"

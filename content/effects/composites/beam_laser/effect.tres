@@ -11,4 +11,5 @@ atom = ExtResource("2_a7jec")
 [resource]
 script = ExtResource("3_svcbk")
 effect_id = "beam_laser"
+description = "Thin laser line"
 layers = Array[ExtResource("1_2cea5")]([SubResource("Resource_b5n38")])

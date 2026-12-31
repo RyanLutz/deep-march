@@ -11,4 +11,5 @@ atom = ExtResource("a")
 [resource]
 script = ExtResource("e")
 effect_id = "trail_ballistic"
+description = "Thin line behind a shell"
 layers = Array[ExtResource("l")]([SubResource("layer")])

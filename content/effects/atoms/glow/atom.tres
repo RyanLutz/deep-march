@@ -16,6 +16,7 @@ script = ExtResource("1_mesh")
 mesh = SubResource("QuadMesh_glow")
 material = SubResource("ShaderMat_glow")
 atom_id = "glow"
+description = "Soft flat flash"
 max_copies = 24
 lifetime = 0.08
 color = Color(1, 1, 1, 0.8)

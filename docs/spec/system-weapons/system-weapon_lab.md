@@ -84,7 +84,7 @@ Design: Figma file "UI", page "Weapon Lab" (4 frames).
 
 The lab uses the environment of the game, `data/space_environment.tres` (also in `Main.tscn`). Glow is the same in both.
 
-- **Right panel:** Save and Reset, then three tabs. **Weapons**: weapon, modules, weapon values. **Projectiles**: projectile, its effects, its triggers and results (§12), its values. **Effects**: §10.
+- **Right panel:** Save and Reset, then two tabs. **Weapons**: weapon, modules, weapon values. **Projectiles**: projectile, its effects (§10), its triggers and results (§12), its values. **EFFECTS LAB** opens the other lab (§11).
 - **Left block:** the stats, then **Kill target**, then **Lab settings** (target, supply, automatic run). Kill target and Lab settings are closed at the start. They open and close.
 - **Kill target (user, 2026-12-30):** a damage type, a ship size (`small`, `medium`, `large`) and a button. The target goes away and the death explosion of `../system-vfx/system-effects.md` §6 plays at its place, through the same function as in the game. The scale is the mean `explosion` scale of the ship classes of that size. The target is back after `kill_hide_s` (`data/weapon_lab.tres`). It is a look at the effect only: no damage, no numbers.
 - The weapon button opens a side drawer with search and filters for tier, type and hardpoint size.
@@ -93,51 +93,36 @@ The lab uses the environment of the game, `data/space_environment.tres` (also in
 - A reticle of 4 hairs (`ui/SpreadReticle.gd`) shows the weapon spread at the aim point, with the spread in degrees. Pellet spread is not in it.
 - **Save** writes every file with an edit since the last Save or Reset, also files that the panel does not show now. **Reset** loads the same files again from disk.
 
-## 10. Effects tab (user, 2026-12-30)
+## 10. Effect slots of a projectile (user, 2026-12-30; Effects tab removed, user, 2026-12-31)
 
-Edits the effects of the loaded projectile (`../system-vfx/system-effects.md` §4 Overrides).
+The Projectiles tab edits the slots of the loaded projectile (`../system-vfx/system-effects.md` §4 Overrides). The composites
+themselves are edited in the effects lab (`../system-vfx/system-effects_lab.md`).
 
-- **Effects of this projectile:** one row per slot: muzzle flash, body, trail, beam, the effect on impact per surface, and effects of other triggers. A click selects the row.
-- **Override on this projectile:** the effect (from the composite drawer) and the slot values.
-- **Timeline (user, 2026-12-30):** one block per layer of the effect. The atom name, its times, a bar on a shared time axis, and the timing (delay, stop, offset, scale) always show. The stop time shows only for a sustained layer; a beam, a body and a streak have only the scale. A dim bar to the right edge runs until stop.
-- **Tuning:** a closed section in each layer: the atom values as this layer plays them, the attractor, and the atom values. Its header counts the values that the layer changes. An edit makes an override on the layer.
-- **Source:** each value names its level: `atom`, `effect` or `projectile`. `default`: no level sets it. A click on `effect ×` or `projectile ×` removes that override. A layer value that the projectile overrides is read-only until then.
-- **Shared data:** a warning names the use of a shared effect (number of projectiles and ships, default of a surface) and of a shared atom (number of effects). A trigger that serves more than one surface also has a warning.
-- **Body and streak (user, 2026-12-30):** the slot shows length, width, colours and scale (a body of an arc: only the colours). When the chosen composite has
-  no layer that shows in that place, a warning says so. A layer that does not show there has the note `not used here`. The view of a composite without a
-  projectile (§11) says that a weapon must fire it: PLAY does not show it.
-- **All working fields** of an atom are here. A field that does nothing in this place is hidden (for example the end size of a sustained light). Curves and gradients have a small editor: click to add a point, drag to move it, right click to remove it, double click to set its colour (gradient). A particle layer can have an attractor (on / off and its values). `material` is a list of the shared effect materials.
+- **Slot:** the composite (from the composite drawer: search, and a filter for the first word of the id) and the slot values.
+- **Open in effects lab:** opens the composite of this slot in the effects lab.
+- **Source:** each value names its level: `atom`, `effect` or `projectile`. `default`: no level sets it. A click on `projectile ×` removes that override.
+- **Body and streak (user, 2026-12-30):** the slot shows length, width, colors and scale (a body of an arc: only the colors). When the chosen composite has
+  no layer that shows in that place, a warning says so.
+- A field that does nothing in this place is hidden. A color opens the popover of the effects lab (`system-effects_lab.md` §5).
 - An edit shows on the next shot.
 
-`--shots` saves a picture of each tab, of the drawer, and of each death explosion at several times (`death_<family>_<size>_<ms>.png`). It also edits a slot and an atom, fires, and resets them. `test/EffectDataCheck.tscn` (headless) checks the joined values.
+`--shots` saves a picture of each tab, of the drawers, and of each death explosion at several times (`death_<family>_<size>_<ms>.png`). `test/EffectDataCheck.tscn` (headless) checks the joined values.
 
-## 11. Composites (user, 2026-12-30)
+## 11. Effects lab and changed files (user, 2026-12-31)
 
-The user can edit each composite in the lab, also those that no projectile uses (death, impact, ship, warp).
-
-- **ALL COMPOSITES** at the top of the Effects tab opens a drawer like the weapon drawer: search, and a filter for the first word of
-  the id. A click opens that composite in the tab. **BACK TO PROJECTILE** goes back to the slots of the projectile.
-- **Play:** fires the composite without a weapon. `at`: `target` (the side of the target that faces the ship, as a hit) or `point`
-  (an empty place between the ship and the target). `direction`: `forward` or `up`. **Loop** plays it again when it ends. A sustained
-  composite runs until **STOP**. An edit shows at the next play; a sustained one starts again at once.
-- **Layers:** in the timeline each layer has up, down, duplicate and remove. The list `atom` changes its atom. The overrides that
-  the new atom does not have go away; the material and the attractor go away with another kind of atom. **ADD LAYER** adds one with
-  the atom of the list next to it. These controls are in both views.
-- **New, Duplicate, Delete:** a new id has only `a-z`, `0-9` and `_`, and is not in use. A copy has its own layers and overrides, and shares the atoms.
-  Delete first shows a warning with the names of all users, and asks again. It does not change the users.
-- **Used by N:** a warning with names shows above the timeline before the first edit: projectile slots, projectile defaults, surfaces, ships, ship
-  deaths, and files in `gameplay/`, `data/` and `content/sites/` that hold the id.
-- **Save and Reset:** as for other data. The registry of the running lab has a new or deleted composite at once; the files change at Save.
-  A deleted folder goes to the system trash. Reset brings back what was not saved.
-- The value levels and the atom member rules stay (`../system-vfx/system-effects.md` §3, §4).
+- **EFFECTS LAB** next to Save and Reset starts the effects lab. Both labs can be open at the same time.
+- A composite, weapon or projectile that changes on disk is loaded again. When this lab has an edit of the same file, Save does not write it: the user
+  chooses. Rules: `../system-vfx/system-effects_lab.md` §6.
+- **Users of a composite:** projectile slots, projectile defaults, surfaces, ships, ship deaths, and files in `gameplay/`, `data/` and `content/sites/`
+  that hold the id.
 
 ## 12. Effects and triggers of a projectile (user, 2026-12-30)
 
 The projectile owns its effect slots and its triggers. The user edits both in the Projectiles tab.
 
 - **Effects of this projectile:** one box for each slot that this movement uses (muzzle flash, body, trail or beam): the composite and the
-  slot values. They are the same fields as in the Effects tab (§10), also with the source and its reset.
-- **Composite:** the button opens the drawer of §11. Its first row is `none` for a slot, and `default` for an `effect` result
+  slot values (§10), with the source and its reset.
+- **Composite:** the button opens the composite drawer (§10). Its first row is `none` for a slot, and `default` for an `effect` result
   (`../system-vfx/system-effects.md` §6).
 - **Triggers:** one box per trigger, with its condition, its surface or value, its results, and **REMOVE TRIGGER**. **ADD TRIGGER** adds
   an `impact` trigger on `any` surface without results.
@@ -166,7 +151,7 @@ takes. The drawers hold everything.
   is true when an edit of `ammo_type` takes it away from the loaded weapon. **LOAD A WEAPON FOR IT** shows when another weapon takes it.
 - **Used by N:** weapons that take it, projectiles that spawn it, and files that hold its id. The delete warning also names the test scripts.
 - **New, Duplicate, Delete** are at the bottom of the weapon drawer and of the projectile drawer, and work on the selected item. An id has `a-z`,
-  `0-9`, `_` and `-`. The rules of Save, Reset, delete warning and trash are those of §11. The trash gets the whole folder, also a model in it;
+  `0-9`, `_` and `-`. A delete warning names all users and asks again; it does not change them. The files change at Save, and a deleted folder goes to the system trash. Reset brings back what was not saved. The trash gets the whole folder, also a model in it;
   the warning names the weapons that use a file of that folder.
 - **A new weapon** takes from the loaded one only what it needs to fire: type, size, fire mode, default projectile, ammunition type and the path of the model
   (shared, not copied). The rest is the default of the class.

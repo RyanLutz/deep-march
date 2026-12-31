@@ -23,4 +23,5 @@ scale = 1.0
 [resource]
 script = ExtResource("3_effect")
 effect_id = "muzzle_autocannon"
+description = "Short puff at the muzzle"
 layers = Array[ExtResource("1_layer")]([SubResource("Resource_puff")])

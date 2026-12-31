@@ -109,6 +109,9 @@ override = SubResource("v5")
 delay = 0.35
 scale = 0.6
 offset = Vector3(3, 0, -7)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 4.0
 
 [sub_resource type="Resource" id="v6"]
 script = ExtResource("EO")
@@ -131,6 +134,9 @@ override = SubResource("v6")
 delay = 0.35
 scale = 0.6
 offset = Vector3(3, 0, -7)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 4.0
 
 [sub_resource type="Resource" id="v7"]
 script = ExtResource("EO")
@@ -148,6 +154,9 @@ override = SubResource("v7")
 delay = 0.65
 scale = 0.7
 offset = Vector3(-3, 0, 7)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 4.0
 
 [sub_resource type="Resource" id="v8"]
 script = ExtResource("EO")
@@ -170,6 +179,9 @@ override = SubResource("v8")
 delay = 0.65
 scale = 0.7
 offset = Vector3(-3, 0, 7)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 4.0
 
 [sub_resource type="Resource" id="v9"]
 script = ExtResource("EO")
@@ -188,8 +200,12 @@ atom = ExtResource("a_debris")
 override = SubResource("v9")
 delay = 0.65
 offset = Vector3(-3, 0, 7)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 4.0
 
 [resource]
 script = ExtResource("ER")
 effect_id = "death_explosion_medium"
+description = "Medium ship death: fireballs, ring and pieces"
 layers = Array[ExtResource("CL")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9")])

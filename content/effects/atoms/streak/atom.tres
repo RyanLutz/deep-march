@@ -8,3 +8,4 @@ length = 210.0
 width = 0.4
 color = Color(1, 0.75, 0.3, 0.6)
 atom_id = "streak"
+description = "Line behind a shot"

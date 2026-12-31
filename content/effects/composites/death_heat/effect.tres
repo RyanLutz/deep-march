@@ -100,4 +100,5 @@ override = SubResource("v4")
 [resource]
 script = ExtResource("ER")
 effect_id = "death_heat"
+description = "Ship death by heat: glow, embers and smoke"
 layers = Array[ExtResource("CL")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4")])

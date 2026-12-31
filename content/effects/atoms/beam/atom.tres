@@ -13,6 +13,7 @@ script = ExtResource("1_tt6ga")
 mesh = SubResource("BoxMesh_rd6xs")
 sustained = true
 atom_id = "beam"
+description = "Line of light"
 lifetime = 0.5
 color = Color(0.55, 0.85, 1, 1)
 start_size = 1.0

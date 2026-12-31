@@ -11,4 +11,5 @@ atom = ExtResource("2_t33ny")
 [resource]
 script = ExtResource("3_rgo53")
 effect_id = "impact_hull"
+description = "Sparks from a hit on a hull"
 layers = Array[ExtResource("1_mmwrh")]([SubResource("Resource_wcxp1")])

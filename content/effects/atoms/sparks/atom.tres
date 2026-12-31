@@ -10,6 +10,7 @@ speed_max = 100.0
 start_radius = 0.0
 spread = 35.0
 atom_id = "sparks"
+description = "Fast bright points"
 max_copies = 40
 lifetime = 0.35
 color = Color(1, 0.6, 0.15, 1)

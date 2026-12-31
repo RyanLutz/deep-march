@@ -114,4 +114,5 @@ override = SubResource("v6")
 [resource]
 script = ExtResource("ER")
 effect_id = "explosion_energy_large"
+description = "Large energy blast: ball, ring and moving air"
 layers = Array[ExtResource("CL")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6")])

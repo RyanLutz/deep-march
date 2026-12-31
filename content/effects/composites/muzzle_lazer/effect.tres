@@ -17,4 +17,5 @@ override = SubResource("Resource_mesh_override")
 [resource]
 script = ExtResource("4_effect")
 effect_id = "muzzle_lazer"
+description = "Soft flash of a laser"
 layers = Array[ExtResource("1_layer")]([SubResource("Resource_mesh")])

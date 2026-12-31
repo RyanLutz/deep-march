@@ -11,4 +11,5 @@ atom = ExtResource("2_abv2a")
 [resource]
 script = ExtResource("3_sijt7")
 effect_id = "trail_missile_exhaust"
+description = "Exhaust particles behind a missile"
 layers = Array[ExtResource("1_opjbh")]([SubResource("Resource_i3qe3")])

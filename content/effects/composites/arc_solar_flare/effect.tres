@@ -54,4 +54,5 @@ attractor = SubResource("curl")
 [resource]
 script = ExtResource("e")
 effect_id = "arc_solar_flare"
+description = "Hot air and curling embers along a flare arc"
 layers = Array[ExtResource("l")]([SubResource("haze_layer"), SubResource("ember_layer")])

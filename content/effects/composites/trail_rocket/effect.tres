@@ -19,4 +19,5 @@ override = SubResource("values")
 [resource]
 script = ExtResource("e")
 effect_id = "trail_rocket"
+description = "Line behind a rocket"
 layers = Array[ExtResource("l")]([SubResource("layer")])

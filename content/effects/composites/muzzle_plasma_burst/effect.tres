@@ -35,4 +35,5 @@ override = SubResource("Resource_particle_override")
 [resource]
 script = ExtResource("4_effect")
 effect_id = "muzzle_plasma_burst"
+description = "Plasma flame with hot moving air"
 layers = Array[ExtResource("1_layer")]([SubResource("Resource_particle"), SubResource("haze_layer")])

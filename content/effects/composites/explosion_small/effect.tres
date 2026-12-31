@@ -45,4 +45,5 @@ override = SubResource("v1")
 [resource]
 script = ExtResource("ER")
 effect_id = "explosion_small"
+description = "Quick flash with a few sparks"
 layers = Array[ExtResource("CL")]([SubResource("l0"), SubResource("l1")])

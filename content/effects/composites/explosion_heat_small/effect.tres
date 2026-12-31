@@ -82,4 +82,5 @@ override = SubResource("v3")
 [resource]
 script = ExtResource("ER")
 effect_id = "explosion_heat_small"
+description = "Small heat burst: glow, embers and smoke"
 layers = Array[ExtResource("CL")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3")])

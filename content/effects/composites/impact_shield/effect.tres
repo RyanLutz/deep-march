@@ -22,4 +22,5 @@ override = SubResource("values")
 [resource]
 script = ExtResource("3_yjfk8")
 effect_id = "impact_shield"
+description = "Sparks from a hit on a shield"
 layers = Array[ExtResource("1_1bnya")]([SubResource("Resource_srd05")])

@@ -9,3 +9,4 @@ width = 3.0
 core_color = Color(1, 0.85, 0.3, 1)
 rim_color = Color(1, 0.85, 0.3, 1)
 atom_id = "body"
+description = "The projectile itself"

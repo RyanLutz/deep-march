@@ -8,6 +8,7 @@ brightness = 6.0
 sustained = false
 max_copies = 24
 atom_id = "light"
+description = "Real light on objects"
 lifetime = 0.18
 color = Color(1, 0.9, 0.7, 1)
 start_size = 10.0

@@ -14,6 +14,8 @@ class_name AtomResource
 ## Identifier; matches the content folder name for shared atoms. Empty for atoms
 ## defined inline inside a composite.
 @export var atom_id: String = ""
+## Optional: what it looks like, in a few plain words, for the effects lab.
+@export var description: String = ""
 ## true  = runs until explicitly stopped (engine plume, beam, warp field).
 ## false = one-shot with a natural end (burst, flash).
 @export var sustained: bool = false
@@ -39,7 +41,7 @@ func has_node() -> bool:
 
 ## Fields that do nothing do not show and are not saved.
 func _validate_property(p: Dictionary) -> void:
-	if not has_node() and p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.name != "atom_id" and not values().has(StringName(p.name)):
+	if not has_node() and p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not p.name in ["atom_id", "description"] and not values().has(StringName(p.name)):
 		p.usage = PROPERTY_USAGE_NONE
 
 

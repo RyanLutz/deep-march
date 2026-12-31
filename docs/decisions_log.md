@@ -4954,3 +4954,18 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 - Claude, to confirm: the length of a streak is now fixed metres (before: speed × lifetime), so the speed of the ship no longer changes it. The slot `scale` multiplies length and width.
 - Rockets use the new `trail_rocket` (streak). `trail_missile_exhaust` stays particles, for missiles.
 - Spec updated: yes (`system-effects.md` §3, §4, §6, §10; `system-projectile_data.md` §8; `system-weapon_lab.md` §10, §12, §13).
+
+## 2026-12-31 — Effects lab
+- User: a separate effects lab for composites (library, editor with the timeline as the layer list, add atom, new composite, color popover with R G B A from 0 to 4). The Effects tab of the weapon lab is gone; the pickers and the values per projectile stay there, with "open in effects lab". Composites have an optional description.
+- Both labs load files again that something else changed. A file with an edit in the lab is a conflict: Save does not write it until the user picks KEEP MINE or LOAD THE FILE.
+- Claude, to confirm: atoms have a description too; a closed "Atom" block in the layer panel changes the atom or its shared defaults (not in the Figma design); the moving shot uses a copy of the first projectile with the composite, at 60 m/s; SAVE and RESET show in the library when something is not saved; a deleted composite goes to the trash at SAVE.
+- Found, not changed: `trail_missile_exhaust` is not `sustained`, so missile exhaust shows for 0.4 s only after launch (since the first version).
+- Spec updated: yes (`system-effects_lab.md` new; `system-effects.md` §4, §8; `system-weapon_lab.md` §9 to §13).
+
+## 2026-12-31 — Effects: random per play, and the value style of the effects lab
+- User: a composite layer can differ at each play: chance, delay ±, scale ±, lifetime ±, offset ± (in the play plane), count ±, speed ±, spin. Default zero. The ± is on the row of its value; chance is first in timing. The preview shows the offset range as a dashed circle, the timeline shows the delay range and the chance, HOLD ROLL repeats a result.
+- User: all titles and values in the lab are bright. Set on the layer: accent border and `x`. Default: plain border, no `x`.
+- Claude, to confirm: layers with the same chance, delay, offset and their ± roll together (a glow and its flame are one burst; copies of one atom do not share). The panel names them.
+- Claude, to confirm: start values for the secondary bursts, for scale 1: `death_explosion_large` ±5 m (last blast and its light ±2 m), `death_explosion_medium` ±4 m, both ±0.1 s and ±0.12 scale; `death_emp` ±4 m, ±0.08 s, ±0.15 scale. The light of the last large blast moved 1 m, onto its fireball. Other composites are unchanged.
+- Claude, to confirm: `spin` shows only for particles with the square material, because the soft ones are round (the Figma frame shows it on a flame). The ± of the speed is on the row "speed max" and moves both speeds.
+- Spec updated: yes (`system-effects.md` §4, §6; `system-effects_lab.md` §3, §4, §7; `system-ui_design.md` buttons and fields).

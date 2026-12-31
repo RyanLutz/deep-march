@@ -11,5 +11,7 @@ class_name EffectResource
 
 ## Identifier; matches the content folder name.
 @export var effect_id: String = ""
+## Optional: one short line in plain words, for the effects lab. The game does not read it.
+@export var description: String = ""
 ## Ordered layers, fired by the compositor with per-layer delay, scale, offset.
 @export var layers: Array[CompositeLayerResource] = []

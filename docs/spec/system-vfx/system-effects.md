@@ -217,13 +217,14 @@ Abstract base class of all atoms. It has the fields that every atom kind has (us
 | Field | Type | Description |
 |---|---|---|
 | `atom_id` | String | Identifier; matches content folder name for shared atoms. Empty for inline atoms. |
+| `description` | String | Optional. A few plain words for the effects lab: what it looks like. |
 | `sustained` | bool | `true` = runs until explicitly stopped (engine plume, beam, warp field). `false` = one-shot. |
 | `max_copies` | int | Nodes made at startup for one-shot plays. One more play takes the oldest. `0`: only for atoms that are attached to an owner (they stay with it) or inline. |
 | `color` | Color | Base colour. |
 | `lifetime` | float | Seconds. Particles: the life of one particle. |
 | `start_size`, `end_size` | float | Size at the start and at the end of the life. Particles: quad edge (m). Mesh: times the mesh. Light: range (m). Distortion: diameter (m). |
 | `size_over_life` | Curve | Way from `start_size` (0) to `end_size` (1). Empty: a straight line. |
-| `color_over_life` | Gradient | Multiplies `color`. Empty: constant. |
+| `color_over_life` | Gradient | Multiplies `color`. Empty: constant. Channels above 1 are kept (HDR ramp) and glow, as in `color`. |
 
 A sustained mesh, light or distortion has no life: it keeps `start_size` and `color`.
 
@@ -333,6 +334,30 @@ defined inline in this composite.
 | `offset` | Vector3 | Local positional offset from the effect's spawn position, times the slot `scale` (not the layer `scale`). Y kept at 0 for world effects. |
 | `attractor` | EffectAttractor | Optional. A point that pulls the particles of this layer. Other layers and other effects do not feel it. |
 | `stop_at` | float | For a sustained layer: seconds after its own start (after `delay`) to stop it. `0` = until the effect is stopped. |
+| `chance` | int | Percent of the plays that show this layer. 100: always. |
+| `delay_random`, `scale_random` | float | ± seconds, ± scale. |
+| `offset_random` | float | Metres. The layer lands anywhere in a circle with this radius around `offset`, in the play plane. |
+| `lifetime_random` | float | ± seconds. |
+| `count_random`, `speed_random` | int, float | Particle layers only. ± particles, ± m/s (moves `speed_min` and `speed_max` together). |
+| `spin` | bool | Particle layers only. Each particle starts at a random angle. Shows only on the square material: the soft ones are round. |
+
+**Random per play (user, 2026-12-31).** A composite does not look the same each time.
+
+- *More things like this later?* Yes, so it is a part of every layer of every composite, not of the death explosions. *A similar system already?*
+  `size_random` and `speed_min` / `speed_max` differ per particle, inside one play. These values differ per play. They are on the layer, because they
+  say how one use of an atom changes, and the atom itself stays one fixed look.
+- **Default zero.** A layer without random values plays exactly as its data says.
+- **One roll per play,** in `EffectsService.roll(layers)`. Each value is even over its range; the offset is even over the circle. An attached effect
+  rolls again at each `play()`. Delay, speed and count never go below 0, 0 and 1.
+- **Layers of one burst roll together.** A burst is often two layers, for example a glow and a flame. Layers with the same `chance`, `delay`, `delay_random`,
+  `offset` and `offset_random` use the same dice for chance, delay, offset and scale, so the flame stays in its glow. Copies of one atom do not
+  share: the first glow goes with the first flame, the second glow with the second flame. Another value in one of the five fields splits them.
+- **Visual only.** Each client rolls for itself. Nothing goes over the network, and gameplay never reads a roll.
+- **Budget.** A layer still takes one node of its pool. The node has room for `particle_count` + `count_random` particles, and `amount_ratio` sets
+  how many of them play, so a play makes no new particle buffer.
+- The slot `scale` multiplies `offset_random`, as it does with `offset`.
+- Layers that the projectile code draws (`body`, `streak`, all layers of a beam) have no roll.
+- **Lab:** `EffectsService.held_roll` repeats one roll, with the same particles. 0: off.
 
 ---
 
@@ -356,6 +381,7 @@ authored unit that gameplay systems reference.
 | Field | Type | Description |
 |---|---|---|
 | `effect_id` | String | Identifier; matches content folder name. |
+| `description` | String | Optional. One short line in plain words, for the effects lab. The game does not read it. |
 | `layers` | Array[CompositeLayerResource] | Ordered layers. Fired by the compositor with per-layer delays, scales, and offsets. |
 
 **Sustained** is a value of the atom, and a layer can override it (user, 2026-12-30). The composite has no such field: it runs until
@@ -582,6 +608,16 @@ and multiplies the master `scale` into every layer's authored scale on `ship_des
   bursts follows the hull. Offsets are for scale 1 (a hull of about 26 m for each 1.0 of scale).
 - **Time 0:** the main blast is at time 0, because the ship model is gone at death. There is no husk (a later idea).
 - **New look or size:** add a composite with the right name. No code.
+- **Secondary bursts** land at another place at each death (§4 Random per play). For scale 1, times the ship scale in the game:
+
+| Composite | Bursts | Offset ± | Delay ± | Scale ± |
+|---|---|---|---|---|
+| `death_explosion_large` | the 4 at 0.3 to 1.0 s | 5 m | 0.1 s | 0.12 |
+| | the last blast at 1.35 s, with its light | 2 m | 0.1 s | 0.12 |
+| `death_explosion_medium` | both (0.35 s, 0.65 s) | 4 m | 0.1 s | 0.12 |
+| `death_emp` | the 4 at 0.14 to 0.9 s | 4 m | 0.08 s | 0.15 |
+
+  `death_explosion_small`, `death_energy` and `death_heat` have one blast only, and stay as they are.
 
 | Composite | Stages |
 |---|---|
@@ -619,7 +655,7 @@ plays the default explosion for its damage family and size. `ContentRegistry.def
 | `explosion_heat_small` | Orange glow, embers that drift, small smoke, haze. No light |
 | `explosion_emp_small` | Glow, blue ring, sparks that crackle. No fire, no light |
 
-No weapon uses the heat and emp ones yet. The lab can play them (`system-weapon_lab.md` §11).
+No weapon uses the heat and emp ones yet. The effects lab can play them (`system-effects_lab.md`).
 
 **Warp field** — a sustained composite (`warp_field`: `MeshAtom` distortion shell +
 `ParticleAtom` streaks), spawned at the ship by `EffectsService` while `warp_state_changed`
@@ -658,35 +694,9 @@ Local effects (muzzle flash, beam, engine plume) use direct calls, not bus signa
 
 ## 8. The Effects Editor (dev tool)
 
-> **Not built** (D-22). The **Effects tab of the weapon lab** (`../system-weapons/system-weapon_lab.md` §10) edits the
-> effects of projectiles: slot, layer and atom values. The design below stays for a later item (new effects, ships).
-
-A standalone in-editor authoring scene, in the pattern of the existing Ship Viewer. It
-is a development tool, not a shipped feature. It owns no game logic — it drives the same
-compositor the game uses, so what it previews is exactly what the game renders.
-
-**Layout:**
-- **Left panel — library.** All existing composite `EffectResource`s and all shared
-  atom `.tres` files, browseable and selectable.
-- **Center — preview viewport.** A 3D viewport that fires the selected composite on
-  demand, with a reset/clear control and a fire control. Uses the real renderer,
-  shaders, and lighting.
-- **Right panel — composition editor.** The selected effect's layer list. Each layer is
-  expandable to edit its atom reference, delay, scale, and offset inline. Inline atoms
-  edit their parameters here; shared atoms show a reference that can be swapped.
-
-**Authoring loop:** top-down for creation, bottom-up for reuse. You create a composite
-and define its atoms inline; when you recognize an atom should be shared (an
-`explosion_flash` reused across tiers), you promote the inline atom to a saved `.tres`
-and the layer references it. Appearance work happens in Godot's VisualShader editor —
-the effects editor references the materials produced there; it does not author shaders.
-
-**Preview trigger:** to be decided in dev-spec — manual fire control vs. auto-replay on
-parameter change. Recommendation: manual fire, since auto-replay on every keystroke is
-distracting for sustained effects.
-
-A dedicated tier 3 dev spec covers the editor's construction. This section establishes
-its role and boundaries only.
+Built as the **effects lab** (user, 2026-12-31): `system-effects_lab.md`. It is a development tool, not a shipped feature. It has no game
+logic: it drives the compositor and the projectile code of the game, so the preview is what the game renders. Appearance work (shaders and
+materials) stays in Godot's VisualShader editor.
 
 ---
 

@@ -18,4 +18,5 @@ override = SubResource("up")
 [resource]
 script = ExtResource("3_udp7r")
 effect_id = "muzzle_missile_launch"
+description = "Sparks of a missile launch"
 layers = Array[ExtResource("1_hiqb0")]([SubResource("Resource_sfxqu")])

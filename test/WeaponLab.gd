@@ -14,7 +14,6 @@ const CompositeDrawer := preload("res://test/WeaponLabCompositeDrawer.gd")
 const ProjectileDrawer := preload("res://test/WeaponLabProjectileDrawer.gd")
 const Manage := preload("res://test/WeaponLabManage.gd")
 const Files := preload("res://test/WeaponLabFiles.gd")
-const Player := preload("res://test/WeaponLabPlayer.gd")
 const Effects := preload("res://test/WeaponLabEffects.gd")
 const Projectile := preload("res://test/WeaponLabProjectile.gd")
 const SPACE_ENVIRONMENT := "res://data/space_environment.tres"   # of Main.tscn: the same glow as the game
@@ -27,7 +26,10 @@ const _BALANCE = preload("res://core/resources/default_balance.tres")
 const PICTURE_MS: Array[int] = [60, 300, 700, 1500, 2800]
 const EXPLOSION_VIEW_M := 80.0
 const DEATH_VIEW_M := 45.0   # --shots: camera height over a death explosion, per 1.0 of scale
-const TABS: Array[String] = ["weapons", "projectiles", "effects"]
+const TABS: Array[String] = ["weapons", "projectiles"]
+const LOOK_S := 1.0   # between two looks for files that something else changed
+const EFFECTS_LAB := "res://test/EffectsLab.tscn"
+const EFFECTS_LAB_ASK := "user://effects_lab_open.txt"   # the id that a running effects lab opens next
 const DEFAULT_OUT := "res://build/weapon_lab.csv"
 const COLUMNS: Array[String] = ["weapon", "projectile", "modules", "supply", "target", "surface", "size_m", "movement",
 		"speed_mps", "distance_m", "count", "target_hp", "aim", "fire_s", "shots", "hit_pct", "dps", "time_to_destroy_s",
@@ -45,7 +47,6 @@ var _spread: Label
 var _left: PanelContainer
 var _settings: Panel_
 var _panel: Panel_
-var _effects: Effects
 var _shape: Projectile          # slots and triggers, in the Projectiles tab
 var _boxes: Dictionary = {}     # tab -> its contents
 var _heads: Dictionary = {}     # tab -> its button
@@ -54,14 +55,12 @@ var _drawer: Drawer
 var _composites: CompositeDrawer
 var _projectiles: ProjectileDrawer
 var _files := Files.new()
-var _player := Player.new()
 var _reticle: SpreadReticle
 var _tab := "weapons"
-var _dirty: Dictionary = {}     # file resource with an edit since the last Save or Reset -> true
+var _effects_lab := -1          # process id of the effects lab that this lab started
+var _conflicts: VBoxContainer   # files that changed on disk and have an edit here
 var _auto_aim := false
 var _scripted := false          # --shots: no mouse
-var _slot_shown := 0            # selected row of the Effects tab, kept when the panel is built again
-var _effects_of: ProjectileDefinition = null
 var _surface_dps: Dictionary = {}   # surface -> last damage per second
 
 
@@ -72,8 +71,16 @@ func _ready() -> void:
 		var out := _arg(args, "--out", DEFAULT_OUT)
 		_auto_run(out, _arg(args, "--only", ""))
 		return
+	_files.watch()
 	_build_scene()
 	await _rebuild()
+	var clock := Timer.new()
+	clock.wait_time = LOOK_S
+	clock.autostart = true
+	clock.timeout.connect(func() -> void:
+		if _files.look():
+			_files_changed())
+	add_child(clock)
 	var shots := _arg(args, "--shots", "")
 	if shots != "":
 		_save_shots(shots)
@@ -207,6 +214,9 @@ func _build_scene() -> void:
 	column.add_child(row)
 	_panel.button(row, "SAVE", _save)
 	_panel.button(row, "RESET", _reset)
+	_panel.button(row, "EFFECTS LAB  >", _open_effects_lab.bind(""))
+	_conflicts = VBoxContainer.new()
+	column.add_child(_conflicts)
 	var tabs := HBoxContainer.new()
 	column.add_child(tabs)
 	for tab in TABS:
@@ -224,8 +234,6 @@ func _build_scene() -> void:
 		drawer.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 		drawer.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		layer.add_child(drawer)
-	_player.where = _play_place
-	add_child(_player)
 
 
 func _drawers() -> Array:
@@ -403,8 +411,6 @@ func _ship_explosion(size: String) -> EffectSlot:
 
 
 func _show_tab(tab: String) -> void:
-	if tab != _tab and tab != "weapons":   # the other tab can have changed the same slots
-		(_effects if tab == "effects" else _shape).build()
 	_tab = tab
 	for t in TABS:
 		_boxes[t].visible = t == tab
@@ -457,11 +463,10 @@ func _refresh_panel() -> void:
 
 func _build_panel() -> void:
 	_resolve()
-	_slot_shown = _effects._selected if _effects != null else 0
 	for c in _panel.get_children():
 		c.free()
 	for tab in TABS:
-		_boxes[tab] = VBoxContainer.new() if tab != "effects" else Effects.new()
+		_boxes[tab] = VBoxContainer.new()
 		_boxes[tab].add_theme_constant_override("separation", UITokens.SPACE_SM)
 		_boxes[tab].set_meta(&"path", tab)
 		_panel.add_child(_boxes[tab])
@@ -510,17 +515,13 @@ func _build_panel() -> void:
 	box.add_child(_shape)
 	if projectile != null:
 		_panel.add_object(_panel.section(box, "Projectile values"), projectile, null, ["triggers"])
-	var fresh: Effects = _boxes["effects"]
-	for view: Effects in [_shape, fresh]:
-		view.setup(_panel, _files, _player)
-		view.pick_composite.connect(func(title: String, current: String, first: String, chosen: Callable) -> void:
-			if _composites.ask(title, first, chosen):
-				_open_beside(_composites, current))
+	_shape.setup(_panel, _files)
+	_shape.open_effect.connect(_open_effects_lab)
+	_shape.pick_composite.connect(func(title: String, current: String, first: String, chosen: Callable) -> void:
+		if _composites.ask(title, first, chosen):
+			_open_beside(_composites, current))
 	_shape.set_meta(&"path", "projectiles")
-	_shape.open(projectile, 0)
-	fresh.open(projectile, _slot_shown if projectile == _effects_of else 0)
-	_effects = fresh
-	_effects_of = projectile
+	_shape.open(projectile)
 	_show_tab(_tab)
 
 
@@ -564,13 +565,22 @@ func _open_beside(drawer: Drawer, current: String) -> void:
 	drawer.open(current)
 
 
-## [place, forward direction] to play a composite. "target": on the side that faces the ship, as a hit.
-func _play_place(place: String) -> Array:
-	var target: RigidBody3D = _rig.targets[0] if _rig != null and not _rig.targets.is_empty() else null
-	if place == "target" and target != null:
-		var out := (target.global_position * Vector3(-1.0, 0.0, -1.0)).normalized()
-		return [target.global_position + out * _cfg.target.size_m, out]
-	return [Vector3(0.0, 0.0, -_cfg.target.distance_m * 0.5), Vector3.FORWARD]
+## The effects lab in its own window; one that this lab started before opens `id` instead.
+func _open_effects_lab(id: String) -> void:
+	if _effects_lab > 0 and OS.is_process_running(_effects_lab):
+		var file := FileAccess.open(EFFECTS_LAB_ASK, FileAccess.WRITE)
+		file.store_string(id)
+		return
+	var args := ["--path", ProjectSettings.globalize_path("res://"), EFFECTS_LAB]
+	_effects_lab = OS.create_process(OS.get_executable_path(), args if id == "" else args + ["--", "--open", id])
+
+
+## Something else changed files (the effects lab, the editor): the next shot uses them.
+func _files_changed() -> void:
+	EffectsService.rebuild()
+	_resolve()
+	_files.show_conflicts(_conflicts, _panel, _files_changed)
+	_rebuild()
 
 
 var _pending := false
@@ -578,7 +588,7 @@ var _pending := false
 ## A panel value changed. The weapon and projectile take it at once; a target setting needs new targets.
 func _apply_edits(file: Resource = null) -> void:
 	if file != null:
-		_dirty[file] = true
+		_files.dirty[file] = true
 	ContentRegistry._mounts.clear()   # a size or a default projectile can be new
 	var loaded := _projectile
 	_resolve()
@@ -591,8 +601,7 @@ func _apply_edits(file: Resource = null) -> void:
 	await get_tree().create_timer(0.25).timeout
 	_pending = false
 	EffectsService.rebuild()
-	_player.refresh()
-	for r: Resource in _dirty.keys() + [ContentRegistry.get_projectile(_projectile)]:
+	for r: Resource in _files.dirty.keys() + [ContentRegistry.get_projectile(_projectile)]:
 		if r is ProjectileDefinition:
 			r.emit_changed()   # ProjectileManager reads the values again
 	await _rebuild(false)
@@ -603,31 +612,15 @@ func _scroll() -> ScrollContainer:
 
 
 func _save() -> void:
+	if _files.look(true):
+		_files_changed()
 	_files.save()
-	for r: Resource in _dirty:
-		if Files.is_gone(r):
-			continue   # deleted
-		print("[WeaponLab] save %s: %s" % [r.resource_path, error_string(ResourceSaver.save(r, r.resource_path))])
-	_dirty.clear()
 
 
-## Values from disk, into the objects that the game code holds. References to other files stay the shared objects.
 func _reset() -> void:
-	_player.stop()
-	for r: Resource in _files.reset():
-		_dirty.erase(r)
-	for r: Resource in _dirty:
-		if not ResourceLoader.exists(r.resource_path):
-			continue   # a composite that was new and deleted again
-		var fresh := ResourceLoader.load(r.resource_path, "", ResourceLoader.CACHE_MODE_IGNORE)
-		for p: Dictionary in fresh.get_property_list():
-			if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_STORAGE:
-				r.set(p.name, fresh.get(p.name))
-		r.emit_changed()
-	_dirty.clear()
-	EffectsService.rebuild()
+	_files.reset()
 	_build_settings()
-	_rebuild.call_deferred()
+	_files_changed()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -739,26 +732,14 @@ func _save_shots(dir: String) -> void:
 	for tab in TABS:
 		_show_tab(tab)
 		await _picture(dir, "tab_" + tab)
-	_effects.select(_effects.slots().find_custom(func(s: Dictionary) -> bool: return s.title == "impact: hull"))
 	_boxes["settings"].get_parent().get_child(0).pressed.emit()   # opens the lab settings
-	await _picture(dir, "effects_impact")
-	var scroll: ScrollContainer = _panel.get_parent()
-	await _scroll_to(scroll, 440)
-	await _picture(dir, "effects_layer")
-	for title: String in ["Tuning", "more values"]:   # the second is in the first
-		for head: Button in _effects.find_children("*", "Button", true, false):
-			if head.text == title:
-				head.pressed.emit()
-	await _scroll_to(scroll, 720)
-	await _picture(dir, "effects_more_values")
-	scroll.scroll_vertical = 0
+	await _picture(dir, "settings")
 	await _effect_edit(dir)
 	_open_drawer()
 	await _picture(dir, "drawer")
 	_drawer.hide()
 	await _library(dir)
 	await _trigger_edit(dir)
-	await _composite_edit(dir)
 	await _death_pictures(dir)
 	get_tree().quit()
 
@@ -821,43 +802,6 @@ func _trigger_edit(dir: String) -> void:
 	print("[WeaponLab] trigger reset: %d (before %d)" % [p.triggers.size(), before])
 
 
-## The composite view: picker, layers, new composite, play, delete question; Reset brings all back.
-func _composite_edit(dir: String) -> void:
-	_show_tab("effects")
-	_effects.pick_composite.emit("", "", "", _effects.open_composite)
-	await _picture(dir, "composite_drawer")
-	_composites.picked.emit("explosion_medium")
-	_composites.hide()
-	_player.place = "target"
-	_player.loop = true
-	await _picture(dir, "composite_tab")
-	var effect := ContentRegistry.get_composite("explosion_medium")
-	var before := effect.layers.size()
-	for caption: String in ["ADD LAYER", "COPY", "DOWN", "REMOVE"]:
-		(_effects.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == caption)[0] as Button).pressed.emit()
-		for i in 3:
-			await get_tree().process_frame
-		print("[WeaponLab] %s: layers %s" % [caption, effect.layers.map(func(l: CompositeLayerResource) -> String: return l.atom.atom_id)])
-	(_effects.find_child("NewId", true, false) as LineEdit).text = "zz_lab"
-	for caption: String in ["DUPLICATE", "DELETE"]:
-		(_effects.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == caption)[0] as Button).pressed.emit()
-		for i in 3:
-			await get_tree().process_frame
-		print("[WeaponLab] %s: open %s, layers %d" % [caption, _player.composite, ContentRegistry.get_composite(_player.composite).layers.size()])
-	_effects.open_composite("explosion_small")
-	for title: String in ["New, duplicate, delete", "DELETE"]:
-		(_effects.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == title)[0] as Button).pressed.emit()
-		for i in 3:
-			await get_tree().process_frame
-	await _picture(dir, "composite_delete")
-	await get_tree().create_timer(0.6).timeout
-	_reset()
-	await get_tree().create_timer(0.6).timeout
-	print("[WeaponLab] composite reset: %d layers (before %d), zz_lab %s" % [ContentRegistry.get_composite("explosion_medium").layers.size(),
-			before, ContentRegistry.get_composite("zz_lab")])
-	_effects.open_composite("")
-
-
 ## Pictures of an effect that starts now.
 func _timed(dir: String, id: String) -> void:
 	var start := Time.get_ticks_msec()
@@ -889,15 +833,13 @@ func _death_pictures(dir: String) -> void:
 			_kill_target()
 			await _timed(dir, id)
 			await get_tree().create_timer(_cfg.kill_hide_s - PICTURE_MS[-1] / 1000.0).timeout
-	_player.place = "point"
 	for id: String in ContentRegistry.effect_composites:
 		if not id.begins_with("explosion_"):
 			continue
-		_player.composite = id
-		_camera.position = _play_place("point")[0] + Vector3.UP * EXPLOSION_VIEW_M
-		_player.play()
+		var place := Vector3(0.0, 0.0, -_cfg.target.distance_m * 0.5)
+		_camera.position = place + Vector3.UP * EXPLOSION_VIEW_M
+		EffectsService.spawn(id, place, Vector3.FORWARD)
 		await _timed(dir, id)
-	_player.composite = ""
 	_camera.position = height
 	print("[WeaponLab] death pictures: %s" % [done])
 
@@ -917,7 +859,7 @@ func _picture(dir: String, shot: String) -> void:
 
 ## An edit of the slot, the layer and the atom shows on the next shot; Reset brings the files back.
 func _effect_edit(dir: String) -> void:
-	_effects.select(0)
+	_show_tab("projectiles")
 	var controls := _panel.find_children("*", "SpinBox", true, false).size()
 	var slot := ContentRegistry.get_projectile(_projectile).muzzle_flash
 	var layer := ContentRegistry.get_composite(slot.id).layers[0]
@@ -925,8 +867,8 @@ func _effect_edit(dir: String) -> void:
 	slot.set(&"color", UITokens.ACCENT)
 	layer.override.clear(&"lifetime")
 	layer.atom.lifetime = 0.5
-	_dirty[layer.atom] = true
-	_dirty[ContentRegistry.get_composite(slot.id)] = true
+	_files.dirty[layer.atom] = true
+	_files.dirty[ContentRegistry.get_composite(slot.id)] = true
 	await _apply_edits(ContentRegistry.get_projectile(_projectile))
 	print("[WeaponLab] effect edit: colour %s, lifetime %.3f, panel kept %s" % [EffectsService.layer_values(layer, slot)[&"color"],
 			EffectsService.layer_values(layer, slot)[&"lifetime"], controls == _panel.find_children("*", "SpinBox", true, false).size()])

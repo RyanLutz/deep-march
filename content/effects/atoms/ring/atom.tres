@@ -13,6 +13,7 @@ script = ExtResource("1_cki05")
 mesh = SubResource("TorusMesh_oh5dy")
 face_forward = true
 atom_id = "ring"
+description = "Flat ring that grows"
 max_copies = 10
 lifetime = 0.6
 color = Color(0.9, 0.9, 1, 0.6)

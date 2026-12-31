@@ -21,4 +21,5 @@ override = SubResource("values")
 [resource]
 script = ExtResource("3_7fi2i")
 effect_id = "warp_field"
+description = "Blue shell around a ship that charges its warp"
 layers = Array[ExtResource("1_edjb8")]([SubResource("Resource_k7yai")])

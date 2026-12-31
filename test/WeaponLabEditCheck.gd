@@ -96,6 +96,8 @@ func _ready() -> void:
 	_expect(_text(_p) == in_file, "Reset gives the file back")
 	DirAccess.remove_absolute(COPY)
 	await _library()
+	_expect(not _lab._files.unsaved() and _lab._files._stamps.size() > 100, "nothing is unsaved, and the lab watches the files")
+	_expect(_lab._shape.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text == "OPEN IN EFFECTS LAB"), "open in effects lab")
 	print("[WeaponLabEditCheck] %s" % ("PASS" if _failed == 0 else "FAIL (%d)" % _failed))
 	get_tree().quit(mini(_failed, 1))
 
@@ -113,7 +115,7 @@ func _drawn() -> void:
 	for id: String in ["body", "streak"]:
 		var atom := ContentRegistry.get_atom(id)
 		var shown := atom.get_property_list().filter(func(p: Dictionary) -> bool:
-			return p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_EDITOR and p.name != "atom_id")
+			return p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.usage & PROPERTY_USAGE_EDITOR and not p.name in ["atom_id", "description"])
 		_expect(shown.size() == atom.values().size(), "%s: only its own fields" % id)
 	for p: ProjectileDefinition in ContentRegistry.projectiles.values():
 		if p.body != null and p.body.id != "":

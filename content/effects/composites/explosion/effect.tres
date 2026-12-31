@@ -54,4 +54,5 @@ scale = 0.7
 [resource]
 script = ExtResource("6_fi07v")
 effect_id = "explosion"
+description = "Basic fireball with ring and pieces"
 layers = Array[ExtResource("1_oh1wj")]([SubResource("Resource_m2x5s"), SubResource("Resource_i4r8l"), SubResource("Resource_byx0n"), SubResource("Resource_xw532")])

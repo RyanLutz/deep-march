@@ -609,6 +609,15 @@ func style_field(edit: LineEdit) -> void:
 	apply_font_data(edit, SIZE_DATA)
 
 
+## The box of a field or a button with a value: accent border for a value that is set here, plain for a default.
+func mark_field(box: Control, own: bool) -> void:
+	for state: String in ["normal", "hover", "pressed"]:
+		if box.has_theme_stylebox_override(state):
+			var sb: StyleBoxFlat = box.get_theme_stylebox(state).duplicate()
+			sb.border_color = ACCENT_DIM if own else BORDER
+			box.add_theme_stylebox_override(state, sb)
+
+
 ## Popup menu (Figma ContextMenu), tactical accent.
 func style_menu(menu: PopupMenu) -> void:
 	var panel := panel_style(true)

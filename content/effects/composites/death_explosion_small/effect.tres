@@ -96,4 +96,5 @@ override = SubResource("v4")
 [resource]
 script = ExtResource("ER")
 effect_id = "death_explosion_small"
+description = "Small ship death: fireball, ring and pieces"
 layers = Array[ExtResource("CL")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4")])

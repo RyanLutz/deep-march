@@ -1,9 +1,10 @@
 extends VBoxContainer
 
-## Controls of the weapon lab (system-weapon_lab.md §9): one per exported property, built from get_property_list()
+## Controls of the weapon lab and the effects lab (system-weapon_lab.md §9): one per exported property, built from get_property_list()
 ## (the method of test/AsteroidLab.gd), also for sub-resources, lists and dictionaries.
 
 const LifeField := preload("res://test/WeaponLabLifeField.gd")
+const ColorField := preload("res://test/WeaponLabColor.gd")
 
 ## A value of `file` (the resource with its own file) changed. The controls stay; `shape_changed`: other fields must show.
 signal edited(file: Resource)
@@ -47,7 +48,7 @@ func add_object(parent: VBoxContainer, obj: Object, file: Resource = null, skip:
 			continue
 		match int(p.type):
 			TYPE_OBJECT:
-				if v is Resource and v.get_script() != null and not v is EffectOverride:   # effects: the Effects tab
+				if v is Resource and v.get_script() != null and not v is EffectOverride:   # effects: WeaponLabProjectile
 					# A group with the same name already is the box of this resource.
 					var same: bool = box != parent and box.get_meta(&"title", "").to_lower() == key.replace("_", " ")
 					add_object(box if same else section(box, key), v, file)
@@ -245,14 +246,18 @@ func value_in(line: HBoxContainer, v: Variant, apply: Callable, info := {}) -> C
 			cb.focus_mode = Control.FOCUS_NONE
 			UITokens.style_button(cb)   # the box of the other fields: the empty check mark is dark
 			cb.add_theme_color_override("checkbox_checked_color", UITokens.ACCENT)
-			cb.toggled.connect(apply)
+			var show_it := func(on: bool) -> void:   # in words: an empty box reads as disabled
+				cb.set_pressed_no_signal(on)
+				cb.text = "on" if on else "off"
+			show_it.call(v)
+			cb.toggled.connect(func(on: bool) -> void:
+				show_it.call(on)
+				apply.call(on))
 			_field(line, cb)
-			return cb.set_pressed_no_signal
+			return show_it
 		TYPE_COLOR:
-			var cp := ColorPickerButton.new()
+			var cp := ColorField.new()
 			cp.color = v
-			cp.focus_mode = Control.FOCUS_NONE
-			UITokens.style_button(cp)
 			cp.color_changed.connect(apply)
 			_field(line, cp)
 			return func(n: Color) -> void: cp.color = n

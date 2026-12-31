@@ -68,8 +68,13 @@ func _apply(by: float, v: Dictionary) -> void:
 	local_coords = v[&"follow_source"]
 	lifetime = maxf(0.001, v[&"lifetime"])
 	var count := maxi(1, v[&"particle_count"])
-	if amount != count:
-		amount = count
+	var room := maxi(count, v.get(&"particle_max", 0))   # another amount makes a new particle buffer: not for each random count
+	if amount != room:
+		amount = room
+	amount_ratio = float(count) / room
+	use_fixed_seed = v.has(&"seed")
+	if use_fixed_seed:
+		seed = v[&"seed"]
 	visibility_aabb = AABB(Vector3.ONE * -50.0 * maxf(by, 1.0), Vector3.ONE * 100.0 * maxf(by, 1.0))
 	reach = by * (float(v[&"start_radius"]) + float(v[&"speed_max"]) * lifetime)
 	var pull: EffectAttractor = v.get(&"attractor")
@@ -91,6 +96,7 @@ func _apply(by: float, v: Dictionary) -> void:
 	pm.initial_velocity_min = v[&"speed_min"] * by
 	pm.direction = v[&"direction"]
 	pm.spread = v[&"spread"]
+	pm.angle_max = 360.0 if v.get(&"spin", false) else 0.0
 	var shape := ParticleProcessMaterial.EMISSION_SHAPE_POINT
 	var radius: float = v[&"start_radius"] * by
 	if radius > 0.0 and v[&"start_shape"] == "ring":
@@ -121,6 +127,7 @@ func _apply_life(pm: ParticleProcessMaterial, v: Dictionary, by: float) -> void:
 	if over != null:
 		if _ramp == null:
 			_ramp = GradientTexture1D.new()
+			_ramp.use_hdr = true   # colors above 1 glow; without it the texture cuts them at 1
 		if _ramp.gradient != over:
 			_ramp.gradient = over
 	pm.color_ramp = _ramp if over != null else null

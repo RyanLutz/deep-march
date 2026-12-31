@@ -178,6 +178,7 @@ Every button uses `UITokens.style_button()` (Figma `Button`): default `SURFACE` 
 secondary text; hover `SURFACE_RAISED` / primary text; active accent faint fill, accent dim
 border, accent text; disabled muted text. Label Strong text. Tactical buttons pass the tactical
 accent. Text fields use `UITokens.style_field()`; popup menus use `UITokens.style_menu()`.
+`UITokens.mark_field()` gives a field an `ACCENT_DIM` border when its value is set here and is not a default.
 
 ---
 

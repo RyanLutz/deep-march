@@ -11,6 +11,7 @@ start_radius = 0.0
 direction = Vector3(0, 1, 0)
 spread = 25.0
 atom_id = "trail"
+description = "Exhaust of a missile"
 lifetime = 0.4
 color = Color(0.8, 0.5, 0.2, 0.8)
 start_size = 0.5

@@ -114,6 +114,9 @@ override = SubResource("v5")
 delay = 0.3
 scale = 0.45
 offset = Vector3(2, 0, -6)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 5.0
 
 [sub_resource type="Resource" id="v6"]
 script = ExtResource("EO")
@@ -136,6 +139,9 @@ override = SubResource("v6")
 delay = 0.3
 scale = 0.45
 offset = Vector3(2, 0, -6)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 5.0
 
 [sub_resource type="Resource" id="v7"]
 script = ExtResource("EO")
@@ -153,6 +159,9 @@ override = SubResource("v7")
 delay = 0.5
 scale = 0.5
 offset = Vector3(-3, 0, 6)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 5.0
 
 [sub_resource type="Resource" id="v8"]
 script = ExtResource("EO")
@@ -175,6 +184,9 @@ override = SubResource("v8")
 delay = 0.5
 scale = 0.5
 offset = Vector3(-3, 0, 6)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 5.0
 
 [sub_resource type="Resource" id="v9"]
 script = ExtResource("EO")
@@ -192,6 +204,9 @@ override = SubResource("v9")
 delay = 0.75
 scale = 0.5
 offset = Vector3(3, 0, -11)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 5.0
 
 [sub_resource type="Resource" id="v10"]
 script = ExtResource("EO")
@@ -214,6 +229,9 @@ override = SubResource("v10")
 delay = 0.75
 scale = 0.5
 offset = Vector3(3, 0, -11)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 5.0
 
 [sub_resource type="Resource" id="v11"]
 script = ExtResource("EO")
@@ -231,6 +249,9 @@ override = SubResource("v11")
 delay = 1.0
 scale = 0.55
 offset = Vector3(-2, 0, 11)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 5.0
 
 [sub_resource type="Resource" id="v12"]
 script = ExtResource("EO")
@@ -253,6 +274,9 @@ override = SubResource("v12")
 delay = 1.0
 scale = 0.55
 offset = Vector3(-2, 0, 11)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 5.0
 
 [sub_resource type="Resource" id="v13"]
 script = ExtResource("EO")
@@ -270,6 +294,9 @@ override = SubResource("v13")
 delay = 1.35
 scale = 0.8
 offset = Vector3(0, 0, 1)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 2.0
 
 [sub_resource type="Resource" id="v14"]
 script = ExtResource("EO")
@@ -292,6 +319,9 @@ override = SubResource("v14")
 delay = 1.35
 scale = 0.8
 offset = Vector3(0, 0, 1)
+delay_random = 0.1
+scale_random = 0.12
+offset_random = 2.0
 
 [sub_resource type="Resource" id="v15"]
 script = ExtResource("EO")
@@ -342,8 +372,12 @@ script = ExtResource("CL")
 atom = ExtResource("a_light")
 override = SubResource("v17")
 delay = 1.35
+offset = Vector3(0, 0, 1)
+delay_random = 0.1
+offset_random = 2.0
 
 [resource]
 script = ExtResource("ER")
 effect_id = "death_explosion_large"
+description = "Large ship death: several fireballs, rings and smoke"
 layers = Array[ExtResource("CL")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13"), SubResource("l14"), SubResource("l15"), SubResource("l16"), SubResource("l17")])
