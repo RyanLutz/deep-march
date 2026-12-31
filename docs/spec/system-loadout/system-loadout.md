@@ -207,3 +207,13 @@ Ship loadouts, station storage and hold inventories: register row in `system-sav
 - Outline colour meaning (`docs/ideas/item-art.md`).
 - Items in a destroyed ship are lost, the same as cargo (proposed by Claude, `system-economy.md` A5).
 - What happens to stored items when a station is destroyed.
+
+## 13. Saved loadouts (user, 2026-12-31; not built)
+
+A player saves the loadout on the screen with a name, loads it and deletes it. A saved loadout is
+`{name, class_id, loadout}`, with `loadout` as in §5. The server owns the list (`PlayerRecord`). Loading applies
+each item through `Fit.check`; an item that does not fit any more is left empty and reported. The load list shows
+a picture of each ship (`ShipPreview.gd`). First use: the arena (`system-arena/system-arena.md`), where items are
+free. A station use can come later and then loads only owned items **(proposal)**.
+
+Saved state: register row in `system-saving.md` §3.

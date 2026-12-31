@@ -191,6 +191,30 @@ const DOCK_TEXT_REL_SPEED := "REL SPEED %.1f M/S"
 const STATION_TEXT_CARRIER := "CARRIER"
 const STATION_TEXT_HANGAR := "HANGAR"
 
+# ─── Arena match (system-arena.md §10, §14) ──────────────────────────────────
+const ARENA_HUD_TOP        := 8.0
+const ARENA_PANEL_W        := 420.0                 # Respawn panel, UI px
+const ARENA_SCORE_COL_W    := 50.0
+const ARENA_SCORE_NAME_W   := 110.0
+const ARENA_TEXT_HUD_TEAMS := "%s %d    %s    %d %s"
+const ARENA_TEXT_HUD_FREE  := "YOU %d    %s    BEST %d"
+const ARENA_TEXT_DESTROYED := "DESTROYED"
+const ARENA_TEXT_DESTROYED_BY := "DESTROYED BY %s"
+const ARENA_TEXT_RESPAWN_IN := "RESPAWN IN %d"
+const ARENA_TEXT_SPAWN     := "SPAWN"
+const ARENA_TEXT_LOADOUT   := "LOADOUT: DEFAULT %s  (EDITOR NOT BUILT YET)"
+const ARENA_TEXT_OVER      := "MATCH OVER - %s"
+const ARENA_TEXT_PLACE     := "%s    %s"            # arena, duration
+const ARENA_TEXT_TEAM_WINS := "TEAM %s WINS"
+const ARENA_TEXT_WINS      := "%s WINS"
+const ARENA_TEXT_DRAW      := "DRAW"
+const ARENA_TEXT_TEAM_HEAD := "TEAM %s  -  %d"
+const ARENA_TEXT_PILOTS    := "PILOTS"
+const ARENA_SCORE_COLS     := ["PILOT", "KILLS", "DEATHS", "SCORE"]
+const ARENA_TEXT_REMATCH   := "REMATCH"
+const ARENA_TEXT_NOT_ADMIN := "THE ADMIN STARTS THE REMATCH"
+const ARENA_TEXT_NO_SETUP  := "ARENA SETUP IS NOT BUILT YET"
+
 # ─── Station screen (system-docking.md §12.3) ────────────────────────────────
 const STATION_WINDOW_W    := 720.0                                 # Window size, UI px
 const STATION_WINDOW_H    := 460.0

@@ -276,6 +276,8 @@ func _on_ship_collided(ship: Node, _other: Node, part: StringName, closing_mps: 
 	var raw := reduced_mass * maxf(closing_mps - cfg.collision_min_speed_mps, 0.0) * cfg.collision_damage_per_impulse
 	if raw <= 0.0:
 		return
+	if _other is Ship:
+		ship.set_meta(&"last_attacker_id", (_other as Ship).net_id)   # a ram counts for kill credit
 	var dt: DamageTypeData = _content_registry.get_damage_type("collision") if _content_registry else null
 	_apply(ship, raw, dt.vs_shields if dt else 1.0, dt.vs_hull if dt else 1.0, part, Vector3.ZERO, 0, false, 0.0, false,
 			0.0, "collision")
@@ -288,6 +290,11 @@ func _apply(target: Node, raw: float, vs_shields: float, vs_hull: float, part: S
 		damage_type := "") -> void:
 	if target == null or not is_instance_valid(target) or target.is_queued_for_deletion():
 		return
+	if owner_id > 0 and owner_id != EntityRegistry.id_of(target):
+		# Friendly fire off (system-arena.md §6): the match lists its ships on the instance root.
+		if target is Ship and get_parent().get_meta(&"no_friendly_fire", {}).get(owner_id, "") == (target as Ship).faction:
+			return
+		target.set_meta(&"last_attacker_id", owner_id)   # kill credit also when the shooter is dead
 	var shield_hp := _shield_of(target)
 	var absorbed := 0.0
 	var remaining := raw

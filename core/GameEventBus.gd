@@ -147,6 +147,13 @@ signal peer_joined(peer_id: int)                                                
 signal peer_left(peer_id: int)                                                    # [G] P6
 
 # ─── Server-only (P5) ──────────────────────────────────────────────────────────
+# ─── Arena match (system-arena.md §8) ───
+signal match_state_changed(info: Dictionary)                                       # [mirror] MatchService: state, time_left, mode, winner, admin
+signal match_score_changed(rows: Array)                                            # [mirror] rows: name, team, peer, kills, deaths, score
+signal match_respawn_started(peer_id: int, delay_sec: float, killer: String)       # [mirror] a player pilot died
+signal request_match_spawn()                                                       # [G→I] ArenaUI → RequestRouter
+signal request_match_rematch()                                                     # [G→I] ArenaUI → RequestRouter
+
 signal instance_bus_ready(bus: Node)                                              # [G server] each LocationEventBus
 signal request_gate_choose(code: String)                                               # [G→I] Step 8; choose a known ancient gate code for the next jump; RequestRouter checks it is known, sets PlayerRecord.gate_choice (system-sites_ancient_gate.md §5)
 signal request_gate_wake()                                                            # [G→I] ancient gate: wake it for this player (system-sites_ancient_gate.md §6.3); RequestRouter checks, sets PlayerRecord.woken_gates

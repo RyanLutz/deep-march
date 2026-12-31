@@ -37,6 +37,8 @@ Each row: what, owner spec, status. "Not saved" means it exists in memory for th
 | Ships docked in carrier bays (records kept with the carrier, `Ship.bay_records`) | `system-stations/system-carrier_docking.md` §3 rule 11 | Built in memory (rides with the carrier record); save not built |
 | Loaded projectile per hardpoint (`loadout["projectiles"]`) and rounds in the magazine (ship transfer record `"supply"`) | `system-weapons/system-weapon_data.md` §2.5, §2.7 | Built in memory (2026-12-29); save not built |
 | Drawn weapon loadout per AI ship (`Ship.npc_loadout`: ship transfer record `"loadout"`, raid record ship `"loadout"`) | `system-weapons/system-weapon_data.md` Faction loadout tables | Built in memory (2026-12-29); save not built |
+| Saved loadouts (name, hull, parts, core, modules, weapons) per player | `system-loadout.md` §13 | Decided 2026-12-31; not built |
+| Arena presets (match setups) | `system-arena/system-arena.md` §4 | Decided 2026-12-31; not built |
 | Station stock and prices | `system-economy.md` | Open: check the economy spec |
 | AI group records (faction, ships, pilot of each ship, system, task, losses) | `system-ai_commander.md` §7 | Records built in memory (raid groups only); save not built |
 | Pilots (named NPC: name, job, skill, faction, ship; spare pool `PlayerRecord.pilots`, ship record key `"pilot"`) | `system-ai/system-pilots.md` §6 | Built in memory (2026-12-28); save not built |

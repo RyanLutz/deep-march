@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ArenaConfig" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ArenaConfig.gd" id="1"]
+[ext_resource type="Resource" path="res://data/arena_factions/blue.tres" id="2"]
+[ext_resource type="Resource" path="res://data/arena_factions/red.tres" id="3"]
+[ext_resource type="Resource" path="res://data/arena_factions/free.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+team_factions = Array[FactionData]([ExtResource("2"), ExtResource("3")])
+free_faction = ExtResource("4")

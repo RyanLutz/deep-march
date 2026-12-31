@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ArenaDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ArenaDefinition.gd" id="1"]
+[ext_resource type="Resource" path="res://content/arenas/open_space/location.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Open Space"
+location = ExtResource("2")
+team_a_spawns = PackedVector3Array(-1500, 0, -500, -1500, 0, 0, -1500, 0, 500)
+team_b_spawns = PackedVector3Array(1500, 0, -500, 1500, 0, 0, 1500, 0, 500)
+free_spawns = PackedVector3Array(1500, 0, 0, 1061, 0, 1061, 0, 0, 1500, -1061, 0, 1061, -1500, 0, 0, -1061, 0, -1061, 0, 0, -1500, 1061, 0, -1061)

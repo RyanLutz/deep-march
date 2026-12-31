@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ArenaDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ArenaDefinition.gd" id="1"]
+[ext_resource type="Resource" path="res://content/arenas/asteroid_belt/location.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Asteroid Belt"
+location = ExtResource("2")
+team_a_spawns = PackedVector3Array(-1800, 0, -500, -1800, 0, 0, -1800, 0, 500)
+team_b_spawns = PackedVector3Array(1800, 0, -500, 1800, 0, 0, 1800, 0, 500)
+free_spawns = PackedVector3Array(1800, 0, 0, 1273, 0, 1273, 0, 0, 1800, -1273, 0, 1273, -1800, 0, 0, -1273, 0, -1273, 0, 0, -1800, 1273, 0, -1273)

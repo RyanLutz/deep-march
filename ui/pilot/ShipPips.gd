@@ -107,7 +107,7 @@ func _draw() -> void:
 		if ship == PlayerState.get_active_ship():
 			col = UITokens.TEXT_PRIMARY
 			r = own_pip_radius
-		elif ship.is_in_group("player_fleet"):
+		elif ship.is_in_group("player_fleet") or ship.is_in_group("team_ally"):
 			col = UITokens.TAC_ACCENT
 		elif PlayerState.jam_masked(ship):
 			col = UITokens.JAM_UNKNOWN

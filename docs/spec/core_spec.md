@@ -267,6 +267,7 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | Dock / undock request handling (berth choice for a procession) | `Docking.request` |
 | Stored ships, all instances (count) | `Docking.stored_count` |
 | Carrier bay pass, per physics frame, per instance (capture, break-off, repair, launches; system-carrier_docking.md) | `Docking.carrier` |
+| Arena match pass, per physics frame: timer, lost ships, bot respawns (`system-arena.md` §14) | `Match.update` |
 | Economy tick, all markets (every `tick_sec`) | `Economy.tick` |
 | One `Trade.execute` with the market and wallet | `Economy.trade` |
 | Server tick: apply commands to ships | `Net.apply_commands` |

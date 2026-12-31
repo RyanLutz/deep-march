@@ -108,7 +108,8 @@ func _draw() -> void:
 		if radar_x * radar_x + radar_y * radar_y > _radius * _radius:
 			continue
 		draw_circle(_center + Vector2(radar_x, radar_y), DOT_ENEMY_RADIUS,
-				UITokens.JAM_UNKNOWN if PlayerState.jam_masked(target) else UITokens.STATUS_DANGER)
+				UITokens.TAC_ACCENT if target.is_in_group("team_ally") \
+				else UITokens.JAM_UNKNOWN if PlayerState.jam_masked(target) else UITokens.STATUS_DANGER)
 
 	# ── Jamming (system-jamming.md §7): decoy pips and source bearings ──────
 	for p: Vector3 in PlayerState.jam_decoys():

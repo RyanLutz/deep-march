@@ -99,6 +99,11 @@ func _warn_size_classes() -> void:
 			push_warning("ContentRegistry: ship '%s' has size_class '%s' (not in ship_size_order); it cannot dock" % [id, sc])
 
 
+## A faction made at run time (arena teams, system-arena.md §6); not a file in data/factions.
+func register_faction(f: FactionData) -> void:
+	_factions[f.id] = f
+
+
 func get_pilot_skill(id: String) -> PilotSkill:
 	return pilot_skills.get(id, null)
 

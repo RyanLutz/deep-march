@@ -5069,3 +5069,17 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 - Claude, to confirm: berth mapping fighter S2, corvette S4, cruiser S6, capital S7; carrier bays S2 (Doomsday S3); hollow asteroids S4 / S5 / S7; `class_type` removed; corvette_patrol (no mesh) S3. Crew, disruption and death tables have new values per code.
 - Old Blender generator scripts still write size words; `ShipSizeCheck` finds that.
 - Spec updated: yes (`system-ship.md` §13.1, `system-docking.md`, template).
+
+## 2026-12-31 Combat arenas
+User: a test tool with arenas and game modes to refine combat; admin setup and player loadout screens; bots fill
+empty slots; asteroid haul rules; flagship and carrier war wanted; blackout shelved. Spec written:
+`docs/spec/system-arena/system-arena.md` (proposals marked); saved loadouts added to `system-loadout.md` §13.
+Spec updated: yes
+
+## 2026-12-31 Arena phase A1 built
+Death match and team death match with bots run from `test/Arena.tscn`; the match loop (death, respawn, game end,
+rematch) is in `system-arena.md` §14, all marked as proposals. An arena holds its own `location.tres`, so the main
+game does not list it. Match setup frames: 8 "Match setup" with an admin Advanced button, 8b "Advanced options"
+(user; built in A2). Shared code changed: `DamageResolver` (last attacker for kill credit, friendly-fire list per
+instance) and `EntityRegistry.query_radius` (skips a ship that is not in the tree yet).
+Spec updated: yes (`system-arena.md`, `core_spec.md` §7, `SIGNAL_CATALOG.md`).

@@ -19,6 +19,8 @@ const SELECT := &"request_select_target"   # [ship id, target id]
 const ANSWER := &"request_answer_interaction"
 ## Boarding (system-crew_and_boarding.md §4): request_board [ship_id, sailors, marines: int], request_board_recall [ship_id: int].
 const BOARD: Array[StringName] = [&"request_board", &"request_board_recall"]
+## Arena match requests (system-arena.md §8): no arguments; the match of the peer's instance decides.
+const MATCH: Array[StringName] = [&"request_match_spawn", &"request_match_rematch"]
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
 const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote",
 	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit", &"request_contract",
@@ -47,6 +49,7 @@ func _ready() -> void:
 	sigs.append(SELECT)
 	sigs.append(ANSWER)
 	sigs.append_array(BOARD)
+	sigs.append_array(MATCH)
 	for sig: StringName in sigs:
 		GameEventBus.connect(sig, func(...args: Array) -> void: _forward(sig, args))
 
@@ -62,6 +65,10 @@ func _forward(sig: StringName, args: Array) -> void:
 func server_route(peer_id: int, sig: StringName, args: Array) -> void:
 	var rec: PlayerRecord = Session.records.get(peer_id)
 	if rec == null:
+		return
+	if sig in MATCH:
+		if rec.bus != null and is_instance_valid(rec.bus):
+			rec.bus.match_request.emit(peer_id, sig)
 		return
 	if sig == &"request_warp_retarget":
 		# The ship is in no instance during a transit: LocationManager checks that the

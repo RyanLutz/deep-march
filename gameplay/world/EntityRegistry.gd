@@ -109,6 +109,8 @@ func query_radius(kind: StringName, center: Vector3, radius: float) -> Array:
 	var out: Array = []
 	var r2 := radius * radius
 	for n in query(kind):
+		if not (n as Node3D).is_inside_tree():
+			continue   # registered at spawn, added to the tree at the end of the frame
 		var d: Vector3 = (n as Node3D).global_position - center
 		if d.x * d.x + d.z * d.z <= r2:
 			out.append(n)

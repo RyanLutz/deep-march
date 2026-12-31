@@ -300,6 +300,18 @@ signal loadout_changed(ship: Node, slot_id: String, item_id: String)            
 Integer entity IDs (`owner_id`, `ship_id`, `target_id`, `asteroid_id`, `station_id`,
 `ship_ids`) carry `net_id` values.
 
+### Arena match (`system-arena.md` §8)
+
+```gdscript
+signal match_state_changed(info: Dictionary)                                 # [I+M] MatchService: state, time_left, duration, mode, arena, teams, team_names, winner, admin
+signal match_score_changed(rows: Array)                                      # [I+M] rows: name, team, peer, kills, deaths, score
+signal match_respawn_started(peer_id: int, delay_sec: float, killer: String) # [I+M] a player pilot died; the UI takes its own peer
+signal request_match_spawn()                                                 # [G] ArenaUI → RequestRouter
+signal request_match_rematch()                                               # [G] ArenaUI → RequestRouter
+signal match_request(peer_id: int, what: StringName)                         # [I] RequestRouter → MatchService
+signal match_rematch_requested()                                             # [I] MatchService → ArenaWorld
+```
+
 ### Removed
 
 | Signal | Removed in | Reason |
