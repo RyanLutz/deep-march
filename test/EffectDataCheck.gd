@@ -180,7 +180,7 @@ func _death() -> void:
 	set_meta(EntityRegistry.INSTANCE_META, EntityRegistry.new())
 	var glows: EffectPool = EffectsService._pools["glow"]
 	for type: String in ["", "ballistic"]:
-		EffectsService._ship_deaths[999] = {"slot": EffectSlot.of("explosion"), "size_class": &"corvette"}
+		EffectsService._ship_deaths[999] = {"slot": EffectSlot.of("explosion"), "size_class": &"S4"}
 		InstanceRelay.receive(&"ship_destroyed", [999, Vector3.ZERO, "rust_warlords", type], 1)
 		_expect(glows.count_active() == (0 if type == "" else 1), "relayed death, damage type '%s'" % type)
 		_expect(not EffectsService._ship_deaths.has(999), "the death record is dropped")

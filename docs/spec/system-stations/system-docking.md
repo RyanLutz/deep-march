@@ -60,7 +60,7 @@ world save, interiors, a docking animation.
 @export var size_class: StringName = &""
 ```
 
-- `content/ships/axum-fighter-1/ship.tres`: `fighter`. `content/ships/corvette_patrol/ship.tres`:
+- Size codes: `system-ship.md` §13.1. Below, "fighter berth" means S2 and "corvette pad" means S4. The first list was: `content/ships/axum-fighter-1/ship.tres`: `fighter`. `content/ships/corvette_patrol/ship.tres`:
   `corvette`.
 - `class_type` stays. It is a display word for the name vocabulary. Decision: a new field, because
   `class_type` is free text and the size order must be exact data.
@@ -71,7 +71,7 @@ world save, interiors, a docking animation.
 
 | Field | Type | First value | Meaning |
 |---|---|---|---|
-| `ship_size_order` | `Array[StringName]` | `drone, shuttle, fighter, corvette, frigate, cruiser, capital` | Ordered size classes, small to large (`system-stations.md §10.2`) |
+| `ship_size_order` | `Array[StringName]` | `S0` to `S7` (`system-ship.md` §13.1) | Ordered size classes, small to large (`system-stations.md §10.2`) |
 | `service_functions` | `Array[StringName]` | `landing, repair, refuel, market, storage, construction, ore_processing, manufacturing, survey, outfitting, habitat` (`habitat` = CREW tab, hire crew, system-crew_and_boarding.md §3) | Module functions that the services screen shows. Other functions (`structure`, `power`, `command`, ...) are not services. |
 | `dock_request_range_m` | `float` | 10000 | A dock request is refused when the leader is farther than this from the station edge (`nav_radius`) |
 | `dock_prompt_range_m` | `float` | 2000 | The dock prompt and the dock lights show within this distance of the station edge (§12.5, §12.6) |

@@ -202,8 +202,8 @@ func _ready() -> void:
 	for i in 20:
 		bus.projectile_impact.emit(b.position, "emp_pulse-small", shooter, b, Vector3.UP, Vector3.ZERO, 1.0, 0)
 	_expect(b.hull_hp == hull, "EMP never damages the hull")
-	_expect(ts.disruption_scale() == float(cfg.hit_scale[&"shuttle"]) \
-		and float(cfg.hit_scale[&"frigate"]) < float(cfg.hit_scale[&"fighter"]), "larger ships take less")
+	_expect(ts.disruption_scale() == float(cfg.hit_scale[&"S2"]) \
+		and float(cfg.hit_scale[&"S5"]) < float(cfg.hit_scale[&"S2"]), "larger ships take less")
 
 	# ─── The gun itself fires like a pulse laser ─────────────────────────────
 	for id: String in ["emp_pulse-small", "emp_pulse-medium"]:

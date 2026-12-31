@@ -68,12 +68,12 @@ func _ready() -> void:
 	_expect(not "G  DOCK · STATION" in _stack.texts(), "beyond the prompt range: no prompt")
 
 	# requested
-	var info := {"controlled": true, "station_key": "test#near", "station_name": "ALPHA", "berth": 1, "class_max": "corvette",
+	var info := {"controlled": true, "station_key": "test#near", "station_name": "ALPHA", "berth": 1, "class_max": "S4",
 			"mouth": Vector3(0, 0, 500), "entry": Vector3.ZERO, "hold": Vector3(0, 0, 100), "exit": Vector3.ZERO,
 			"bands": [{"distance": 1000.0, "max_speed": 40.0}, {"distance": 100.0, "max_speed": 5.0}],
 			"wait_point": Vector3(0, 0, 600), "ahead": 0}
 	GameEventBus.dock_state_changed.emit(ship.net_id, &"requested", info)
-	_expect(_panel.lines() == ["DOCKING  ALPHA · BERTH 2 · CORVETTE", UITokens.DOCK_TEXT_RUNWAY, UITokens.DOCK_TEXT_AUTOPILOT],
+	_expect(_panel.lines() == ["DOCKING  ALPHA · BERTH 2 · S4", UITokens.DOCK_TEXT_RUNWAY, UITokens.DOCK_TEXT_AUTOPILOT],
 			"requested: head, TO RUNWAY, autopilot hint (%s)" % [_panel.lines()])
 	var w := info.duplicate()
 	w["ahead"] = 2

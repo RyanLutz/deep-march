@@ -79,6 +79,6 @@ func size_info(size: StringName) -> Dictionary:
 	var r := float(s.get("outer_radius_m", 350.0))
 	var h := r * height_scale
 	return {"outer_radius_m": r, "segments": int(s.get("segments", 8)), "grid": int(s.get("grid", 48)),
-		"class_max": StringName(s.get("class_max", &"corvette")), "half_height_m": h,
+		"class_max": StringName(s.get("class_max", &"")), "half_height_m": h,
 		"cavity_radius_m": r * cavity_ratio, "cavity_half_height_m": h * cavity_height_ratio,
 		"band_m": h * ring_band, "entry_half_height_m": h * entry_height}

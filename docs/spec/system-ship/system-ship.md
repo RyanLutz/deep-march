@@ -450,19 +450,21 @@ Local signals (within the ship scene itself) between `Ship.gd` and its child com
 Size is separate from role. It is the longest horizontal side of the hull, and it controls where a ship can dock:
 a berth or carrier bay takes its own size or smaller.
 
-| Size | Longest side | `size_class` word today |
-|---|---|---|
-| S0 | under 6 m | drone |
-| S1 | 6 to under 13 m | |
-| S2 | 13 to under 24 m | |
-| S3 | 24 to under 38 m | |
-| S4 | 38 to under 52 m | |
-| S5 | 52 to under 75 m | |
-| S6 | 75 to 120 m | |
-| S7 | over 120 m | |
+| Size | Longest side |
+|---|---|
+| S0 | under 6 m (drone) |
+| S1 | 6 to under 13 m |
+| S2 | 13 to under 24 m |
+| S3 | 24 to under 38 m |
+| S4 | 38 to under 52 m |
+| S5 | 52 to under 75 m |
+| S6 | 75 to 120 m |
+| S7 | over 120 m |
 
-Not built: the code and data use the `size_class` words (`ship_size_order`), which do not agree with these limits.
-Berth and bay sizes must move to the S codes in the same change.
+Sizes are data only (built 2026-12-31). The codes and limits are `ship_size_order` and `ship_size_max_m` in
+`data/station_config.tres`. A ship states its code in `size_class`. Berths (`ship_class_max`), carrier bays and
+hollow asteroids (`class_max`) use the same codes. Crew, disruption and death effect tables have one value for
+each code. `test/ShipSizeCheck.tscn` compares each ship with its hull. There is no `class_type` field.
 
 ---
 

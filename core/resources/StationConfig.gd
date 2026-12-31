@@ -49,7 +49,10 @@ class_name StationConfig
 
 @export_group("Docking")
 ## Ordered ship size classes, small to large (system-docking.md §3.2).
-@export var ship_size_order: Array[StringName] = [&"drone", &"shuttle", &"fighter", &"corvette", &"frigate", &"cruiser", &"capital"]
+@export var ship_size_order: Array[StringName] = []
+## Upper limit of the longest hull side (m) for each size of `ship_size_order` but the last
+## (system-ship.md §13.1). The last but one limit is inclusive.
+@export var ship_size_max_m: Array[float] = []
 ## Module functions that the services screen shows. Other functions are not services.
 @export var service_functions: Array[StringName] = [&"landing", &"repair", &"refuel", &"market", &"storage", &"construction", &"ore_processing", &"manufacturing", &"survey", &"outfitting"]
 ## A dock request is refused when the leader is farther than this from the station edge (nav_radius).

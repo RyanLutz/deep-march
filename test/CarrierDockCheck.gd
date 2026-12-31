@@ -149,15 +149,15 @@ static func _yaw(s: Ship) -> float:
 func _check_pure() -> void:
 	_expect(CarrierDock.key_of(42) == "ship:42" and CarrierDock.id_of("ship:42") == 42 and CarrierDock.is_key("ship:7")
 			and not CarrierDock.is_key("sol#1") and CarrierDock.id_of("sol#1") == 0, "dock key of a carrier: ship:<net_id>")
-	var bays: Array = [{"class_max": &"corvette", "capacity": 1}, {"class_max": &"fighter", "capacity": 2},
-			{"class_max": &"fighter", "capacity": 1}]
+	var bays: Array = [{"class_max": &"S4", "capacity": 1}, {"class_max": &"S2", "capacity": 2},
+			{"class_max": &"S2", "capacity": 1}]
 	var order := ContentRegistry.get_station_config().ship_size_order
-	var fighter := order.find(&"fighter")
+	var fighter := order.find(&"S2")
 	_expect(CarrierDock.choose_bay(bays, fighter, {}) == 1, "choose_bay: the smallest bay that fits wins, ties take the lower index")
 	_expect(CarrierDock.choose_bay(bays, fighter, {1: 2}) == 2, "choose_bay: a full bay is skipped")
 	_expect(CarrierDock.choose_bay(bays, fighter, {1: 2, 2: 1}) == 0, "choose_bay: a larger bay takes a small ship when the small bays are full")
-	_expect(CarrierDock.choose_bay(bays, order.find(&"corvette"), {0: 1}) == -1, "choose_bay: no room gives -1")
-	_expect(CarrierDock.choose_bay(bays, order.find(&"frigate"), {}) == -1, "choose_bay: too large for every bay gives -1")
+	_expect(CarrierDock.choose_bay(bays, order.find(&"S4"), {0: 1}) == -1, "choose_bay: no room gives -1")
+	_expect(CarrierDock.choose_bay(bays, order.find(&"S5"), {}) == -1, "choose_bay: too large for every bay gives -1")
 
 	var f := {"point": Vector3(0, 0, 30), "out": Vector3(0, 0, 1), "vel": Vector3(0, 0, -100)}
 	var fwd := Vector3(0, 0, -1)
@@ -181,8 +181,8 @@ func _check_pure() -> void:
 func _check_refusals() -> void:
 	var carrier := await _spawn("civic_sovereign", Vector3(0, 0, 0))
 	var near := Vector3(200, 0, 300)
-	var big := await _spawn("civic_atlas", near)
-	var corvette := await _spawn("corsair_brigantine", near + Vector3(60, 0, 0))
+	var big := await _spawn("civic_liner", near)
+	var corvette := await _spawn("corsair_corsair", near + Vector3(60, 0, 0))
 	var other_carrier := await _spawn("corsair_manowar", near + Vector3(-150, 0, 0))
 	var far := await _spawn("civic_roadster", Vector3(0, 0, _cfg.request_range_m + 500.0))
 	var hostile := await _spawn("civic_sovereign", Vector3(-600, 0, 0), "corsair_fleet", false)
@@ -196,8 +196,8 @@ func _check_refusals() -> void:
 	_dock([plain.net_id], big)
 	_expect(_reason(plain.net_id) == "no_landing_dock", "a ship with no bays: no_landing_dock (got '%s')" % _reason(plain.net_id))
 	_dock([big.net_id, corvette.net_id, other_carrier.net_id, far.net_id], carrier)
-	_expect(_reason(big.net_id) == "too_large", "a frigate into a frigate carrier: too_large (got '%s')" % _reason(big.net_id))
-	_expect(_reason(corvette.net_id) == "no_berth", "a corvette into fighter bays: no_berth (got '%s')" % _reason(corvette.net_id))
+	_expect(_reason(big.net_id) == "too_large", "an S4 ship into an S4 carrier: too_large (got '%s')" % _reason(big.net_id))
+	_expect(_reason(corvette.net_id) == "no_berth", "an S3 ship into S2 bays: no_berth (got '%s')" % _reason(corvette.net_id))
 	_expect(_reason(other_carrier.net_id) == "carrier_on_carrier", "a carrier never docks on a carrier (got '%s')" % _reason(other_carrier.net_id))
 	_expect(_reason(far.net_id) == "too_far", "a ship beyond the request range: too_far (got '%s')" % _reason(far.net_id))
 	_dock([plain.net_id], hostile)

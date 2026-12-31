@@ -5063,3 +5063,9 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 ## 2026-12-31 — Null spec
 - User: five classes (Mite swarm, Seeder, Shepherd, Hive, Matriarch); no S1, S2 or S7; no shields, heal with nanites.
 - Spec updated: yes (new `faction-null.md`; decided idea content moved).
+
+## 2026-12-31 — Ship size codes in data
+- User: sizes change to S0 to S7 and live only in data.
+- Claude, to confirm: berth mapping fighter S2, corvette S4, cruiser S6, capital S7; carrier bays S2 (Doomsday S3); hollow asteroids S4 / S5 / S7; `class_type` removed; corvette_patrol (no mesh) S3. Crew, disruption and death tables have new values per code.
+- Old Blender generator scripts still write size words; `ShipSizeCheck` finds that.
+- Spec updated: yes (`system-ship.md` §13.1, `system-docking.md`, template).

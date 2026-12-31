@@ -169,7 +169,7 @@ func _build_list() -> void:
 		var b := _button(UITokens.FLEET_TEXT_LOADOUT, open_loadout.bind(int(ship["ship_id"])))
 		b.disabled = def.kit.is_empty() or not def.default_loadout.has("core")
 		var right: Array[Control] = [b, _button(UITokens.FLEET_TEXT_HOLD, open_hold.bind(int(ship["ship_id"])))]
-		_rows.add_child(RowCard.make(thumb, def.display_name.to_upper(), UITokens.FLEET_TEXT_ROW % [def.class_type.to_upper(), int(s.get("hp", 0)),
+		_rows.add_child(RowCard.make(thumb, def.display_name.to_upper(), UITokens.FLEET_TEXT_ROW % [String(def.size_class), int(s.get("hp", 0)),
 				int(s.get("mass", 0)), int(s.get("cargo_volume", 0)), int(s.get("max_speed", 0))], right, ship["controlled"]))
 		thumb.show_ship(ship["class_id"], ship["variant_id"], ship["faction"], ship["loadout"])
 

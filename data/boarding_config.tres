@@ -5,13 +5,14 @@
 [resource]
 script = ExtResource("1")
 crew_by_size = {
-&"capital": 120,
-&"corvette": 10,
-&"cruiser": 48,
-&"drone": 0,
-&"fighter": 2,
-&"frigate": 24,
-&"shuttle": 4
+&"S0": 0,
+&"S1": 2,
+&"S2": 4,
+&"S3": 10,
+&"S4": 16,
+&"S5": 24,
+&"S6": 48,
+&"S7": 120
 }
 required_share = 0.5
 crew_effect_min = 0.25

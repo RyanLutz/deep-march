@@ -138,7 +138,7 @@ func spawn_ship(
 				resolved_stats.get("mass", 1000.0))
 
 	# 7. Resolve name
-	var display_name := _resolve_display_name(variant_data, class_data.class_type, faction, variant_id)
+	var display_name := _resolve_display_name(variant_data, class_data.size_class, faction, variant_id)
 
 	# 8. Apply color material
 	_apply_color_material(ship, class_data, faction)
@@ -710,7 +710,7 @@ func _attach_weapon(hp_node: Node3D, hardpoint: HardpointComponent, weapon_id: S
 
 # ─── Name Resolution ────────────────────────────────────────────────────────
 
-func _resolve_display_name(variant_data: Dictionary, class_type: String,
+func _resolve_display_name(variant_data: Dictionary, size_class: StringName,
 						   faction: String, variant_id: String) -> String:
 	# 1. Explicit faction name
 	var faction_names: Dictionary = variant_data.get("faction_display_names", {})
@@ -722,7 +722,7 @@ func _resolve_display_name(variant_data: Dictionary, class_type: String,
 	if faction_data == null:
 		return variant_data.get("display_name", "Unknown Ship")
 	var vocab: Dictionary = faction_data.name_vocabulary
-	var class_vocab: Dictionary = vocab.get(class_type, {})
+	var class_vocab: Dictionary = vocab.get(String(size_class), {})
 	var name_pool: Array = []
 
 	if not class_vocab.is_empty():

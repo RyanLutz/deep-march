@@ -130,15 +130,15 @@ func _log(s: String) -> void:
 # ─── B1 crew ─────────────────────────────────────────────────────────────────
 
 func _check_crew() -> void:
-	_expect(Boarding.limits({}, &"fighter") == {"capacity": 2, "marines": 0, "required": 1}, "limits: fighter from the size table")
-	_expect(Boarding.limits({"crew_capacity": 3, "marines": 2}, &"corvette") == {"capacity": 13, "marines": 2, "required": 7},
+	_expect(Boarding.limits({}, &"S1") == {"capacity": 2, "marines": 0, "required": 1}, "limits: S1 from the size table")
+	_expect(Boarding.limits({"crew_capacity": 3, "marines": 2}, &"S3") == {"capacity": 13, "marines": 2, "required": 7},
 		"limits: part stats add quarters and marine berths")
-	_expect(Boarding.limits({}, &"drone")["capacity"] == 0, "limits: a drone has no crew")
+	_expect(Boarding.limits({}, &"S0")["capacity"] == 0, "limits: a drone has no crew")
 	var c := await _ship("rust_crusher", RUST, Vector3(0, 0, 0))
-	_expect(c.crew_limits["marines"] == 6 and c.crew == {"sailors": 10, "marines": 6}, "Crusher: 6 marine berths from its prow, full crew %s" % c.crew)
+	_expect(c.crew_limits["marines"] == 6 and c.crew == {"sailors": 16, "marines": 6}, "Crusher: 6 marine berths from its prow, full crew %s" % c.crew)
 	_expect(is_equal_approx(c.crew_factor(), 1.0), "crew factor 1 with a full crew")
 	c.set_crew({"sailors": 1, "marines": 0})
-	_expect(is_equal_approx(c.crew_factor(), 0.25 + 0.75 * 0.2), "crew factor with 1 of 5 required: %.2f" % c.crew_factor())
+	_expect(is_equal_approx(c.crew_factor(), 0.25 + 0.75 / 8.0), "crew factor with 1 of 8 required: %.2f" % c.crew_factor())
 	c.set_crew({"sailors": 0, "marines": 0})
 	_expect(c.is_derelict() and not c.system_on(&"engines") and not c.system_on(&"weapons") and c.system_on(&"sensors"),
 		"0 crew: derelict, engines and weapons off, sensors on")
@@ -156,7 +156,7 @@ func _check_crew() -> void:
 	await _clear()
 	var r2 := ShipTransfer.rebuild(_factory, rec, self, Vector3(0, 0, 500), 0.0, Vector3.ZERO)
 	await _frames(2)
-	_expect(r2.crew == {"sailors": 10, "marines": 6}, "a record without crew rebuilds full")
+	_expect(r2.crew == {"sailors": 16, "marines": 6}, "a record without crew rebuilds full")
 	await _clear()
 
 
@@ -270,7 +270,7 @@ func _check_fights() -> void:
 	t.set_cargo({"iron": 6})
 	_link(a, t)
 	_bus.request_board.emit(a.net_id, 5, 6)
-	_expect(_board.actions.has(a.net_id) and a.crew == {"sailors": 5, "marines": 0} and t.boarders == {"sailors": 5, "marines": 6},
+	_expect(_board.actions.has(a.net_id) and a.crew == {"sailors": 11, "marines": 0} and t.boarders == {"sailors": 5, "marines": 6},
 		"board: the party leaves the ship (%s aboard)" % t.boarders)
 	var done := await _wait(func() -> bool: return _last_end(a) == &"take_cargo" or _last_end(a) == &"repelled", 10.0)
 	_expect(done and _ends_of(a).has(&"won") and _last_end(a) == &"take_cargo", "fight won, AI winner takes the cargo (%s)" % [_ends_of(a)])
@@ -352,7 +352,7 @@ func _check_choices() -> void:
 	a = p[0]
 	t = p[1]
 	var survivors := t.crew_heads()
-	a.set_crew({"sailors": 10, "marines": 0})   # quarters full: every surrendered sailor is ransomed
+	a.set_crew({"sailors": 16, "marines": 0})   # quarters full: every surrendered sailor is ransomed
 	var before := Session.economy.balance(account)
 	await _answer(a, &"take_crew")
 	_expect(_last_end(a) == &"take_crew" and t.crew_heads() == 0 and t.is_derelict(), "take crew: the boarded ship is left with no crew")

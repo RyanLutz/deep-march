@@ -33,7 +33,7 @@ glow_color = Color(1, 0.88, 0.2, 1)
 glow_strength = 3.0
 engine_color = Color(1, 0.66, 0.12, 1)
 culture = "solar_cult"
-name_vocabulary = {"fighter": {"default": ["Luminary", "Corona", "Zenith", "Solstice", "Ember", "Daybreak"]}}
+name_vocabulary = {"S1": {"default": ["Luminary", "Corona", "Zenith", "Solstice", "Ember", "Daybreak"]}, "S2": {"default": ["Luminary", "Corona", "Zenith", "Solstice", "Ember", "Daybreak"]}}
 stances = {"rust_warlords": "hostile", "corsair_fleet": "hostile", "steppe_horde": "hostile", "maelstrom_syndicate": "hostile", "draugr_raiders": "hostile"}
 loadout_table = {
 "default": {"pulse_laser": 5.0, "beam_laser": 4.0, "plasma": 2.0, "cannon": 1.0, "fusion_beam": 1.5, "solar_flare": 1.5},

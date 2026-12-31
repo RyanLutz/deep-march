@@ -9,8 +9,8 @@ class_name BerthDefinition
 @export_enum("px", "nx", "pz", "nz") var face: String = "pz"
 ## landing: a ship holds here and uses services. construction: a hull is built here (spec §10).
 @export_enum("landing", "construction") var kind: String = "landing"
-## Largest ship class that fits.
-@export var ship_class_max: String = "fighter"
+## Largest ship size that fits (StationConfig.ship_size_order).
+@export var ship_class_max: String = ""
 ## Length of the reserved approach volume, in cells.
 @export var approach_cells: int = 2
 ## Width of the reserved lane in cells, across the berth face. 1 = the berth cell only. An even

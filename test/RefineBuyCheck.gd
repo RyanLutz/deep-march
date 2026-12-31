@@ -75,7 +75,7 @@ func _start_system_check() -> void:
 		var services := st.services(cfg.service_functions)
 		var berth := false
 		for b: Dictionary in st.landing_berths():
-			berth = berth or (b["reachable"] and int(b["rank"]) >= cfg.ship_size_order.find(&"frigate"))
+			berth = berth or (b["reachable"] and int(b["rank"]) >= cfg.ship_size_order.find(&"S5"))
 		for f in [&"market", &"outfitting", &"ore_processing", &"construction", &"repair"]:
 			if not services.has(f):
 				bad.append("seed %d no %s %s" % [i, f, gen["unmet"]])

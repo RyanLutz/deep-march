@@ -160,7 +160,7 @@ func _build_stations() -> void:
 	nb.cell = Vector3i(1, 0, 0)
 	nb.face = "nz"
 	nb.kind = "construction"
-	nb.ship_class_max = "capital"
+	nb.ship_class_max = "S7"
 	nb.entry = Vector3(75, 0, -100)
 	nb.hold = Vector3(75, 0, 58)
 	nb.exit = Vector3(75, 0, -100)
@@ -211,7 +211,7 @@ func _check_station_data() -> void:
 		if b["reachable"] and not ranks.has(int(b["rank"])):
 			ranks.append(int(b["rank"]))
 	var order := _cfg.ship_size_order
-	_expect(ranks.has(order.find(&"fighter")) and ranks.has(order.find(&"corvette")) and ranks.has(order.find(&"capital")),
+	_expect(ranks.has(order.find(&"S2")) and ranks.has(order.find(&"S4")) and ranks.has(order.find(&"S7")),
 			"the mixed station has reachable fighter, corvette and capital berths (ranks %s)" % [ranks])
 	var svc_services := _mixed.services(_cfg.service_functions)
 	_expect(svc_services.has(&"landing") and svc_services.has(&"storage") and not svc_services.has(&"power"),
@@ -321,7 +321,7 @@ func _check_dock_and_undock(st: Station, label: String) -> void:
 	_events.clear()
 	_goals.clear()
 	var rec := Session.local_record()
-	var start := _axis_start(st, _cfg.ship_size_order.find(&"fighter"))
+	var start := _axis_start(st, _cfg.ship_size_order.find(&"S2"))
 	var ship := _fighter(start)
 	await _frames(2)
 	rec.set_controlled(ship)
@@ -333,7 +333,7 @@ func _check_dock_and_undock(st: Station, label: String) -> void:
 		hp.heat_current = 12.5
 		hp_heat[hp.hardpoint_id] = 12.5
 	var id := ship.net_id
-	var rank := _cfg.ship_size_order.find(&"fighter")
+	var rank := _cfg.ship_size_order.find(&"S2")
 	var want := DockingService.choose_berth(_view(st), rank, start)
 	_expect(want >= 0, "%s: a fighter gets a berth" % label)
 	GameEventBus.request_dock.emit(st.station_key)   # the router: controlled ship + escort queue
@@ -401,10 +401,10 @@ func _check_dock_and_undock(st: Station, label: String) -> void:
 func _check_berth_sizes() -> void:
 	var order := _cfg.ship_size_order
 	var view := _view(_mixed)
-	var f := DockingService.choose_berth(view, order.find(&"fighter"), Vector3(0, 0, 900))
-	var c := DockingService.choose_berth(view, order.find(&"corvette"), Vector3(0, 0, -900))
-	_expect(f >= 0 and int(view[f]["rank"]) == order.find(&"fighter"), "a fighter takes a fighter berth")
-	_expect(c >= 0 and int(view[c]["rank"]) == order.find(&"corvette"), "a corvette takes the landing pad, not the capital dock")
+	var f := DockingService.choose_berth(view, order.find(&"S2"), Vector3(0, 0, 900))
+	var c := DockingService.choose_berth(view, order.find(&"S4"), Vector3(0, 0, -900))
+	_expect(f >= 0 and int(view[f]["rank"]) == order.find(&"S2"), "a fighter takes a fighter berth")
+	_expect(c >= 0 and int(view[c]["rank"]) == order.find(&"S4"), "a corvette takes the landing pad, not the capital dock")
 	var corv := _corvette(Vector3(0, 0, -900))
 	var cid := corv.net_id
 	await _frames(2)
@@ -427,7 +427,7 @@ func _check_berth_sizes() -> void:
 # ─── Single lane ─────────────────────────────────────────────────────────────
 
 func _check_single_lane() -> void:
-	var rank := _cfg.ship_size_order.find(&"fighter")
+	var rank := _cfg.ship_size_order.find(&"S2")
 	var start := _axis_start(_pad, rank)
 	var out: Vector3 = _pad.landing_berths()[DockingService.choose_berth(_view(_pad), rank, start)]["out"]
 	var a := _fighter(start)
@@ -518,7 +518,7 @@ func _check_exit_blocked() -> void:
 	var ship := _fighter(Vector3(0, 0, 900))
 	var sid := ship.net_id
 	await _frames(2)
-	var rank := _cfg.ship_size_order.find(&"fighter")
+	var rank := _cfg.ship_size_order.find(&"S2")
 	var want := DockingService.choose_berth(_view(_mixed), rank, _pos_of(ship))
 	var b: Dictionary = _mixed.landing_berths()[want]
 	_request([ship], _mixed)
@@ -549,7 +549,7 @@ func _check_exit_blocked() -> void:
 ## One lane, both ways: arrivals first, then the leaving ship, then a newer arrival before a newer
 ## leaving ship (batches alternate; a lane never carries ships both ways).
 func _check_lane_direction() -> void:
-	var rank := _cfg.ship_size_order.find(&"fighter")
+	var rank := _cfg.ship_size_order.find(&"S2")
 	var start := _axis_start(_pad, rank)
 	var reg := EntityRegistry.of(self)
 	var a := _fighter(start)
@@ -607,7 +607,7 @@ func _check_peer_removed() -> void:
 	var s1 := _fighter(Vector3(0, 0, 900), PEER_FAKE)
 	var pid := s1.net_id
 	await _frames(2)
-	var rank := _cfg.ship_size_order.find(&"fighter")
+	var rank := _cfg.ship_size_order.find(&"S2")
 	var want := DockingService.choose_berth(_view(_mixed), rank, _pos_of(s1))
 	_request([s1], _mixed, PEER_FAKE)
 	_place(s1, (_mixed.landing_berths()[want])["hold"])
@@ -625,7 +625,7 @@ func _check_peer_removed() -> void:
 # ─── Destroyed, timeout, cancel ──────────────────────────────────────────────
 
 func _check_destroyed_timeout_cancel() -> void:
-	var rank := _cfg.ship_size_order.find(&"fighter")
+	var rank := _cfg.ship_size_order.find(&"S2")
 	var s := _fighter(Vector3(0, 0, 900))
 	var sid := s.net_id
 	await _frames(2)

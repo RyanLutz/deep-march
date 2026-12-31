@@ -73,7 +73,7 @@ func _ready() -> void:
 	ok = await _until(func() -> bool: return _stored() >= 6, 300.0)
 	_expect(ok, "first load in station storage: %s" % [rec.goods_storage])
 	_expect(_status.has([_atlas.net_id, &"unloaded", 6]), "the owner is told about the unload")
-	_expect(_station.landing_berths().all(func(b: Dictionary) -> bool: return int(b["rank"]) < ContentRegistry.get_station_config().ship_size_order.find(&"frigate")),
+	_expect(_station.landing_berths().all(func(b: Dictionary) -> bool: return int(b["rank"]) < ContentRegistry.get_station_config().ship_size_order.find(&"S5")),
 			"the refinery has no frigate berth")
 	ok = await _until(func() -> bool: return _stored() >= 12, 400.0)
 	_expect(ok, "the role repeats: %d ore stored" % _stored())

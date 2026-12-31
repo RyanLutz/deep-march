@@ -292,7 +292,7 @@ func _build_stations() -> void:
 
 
 func _berth_of(st: Station) -> int:
-	return DockingService.choose_berth(_view(st), _cfg.ship_size_order.find(&"fighter"), st.nav_center() + Vector3(0, 0, 900))
+	return DockingService.choose_berth(_view(st), _cfg.ship_size_order.find(&"S2"), st.nav_center() + Vector3(0, 0, 900))
 
 
 func _view(st: Station) -> Array:

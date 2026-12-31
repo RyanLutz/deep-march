@@ -96,8 +96,7 @@ Chances for jammers, grapples, EMP guns, tractor beams and other modules. Not bu
 |---|---|---|---|
 | | S0 to S7 | | |
 
-- **Size** is the longest side of the hull. It controls where a ship can dock. Not built: the code uses the
-  `size_class` words (drone, shuttle, fighter, corvette, frigate, cruiser, capital). Metre limits: `system-ship.md` §13.1.
+- **Size** is the longest side of the hull. It controls where a ship can dock. Metre limits: `system-ship.md` §13.1.
 - **Combat roles** are in order. The first role with a weapon row selects the weapons.
 
 ### 7.1 Fleet mix
