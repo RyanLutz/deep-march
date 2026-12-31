@@ -13,7 +13,7 @@ func _ready() -> void:
 	add_child(factory)
 	var a := factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3.ZERO, "independent",
 		false, {}, "default", self)
-	var b := factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", target_at, "pirate",
+	var b := factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", target_at, "rust_warlords",
 		false, {}, "default", self)
 	for s in [a, b]:
 		s.set_physics_process(false)   # no AI flight: keep the geometry fixed

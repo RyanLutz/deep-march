@@ -22,7 +22,7 @@ func _frames(n: int) -> void:
 
 
 func _spawn(class_id: String, pos: Vector3, yaw: float = 0.0, vel: Vector3 = Vector3.ZERO) -> Ship:
-	var s := _factory.spawn_ship(class_id, "kit", pos, "pirate", false, {}, "default", self, 0, false, yaw, vel) as Ship
+	var s := _factory.spawn_ship(class_id, "kit", pos, "rust_warlords", false, {}, "default", self, 0, false, yaw, vel) as Ship
 	return s
 
 

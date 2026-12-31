@@ -45,11 +45,11 @@ var _perf_monitor: Node = null
 
 @export_group("Player Ship")
 @export var player_variant: String = "axum_fighter_interceptor"
-@export var player_faction: String = "axum"
+@export var player_faction: String = "sol"
 
 @export_group("Enemy Ships")
 @export var enemy_variant: String = "axum_fighter_patrol"
-@export var enemy_faction: String = "pirate"
+@export var enemy_faction: String = "rust_warlords"
 @export var enemy_profile: String = "default"
 
 @export_group("Dummy Target")

@@ -125,8 +125,8 @@ Until pirate ships exist, hostile test groups use the placeholder raider (`axum-
 **Data.**
 - `FactionData`: `default_stance` ("hostile", "neutral", "friendly"), `stances` (faction id → stance),
   `doctrines` (group type → doctrine id). A group type is a traffic type id or `raid`. A faction's own
-  data gives its stance to others; a faction is friendly to itself. `pirate` is hostile by default;
-  the other factions are hostile to `pirate`.
+  data gives its stance to others; a faction is friendly to itself. the pirate clans are hostile by default;
+  the other factions are hostile to `rust_warlords` (2026-12-30).
 - `ShipDefinition.roles`: role tags of the class. Civic Transit Union: roadster `screen`, grand tourer
   `striker`, shuttle, Atlas and Sovereign `escorted`. Kit parts give no role yet.
 - Doctrine, tactic, phase, order and condition are Resources (`gameplay/ai/commander/`); one `.tres`

@@ -146,7 +146,7 @@ nozzles that touch merge into one point.
 ### FactionData
 
 `FactionData` (`core/resources/FactionData.gd`), one per faction in `/data/factions/<id>.tres`
-(`axum`, `independent`, `militia`, `pirate`, `sol`): `id`, `name`, `color_scheme` (`primary`,
+(one file for each faction): `id`, `name`, `color_scheme` (`primary`,
 `secondary` hex colours), `primary_surface` and `secondary_surface` (`ShipSurface`),
 `glow_color`, `glow_strength`, `engine_color`, `culture`, `name_vocabulary` for procedural
 ship naming.
@@ -177,7 +177,7 @@ is never a faction (a hull maker such as Axum builds ships for every faction).
 
 /data/
     /factions/
-        axum.tres, independent.tres, militia.tres, pirate.tres, sol.tres   ← FactionData
+        axum.tres, independent.tres, sol.tres, ...   ← FactionData
     /damage_types/<id>.tres
     world_config.tres
 ```
@@ -444,6 +444,25 @@ Local signals (within the ship scene itself) between `Ship.gd` and its child com
 | Transport | Cargo | Medium | Deliberate |
 | Industrial | Mining / support | Medium | Deliberate |
 | Explorer | Long-range | Low–medium | Responsive |
+
+### 13.1 Size (user, 2026-12-31)
+
+Size is separate from role. It is the longest horizontal side of the hull, and it controls where a ship can dock:
+a berth or carrier bay takes its own size or smaller.
+
+| Size | Longest side | `size_class` word today |
+|---|---|---|
+| S0 | under 6 m | drone |
+| S1 | 6 to under 13 m | |
+| S2 | 13 to under 24 m | |
+| S3 | 24 to under 38 m | |
+| S4 | 38 to under 52 m | |
+| S5 | 52 to under 75 m | |
+| S6 | 75 to 120 m | |
+| S7 | over 120 m | |
+
+Not built: the code and data use the `size_class` words (`ship_size_order`), which do not agree with these limits.
+Berth and bay sizes must move to the S codes in the same change.
 
 ---
 

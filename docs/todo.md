@@ -358,3 +358,7 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 [x] Phase L3: dock FLEET tab and loadout screen (test/FleetTabCheck.tscn)
 [x] Add item inventory to ship holds, beside station storage; Sell list combines docked ships (system-loadout.md decision 1)
 [x] [Claude] In-flight ship menu: module on/off and fire groups (system-loadout.md §9)
+- [ ] Civic guards each jump gate outside pirate locations ([spec](spec/system-locations/system-sites_gate.md))
+- [ ] Drone system, first use Maelstrom laser drones ([spec](spec/system-factions/faction-maelstrom_syndicate.md))
+- [ ] Accurate kinetic rocket weapon, first use Maelstrom ([spec](spec/system-factions/faction-maelstrom_syndicate.md))
+- [ ] New game: choose the start faction, Civic or Independent ([spec](spec/system-factions/system-factions.md))

@@ -8,14 +8,14 @@ id = &"test_hub/hideout_1"
 system_id = &"test_hub"
 kind = &"pirate_hideout"
 display_name = "Test Hideout"
-faction = &"pirate"
+faction = &"rust_warlords"
 system_position = Vector3(90000.0, 0, 30000.0)
 radius = 0.0
 spawn_tables = Array[Dictionary]([{
 "ai_profile": "default",
 "at_site": "pirate_outpost",
 "count": 4,
-"faction": "pirate",
+"faction": "rust_warlords",
 "radius": 800.0,
 "ship_class": "axum-fighter-1",
 "type": "ships",
@@ -23,7 +23,7 @@ spawn_tables = Array[Dictionary]([{
 }])
 sites = Array[Dictionary]([{
 "heading_deg": 0.0,
-"owner": &"pirate",
+"owner": &"rust_warlords",
 "position": Vector3(0, 0, 0),
 "site_id": &"pirate_outpost"
 }, {

@@ -9,6 +9,7 @@ faction = "iron_accord"
 display_name = "Accord Frigate"
 class_type = "frigate"
 size_class = &"frigate"
+roles = Array[StringName]([&"striker"])
 description = "Iron Accord frigate built from the kit (prow, spine, aft engine block, side pods). Name and stats are placeholders."
 base_stats = {"hp": 400, "mass": 2700, "max_speed": 240, "linear_drag": 0.6, "angular_drag": 3, "alignment_drag_base": 0.3, "thruster_force": 290000, "reverse_thrust": 64444, "left_thrust": 48333, "right_thrust": 48333, "torque_thrust_ratio": 0.28, "gyration_radius": 1.6, "max_torque": 13000, "power_capacity": 400, "power_regen": 70, "shield_max": 260, "shield_regen_rate": 14, "shield_regen_delay": 4, "shield_regen_power_draw": 22}
 variants = {"accord_s01": {"display_name": "Accord Frigate 1", "faction_display_names": {"iron_accord": "Accord Frigate 1"}, "rarity": "common", "kit_id": "kit:A01-A01-A01-A01"}, "accord_s02": {"display_name": "Accord Frigate 2", "faction_display_names": {"iron_accord": "Accord Frigate 2"}, "rarity": "common", "kit_id": "kit:B03-B04-B01-B02"}, "accord_s03": {"display_name": "Accord Frigate 3", "faction_display_names": {"iron_accord": "Accord Frigate 3"}, "rarity": "common", "kit_id": "kit:C01-C01-C03-C01"}, "accord_s04": {"display_name": "Accord Frigate 4", "faction_display_names": {"iron_accord": "Accord Frigate 4"}, "rarity": "common", "kit_id": "kit:D04-D03-D02-D03"}}

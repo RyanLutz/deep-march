@@ -38,7 +38,10 @@ name_vocabulary = {"pilot": ["null.vex", "Kestrel-9", "Ghost Tanaka", "Wire", "H
 default_stance = "hostile"
 doctrines = {"warband": "maelstrom_syndicate"}
 loadout_table = {
-"default": {"pulse_laser": 4.0, "bolt": 4.0, "gun": 2.0, "plasma": 2.0, "beam_laser": 3.0, "missile_rack": 2.0, "cannon": 1.0},
-"screen": {"pulse_laser": 4.0, "bolt": 4.0, "gun": 1.0},
-"striker": {"beam_laser": 3.0, "plasma": 3.0, "missile_rack": 4.0, "bolt": 2.0}
+"default": {"pulse_laser": 5.0, "beam_laser": 4.0, "missile_rack": 3.0, "bolt": 1.0},
+"screen": {"pulse_laser": 6.0, "beam_laser": 1.0, "missile_rack": 1.0, "bolt": 1.0},
+"disabler": {"pulse_laser": 5.0, "beam_laser": 2.0},
+"boarder": {"pulse_laser": 4.0, "beam_laser": 2.0, "bolt": 1.0},
+"striker": {"beam_laser": 5.0, "missile_rack": 4.0, "pulse_laser": 2.0},
+"escorted": {"pulse_laser": 5.0, "beam_laser": 2.0, "missile_rack": 2.0}
 }

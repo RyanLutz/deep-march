@@ -135,7 +135,7 @@ func _setup_server() -> void:
 		var doctrine := ContentRegistry.get_doctrine(&"ctu_patrol")
 		for side in 2:
 			for k in range(0, (_sides[side] as Array).size(), group_size):
-				Commander.create(_inst, "militia" if side == 0 else "pirate", doctrine, _sides[side].slice(k, k + group_size))
+				Commander.create(_inst, "sol" if side == 0 else "rust_warlords", doctrine, _sides[side].slice(k, k + group_size))
 
 
 func _spawn_ai(side: int, center: Vector3) -> void:
@@ -143,7 +143,7 @@ func _spawn_ai(side: int, center: Vector3) -> void:
 	var off := Vector3(cos(a), 0.0, sin(a)) * battle_radius * sqrt(randf())
 	off.x += battle_radius * (0.5 if side == 0 else -0.5)
 	var s := _lm._factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", center + off,
-		"militia" if side == 0 else "pirate", false, {}, "default", _inst) as Ship
+		"sol" if side == 0 else "rust_warlords", false, {}, "default", _inst) as Ship
 	if s != null:
 		_adopt(s, side)
 

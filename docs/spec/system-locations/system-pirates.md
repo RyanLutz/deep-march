@@ -5,7 +5,7 @@ Rules of the parent spec apply here: sites are hidden until found (§6), sites u
 
 ## Scope
 
-The pirate faction (`data/factions/pirate.tres`) in the world: where pirates live, what spawns, and later the raids out of their hideouts.
+The pirate clans in the world: where pirates live, what spawns, and later the raids out of their hideouts.
 
 ## Decided and built (S6, placeholder values)
 
@@ -13,9 +13,17 @@ The pirate faction (`data/factions/pirate.tres`) in the world: where pirates liv
 - **Raiders at home.** The hideout spawns 4 raiders (chance 0.8) at its pirate station: the one placeholder raider (`axum-fighter-1`, `axum_fighter_patrol`, AI profile `default`). They loiter at the station and engage players in detection range. Existing AI only.
 - **Belt raiders.** Unowned belts keep the 60 % chance of 3 raiders. Owned belts spawn none (spawn-table `owner: "none"`, `system-locations.md` §4.4).
 
+## Free Raiders removed (user, 2026-12-30)
+
+The `pirate` faction ("Free Raiders") does not exist. `rust_warlords` took its assets: its station modules
+(`content/station_modules/pirate/`, so Rust has two module sets), its husk technologies, the belt raiders,
+the cargo ambush (`EconomyConfig.ambush_faction`), the war husks (`WreckConfig.war_pirate_faction`) and its
+enemies. The Skiff kit (`assets/blender/shipgen/pirate_skiff_*.py`) is a Rust asset. The pool has 3 owners,
+so the owner of a given hideout can differ from before. Text below that names `pirate` is history.
+
 ## Hideout owners (2026-12-26)
 
-- **Pool (proposal).** A hideout is owned by `pirate`, `maelstrom_syndicate`, `rust_warlords` or `corsair_fleet`
+- **Pool (proposal).** A hideout is owned by `maelstrom_syndicate`, `rust_warlords` or `corsair_fleet`
   (`LocationKind.owner_pool`). The pick is `hash([galaxy_seed, location id, "/kind_owner"])`, equal
   chance each (proposal). It uses no generation stream, so other seeded content does not move.
 - **Station.** The hideout station is built from the owner's station kit (`system-stations.md` §6.1.4).
@@ -32,7 +40,6 @@ The pirate faction (`data/factions/pirate.tres`) in the world: where pirates liv
   | `maelstrom_syndicate` | 3 Spark / 2 Splice / 1 Overclock | 0.8 / 0.8 / 0.3 |
   | `rust_warlords` | 3 Scrapper / 2 Pursuer / 1 War-Rig | 0.8 / 0.8 / 0.3 |
   | `corsair_fleet` | 3 Skiff / 2 Cutter / 1 Sloop | 0.8 / 0.8 / 0.3 |
-  | `pirate` | 4 `axum-fighter-1` (placeholder: this faction has no ship classes) | 0.8 |
 
   The clans have no commander doctrine. Each ship uses the single-ship AI.
 - **Note.** Clans can also own a whole populated system (system owner rule). Their outposts there now

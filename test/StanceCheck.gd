@@ -80,7 +80,7 @@ func _spawn_fleet(n: int, stance: int) -> Array:
 
 ## An enemy with no AI (a target only), very hard to kill.
 func _spawn_enemy(pos: Vector3) -> Ship:
-	var e := _factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", pos, "pirate",
+	var e := _factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", pos, "rust_warlords",
 		false, {}, "default", self) as Ship
 	e.add_to_group("enemies")
 	for n in [&"AIController", &"AIPilot"]:

@@ -20,7 +20,7 @@ func _ready() -> void:
 	var a: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3.ZERO, "independent",
 		false, {}, "default", self)
 	# B behind A: A's forward weapons (−Z) do not hit it during the D-1 part.
-	var b: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(0, 0, distance), "pirate",
+	var b: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(0, 0, distance), "rust_warlords",
 		false, {}, "default", self)
 	for s in [a, b]:
 		s.set_physics_process(false)   # no flight, no regen: values change only by the hits

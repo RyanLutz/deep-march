@@ -76,7 +76,7 @@ func _data() -> void:
 
 func _surfaces() -> void:
 	var a := await _ship(Vector3.ZERO, "independent")
-	var b := await _ship(Vector3(0, 0, -200), "pirate")
+	var b := await _ship(Vector3(0, 0, -200), "rust_warlords")
 	b.shield_max = 100.0
 	b.shield_hp = 100.0
 	var hull := b.hull_hp
@@ -99,8 +99,8 @@ func _surfaces() -> void:
 
 func _pierce() -> void:
 	var a := await _ship(Vector3.ZERO, "independent")
-	var b := await _ship(Vector3(0, 0, -200), "pirate")
-	var c := await _ship(Vector3(0, 0, -400), "pirate")
+	var b := await _ship(Vector3(0, 0, -200), "rust_warlords")
+	var c := await _ship(Vector3(0, 0, -400), "rust_warlords")
 	_shoot(a, "test_slug")
 	await _frames(40)
 	_expect(_impacts.map(func(i: Array) -> Node: return i[1]) == [b, c], "pierce: one hit on each of two hulls: %d" % _impacts.size())
@@ -117,7 +117,7 @@ func _pierce() -> void:
 
 func _flight_triggers() -> void:
 	var a := await _ship(Vector3.ZERO, "independent")
-	var b := await _ship(Vector3(28, 0, -300), "pirate")
+	var b := await _ship(Vector3(28, 0, -300), "rust_warlords")
 	var before := b.hull_hp
 	_shoot(a, "test_shell_flak")
 	await _frames(40)
@@ -162,7 +162,7 @@ func _guidance() -> void:
 
 func _shoot_down() -> void:
 	var a := await _ship(Vector3.ZERO, "independent")
-	var enemy := await _ship(Vector3(0, 0, -900), "pirate")
+	var enemy := await _ship(Vector3(0, 0, -900), "rust_warlords")
 	_bus.request_spawn_guided.emit(enemy.position + Vector3(0, 0, 30), Vector3.ZERO, 0, "test_missile_seeker", enemy.net_id, Vector3.BACK, 1.0)
 	await _frames(20)
 	var m: Missile = _missiles[0]
@@ -191,7 +191,7 @@ func _shoot_down() -> void:
 
 func _attach() -> void:
 	var a := await _ship(Vector3.ZERO, "independent")
-	var b := await _ship(Vector3(0, 0, -300), "pirate")
+	var b := await _ship(Vector3(0, 0, -300), "rust_warlords")
 	var hull := b.hull_hp
 	_shoot(a, "test_nanites")
 	await _until(func() -> bool: return not _impacts.is_empty(), 300)
@@ -243,7 +243,7 @@ func _fire_modes() -> void:
 	await _done([a])
 
 	a = await _ship(Vector3.ZERO, "independent", "test_defense_laser")
-	var b := await _ship(Vector3(0, 0, -200), "pirate")
+	var b := await _ship(Vector3(0, 0, -200), "rust_warlords")
 	var hull := b.hull_hp
 	a.input_fire[0] = true
 	await _frames(62)
@@ -341,7 +341,7 @@ func _tick_beam(from: Ship, rock: Node3D, id: String, scale_by: float) -> void:
 
 func _partial_charge() -> void:
 	var a := await _ship(Vector3.ZERO, "independent")
-	var b := await _ship(Vector3(0, 0, -300), "pirate")
+	var b := await _ship(Vector3(0, 0, -300), "rust_warlords")
 	var gun := _mount(a, "fusion_beam-omf320")
 	var full: float = gun.projectile.impact_damage("hull", func(_t: String) -> float: return 1.0) * gun.def.fire_duration
 	var dealt := func() -> float: return full / gun.def.fire_duration * _impacts.reduce(func(sum: float, i: Array) -> float: return sum + i[4], 0.0)
@@ -395,7 +395,7 @@ func _partial_charge() -> void:
 
 	# Any other weapon can use it: a shell carries its share.
 	a = await _ship(Vector3.ZERO, "independent", "test_railgun")
-	b = await _ship(Vector3(0, 0, -200), "pirate")
+	b = await _ship(Vector3(0, 0, -200), "rust_warlords")
 	gun = _gun(a)
 	gun.def = gun.def.duplicate()
 	gun.def.partial_charge = true
@@ -412,9 +412,9 @@ func _arc() -> void:
 	var ahead := def.arc_point(0.0, def.life())
 	var end := def.arc_point(1.0, def.life())
 	_expect(ahead.length() >= def.range and end.length() < ahead.length() * 0.5, "arc: middle %.0f m ahead, ends %.0f m behind it" % [ahead.length(), end.z - ahead.z])
-	var b := await _ship(Vector3(0, 0, -100), "pirate")
-	var side := await _ship(end + Vector3(end.x * 1.0, 0, 0), "pirate")   # beside the end of the arc
-	var behind := await _ship(Vector3(0, 0, -def.range * 2.0), "pirate")
+	var b := await _ship(Vector3(0, 0, -100), "rust_warlords")
+	var side := await _ship(end + Vector3(end.x * 1.0, 0, 0), "rust_warlords")   # beside the end of the arc
+	var behind := await _ship(Vector3(0, 0, -def.range * 2.0), "rust_warlords")
 	for s: Ship in [b, side]:
 		s.hull_hp = 1.0e6
 		s.hull_max = 1.0e6
@@ -430,7 +430,7 @@ func _arc() -> void:
 
 func _heat() -> void:
 	var a := await _ship(Vector3.ZERO, "independent")
-	var b := await _ship(Vector3(0, 0, -200), "pirate", "test_railgun")
+	var b := await _ship(Vector3(0, 0, -200), "rust_warlords", "test_railgun")
 	var dt := ContentRegistry.get_damage_type("heat")
 	var hp := _gun(b).hardpoint
 	b.hull_hp = 1.0e6
@@ -450,7 +450,7 @@ func _heat() -> void:
 ## A client draws the server's charge and arcs, and tests no hits (system-netcode.md §5.3).
 func _replica() -> void:
 	var a := await _ship(Vector3.ZERO, "independent")
-	var b := await _ship(Vector3(0, 0, -100), "pirate")
+	var b := await _ship(Vector3(0, 0, -100), "rust_warlords")
 	a.replica = true
 	var gun := _mount(a, "fusion_beam-omf320")
 	await _frames(2)

@@ -10,12 +10,13 @@ war_hideout_bonus = 1.0
 war_noise = 0.1
 hideout_kind = &"pirate_hideout"
 war_pirate_share = 0.5
+war_pirate_faction = &"rust_warlords"
 site_wreck_faction = &"sol"
 tech_chance = 0.15
 size_bonus = 0.05
 technologies = {
 "independent": ["indep_cargo_frame", "indep_drive_tuning"],
-"pirate": ["pirate_boarding_gear", "pirate_stripped_hull"],
+"rust_warlords": ["pirate_boarding_gear", "pirate_stripped_hull"],
 "sol": ["sol_fusion_core", "sol_beam_focus", "sol_shield_lattice"]
 }
 trap_chance = 0.1

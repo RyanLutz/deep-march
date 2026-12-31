@@ -26,6 +26,8 @@ Cold steel and frost-blue plating, round shields, knotwork, dragon ribs, radiato
 
 ## Rust Warlords (user, 2026-12-26)
 
+The early Skiff kit (`pirate_skiff_parts.py`, `pirate_skiff_ships.py`) is a Rust asset for now (user, 2026-12-30).
+
 Rust and bare scrap metal, welded spikes, cow-catcher ram plows, exhaust stacks, external superchargers, cranes, chains, open salvage decks, asymmetry. Empty turret bases and flush fixed sockets. Class picture: `docs/ideas/faction-pirate-rust-classes.jpg`.
 
 ## Capital review 1 (user, 2026-12-26)

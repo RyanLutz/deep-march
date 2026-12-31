@@ -34,11 +34,12 @@ glow_strength = 1.0
 engine_color = Color(0.55, 0.8, 1, 1)
 culture = "civilian"
 name_vocabulary = {"pilot": ["Anika Sol", "Benno Kraft", "Celia Ruiz", "Dario Venn", "Edda Holm", "Femi Ade", "Greta Lowe", "Hugo Sato"]}
-stances = {"pirate": "hostile"}
+stances = {"rust_warlords": "hostile", "corsair_fleet": "hostile", "steppe_horde": "hostile", "maelstrom_syndicate": "hostile", "draugr_raiders": "hostile"}
 doctrines = {"military": "ctu_patrol", "trade": "ctu_convoy"}
 loadout_table = {
 "default": {"pulse_laser": 6.0, "gun": 2.0, "beam_laser": 2.0, "cannon": 1.0},
 "screen": {"pulse_laser": 4.0, "gun": 2.0},
+"disabler": {"pulse_laser": 6.0, "gun": 1.0},
 "striker": {"pulse_laser": 3.0, "gun": 3.0, "cannon": 2.0, "beam_laser": 2.0, "missile_rack": 1.0},
 "escorted": {"pulse_laser": 8.0, "gun": 1.0, "beam_laser": 2.0}
 }

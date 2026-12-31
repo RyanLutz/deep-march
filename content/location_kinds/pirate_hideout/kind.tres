@@ -68,17 +68,6 @@ spawn_tables = Array[Dictionary]([{
 "ai_profile": "default",
 "at_site": "pirate_outpost",
 "chance": 0.8,
-"count": 4,
-"faction": "pirate",
-"owner": "pirate",
-"radius": 800.0,
-"ship_class": "axum-fighter-1",
-"type": "ships",
-"variant": "axum_fighter_patrol"
-}, {
-"ai_profile": "default",
-"at_site": "pirate_outpost",
-"chance": 0.8,
 "count": 3,
 "faction": "maelstrom_syndicate",
 "owner": "maelstrom_syndicate",
@@ -181,4 +170,4 @@ spawn_tables = Array[Dictionary]([{
 background_layers = Array[ExtResource("2")]([SubResource("layer_dust")])
 site_table = Array[ExtResource("3")]([SubResource("site_pirate_outpost"), SubResource("site_black_market"), SubResource("site_minefield"), SubResource("site_asteroid_field"), SubResource("site_graveyard")])
 population_factor = 0.2
-owner_pool = Array[StringName]([&"pirate", &"maelstrom_syndicate", &"rust_warlords", &"corsair_fleet"])
+owner_pool = Array[StringName]([&"maelstrom_syndicate", &"rust_warlords", &"corsair_fleet"])

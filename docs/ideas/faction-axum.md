@@ -1,6 +1,6 @@
 # Axum (techno cult; new name not decided)
 
-Status: raw (user 2026-12-13). Faction data exists: `data/factions/axum.tres` ("Axum Republic", dark grey and red). The user wants a better name.
+Status: removed (user, 2026-12-31). Axum is not a faction. The idea is part of the [Maelstrom Syndicate](../spec/system-factions/faction-maelstrom_syndicate.md). "Axum" stays only as the maker name of one hull. The text below is history.
 
 ## User's idea
 - A techno cult. Kind of crazy. Reference: Maelstrom in Cyberpunk.

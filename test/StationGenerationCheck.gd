@@ -335,7 +335,7 @@ func _check_pirate_kit() -> void:
 	var plain_cores: Array = (_cfg.core_sizes["outpost"] as Array).filter(
 			func(id: StringName) -> bool: return not id in kit_cores)
 	var changed := 0
-	for faction: StringName in [&"pirate", &"maelstrom_syndicate", &"rust_warlords"]:
+	for faction: StringName in [&"maelstrom_syndicate", &"rust_warlords"]:
 		var bad := 0
 		for s in SEEDS_PER_ROLE:
 			var gen := StationGenerator.generate_station(_rng(s), role, faction, _cfg, _modules, _cfg.core_sizes["outpost"])

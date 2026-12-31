@@ -3,4 +3,5 @@
 [ext_resource type="Script" path="res://core/resources/EconomyConfig.gd" id="1"]
 
 [resource]
+ambush_faction = "rust_warlords"
 script = ExtResource("1")

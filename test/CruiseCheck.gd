@@ -26,7 +26,7 @@ func _ready() -> void:
 	var def := (LocationDirectory.get_definition(&"test_hub/planet_1") as LocationDefinition).duplicate()
 	def.id = &"zz_cruise/test"
 	def.spawn_tables.clear()
-	var other := "axum" if rec.faction != "axum" else "sol"
+	var other := "sol" if rec.faction != "sol" else "independent"
 	def.sites.assign([
 		{"site_id": &"hub_station", "position": Vector3(0, 0, -site_distance_m), "heading_deg": 0.0, "owner": StringName(rec.faction)},
 		{"site_id": &"hub_station", "position": Vector3(site_distance_m, 0, 0), "heading_deg": 0.0, "owner": StringName(other)},

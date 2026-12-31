@@ -73,7 +73,7 @@ func _build(ent: Dictionary, seed_: int) -> SiteBody:
 	var look := ent.duplicate(true)
 	look["static"] = true
 	look["label"] = false
-	LocationSpawner.kit_parts(look, seed_, seed_, "pirate")
+	LocationSpawner.kit_parts(look, seed_, seed_, "rust_warlords")
 	return LocationSpawner.spawn_asteroid(self, Vector3.ZERO, "medium", ResourceLoader.load("res://data/world_config.tres"), 0, look) as SiteBody
 
 

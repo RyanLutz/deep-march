@@ -27,7 +27,7 @@ script = ExtResource("1")
 id = "corsair_fleet"
 black_market = true
 hideout_stations = Array[StringName]([&"corsair_station_a", &"corsair_station_b", &"corsair_hollow_small"])
-name = "Corsair Fleet"
+name = "The Widow's Armada"
 color_scheme = {"primary": "#8a4636", "secondary": "#c9b58c"}
 primary_surface = SubResource("surface_primary")
 secondary_surface = SubResource("surface_secondary")
@@ -39,7 +39,10 @@ name_vocabulary = {"pilot": ["Black Morrow", "Sable Quinn", "Red Anselm", "Tall 
 default_stance = "hostile"
 doctrines = {"boarders": "corsair_fleet"}
 loadout_table = {
-"default": {"gun": 3.0, "cannon": 5.0, "pulse_laser": 1.0, "missile_rack": 1.0, "torpedo_tube": 1.0, "beam_laser": 1.0},
-"screen": {"gun": 4.0, "pulse_laser": 1.0, "rocket_pod": 1.0},
-"striker": {"cannon": 5.0, "missile_rack": 2.0, "torpedo_tube": 1.0}
+"default": {"gun": 3.0, "cannon": 5.0, "pulse_laser": 1.0, "beam_laser": 1.0},
+"screen": {"gun": 4.0, "pulse_laser": 2.0, "rocket_pod": 1.0},
+"disabler": {"gun": 3.0, "pulse_laser": 3.0},
+"boarder": {"gun": 4.0, "cannon": 2.0, "pulse_laser": 1.0},
+"striker": {"gun": 2.0, "cannon": 6.0, "missile_rack": 1.0},
+"escorted": {"gun": 4.0, "cannon": 1.0, "pulse_laser": 2.0}
 }

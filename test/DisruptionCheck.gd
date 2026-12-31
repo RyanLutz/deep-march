@@ -28,7 +28,7 @@ func _freeze_ai(ship: Ship) -> void:
 func _ready() -> void:
 	var factory := ShipFactory.new()
 	add_child(factory)
-	var a: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3.ZERO, "pirate",
+	var a: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3.ZERO, "rust_warlords",
 		false, {}, "default", self)
 	var b: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(0, 0, 3000), "independent",
 		false, {}, "default", self)
@@ -95,7 +95,7 @@ func _ready() -> void:
 	_expect(b.shield_hp > 50.0, "shields on: regen")
 
 	# ─── engines and steering ────────────────────────────────────────────────
-	var still: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(3000, 0, 0), "pirate",
+	var still: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(3000, 0, 0), "rust_warlords",
 		false, {}, "default", self)   # a ship at rest
 	_freeze_ai(still)
 	still.input_aim_target = still.position + Vector3(0, 0, -1000)
@@ -153,7 +153,7 @@ func _ready() -> void:
 	_expect(tc.yaw != turret_yaw, "weapons on: turret turns")
 
 	# ─── sensors ─────────────────────────────────────────────────────────────
-	var scout: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(9000, 0, 0), "pirate",
+	var scout: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(9000, 0, 0), "rust_warlords",
 		false, {}, "default", self)
 	var seen: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(9000, 0, 480), "independent",
 		false, {}, "default", self)
@@ -170,7 +170,7 @@ func _ready() -> void:
 	_freeze_ai(scout)
 
 	# A ship with no group uses its DetectionVolume.
-	var lone: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(12000, 0, 0), "pirate",
+	var lone: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(12000, 0, 0), "rust_warlords",
 		false, {}, "default", self)
 	await _frames(5)
 	var volume := lone.get_node("DetectionVolume") as Area3D
@@ -210,7 +210,7 @@ func _ready() -> void:
 		var w := ContentRegistry.get_weapon(id)
 		_expect(w != null and w.price > 0 and ResourceLoader.exists(w.model),
 			"price and model of " + id)
-	var gun: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(0, 0, -3000), "pirate",
+	var gun: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(0, 0, -3000), "rust_warlords",
 		false, {"weapons": {"donut_hp_wing_port": "emp_pulse-small", "donut_hp_wing_stbd": "emp_pulse-small"}}, "default", self)
 	var prey: Ship = factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", Vector3(0, 0, -3120), "independent",
 		false, {}, "default", self)

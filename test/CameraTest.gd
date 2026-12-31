@@ -23,7 +23,7 @@ var _ship_factory: ShipFactory
 
 @export var ship_class_id: String = "axum-fighter-1"
 @export var ship_variant_id: String = "axum_fighter_interceptor"
-@export var ship_faction: String = "axum"
+@export var ship_faction: String = "sol"
 
 
 func _ready() -> void:

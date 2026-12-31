@@ -208,7 +208,7 @@ func _spawn_pirates(inst: LocationInstance, near: Vector3) -> void:
 	for k in enemies:
 		var a := TAU * float(k) / float(enemies)
 		var p := near + Vector3(cos(a), 0.0, sin(a)) * 1500.0
-		var e := lm._factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", p, "pirate",
+		var e := lm._factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol", p, "rust_warlords",
 			false, {}, "default", inst)
 		if e:
 			e.add_to_group("enemies")

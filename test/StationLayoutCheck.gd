@@ -134,7 +134,7 @@ func _check_rules() -> void:
 
 	var foreign := StationModuleDefinition.new()
 	foreign.id = &"test_foreign"
-	foreign.faction = &"pirate"
+	foreign.faction = &"rust_warlords"
 	foreign.size_cells = Vector3i(1, 1, 1)
 	var sk := StationSocket.new()
 	sk.cell = Vector3i.ZERO

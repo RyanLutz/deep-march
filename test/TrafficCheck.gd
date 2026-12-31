@@ -88,7 +88,7 @@ func _test_def(id: StringName, pop: float, checkpoint_owner: StringName, station
 	var sites: Array[Dictionary] = []
 	if stations:
 		for x in [-station_gap_m, station_gap_m]:
-			sites.append({"site_id": &"outpost", "position": Vector3(x, 0, 0), "heading_deg": 0.0, "owner": &"axum"})
+			sites.append({"site_id": &"outpost", "position": Vector3(x, 0, 0), "heading_deg": 0.0, "owner": &"sol"})
 	sites.append({"site_id": &"asteroid_field", "position": CLUSTER, "heading_deg": 0.0, "owner": &"",
 			"params": {"field": {"radius": 1200.0, "density": 0.5}}})
 	for l: String in lanes:
@@ -118,12 +118,12 @@ func _check_counts(factory: ShipFactory) -> void:
 	var curve: Curve = (ContentRegistry.sites["traffic_path"] as SiteDefinition).params["ships_curve"]
 	var ok := true
 	for p in [0.0, 0.5, 1.0]:
-		var t := LocationSpawner.traffic_of(_test_def(&"zz_traffic/c", p, &"axum"))
+		var t := LocationSpawner.traffic_of(_test_def(&"zz_traffic/c", p, &"sol"))
 		ok = ok and t.size() == 3 and is_equal_approx(float(t[0].count), curve.sample(p))
 	_expect(ok, "three entries; trade count = ships_curve(local population) at 0, 0.5, 1")
 	_expect(LocationSpawner.traffic_of(_test_def(&"zz_traffic/c", 1.0, &"")).size() == 2,
 		"checkpoint with no owner spawns no patrol")
-	var bare := LocationSpawner.traffic_of(_test_def(&"zz_traffic/c", 1.0, &"axum", false))
+	var bare := LocationSpawner.traffic_of(_test_def(&"zz_traffic/c", 1.0, &"sol", false))
 	_expect(bare.size() == 1 and bare[0].traffic_type == "military", "no station: no trade or industry traffic (%d entries)" % bare.size())
 	var lo := _spawn(_test_def(&"zz_traffic/lo", 0.0, &"", true, ["traffic_path"]), factory, 250)
 	var hi := _spawn(_test_def(&"zz_traffic/hi", 1.0, &"", true, ["traffic_path"]), factory, 250)
@@ -133,7 +133,7 @@ func _check_counts(factory: ShipFactory) -> void:
 		"spawned ships follow the curve: pop 0 -> %d, pop 1 -> %d" % [n_lo, n_hi])
 	var again := _spawn(_test_def(&"zz_traffic/hi", 1.0, &"", true, ["traffic_path"]), factory, 250)
 	_expect(_positions(hi) == _positions(again), "spawn positions deterministic")
-	var cap := _spawn(_test_def(&"zz_traffic/cap", 1.0, &"axum"), factory, 2)
+	var cap := _spawn(_test_def(&"zz_traffic/cap", 1.0, &"sol"), factory, 2)
 	_expect(_traffic_ships(cap).size() == 2, "max_active_ships stops the spawn")
 	for inst in [lo, hi, again, cap]:
 		inst.viewport.free()
@@ -157,7 +157,7 @@ func _check_live(factory: ShipFactory) -> void:
 	for t: TrafficType in ContentRegistry.traffic_types.values():
 		t.station_dwell_sec = test_dwell_sec
 		t.node_dwell_sec = test_dwell_sec
-	var def := _test_def(&"zz_traffic/live", 1.0, &"axum")
+	var def := _test_def(&"zz_traffic/live", 1.0, &"sol")
 	var inst := _spawn(def, factory, 250)
 	inst.set_state(LocationInstance.State.ACTIVE)
 	await get_tree().physics_frame
@@ -190,7 +190,7 @@ func _check_live(factory: ShipFactory) -> void:
 		return def.entry_points.any(func(e: Dictionary) -> bool:
 			return near.call((s.get_node("AIController") as AIController).route, e.position, 1.0)))
 	_expect(ok_routes and trade_edge, "routes: trade station/entry nodes, industry station to cluster edge, military loop on the checkpoint")
-	_expect(ships.all(func(s: Ship) -> bool: return s.faction == ("axum" if s.get_meta(&"traffic_type") == "military" else "independent")),
+	_expect(ships.all(func(s: Ship) -> bool: return s.faction == ("sol" if s.get_meta(&"traffic_type") == "military" else "independent")),
 		"faction: unowned lanes -> default_faction, checkpoint -> owner")
 
 	var legs := {}

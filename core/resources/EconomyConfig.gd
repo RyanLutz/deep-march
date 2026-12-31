@@ -58,6 +58,8 @@ class_name EconomyConfig
 ## Inside the detection range of the default AI profile (800 m).
 @export var ambush_distance: float = 600.0
 @export var ambush_ship_class: String = "axum-fighter-1"
+## Faction of the ships that ambush a rich cargo.
+@export var ambush_faction: String = ""
 @export var ambush_variant: String = "axum_fighter_patrol"
 ## Share of each cargo stack a destroyed player ship drops.
 @export var drop_share: float = 0.5

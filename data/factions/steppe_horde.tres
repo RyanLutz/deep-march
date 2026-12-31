@@ -37,7 +37,8 @@ name_vocabulary = {"pilot": ["Temur", "Altani", "Batu", "Saran", "Nergui", "Khul
 default_stance = "hostile"
 doctrines = {"warband": "steppe_horde"}
 loadout_table = {
-"default": {"gun": 4.0, "cannon": 3.0, "pulse_laser": 2.0, "beam_laser": 1.0, "missile_rack": 3.0, "rocket_pod": 2.0},
-"screen": {"gun": 5.0, "rocket_pod": 2.0, "missile_rack": 1.0},
-"striker": {"missile_rack": 4.0, "rocket_pod": 3.0, "cannon": 2.0}
+"default": {"gun": 4.0, "cannon": 2.0, "pulse_laser": 2.0, "missile_rack": 3.0, "rocket_pod": 2.0},
+"screen": {"gun": 5.0, "missile_rack": 1.0, "rocket_pod": 2.0},
+"striker": {"cannon": 2.0, "missile_rack": 4.0, "rocket_pod": 3.0},
+"escorted": {"gun": 4.0, "pulse_laser": 2.0, "missile_rack": 1.0}
 }

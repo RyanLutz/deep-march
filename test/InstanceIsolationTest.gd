@@ -64,12 +64,12 @@ func _on_shown(_id: StringName) -> void:
 	var fleet: Array = []
 	for i in fleet_count:
 		var s := factory.spawn_ship(player.class_id, player.variant_id,
-			c + Vector3(-150.0, 0.0, (i - 1) * 80.0), "axum", false, {}, "fleet_default", b)
+			c + Vector3(-150.0, 0.0, (i - 1) * 80.0), "sol", false, {}, "fleet_default", b)
 		s.add_to_group("player_fleet")
 		fleet.append(s)
 	for i in enemy_count:
 		var e := factory.spawn_ship("axum-fighter-1", "axum_fighter_patrol",
-			c + Vector3(150.0, 0.0, (i - 1) * 80.0), "pirate", false, {}, "default", b)
+			c + Vector3(150.0, 0.0, (i - 1) * 80.0), "rust_warlords", false, {}, "default", b)
 		e.add_to_group("enemies")
 	# R1b stances: fleet ships are owned (Defensive by default); Aggressive makes them attack.
 	await get_tree().process_frame

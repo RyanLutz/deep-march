@@ -17,6 +17,8 @@ class_name WreckConfig
 @export var hideout_kind: StringName = &"pirate_hideout"
 ## Chance that a war husk is a pirate ship; else it belongs to the local faction.
 @export_range(0.0, 1.0) var war_pirate_share: float = 0.5
+## Faction of those pirate husks.
+@export var war_pirate_faction: StringName = &""
 
 @export_group("Technology")
 ## Owner faction of site derelicts (old Sol wrecks).

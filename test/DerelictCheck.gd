@@ -66,7 +66,7 @@ func _ready() -> void:
 		for f in ["owner", "tech", "parts", "trap"]:
 			same = same and var_to_str(ha[k]["look"].get(f)) == var_to_str(hb[k]["look"].get(f))
 		var o := String(ha[k]["look"]["owner"])
-		_expect(o == "pirate" or o == String(def.faction), "husk %d owner %s" % [k, o])
+		_expect(o == "rust_warlords" or o == String(def.faction), "husk %d owner %s" % [k, o])
 	_expect(same, "war husks: owner, parts, tech and trap are the same on each visit")
 
 	# Roll: tech ids from the faction list, a few of many, deterministic; trapped few.

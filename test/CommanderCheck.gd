@@ -90,7 +90,7 @@ func _ship(inst: LocationInstance, cls: String, variant: String, faction: String
 
 
 func _raider(inst: LocationInstance, pos: Vector3) -> Ship:
-	return _ship(inst, "axum-fighter-1", "axum_fighter_patrol", "pirate", pos)
+	return _ship(inst, "axum-fighter-1", "axum_fighter_patrol", "rust_warlords", pos)
 
 
 func _ai(s: Ship) -> AIController:

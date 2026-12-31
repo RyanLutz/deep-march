@@ -54,13 +54,13 @@ var _debug_visible: bool = false
 @export_group("Player ship")
 @export var player_class_id: String = "axum-fighter-1"
 @export var player_variant_id: String = "axum_fighter_interceptor"
-@export var player_faction: String = "axum"
+@export var player_faction: String = "sol"
 @export var player_spawn: Vector3 = Vector3.ZERO
 
 @export_group("AI enemy")
 @export var ai_class_id: String = "axum-fighter-1"
 @export var ai_variant_id: String = "axum_fighter_patrol"
-@export var ai_faction: String = "pirate"
+@export var ai_faction: String = "rust_warlords"
 @export var ai_spawn: Vector3 = Vector3(200, 0, 0)
 @export var ai_profile_id: String = "default"
 

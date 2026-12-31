@@ -467,7 +467,7 @@ static func _war_husk_look(look: Dictionary, fd: FlotsamDefinition, def: Locatio
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
 	var c := WreckRoll.config()
-	var faction := "pirate" if rng.randf() < c.war_pirate_share else String(def.faction)
+	var faction := String(c.war_pirate_faction) if rng.randf() < c.war_pirate_share else String(def.faction)
 	var husks: Array = fd.entity.get("husks", [])
 	if not husks.is_empty():
 		look["parts"] = husks[rng.randi() % husks.size()]
@@ -602,7 +602,7 @@ static func run(parent: Node3D, tables: Array, rng: RandomNumberGenerator,
 					var ship := factory.spawn_ship(
 						String(entry.get("ship_class", "axum-fighter-1")),
 						String(entry.get("variant", "axum_fighter_patrol")),
-						pos, String(entry.get("faction", "pirate")), false, ShipFactory.NPC_DRAW,
+						pos, String(entry.get("faction", "")), false, ShipFactory.NPC_DRAW,
 						String(entry.get("ai_profile", "default")), parent)
 					if ship:
 						ship.add_to_group("enemies")

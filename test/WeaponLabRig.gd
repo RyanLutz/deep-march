@@ -199,7 +199,7 @@ func _hull(shielded: bool) -> Ship:
 	ship.get_node("CollisionShape3D").free()
 	ship.initialize_stats({"mass": TARGET_MASS, "hp": ENDLESS_HP, "linear_drag": 0.0, "alignment_drag_base": 0.0,
 			"shield_max": ENDLESS_HP if shielded else 0.0, "shield_regen_rate": 0.0})
-	ship.faction = "pirate"
+	ship.faction = "rust_warlords"
 	return ship
 
 

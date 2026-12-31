@@ -2,8 +2,8 @@ extends Node
 
 ## Pirates first scope (system-sites.md §5.1 pirate_hideout, §10, S6; system-pirates.md). Headless,
 ## prints [PirateCheck] lines and quits. Checks: pirate_hideout locations exist in some of `systems`
-## sampled systems and are rare, are deterministic, have owner pirate and a pirate station site
-## owned by pirate; the arrival is never a hideout; raiders spawn at the pirate station, are pirate,
+## sampled systems and are rare, are deterministic, have an owner from the pool and a pirate station site
+## of that owner; the arrival is never a hideout; raiders spawn at the pirate station, are Rust,
 ## hostile (enemies group, detect players), loiter near it and engage a player ship in range; an
 ## owned belt spawns no pirates and an unowned belt does.
 ## Run wrapped for the physics-only rule:
@@ -91,9 +91,8 @@ func _check_generation() -> LocationDefinition:
 				bad.append("%s is the arrival" % d.id)
 			if d.spawn_tables.any(func(e: Dictionary) -> bool:
 					return e.get("type") == "ships" and e.get("owner") == String(d.faction)):
-				if d.faction != &"pirate":
-					guarded[d.faction] = guarded.get(d.faction, []) + [d]
-				elif picked == null:
+				guarded[d.faction] = guarded.get(d.faction, []) + [d]
+				if d.faction == &"rust_warlords" and picked == null:
 					picked = d
 		if a.filter(func(d: LocationDefinition) -> bool: return d.is_arrival).size() != 1:
 			bad.append("%s arrival count" % sys)
@@ -103,7 +102,7 @@ func _check_generation() -> LocationDefinition:
 	_expect(bad.is_empty(), "hideouts deterministic, owner from the pool, station in the owner kit, never the arrival (bad %s)" % [bad.slice(0, 5)])
 	# Factions list fixed layouts (Corsair 3, Rust 1); the sample need not hit all.
 	_expect(layouts.size() >= 2, "more than one fixed hideout layout is picked (%s)" % [layouts.keys()])
-	_expect(owners.size() == 4, "all four pool owners found (%s)" % [owners.keys()])
+	_expect(owners.size() == 3, "all three pool owners found (%s)" % [owners.keys()])
 	_expect(picked != null, "a hideout with its raider entry found (%s)" % (picked.id if picked else "none"))
 	return picked
 
@@ -130,6 +129,10 @@ func _check_clan_guards(factory: ShipFactory) -> void:
 					break
 				await get_tree().physics_frame
 			var home: Vector3 = def.sites.filter(func(s: Dictionary) -> bool: return s.site_id == &"pirate_outpost")[0].position
+			var reach := 0.0   # a hollow asteroid layout pushes its guards farther out
+			for e: Dictionary in LocationSpawner.tables_of(def):
+				if e.get("type") == "ships":
+					reach = maxf(reach, float(e.get("radius", 0.0)))
 			var all_ships := inst.registry.query(&"ship")
 			if all_ships.size() != guards.size():
 				bad.append("%s has %d ships, %d guards" % [def.id, all_ships.size(), guards.size()])
@@ -139,7 +142,7 @@ func _check_clan_guards(factory: ShipFactory) -> void:
 				if clan == &"corsair_fleet" and s.global_position.distance_to(home) < 440.0:
 					bad.append("%s guard %.0f m from the rock centre" % [def.id, s.global_position.distance_to(home)])
 				if s.faction != String(clan) or not s.class_id in ids or s.get_hardpoints().is_empty() \
-						or not "player" in ai.profile.detection_groups or s.global_position.distance_to(home) > 801.0:
+						or not "player" in ai.profile.detection_groups or s.global_position.distance_to(home) > reach + 1.0:
 					bad.append("%s %s %s, %d weapons" % [def.id, s.faction, s.class_id, s.get_hardpoints().size()])
 			inst.viewport.free()
 		_expect(bad.is_empty() and seen.size() == ids.size(),
@@ -170,7 +173,7 @@ func _check_belts(factory: ShipFactory) -> void:
 	var unowned := _spawn(def, factory)
 	var owned_def := def.duplicate()
 	owned_def.id = &"zz_pirate/belt_owned"
-	owned_def.faction = &"axum"
+	owned_def.faction = &"sol"
 	var owned := _spawn(owned_def, factory)
 	var n_un := _pirates(unowned).size()
 	var n_own := _pirates(owned).size()
@@ -180,7 +183,12 @@ func _check_belts(factory: ShipFactory) -> void:
 
 
 func _check_raiders(def: LocationDefinition, factory: ShipFactory) -> void:
-	var entry: Dictionary = def.spawn_tables.filter(func(e: Dictionary) -> bool: return e.get("type") == "ships")[0]
+	var entries: Array = def.spawn_tables.filter(func(e: Dictionary) -> bool:
+		return e.get("type") == "ships" and e.get("owner") == String(def.faction))
+	var entry: Dictionary = entries[0]
+	var count := 0
+	for e: Dictionary in entries:
+		count += int(e.count)
 	var home: Vector3 = def.sites.filter(func(s: Dictionary) -> bool: return s.site_id == &"pirate_outpost")[0].position
 	var inst := _spawn(def, factory)
 	inst.set_state(LocationInstance.State.ACTIVE)
@@ -192,10 +200,10 @@ func _check_raiders(def: LocationDefinition, factory: ShipFactory) -> void:
 	var radius := float(entry.radius)
 	var ok_spawn := raiders.all(func(s: Ship) -> bool:
 		var ai := s.get_node("AIController") as AIController
-		return s.faction == "pirate" and "player" in ai.profile.detection_groups \
+		return s.faction == "rust_warlords" and "player" in ai.profile.detection_groups \
 			and s.global_position.distance_to(home) <= radius + 1.0)
-	_expect(raiders.size() == int(entry.count) and ok_spawn,
-		"%d raiders, pirate, hostile (enemies, detect player), within %.0f m of the pirate station at %s" % [raiders.size(), radius, home])
+	_expect(raiders.size() == count and ok_spawn,
+		"%d raiders, Rust, hostile (enemies, detect player), within %.0f m of the pirate station at %s" % [raiders.size(), radius, home])
 	var wander := float((ContentRegistry.get_ai_profile(String(entry.ai_profile)) as AIProfile).wander_radius)
 	var far := 0.0
 	var moved := 0.0

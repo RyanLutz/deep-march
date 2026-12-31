@@ -3,6 +3,11 @@
 
 Rules of the parent spec apply here: sites are hidden until found (§6), population-driven sites follow local population (§4.1, §5), sites use their own RNG stream (rule 7), and every count is data set in play.
 
+## Gate keeper (user, 2026-12-31, not built)
+
+The Civic Transit Union keeps the jump gates. It guards each gate, unless the location is a pirate location
+(`system-factions/faction-civic_transit_union.md`). Today the location owner holds the gate.
+
 ## 1. Scope
 
 The common `jump_gate` location kind: a gate in a populated system that is one of a pair. Category `gate` for the gate site. Ancient gates are in `system-sites_ancient_gate.md`.

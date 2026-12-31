@@ -9,7 +9,7 @@ var _event_bus: Node
 
 @export var test_class_id: String = "axum-fighter-1"
 @export var test_variant_id: String = "axum_fighter_interceptor"
-@export var test_faction: String = "axum"
+@export var test_faction: String = "sol"
 
 func _ready() -> void:
 	print("[ShipFactoryTest] Starting test...")
@@ -55,7 +55,7 @@ func _ready() -> void:
 		test_class_id,
 		"axum_fighter_patrol",
 		Vector3(60, 0, 0),
-		"pirate",
+		"rust_warlords",
 		false
 	)
 

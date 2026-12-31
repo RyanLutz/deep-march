@@ -199,7 +199,7 @@ spawn_tables = Array[Dictionary]([{
 "chance": 0.6,
 "count": 3,
 "entry_inset": 1500.0,
-"faction": "pirate",
+"faction": "rust_warlords",
 "owner": "none",
 "radius": 400.0,
 "ship_class": "axum-fighter-1",

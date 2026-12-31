@@ -4937,6 +4937,36 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 - Claude, to confirm: a deleted composite goes to the system trash at Save; its users are named, not changed.
 - Spec updated: yes (`system-weapon_lab.md` §11).
 
+## 2026-12-30 — Faction spec template
+- User: each faction gets one spec file, from `docs/spec/system-factions/faction_template.md`. The factions are done one at a time, also those that exist only in `docs/ideas/`. Idea content moves into the spec.
+- User: ship size must not mix role and size; size also controls docking. Claude's proposal, agreed: S1 to S7 by the longest hull side. Metre limits open; not in code yet.
+- Spec updated: yes (new template). `system-ship.md` and `system-docking.md` pending for the size rule.
+
+## 2026-12-30 — Free Raiders removed
+- User: the early Skiffs belong to the Rust Warlords for now; Free Raiders goes away and the Rust Warlords take its assets.
+- Claude, to confirm: factions that were hostile to `pirate` are now hostile to `rust_warlords`; `SitesConfig.hostile_owners` is empty (Rust can still own a populated system); the pirate station modules keep their ids and folders.
+- Faction literals in code became data: `EconomyConfig.ambush_faction`, `WreckConfig.war_pirate_faction`.
+- Open: Civic, Independent, Militia, Sol, Axum and Iron Accord are still neutral to the other four clans.
+- Spec updated: yes (`system-pirates.md`, `system-ai_commander.md`, `system-ship.md`).
+
+## 2026-12-30 — The Widow's Armada
+- User: the Corsair Fleet is now The Widow's Armada (id `corsair_fleet` stays). Seven classes, one job each. Pirate clans get 4 to 7 classes each.
+- User approved Claude's proposals: history, goal, home, economy, no player access, hostile to all but neutral to other clans, mercy rule, weaknesses, pilot skill, equipment.
+- Claude, to confirm: the loadout weights; no torpedoes; new role tags `disabler` and `boarder`; the Galleon is `escorted`.
+- Spec updated: yes (`system-factions/faction-corsair_fleet.md`).
+
+## 2026-12-30 — S7 ships: Horde yes, Armada no
+- User: the Steppe Horde gets an S7 as its roaming base; The Widow's Armada has asteroid bases and no S7.
+- The Man-o'-War left the Armada class list and the `boarders` mix. Its files stay. The Armada has six classes.
+- Claude, to confirm: the Kagan is the Horde S7; the Vanguard is dropped (six classes).
+- Spec updated: yes (`faction-corsair_fleet.md`).
+
+## 2026-12-30 — Steppe Horde spec
+- User approved: history, goal, home, economy, no player access, relations, mercy rule, retreat, weaknesses, pilot skill, equipment; six classes, Kagan S7.
+- Claude, to confirm: the loadout weights; no beams or torpedoes; Khanate `escorted`; Kagan `size_class` capital; Vanguard out of the `warband` mix.
+- Spec updated: yes (`system-factions/faction-steppe_horde.md`).
+- User: the Horde can also use grapples. Claude, to confirm: the Horde class carries it and drags on the move; it does not hold and strip like the Rust Warlords.
+
 ## 2026-12-30 — Effects and triggers in the Projectiles tab of the lab
 - User: the composite of each effect slot is selected in the Projectiles tab. Triggers and their results can be added and removed there, and an effect result has its own composite.
 - Claude, to confirm: values that a new condition or kind does not use go back to their default; a condition that needs a value starts with 1; data errors show as a warning and do not stop Save.
@@ -4955,12 +4985,24 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 - Rockets use the new `trail_rocket` (streak). `trail_missile_exhaust` stays particles, for missiles.
 - Spec updated: yes (`system-effects.md` §3, §4, §6, §10; `system-projectile_data.md` §8; `system-weapon_lab.md` §10, §12, §13).
 
+## 2026-12-31 — Khanate and Kagan spawn
+- User: add them to the `warband` mix. Claude, to confirm: the mix holds one of each of the six Horde classes (the second Scout and Horde are out), so a group stays at 6.
+- Spec updated: yes (`faction-steppe_horde.md` §7.1).
+
 ## 2026-12-31 — Effects lab
 - User: a separate effects lab for composites (library, editor with the timeline as the layer list, add atom, new composite, color popover with R G B A from 0 to 4). The Effects tab of the weapon lab is gone; the pickers and the values per projectile stay there, with "open in effects lab". Composites have an optional description.
 - Both labs load files again that something else changed. A file with an edit in the lab is a conflict: Save does not write it until the user picks KEEP MINE or LOAD THE FILE.
 - Claude, to confirm: atoms have a description too; a closed "Atom" block in the layer panel changes the atom or its shared defaults (not in the Figma design); the moving shot uses a copy of the first projectile with the composite, at 60 m/s; SAVE and RESET show in the library when something is not saved; a deleted composite goes to the trash at SAVE.
 - Found, not changed: `trail_missile_exhaust` is not `sustained`, so missile exhaust shows for 0.4 s only after launch (since the first version).
 - Spec updated: yes (`system-effects_lab.md` new; `system-effects.md` §4, §8; `system-weapon_lab.md` §9 to §13).
+
+## 2026-12-31 — Maelstrom Syndicate spec
+- User: six classes (Spark, Gridrunner, Splice, Overclock, Breaker, Mainframe; no Blackwall), lasers as primary weapons, tractor beam and no grapple (high-tech), proposals for the other items accepted.
+- Spec updated: yes (new `faction-maelstrom_syndicate.md`; idea section moved).
+
+## 2026-12-31 — Mainframe spawn
+- User: add it to the `warband` mix. Claude, to confirm: one Spark of the two is out, so a group stays at 6.
+- Spec updated: yes (`faction-maelstrom_syndicate.md` §7.1).
 
 ## 2026-12-31 — Effects: random per play, and the value style of the effects lab
 - User: a composite layer can differ at each play: chance, delay ±, scale ±, lifetime ±, offset ± (in the play plane), count ±, speed ±, spin. Default zero. The ± is on the row of its value; chance is first in timing. The preview shows the offset range as a dashed circle, the timeline shows the delay range and the chance, HOLD ROLL repeats a result.
@@ -4969,3 +5011,55 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 - Claude, to confirm: start values for the secondary bursts, for scale 1: `death_explosion_large` ±5 m (last blast and its light ±2 m), `death_explosion_medium` ±4 m, both ±0.1 s and ±0.12 scale; `death_emp` ±4 m, ±0.08 s, ±0.15 scale. The light of the last large blast moved 1 m, onto its fireball. Other composites are unchanged.
 - Claude, to confirm: `spin` shows only for particles with the square material, because the soft ones are round (the Figma frame shows it on a flame). The ± of the speed is on the row "speed max" and moves both speeds.
 - Spec updated: yes (`system-effects.md` §4, §6; `system-effects_lab.md` §3, §4, §7; `system-ui_design.md` buttons and fields).
+
+## 2026-12-31 — Ship size S0 to S7
+- User: size by longest hull side; S0 drones under 6 m; S7 over 120 m. Claude, to confirm: S1 to S6 limits at 13, 24, 38, 52, 75 m, placed in gaps of the measured hulls (9 to 91 m).
+- Corrected the class sizes in the Armada, Steppe and Maelstrom specs. The Kagan is S6 until its model is over 120 m.
+- Spec updated: yes (`system-ship.md` §13.1, faction specs). Code and data unchanged.
+
+## 2026-12-31 — Draugr Raiders spec
+- User: seven classes agreed; moved on from the proposals for the other items.
+- Spec updated: yes (new `faction-draugr_raiders.md`; idea section moved).
+
+## 2026-12-31 — Draugr large ships spawn; Rust classes
+- User: Rust Warlords has seven classes (Scrapper, Pursuer, Sandstorm, War-Rig, Crusher, Dread-Hauler, Doomsday). Drakkar and Jormungandr join the `warband` mix. Claude, to confirm: the second Thrall and Berserker are out, so a group stays at 7.
+- Spec updated: yes (`faction-draugr_raiders.md` §7.1; Rust spec pending).
+
+## 2026-12-31 — Rust Warlords spec
+- User: proposals accepted. All five pirate clans now have a spec.
+- Spec updated: yes (new `faction-rust_warlords.md`; idea section moved).
+
+## 2026-12-31 — Rust large ships spawn
+- User: add them to the `boarders` mix. Claude, to confirm: the second Scrapper is out, so the mix holds one of each.
+- Spec updated: yes (`faction-rust_warlords.md` §7.1).
+
+## 2026-12-31 — Sol spec; factions hostile to pirates
+- User: Sol is playable, no S0, one S7, 18 classes, plasma harvest mining. Pirates are hostile to most or all factions.
+- Claude, to confirm: Civic, Independent, Militia, Sol, Axum and Iron Accord are now hostile to all five clans. The other Sol proposals stand.
+- Spec updated: yes (new `faction-sol.md`).
+
+## 2026-12-31 — Civic Transit Union spec
+- User: 18 classes agreed; the Union is the keeper of the gates and guards them outside pirate locations. The other proposals stand.
+- Spec updated: yes (new `faction-civic_transit_union.md`; `system-sites_gate.md`). Gate guard not built.
+
+## 2026-12-31 — Axum removed, merged into Maelstrom
+- User: Maelstrom takes the Axum idea (laser drones, accurate kinetic rockets); Axum is removed as a faction.
+- Claude, to confirm: the Axum fighter hull stays, owned by `independent`; missile racks stand in for the kinetic rocket.
+- Spec updated: yes (`faction-maelstrom_syndicate.md`).
+
+## 2026-12-31 — Iron Accord spec
+- User: physical weapons and cannons; huge plow harvester that collects ore directly.
+- Claude, to confirm: "ore directly" read as ore collected and sold without refining; Behemoth added; Sovereignty renamed Dominion; other proposals stand.
+- Spec updated: yes (new `faction-iron_accord.md`; idea moved).
+
+## 2026-12-31 — Militia removed
+- User: Militia is obsolete.
+- Spec updated: yes (`system-ship.md` file list).
+
+## 2026-12-31 — Independent
+- User: Independent gets no faction spec; the player can start as Independent.
+- Spec updated: yes (new `system-factions.md`; Civic player access). Start choice not built.
+
+## 2026-12-31 — Null spec
+- User: five classes (Mite swarm, Seeder, Shepherd, Hive, Matriarch); no S1, S2 or S7; no shields, heal with nanites.
+- Spec updated: yes (new `faction-null.md`; decided idea content moved).

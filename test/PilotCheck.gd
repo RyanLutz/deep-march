@@ -165,7 +165,7 @@ func _check_command() -> void:
 		var g := _group(inst, doctrine, &"ace")
 		var c: Commander = g[0]
 		var ships: Array = g[1]
-		var raider := _ship(inst, ["axum-fighter-1", "axum_fighter_patrol", "pirate"], Vector3(0, 0, -600))
+		var raider := _ship(inst, ["axum-fighter-1", "axum_fighter_patrol", "rust_warlords"], Vector3(0, 0, -600))
 		for s: Ship in ships + [raider]:
 			_tough(s)
 		await _frames(120)

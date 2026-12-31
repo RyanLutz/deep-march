@@ -209,7 +209,7 @@ func _combat_case() -> void:
 	var player := _factory.spawn_ship("axum-fighter-1", "axum_fighter_interceptor", base, "independent",
 		true, {}, "default", self) as Ship
 	var enemy := _factory.spawn_ship("axum-fighter-1", "axum_fighter_interceptor", base + Vector3(0, 0, -700),
-		"pirate", false, {}, "default", self) as Ship
+		"rust_warlords", false, {}, "default", self) as Ship
 	enemy.add_to_group("enemies")
 	await get_tree().physics_frame
 	var bus := LocationEventBus.of(self)

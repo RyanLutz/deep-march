@@ -9,6 +9,7 @@ faction = "corsair_fleet"
 display_name = "Man-o'-War"
 class_type = "capital"
 size_class = &"frigate"
+roles = Array[StringName]([&"striker", &"escorted"])
 bays = [{"point": Vector3(-14, 0, 52), "out": Vector3(0, 0, 1), "class_max": &"fighter", "capacity": 2}, {"point": Vector3(14, 0, 52), "out": Vector3(0, 0, 1), "class_max": &"fighter", "capacity": 2}]
 base_value = 110000
 description = "Corsair Fleet dreadnought, a salvaged ghost galleon: spiked ram, welded hull chunks, command tower, solar arrays and open hangar docks."

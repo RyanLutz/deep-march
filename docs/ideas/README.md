@@ -4,9 +4,9 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 
 | Idea | Status | Summary |
 |---|---|---|
-| [Civic Transit Union](faction-civic-transit-union.md) | raw | Civilian, neutral; transit and trade, maintains the gates, police and patrols, sleek luxury look |
-| [Sol faction](faction-sol.md) | decided | Sun cult, tough slow ships, heat weapons |
-| [Null faction](faction-null.md) | raw | Rogue AI, nanite swarms, zombie ships, nanite clouds |
+| [Civic Transit Union](faction-civic-transit-union.md) | in spec | Civilian, neutral; transit and trade, maintains the gates, police and patrols, sleek luxury look |
+| [Sol faction](faction-sol.md) | in spec | Sun cult, tough slow ships, heat weapons |
+| [Null faction](faction-null.md) | in spec | Rogue AI, nanite swarms, zombie ships, nanite clouds |
 | [Pirate presence](pirate-presence.md) | decided | Pirates warp into unsecured systems, with a cap |
 | [Player death and respawn](player-death.md) | decided | Respawn at friendly station, insurance, escort retreat |
 | [Friendly](friendly.md) | decided | What counts as a friendly station or location |
@@ -24,11 +24,11 @@ What the user might want. Nobody builds from these files. Rules: `CLAUDE.md` § 
 | [Weapons and equipment](weapons-and-equipment.md) | raw | Weapon gaps, grapples, tractor beams, jammers, radar, weapon kit and sizes |
 | [AI part pipeline](ai-part-pipeline.md) | raw | Image to mesh for ship parts (local and hosted options), agent blocks low-poly parts over the dense mesh |
 | [Mining](mining.md) | in spec (Civic MVP) | Each faction mines its own way: drones, harvester + hauler, plasma vaporizing; on-ship processing |
-| [Iron Accord](faction-iron-accord.md) | raw | Brutalist look, cannons, heavy hull, imperial (WWII Germany feel, no atrocities) |
+| [Iron Accord](faction-iron-accord.md) | in spec | Brutalist look, cannons, heavy hull, imperial (WWII Germany feel, no atrocities) |
 | [Aurelian Empire](faction-aurelian-empire.md) | raw | Imperialistic faction, inspired by Alexander the Great; does not retreat |
 | [Aegis of Elysium](faction-aegis-of-elysium.md) | raw | Defends what it has, does not conquer; small, highly trained, effective military |
 | [Pirate factions](faction-pirate.md) | raw | Themed clans; Corsair Fleet (ghost galleons, ambush, boarding); Steppe Horde (horn rams, lamellar armour, hit and run); Maelstrom Syndicate (serrated cyber scrap, jamming, breaching); Draugr Raiders (viking longships, ramming); Rust Warlords (spiked war-rigs, plows, salvage) |
-| [Axum techno cult](faction-axum.md) | raw | Crazy techno cult; lasers, fast kinetic missiles, fast fragile agile ships; new name open |
+| [Axum techno cult](faction-axum.md) | merged into Maelstrom | Crazy techno cult; lasers, fast kinetic missiles, fast fragile agile ships; new name open |
 | [Location contents](location-contents.md) | in spec (draft, `system-sites.md`) | Site types, points of interest in each, what spawns around them |
 | [Sub-location cruise](sub-location-cruise.md) | in spec (draft); interrupt open | Fast flight between sites inside a location, in this iteration; the interrupt on hostiles or damage is open, settle later |
 | [Station construction](station-construction.md) | raw | RTS station building; does one owner per location hold, or can a rival build beside or must it take over |
