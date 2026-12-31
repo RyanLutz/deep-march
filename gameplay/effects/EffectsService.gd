@@ -202,7 +202,7 @@ func layer_values(layer: CompositeLayerResource, slot: EffectSlot = null) -> Dic
 ## A composite runs until it is stopped when one of its layers does. A layer with `stop_at` ends by itself.
 func is_sustained(effect: EffectResource, slot: EffectSlot = null) -> bool:
 	return effect.layers.any(func(layer: CompositeLayerResource) -> bool:
-		return layer != null and layer.atom != null and layer.stop_at <= 0.0 and layer_values(layer, slot)[&"sustained"])
+		return layer != null and layer.atom != null and layer.stop_at <= 0.0 and layer_values(layer, slot).get(&"sustained", false))
 
 
 func _replace(values: Dictionary, by: EffectOverride) -> void:
@@ -216,15 +216,33 @@ func layer_scale(layer: CompositeLayerResource, slot: EffectSlot = null) -> floa
 	return layer.scale * (float(slot.value(&"scale", 1.0)) if slot != null else 1.0)
 
 
-## The trail of a coast shot as one streak (ProjectileManager): {color, seconds, width}, or {} for none.
+## The body of a projectile: {length, width, core_color, rim_color}, or {} for none (§6 Projectile body).
+func body_look(slot: EffectSlot) -> Dictionary:
+	return _drawn_look(slot, BodyAtomResource)
+
+
+## The streak behind a coast shot: {length, width, color}, or {} for none (§6 Shell trail).
 func trail_look(slot: EffectSlot) -> Dictionary:
-	var effect := _resolve(slot.id) if slot != null else null
-	if effect != null:
-		for layer in effect.layers:
-			if layer != null and layer.atom is ParticleAtomResource:
-				var v := layer_values(layer, slot)
-				return {"color": v[&"color"], "seconds": v[&"lifetime"], "width": v[&"start_size"] * v[&"scale"]}
-	return {}
+	return _drawn_look(slot, StreakAtomResource)
+
+
+func _drawn_look(slot: EffectSlot, kind: GDScript) -> Dictionary:
+	var effect := _resolve(slot.id) if slot != null and slot.id != "" else null
+	var layer := drawn_layer(effect, kind)
+	if layer == null:
+		return {}
+	var v := layer_values(layer, slot)
+	v[&"length"] *= v[&"scale"]
+	v[&"width"] *= v[&"scale"]
+	return v
+
+
+## The layer that the projectile code draws: the first one with an atom of this kind, or null.
+static func drawn_layer(effect: EffectResource, kind: GDScript) -> CompositeLayerResource:
+	for layer in effect.layers if effect != null else []:
+		if layer != null and is_instance_of(layer.atom, kind):
+			return layer
+	return null
 
 
 # ── Public compositor API ────────────────────────────────────────────────────

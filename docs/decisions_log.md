@@ -4936,3 +4936,21 @@ User approved the crew and boarding spec (2026-12-28). Built all phases (`system
 - User: every composite can be picked, played, edited, made, copied and deleted in the lab, without a weapon.
 - Claude, to confirm: a deleted composite goes to the system trash at Save; its users are named, not changed.
 - Spec updated: yes (`system-weapon_lab.md` §11).
+
+## 2026-12-30 — Effects and triggers in the Projectiles tab of the lab
+- User: the composite of each effect slot is selected in the Projectiles tab. Triggers and their results can be added and removed there, and an effect result has its own composite.
+- Claude, to confirm: values that a new condition or kind does not use go back to their default; a condition that needs a value starts with 1; data errors show as a warning and do not stop Save.
+- `DamageResolver` ignores a trigger index that the projectile no longer has (a shot in flight while the lab removes a trigger).
+- Spec updated: yes (`system-weapon_lab.md` §9, §10, §12).
+
+## 2026-12-30 — Library of projectiles and weapons in the lab
+- User: the chain weapon, projectile, effects stays, and the `projectile` list holds only matches by `ammo_type`. New: a drawer with every projectile (the lab loads a weapon that takes the picked one), and New, Duplicate, Delete for projectiles and weapons.
+- Claude, to confirm: a new or copied item has `test_data` on and price 0, because the loadout tables draw every weapon of a type and size that is not test data; a new weapon shares the model of the loaded one; a new projectile keeps only movement, ammunition type and life; the trash gets the whole folder, also the model.
+- Spec updated: yes (`system-weapon_lab.md` §13).
+
+## 2026-12-30 — The bullet is a composite effect; the trail has a length and a width
+- User: the body of a projectile is a composite effect with length, width, core colour and rim colour. New atoms `body` and `streak`, drawn by the projectile code in a MultiMesh and never as nodes. New slot `body` on `ProjectileDefinition`; the `look_*` fields are gone.
+- Claude, to confirm: an arc takes its two colours from the `body` slot; a missile without a model draws its `body` as a box; the charge glow has its own colour `charge_glow_color`, because a beam has no body.
+- Claude, to confirm: the length of a streak is now fixed metres (before: speed × lifetime), so the speed of the ship no longer changes it. The slot `scale` multiplies length and width.
+- Rockets use the new `trail_rocket` (streak). `trail_missile_exhaust` stays particles, for missiles.
+- Spec updated: yes (`system-effects.md` §3, §4, §6, §10; `system-projectile_data.md` §8; `system-weapon_lab.md` §10, §12, §13).

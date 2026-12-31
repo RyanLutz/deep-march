@@ -5,7 +5,6 @@ class_name ArcProjectilePool
 ## its curve is a function of its age (ProjectileDefinition.arc_point), and the band that is drawn is the band that hits.
 ## On a client it only draws.
 
-const _EDGE_ALPHA := 0.08   # look: the rim of the band against its middle line
 
 ## The `trail` effect of one arc: a carrier and a handle for each place along the band. The next arc uses it again.
 class Trail:
@@ -153,14 +152,21 @@ func _draw() -> void:
 	if _arcs.is_empty():
 		return
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var looks := {}   # ProjectileDefinition -> EffectsService.body_look
 	for a in _arcs:
+		if not looks.has(a.def):
+			looks[a.def] = EffectsService.body_look(a.def.body)
+		if looks[a.def].is_empty():
+			continue
 		var line := a.points(a.age)
 		var half := a.def.arc_thickness_at(a.age) * 0.5
 		line.insert(0, line[0] + line[1].direction_to(line[0]) * half)
 		line.append(line[-1] + line[-2].direction_to(line[-1]) * half)
-		var color := a.def.look_color
-		color.a *= 1.0 - smoothstep(a.def.arc_fade_start, 1.0, a.age / a.def.life())
-		var rim := Color(color, color.a * _EDGE_ALPHA)
+		var left := 1.0 - smoothstep(a.def.arc_fade_start, 1.0, a.age / a.def.life())
+		var color: Color = looks[a.def][&"core_color"]
+		var rim: Color = looks[a.def][&"rim_color"]
+		color.a *= left
+		rim.a *= left
 		for i in line.size() - 1:
 			var p := line[i]
 			var q := line[i + 1]

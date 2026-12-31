@@ -85,6 +85,10 @@ id = "trail_missile_exhaust"
 color = Color(0.9, 0.7, 0.4, 0.7)
 scale = 1.0
 
+[sub_resource type="Resource" id="body"]
+script = ExtResource("es")
+id = "body_missile"
+
 [resource]
 script = ExtResource("d")
 id = "test_nanites"
@@ -113,3 +117,4 @@ trail = SubResource("trail")
 muzzle_flash = SubResource("muzzle_flash")
 test_data = true
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2"), SubResource("t3"), SubResource("t4")])
+body = SubResource("body")

@@ -1,6 +1,6 @@
 extends PanelContainer
 
-## Weapon picker of the weapon lab: search, tier and type filters, one row for each weapon, by size.
+## Weapon picker of the weapon lab: search, tier, type and hardpoint size filters, one row for each weapon, by size.
 
 signal picked(id: String)
 
@@ -9,7 +9,10 @@ const ALL := "all"
 var _search: LineEdit
 var _tier: OptionButton
 var _type: OptionButton
+var _size: OptionButton
 var _list: VBoxContainer
+## Below the list: the lab puts New, Duplicate and Delete here.
+var footer: VBoxContainer
 var _current := ""
 
 
@@ -35,6 +38,8 @@ func _ready() -> void:
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
+	footer = VBoxContainer.new()
+	box.add_child(footer)
 	hide()
 
 
@@ -50,6 +55,13 @@ func _build_filters(filters: HBoxContainer) -> void:
 		types[String(w.type)] = true
 	_tier = _filter(filters, "tier", tiers.keys())
 	_type = _filter(filters, "type", types.keys())
+	_size = _filter(filters, "size", _sizes().filter(func(n: String) -> bool:
+			return ContentRegistry.weapons.values().any(func(w: WeaponDefinition) -> bool: return String(w.size) == n)), false)
+
+
+## Hardpoint size names, smallest first.
+func _sizes() -> Array:
+	return (load("res://data/hardpoint_sizes.tres") as HardpointSizeConfig).mount_diameters.keys()
 
 
 func open(current: String) -> void:
@@ -59,8 +71,9 @@ func open(current: String) -> void:
 	_search.grab_focus()
 
 
-func _filter(parent: Control, title: String, values: Array) -> OptionButton:
-	values.sort()
+func _filter(parent: Control, title: String, values: Array, sorted := true) -> OptionButton:
+	if sorted:
+		values.sort()
 	var ob := OptionButton.new()
 	ob.focus_mode = Control.FOCUS_NONE
 	ob.clip_text = true
@@ -95,11 +108,12 @@ func _fill() -> void:
 
 ## [id, text] of each row that the filters and `needle` let through.
 func _rows(needle: String) -> Array:
-	var sizes: Array = (load("res://data/hardpoint_sizes.tres") as HardpointSizeConfig).mount_diameters.keys()
+	var sizes := _sizes()
 	var found: Array = []
 	for id: String in ContentRegistry.weapons:
 		var w := ContentRegistry.get_weapon(id)
-		if _tier.get_selected_metadata() not in [ALL, str(w.tier)] or _type.get_selected_metadata() not in [ALL, String(w.type)]:
+		if _tier.get_selected_metadata() not in [ALL, str(w.tier)] or _type.get_selected_metadata() not in [ALL, String(w.type)] \
+				or _size.get_selected_metadata() not in [ALL, String(w.size)]:
 			continue
 		if needle != "" and not ("%s %s %s" % [id, w.display_name, w.size]).to_lower().contains(needle):
 			continue

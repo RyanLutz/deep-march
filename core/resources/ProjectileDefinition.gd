@@ -86,13 +86,13 @@ class_name ProjectileDefinition
 @export var pellet_spread: float = 0.0
 
 @export_group("Effects")
-## Look of a coast shot (a glowing ball), an arc and the charge glow.
-@export var look_color: Color = Color(1.0, 0.85, 0.3)
-@export var look_scale: float = 1.0
 ## Diameter (m) of the glow at the muzzle at full charge. 0: none.
 @export var charge_glow: float = 0.0
+@export var charge_glow_color: Color = Color(1.0, 0.85, 0.3)
 ## Effect slots: a composite and the values that this projectile overrides (system-effects.md §4).
 @export var beam: BeamSlot = null
+## The projectile itself; not for `instant`. Empty: nothing to see.
+@export var body: EffectSlot = null
 @export var trail: EffectSlot = null
 @export var muzzle_flash: EffectSlot = null
 @export var fire_sound: AudioStream = null

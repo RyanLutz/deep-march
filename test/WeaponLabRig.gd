@@ -320,6 +320,10 @@ func _watch_stop(delta: float) -> void:
 # ─── Shots and hits (the muzzle projectiles only) ────────────────────────────
 
 func _connect(bus: LocationEventBus) -> void:
+	# No server stream here, so the lab does InstanceRelay's work for the effects of a hit.
+	bus.projectile_hit.connect(GameEventBus.projectile_hit.emit)
+	bus.shield_hit.connect(GameEventBus.shield_hit.emit)
+	bus.effect_requested.connect(GameEventBus.effect_requested.emit)
 	bus.request_spawn_dumb.connect(func(_p: Vector3, _v: Vector3, depth: int, _id: String, owner_id: int, _s: float) -> void:
 		_count_shot(depth, owner_id))
 	bus.request_spawn_guided.connect(func(_p: Vector3, _v: Vector3, depth: int, _id: String, owner_id: int, _h: Vector3, _s: float) -> void:
@@ -334,9 +338,10 @@ func _connect(bus: LocationEventBus) -> void:
 			hits += 1)
 	# A shot that bursts near a target without an impact (proximity, distance, time) also counts.
 	bus.projectile_triggered.connect(func(at: Vector3, id: String, i: int, owner_id: int, _t: Node, _v: Vector3, depth: int, _s: float) -> void:
-		if depth != 0 or owner_id != shooter.net_id or ContentRegistry.get_projectile(id).triggers[i].condition == "impact":
-			return   # an impact already counted
-		for r in ContentRegistry.get_projectile(id).triggers[i].results:
+		var triggers := ContentRegistry.get_projectile(id).triggers
+		if depth != 0 or owner_id != shooter.net_id or i >= triggers.size() or triggers[i].condition == "impact":
+			return   # an impact already counted, or the lab removed the trigger in flight
+		for r in triggers[i].results:
 			if r.kind == "explode" and targets.any(func(t: RigidBody3D) -> bool:
 					return t.global_position.distance_to(at) <= r.radius + target_cfg.size_m):
 				hits += 1

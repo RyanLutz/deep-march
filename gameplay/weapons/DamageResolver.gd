@@ -59,7 +59,7 @@ func _on_projectile_impact(position: Vector3, projectile_id: String, owner_id: i
 func _on_projectile_triggered(position: Vector3, projectile_id: String, trigger: int, owner_id: int, target: Node,
 		velocity: Vector3, depth: int, scale := 1.0) -> void:
 	var shot := _shot(position, projectile_id, owner_id, velocity, depth)
-	if shot.def == null:
+	if shot.def == null or trigger >= shot.def.triggers.size():   # the weapon lab removed it while the shot was in flight
 		return
 	shot.target = target
 	shot.scale = scale

@@ -1,9 +1,20 @@
 [gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
 
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
-[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
+
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_autocannon"
+color = Color(1, 0.75, 0.3, 1)
+scale = 1.0
+
+[sub_resource type="Resource" id="trail"]
+script = ExtResource("es")
+color = Color(1, 0.9, 0.7, 0.6)
+scale = 1.0
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
@@ -11,9 +22,15 @@ kind = "damage"
 amount = 8.0
 damage_type = "ballistic"
 
+[sub_resource type="Resource" id="Resource_i2w8n"]
+script = ExtResource("es")
+id = "explosion_small"
+scale = 0.5
+
 [sub_resource type="Resource" id="t0_r1"]
 script = ExtResource("r")
 kind = "effect"
+effect = SubResource("Resource_i2w8n")
 
 [sub_resource type="Resource" id="t0_r2"]
 script = ExtResource("r")
@@ -31,17 +48,9 @@ condition = "time"
 value = 1.5
 results = Array[ExtResource("r")]([SubResource("t1_r0")])
 
-[sub_resource type="Resource" id="muzzle_flash"]
+[sub_resource type="Resource" id="body"]
 script = ExtResource("es")
-id = "muzzle_autocannon"
-color = Color(1, 0.75, 0.3, 1)
-scale = 1.0
-
-[sub_resource type="Resource" id="trail"]
-script = ExtResource("es")
-id = "trail_ballistic"
-color = Color(1, 0.9, 0.7, 0.6)
-scale = 1.0
+id = "body_shell"
 
 [resource]
 script = ExtResource("d")
@@ -49,8 +58,9 @@ id = "autocannon_shell-small"
 display_name = "Light Autocannon Shell"
 description = "Solid shell of the autocannon."
 ammo_type = "shell_20mm"
-launch_speed = 700.0
+launch_speed = 750.0
 range = 800.0
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])
 trail = SubResource("trail")
 muzzle_flash = SubResource("muzzle_flash")
+body = SubResource("body")

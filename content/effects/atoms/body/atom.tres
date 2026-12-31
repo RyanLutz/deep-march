@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BodyAtomResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/BodyAtomResource.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+length = 3.0
+width = 3.0
+core_color = Color(1, 0.85, 0.3, 1)
+rim_color = Color(1, 0.85, 0.3, 1)
+atom_id = "body"

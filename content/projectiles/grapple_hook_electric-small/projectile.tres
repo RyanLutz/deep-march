@@ -96,6 +96,10 @@ color = Color(0.85, 0.8, 0.65, 1)
 scale = 2.0
 sustained = false
 
+[sub_resource type="Resource" id="body"]
+script = ExtResource("es")
+id = "body_shell"
+
 [resource]
 script = ExtResource("d")
 id = "grapple_hook_electric-small"
@@ -106,3 +110,4 @@ launch_speed = 400.0
 range = 250.0
 muzzle_flash = SubResource("muzzle_flash")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2"), SubResource("t3")])
+body = SubResource("body")

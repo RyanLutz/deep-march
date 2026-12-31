@@ -72,6 +72,12 @@ id = "trail_missile_exhaust"
 color = Color(1, 0.6, 0.2, 0.6)
 scale = 3.46
 
+[sub_resource type="Resource" id="body"]
+script = ExtResource("es")
+id = "body_missile"
+length = 7.488
+width = 1.872
+
 [resource]
 script = ExtResource("d")
 id = "torpedo-c0"
@@ -101,7 +107,7 @@ damage_multipliers = {
 uses_ammo = true
 volume = 18.8
 price = 3750
-look_scale = 6.24
 muzzle_flash = SubResource("muzzle_flash")
 trail = SubResource("trail")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2")])
+body = SubResource("body")

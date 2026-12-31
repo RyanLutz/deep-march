@@ -51,6 +51,8 @@ func _process(delta: float) -> void:
 static func _seconds(effect: EffectResource) -> float:
 	var out := 0.0
 	for layer in effect.layers:
+		if not layer.atom.has_node():
+			continue
 		var v := EffectsService.layer_values(layer)
 		var tail := 1.0 - clampf(v.get(&"burst", 1.0), 0.0, 1.0)
 		out = maxf(out, layer.delay + layer.stop_at + float(v[&"lifetime"]) * (1.0 + tail))

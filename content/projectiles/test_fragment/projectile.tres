@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
 [ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
 [ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
@@ -32,6 +33,12 @@ condition = "time"
 value = 0.6
 results = Array[ExtResource("r")]([SubResource("t1_r0")])
 
+[sub_resource type="Resource" id="body"]
+script = ExtResource("es")
+id = "body_shell"
+length = 1.8
+width = 1.8
+
 [resource]
 script = ExtResource("d")
 id = "test_fragment"
@@ -40,6 +47,6 @@ description = "TEST DATA. Spawned by the cluster shell."
 movement = "coast"
 launch_speed = 150.0
 range = 300.0
-look_scale = 0.6
 test_data = true
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])
+body = SubResource("body")

@@ -11,9 +11,12 @@ const Rig := preload("res://test/WeaponLabRig.gd")
 const Panel_ := preload("res://test/WeaponLabPanel.gd")
 const Drawer := preload("res://test/WeaponLabDrawer.gd")
 const CompositeDrawer := preload("res://test/WeaponLabCompositeDrawer.gd")
+const ProjectileDrawer := preload("res://test/WeaponLabProjectileDrawer.gd")
+const Manage := preload("res://test/WeaponLabManage.gd")
 const Files := preload("res://test/WeaponLabFiles.gd")
 const Player := preload("res://test/WeaponLabPlayer.gd")
 const Effects := preload("res://test/WeaponLabEffects.gd")
+const Projectile := preload("res://test/WeaponLabProjectile.gd")
 const SPACE_ENVIRONMENT := "res://data/space_environment.tres"   # of Main.tscn: the same glow as the game
 const CONFIG_PATH := "res://data/weapon_lab.tres"
 const PANEL_W := 340.0
@@ -32,7 +35,8 @@ const COLUMNS: Array[String] = ["weapon", "projectile", "modules", "supply", "ta
 
 var _cfg: WeaponLabConfig
 var _weapon := "autocannon-small"
-var _projectile := ""
+var _projectile := ""           # loaded in the weapon
+var _editing := ""              # projectile in the tabs when the loaded weapon does not take it, else ""
 var _modules: Dictionary = {}   # "<hardpoint>/<slot>" -> module id
 var _rig: Rig
 var _camera: Camera3D
@@ -42,11 +46,13 @@ var _left: PanelContainer
 var _settings: Panel_
 var _panel: Panel_
 var _effects: Effects
+var _shape: Projectile          # slots and triggers, in the Projectiles tab
 var _boxes: Dictionary = {}     # tab -> its contents
 var _heads: Dictionary = {}     # tab -> its button
 var _frame: PanelContainer
 var _drawer: Drawer
 var _composites: CompositeDrawer
+var _projectiles: ProjectileDrawer
 var _files := Files.new()
 var _player := Player.new()
 var _reticle: SpreadReticle
@@ -208,23 +214,81 @@ func _build_scene() -> void:
 		_heads[tab].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_child(_scrolled(_panel))
 	_panel.edited.connect(_apply_edits)
-	_panel.shape_changed.connect(func() -> void: _build_panel.call_deferred())
+	_panel.shape_changed.connect(func() -> void: _refresh_panel.call_deferred())
 	_drawer = Drawer.new()
-	_drawer.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	_drawer.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_drawer.picked.connect(func(id: String) -> void:
-		_weapon = id
-		_modules = {}
-		_projectile = ""
-		_rebuild.call_deferred())
-	layer.add_child(_drawer)
+	_drawer.picked.connect(_load_weapon)
+	_projectiles = ProjectileDrawer.new()
+	_projectiles.picked.connect(_load_projectile)
 	_composites = CompositeDrawer.new()
-	_composites.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	_composites.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_composites.picked.connect(func(id: String) -> void: _effects.open_composite(id))
-	layer.add_child(_composites)
+	for drawer: Drawer in _drawers():
+		drawer.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+		drawer.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		layer.add_child(drawer)
 	_player.where = _play_place
 	add_child(_player)
+
+
+func _drawers() -> Array:
+	return [_drawer, _projectiles, _composites]
+
+
+func _load_weapon(id: String, projectile := "") -> void:
+	_weapon = id
+	_modules = {}
+	_projectile = projectile
+	_editing = ""
+	_rebuild.call_deferred()
+
+
+## Edit this projectile, in a weapon that takes it when there is one (system-weapon_lab.md §13).
+func _load_projectile(id: String) -> void:
+	var takers := Files.takers(id)
+	_editing = ""
+	if _fitted().accepts(id):
+		_projectile = id
+		_rebuild.call_deferred()
+	elif not takers.is_empty():
+		_load_weapon(takers[0], id)
+	else:
+		_editing = id
+		_refresh_panel.call_deferred()
+
+
+## The loaded weapon with its modules.
+func _fitted() -> WeaponDefinition:
+	return Fit.modded(ContentRegistry.get_weapon(_weapon), Rig.HARDPOINT, {"weapon_modules": _modules})
+
+
+## The loaded items exist and fit each other, also after an edit or a delete.
+func _resolve() -> void:
+	if not ContentRegistry.weapons.has(_weapon):
+		var ids: Array = ContentRegistry.weapons.keys()
+		ids.sort()
+		_weapon = ids[0]
+		_modules = {}
+		_projectile = ""
+	_projectile = _fitted().projectile_for(_projectile)
+	if _editing == _projectile or not ContentRegistry.projectiles.has(_editing):
+		_editing = ""
+
+
+## New, Duplicate and Delete below the list of a drawer.
+func _manage(drawer: Drawer, kind: String, id: String) -> void:
+	for c in drawer.footer.get_children():
+		c.free()
+	if not Files.registry(kind).has(id):
+		return
+	var manage := Manage.new()
+	drawer.footer.add_child(manage)
+	manage.setup(_panel, _files, kind, id)
+	manage.changed.connect(func(changed_id: String, made: Resource) -> void:
+		drawer.hide()
+		if made == null:
+			_rebuild.call_deferred()
+		elif kind == Files.WEAPON:
+			_load_weapon(changed_id)
+		else:
+			_load_projectile(changed_id))
 
 
 ## The column in a scroll box.
@@ -339,6 +403,8 @@ func _ship_explosion(size: String) -> EffectSlot:
 
 
 func _show_tab(tab: String) -> void:
+	if tab != _tab and tab != "weapons":   # the other tab can have changed the same slots
+		(_effects if tab == "effects" else _shape).build()
 	_tab = tab
 	for t in TABS:
 		_boxes[t].visible = t == tab
@@ -369,14 +435,12 @@ func _build_rig() -> void:
 		_rig = null
 		for i in 2:   # the old pools are gone before the new targets stand in the same space
 			await get_tree().physics_frame
-	var w := ContentRegistry.get_weapon(_weapon)
-	var fitted := Fit.modded(w, Rig.HARDPOINT, {"weapon_modules": _modules})
-	_projectile = fitted.projectile_for(_projectile)
+	_resolve()
 	if _panel_due:
 		_panel_due = false
-		var keep := _scroll().scroll_vertical
-		_build_panel()
-		_scroll().set_deferred("scroll_vertical", keep)
+		_refresh_panel()
+	if not Files.weapon_errors(ContentRegistry.get_weapon(_weapon)).is_empty():
+		return   # it cannot fire; the Weapons tab says why
 	var rig := Rig.new(_cfg, _cfg.target, _cfg.preset)
 	add_child(rig)
 	_rig = rig
@@ -385,7 +449,14 @@ func _build_rig() -> void:
 	_camera.position = Vector3(h * 0.15, h, -_cfg.target.distance_m * 0.5)
 
 
+func _refresh_panel() -> void:
+	var keep := _scroll().scroll_vertical
+	_build_panel()
+	_scroll().set_deferred("scroll_vertical", keep)
+
+
 func _build_panel() -> void:
+	_resolve()
 	_slot_shown = _effects._selected if _effects != null else 0
 	for c in _panel.get_children():
 		c.free()
@@ -401,6 +472,13 @@ func _build_panel() -> void:
 			_drawer.hide()
 		else:
 			_open_drawer())
+	var errors := Files.weapon_errors(w)
+	if not errors.is_empty():
+		_panel.warning(box, "This weapon cannot fire: %s." % ", ".join(errors))
+	if w.test_data:
+		var lacks := Files.weapon_lacks(w)
+		_panel.warning(box, "Test data: no ship gets it from a loadout table until test_data is off."
+				+ (" It lacks: %s." % ", ".join(lacks) if not lacks.is_empty() else ""))
 	var mods: VBoxContainer = _panel.section(box, "Modules") if not w.module_slots.is_empty() else null
 	for slot: Dictionary in w.module_slots:
 		var place := "%s/%s" % [Rig.HARDPOINT, slot["id"]]
@@ -416,32 +494,70 @@ func _build_panel() -> void:
 	for id: String in _modules.values():
 		_panel.add_object(_panel.section(box, id, false), ContentRegistry.get_module(id))
 	box = _boxes["projectiles"]
-	var choices := Fit.modded(w, Rig.HARDPOINT, {"weapon_modules": _modules}).projectile_choices()
+	_panel.button(box, "ALL PROJECTILES  >", func() -> void:
+		if _projectiles.visible:
+			_projectiles.hide()
+		else:
+			_open_projectiles())
+	var choices := _fitted().projectile_choices()
 	_panel.option(box, "projectile", choices, choices.find(_projectile), func(i: int) -> void:
 		_projectile = choices[i]
+		_editing = ""
 		_rebuild.call_deferred()).custom_minimum_size.x = Effects.SLOT_FIELD_W
-	var projectile := ContentRegistry.get_projectile(_projectile)
-	_panel.add_object(_panel.section(box, "Projectile values"), projectile)
+	var projectile := ContentRegistry.get_projectile(_shown_projectile())
+	_projectile_notes(box)
+	_shape = Projectile.new()
+	box.add_child(_shape)
+	if projectile != null:
+		_panel.add_object(_panel.section(box, "Projectile values"), projectile, null, ["triggers"])
 	var fresh: Effects = _boxes["effects"]
-	fresh.setup(_panel, _files, _player)
-	fresh.pick_composite.connect(func() -> void:
-		if _composites.visible:
-			_composites.hide()
-		else:
-			_open_beside(_composites, _player.composite))
+	for view: Effects in [_shape, fresh]:
+		view.setup(_panel, _files, _player)
+		view.pick_composite.connect(func(title: String, current: String, first: String, chosen: Callable) -> void:
+			if _composites.ask(title, first, chosen):
+				_open_beside(_composites, current))
+	_shape.set_meta(&"path", "projectiles")
+	_shape.open(projectile, 0)
 	fresh.open(projectile, _slot_shown if projectile == _effects_of else 0)
 	_effects = fresh
 	_effects_of = projectile
 	_show_tab(_tab)
 
 
+## Id of the projectile that the tabs edit.
+func _shown_projectile() -> String:
+	return _editing if _editing != "" else _projectile
+
+
+## Who uses the projectile, and why the lab fires another one.
+func _projectile_notes(box: VBoxContainer) -> void:
+	var id := _shown_projectile()
+	if _editing != "":
+		var takers := Files.takers(id)
+		_panel.button(box, "<  BACK TO " + _projectile, func() -> void:
+			_editing = ""
+			_refresh_panel(), true).clip_text = true
+		_panel.warning(box, "%s takes this projectile: %s. The lab fires %s." % ["No weapon" if takers.is_empty() else "Another weapon", id, _projectile])
+		if not takers.is_empty():
+			_panel.button(box, "LOAD A WEAPON FOR IT", _load_projectile.bind(id), true)
+	var users := PackedStringArray(Array(_files.users(id, Files.PROJECTILE)).filter(func(u: String) -> bool: return not u.begins_with("test/")))
+	if not users.is_empty():
+		_panel.warning(box, "Used by %d: %s" % [users.size(), Effects._names(users)])
+
+
+func _open_projectiles() -> void:
+	_manage(_projectiles, Files.PROJECTILE, _shown_projectile())
+	_open_beside(_projectiles, _shown_projectile())
+
+
 ## Left of the panel: its contents can make the panel wider than PANEL_W.
 func _open_drawer() -> void:
+	_manage(_drawer, Files.WEAPON, _weapon)
 	_open_beside(_drawer, _weapon)
 
 
 func _open_beside(drawer: Drawer, current: String) -> void:
-	for other: Drawer in [_drawer, _composites]:
+	for other: Drawer in _drawers():
 		other.hide()
 	drawer.offset_right = -_frame.size.x
 	drawer.offset_left = drawer.offset_right - DRAWER_W
@@ -463,6 +579,12 @@ var _pending := false
 func _apply_edits(file: Resource = null) -> void:
 	if file != null:
 		_dirty[file] = true
+	ContentRegistry._mounts.clear()   # a size or a default projectile can be new
+	var loaded := _projectile
+	_resolve()
+	if loaded != _projectile and file != null and file == ContentRegistry.get_projectile(loaded):
+		_editing = loaded   # its ammo_type changed: keep it in the tabs
+		_refresh_panel.call_deferred()
 	if _pending:
 		return
 	_pending = true
@@ -470,7 +592,9 @@ func _apply_edits(file: Resource = null) -> void:
 	_pending = false
 	EffectsService.rebuild()
 	_player.refresh()
-	ContentRegistry.get_projectile(_projectile).emit_changed()   # ProjectileManager reads the values again
+	for r: Resource in _dirty.keys() + [ContentRegistry.get_projectile(_projectile)]:
+		if r is ProjectileDefinition:
+			r.emit_changed()   # ProjectileManager reads the values again
 	await _rebuild(false)
 
 
@@ -481,7 +605,7 @@ func _scroll() -> ScrollContainer:
 func _save() -> void:
 	_files.save()
 	for r: Resource in _dirty:
-		if r is EffectResource and ContentRegistry.effect_composites.get(r.effect_id) != r:
+		if Files.is_gone(r):
 			continue   # deleted
 		print("[WeaponLab] save %s: %s" % [r.resource_path, error_string(ResourceSaver.save(r, r.resource_path))])
 	_dirty.clear()
@@ -518,8 +642,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_P:
 			_frame.visible = not _frame.visible
 			_left.visible = _frame.visible
-			_drawer.hide()
-			_composites.hide()
+			for drawer: Drawer in _drawers():
+				drawer.hide()
 
 
 func _physics_process(_delta: float) -> void:
@@ -527,7 +651,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	var mouse := get_viewport().get_mouse_position()
 	var over_panel := _frame.visible and (_frame.get_global_rect().has_point(mouse) or _left.get_global_rect().has_point(mouse))
-	_rig.trigger = not over_panel and not _drawer.visible and not _composites.visible and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE))
+	_rig.trigger = not over_panel and not _drawers().any(func(d: Drawer) -> bool: return d.visible) and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_key_pressed(KEY_SPACE))
 	_rig.auto_aim = _auto_aim
 	var hit: Variant = Plane(Vector3.UP).intersects_ray(_camera.project_ray_origin(mouse), _camera.project_ray_normal(mouse))
 	if hit != null:
@@ -615,7 +739,7 @@ func _save_shots(dir: String) -> void:
 	for tab in TABS:
 		_show_tab(tab)
 		await _picture(dir, "tab_" + tab)
-	_effects.select(4)   # impact: hull
+	_effects.select(_effects.slots().find_custom(func(s: Dictionary) -> bool: return s.title == "impact: hull"))
 	_boxes["settings"].get_parent().get_child(0).pressed.emit()   # opens the lab settings
 	await _picture(dir, "effects_impact")
 	var scroll: ScrollContainer = _panel.get_parent()
@@ -632,15 +756,75 @@ func _save_shots(dir: String) -> void:
 	_open_drawer()
 	await _picture(dir, "drawer")
 	_drawer.hide()
+	await _library(dir)
+	await _trigger_edit(dir)
 	await _composite_edit(dir)
 	await _death_pictures(dir)
 	get_tree().quit()
 
 
+## The projectile drawer, a projectile that no weapon takes, a new weapon and the delete question; Reset brings all back.
+func _library(dir: String) -> void:
+	_show_tab("projectiles")
+	_open_projectiles()
+	await _picture(dir, "all_projectiles")
+	_projectiles.hide()
+	var lost: Array = ContentRegistry.projectiles.keys().filter(func(id: String) -> bool: return Files.takers(id).is_empty())
+	_load_projectile(lost[0])
+	await _picture(dir, "projectile_no_weapon")
+	_editing = ""
+	_show_tab("weapons")
+	_open_drawer()
+	(_drawer.find_child("NewId", true, false) as LineEdit).text = "zz-lab-gun"
+	(_drawer.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "NEW")[0] as Button).pressed.emit()
+	await get_tree().create_timer(0.5).timeout
+	await _picture(dir, "new_weapon")
+	_reset()
+	await get_tree().create_timer(0.5).timeout
+	_load_weapon("autocannon-small")
+	await get_tree().create_timer(0.5).timeout
+	_open_drawer()
+	(_drawer.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "DELETE")[0] as Button).pressed.emit()
+	await _picture(dir, "weapon_delete")
+	_drawer.hide()
+	print("[WeaponLab] library: no weapon takes %s; zz-lab-gun %s" % [lost, ContentRegistry.get_weapon("zz-lab-gun")])
+
+
+## A new trigger with an effect result in the Projectiles tab, seen in flight; Reset removes it.
+func _trigger_edit(dir: String) -> void:
+	_show_tab("projectiles")
+	var p := ContentRegistry.get_projectile(_projectile)
+	var before := p.triggers.size()
+	var t := ProjectileTrigger.new()
+	t.condition = "interval"
+	t.value = 0.1
+	var r := ProjectileResult.new()
+	r.kind = "effect"
+	r.effect = EffectSlot.new()
+	r.effect.id = "explosion_emp_small"
+	r.effect.set(&"scale", 0.4)
+	t.results.append(r)
+	p.triggers.push_front(t)
+	_shape.build()
+	await _apply_edits(p)
+	_rig.trigger = true
+	for i in 40:
+		await get_tree().physics_frame
+	await _picture(dir, "projectile_slots")
+	await _scroll_to(_scroll(), 480)
+	await _picture(dir, "projectile_triggers")
+	_shape.pick_composite.emit("trigger 1, result 1", r.effect.id, Effects.DEFAULT, func(_id: String) -> void: pass)
+	await _picture(dir, "projectile_drawer")
+	_composites.hide()
+	_reset()
+	await get_tree().create_timer(0.6).timeout
+	print("[WeaponLab] trigger reset: %d (before %d)" % [p.triggers.size(), before])
+
+
 ## The composite view: picker, layers, new composite, play, delete question; Reset brings all back.
 func _composite_edit(dir: String) -> void:
 	_show_tab("effects")
-	_open_beside(_composites, "")
+	_effects.pick_composite.emit("", "", "", _effects.open_composite)
 	await _picture(dir, "composite_drawer")
 	_composites.picked.emit("explosion_medium")
 	_composites.hide()

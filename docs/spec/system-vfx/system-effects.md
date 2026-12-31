@@ -96,7 +96,8 @@ subtree. Routing those through the bus would add indirection at high call freque
 
 ### What an atom is (user, 2026-12-30)
 
-An atom is **one visual thing with one job**: one Godot node (particles, mesh, light, decal, distortion). It is reusable.
+An atom is **one visual thing with one job**: one Godot node (particles, mesh, light, decal, distortion), or one drawn shape of a
+projectile (body, streak). It is reusable.
 It knows nothing about weapons or about other atoms. If you need "and" to describe it, it is a composite.
 
 | Level | Owns |
@@ -116,7 +117,7 @@ It knows nothing about weapons or about other atoms. If you need "and" to descri
 
 `is_alive()` and `is_sustained()` only read the state.
 
-**Every atom has:** colour, colour over life, lifetime, start size, end size, size over life, one-shot or sustained, max
+**Every atom with a node has:** colour, colour over life, lifetime, start size, end size, size over life, one-shot or sustained, max
 copies. Each kind adds only its own fields.
 
 **What can be a member of an atom (user, 2026-12-30).** A value is a member only if all of these are true:
@@ -160,8 +161,9 @@ copies. Each kind adds only its own fields.
 
 - A mesh, light or distortion has no tail: `stop()` ends it at once.
 - `DecalAtomResource` has no node yet.
-- A beam and a shell streak read values of an atom, but `BeamRenderer` and `ProjectileManager` draw them. They use only
-  colour and start size (streak: also lifetime). The lab shows only these fields there.
+- A beam reads values of an atom, but `BeamRenderer` draws it. It uses only colour and start size. The lab shows only these
+  fields there.
+- `body` and `streak` have no node: the projectile code draws them (§4 BodyAtomResource). `play()`, `stop()` and the pool do not apply.
 - A sustained mesh, light or distortion has no life. It keeps its start size, colour and brightness.
 - An own material (atom or layer) sets the camera facing itself: `face_camera` is for the built-in material.
 - A missile is a new node at each launch, and its trail is made with it.
@@ -289,6 +291,22 @@ band along its length.
 
 `color` tints the picture; its alpha is the opacity of the disc.
 
+### BodyAtomResource and StreakAtomResource (user, 2026-12-30)
+
+The two shapes of a flying projectile. A fight has up to 4096 shots, so a shot gets no node: `ProjectileManager` draws all bodies in one
+`MultiMesh` and all streaks in another. `has_node()` is false. The atoms have only these fields, and not the shared ones
+(no lifetime, no sizes over life): a body and a streak last as long as the flight.
+
+| Atom | Field | Type | Description |
+|---|---|---|---|
+| `body` | `length`, `width` | float | Size (m) along the flight and across it. |
+| | `core_color`, `rim_color` | Color | Colour of the middle and of the rim. The body goes smoothly from one to the other. A body is solid: alpha counts only for an arc. |
+| `streak` | `length` | float | Metres behind the shot. Never longer than the flight so far. |
+| | `width` | float | Metres. |
+| | `color` | Color | It fades to nothing at the tail. |
+
+`body` is read by the `body` slot, `streak` by the `trail` slot of a `coast` projectile (§6). In any other place they show nothing.
+
 ### DecalAtomResource
 
 A `Decal`. Scorch marks, hull damage projection. Slot reserved; `make_node()` gives null until an effect needs it.
@@ -384,7 +402,7 @@ value. A value that no level replaces comes from the atom.
 
 | Resource | Use | Values besides `id` |
 |---|---|---|
-| `EffectSlot` | `muzzle_flash`, `trail`, and `effect` of an `effect` result | `color`, `scale`, `brightness`, `sustained` |
+| `EffectSlot` | `muzzle_flash`, `body`, `trail`, and `effect` of an `effect` result | `color`, `scale`, `brightness`, `sustained`; for a body and a streak also `length`, `width`, `core_color`, `rim_color` |
 | `BeamSlot` | `beam` | `color`, `width`, `flicker_hz`, `flicker_intensity`, `linger` |
 
 A distortion layer takes only `scale` from a slot: the slot colour is for the light, not for the picture behind it.
@@ -413,6 +431,7 @@ The slot keys (as built):
 |---|---|---|
 | `ProjectileDefinition` | `muzzle_flash` | Fired at every shot (`MuzzleFlashPlayer`) |
 | `ProjectileDefinition` | `beam` | Beam colour, width, flicker and linger (`BeamRenderer`) |
+| `ProjectileDefinition` | `body` | The projectile itself (§6 Projectile body) |
 | `ProjectileDefinition` | `trail` | `thrust`: attached to the `Missile`. `coast`: a streak (§6 Shell trail) |
 | `ProjectileResult` | `effect` | Impact and other trigger effects |
 | `ShipDefinition` | `explosion` | Explosion at destruction when no death composite applies (§6); its `scale` is also the size of the death composite |
@@ -469,10 +488,20 @@ A `DistortionAtom` layer in the beam composite gives heat haze around the beam (
 as a multiple of the glow width.
 
 **Shell trail** (user, 2026-12-30) — `ProjectileManager` draws the `trail` of a `coast` shot as one streak behind it, not
-as particles: one more `MultiMesh`, one draw call, no node per shot. The streak uses the first particle layer of the
-composite: `color`, length = speed × `lifetime` (never longer than the flight so far), width = `start_size` × layer
-`scale` × slot `scale`. It fades to nothing at the tail. The shots that get a drawn body (`DebugMeshCount`) get a streak.
+as particles: one more `MultiMesh`, one draw call, no node per shot. It uses the first `streak` layer of the composite. Layer `scale` ×
+slot `scale` multiplies length and width. The streak is never longer than the flight so far. It fades to nothing at the tail.
+The first `DebugMeshCount` shots are drawn, each with its body and its streak. A composite without a `streak` layer shows nothing there.
 `EffectsService.trail_look(slot)` gives the values one time per projectile type; they are kept with its other data.
+
+**Projectile body** (user, 2026-12-30) — the `body` slot, from the first `body` layer of its composite (`EffectsService.body_look(slot)`).
+Layer `scale` × slot `scale` multiplies length and width. No composite: no body.
+
+| Movement | What it draws |
+|---|---|
+| `coast` | An ellipsoid (`ProjectileManager`, `MultiMesh`). |
+| `thrust` | A box, on the `Missile`, only when the projectile has no `model`. |
+| `arc` | The band: `core_color` along the middle, `rim_color` at the edges, with alpha. Its size comes from the arc data, not from `length` and `width`. |
+| `instant` | Nothing: it has the `beam` slot. |
 
 **Arc trail** (user, 2026-12-30) — `ArcProjectilePool` plays the `trail` of an `arc` projectile at `arc_effect_points`
 places along the band, from end to end. The effect is attached: it moves with the band and faces outward (-Z). Its scale
@@ -716,9 +745,10 @@ There is no `BeamRenderer` metric (D-23).
 
 /content/
     /effects/
-        /atoms/<id>/atom.tres                   ← the 12 shared atoms (below)
+        /atoms/<id>/atom.tres                   ← the 14 shared atoms (below)
         /materials/<id>.tres                    ← shared materials: soft_dot, additive_square, soft_glow
-        /composites/<id>/effect.tres            ← 28 composites: arc_solar_flare, beam_fusion, beam_laser, death_emp, death_energy,
+        /composites/<id>/effect.tres            ← 34 composites: arc_solar_flare, beam_fusion, beam_laser, body_bolt, body_flare,
+                                                   body_missile, body_plasma, body_shell, death_emp, death_energy,
                                                    death_explosion_large, death_explosion_medium, death_explosion_small,
                                                    death_heat, engine_plume_standard, explosion,
                                                    explosion_small, explosion_medium, explosion_large,
@@ -727,10 +757,10 @@ There is no `BeamRenderer` metric (D-23).
                                                    impact_hull, impact_shield, muzzle_autocannon,
                                                    muzzle_lazer, muzzle_missile_launch,
                                                    muzzle_plasma_burst, shield_ripple,
-                                                   trail_ballistic, trail_missile_exhaust, warp_field
+                                                   trail_ballistic, trail_missile_exhaust, trail_rocket, warp_field
 ```
 
-**The 12 atoms (user, 2026-12-30).** An id names what the thing looks like, not its use and not its kind. A use (muzzle,
+**The 14 atoms (user, 2026-12-30).** An id names what the thing looks like, not its use and not its kind. A use (muzzle,
 engine, warp) is a composite that overrides the values.
 
 | Atom | Kind | Is | Used by |
@@ -746,7 +776,9 @@ engine, warp) is a composite that overrides the values.
 | `debris` | particles | Grey pieces | `explosion`, `death_*` except `death_emp`, `explosion_medium`, `_large` |
 | `flame` | particles | Burning gas | `explosion`, `death_explosion_*`, `explosion_medium`, `_large`, `muzzle_plasma_burst`, `engine_plume_standard` |
 | `smoke` | particles | Soft puffs | `muzzle_autocannon`, `death_explosion_large`, `death_heat`, `explosion_medium`, `_large`, `_heat_small` |
-| `trail` | particles | What a shot leaves behind | `trail_ballistic`, `trail_missile_exhaust` |
+| `trail` | particles | What a missile leaves behind | `trail_missile_exhaust` |
+| `body` | drawn | The projectile itself | all `body_*` |
+| `streak` | drawn | Line of light behind a shot | `trail_ballistic`, `trail_rocket` |
 
 **Light (user, 2026-12-30):** there is one `light` atom. Muzzle flashes use no real light; only explosions and death effects do.
 
@@ -756,7 +788,7 @@ effect Resources are superseded by this system.
 ### Migration status & follow-ups
 
 The architecture, runtime, content, and signal/autoload wiring are implemented and
-boot clean. `ContentRegistry` loads 12 atoms + 28 composites; `EffectsService` pools
+boot clean. `ContentRegistry` loads 14 atoms + 34 composites; `EffectsService` pools
 and the compositor are live; impacts, muzzle flashes, beams, shield ripples, and
 explosions route through the new model with behavior parity. The atom value contract
 (§4 Overrides) collapsed former colour/size variant families into generic
@@ -791,7 +823,7 @@ The screen-space companion (`CameraEffects`) remains out of scope for this syste
 - `ThrusterComponent.gd` — calls `EnginePlumePlayer.set_intensity()` on throttle change
 - `ShipFactory.gd` — attaches and initializes `EnginePlumePlayer`, `ShieldEffectPlayer`
   from the ship class's effect fields during assembly
-- `ProjectileManager.cs` — draws the trail of `coast` shots (§6 Shell trail);
+- `ProjectileManager.cs` — draws the body and the trail of `coast` shots (§6);
   a `Missile` starts its own `trail` composite
 - Camera system — must add `CameraEffects.gd` to own the screen-space side; out of scope
   for this spec beyond the contract that it subscribes to the same bus signals

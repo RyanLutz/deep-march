@@ -4,20 +4,20 @@ extends VBoxContainer
 ## the layers of the effect and the atoms. A value edit only shows the new values; another slot, effect or attractor
 ## builds the tab again. It also edits a composite on its own, without a projectile (§11).
 
-signal pick_composite
+## Open the composite drawer for the place `title`. `first`: its row for no composite. `chosen` gets the id.
+signal pick_composite(title: String, current: String, first: String, chosen: Callable)
 
 const Panel_ := preload("res://test/WeaponLabPanel.gd")
 const Files := preload("res://test/WeaponLabFiles.gd")
 const Player := preload("res://test/WeaponLabPlayer.gd")
-const SURFACES: Array[String] = ["shield", "hull", "rock", "projectile"]
+const Manage := preload("res://test/WeaponLabManage.gd")
 ## Atom values that show at once; the rest is under "more values".
-const MAIN: Array[StringName] = [&"color", &"lifetime", &"start_size", &"end_size", &"brightness", &"particle_count", &"speed_min",
+const MAIN: Array[StringName] = [&"core_color", &"rim_color", &"color", &"length", &"width", &"lifetime", &"start_size", &"end_size", &"brightness", &"particle_count", &"speed_min",
 		&"speed_max", &"strength"]
 const ATOM_ONLY: Array[StringName] = [&"max_copies", &"face_camera", &"light_type"]
 ## Values without a job: a sustained atom that is not a particle has no life.
 const LIFE_ONLY: Array[StringName] = [&"lifetime", &"end_size", &"size_over_life", &"color_over_life", &"brightness_over_life"]
-## What the streak of a coast shot and a beam read (ProjectileManager, BeamRenderer).
-const STREAK: Array[StringName] = [&"color", &"lifetime", &"start_size"]
+## What a beam reads (BeamRenderer).
 const BEAM: Array[StringName] = [&"color", &"start_size", &"strength", &"ripples", &"ripple_speed"]
 const NONE := "none"
 const DEFAULT := "default"
@@ -51,14 +51,16 @@ func open(p: ProjectileDefinition, selected: int) -> void:
 func slots() -> Array[Dictionary]:
 	var out: Array[Dictionary] = [{"title": "muzzle flash", "holder": _projectile, "field": "muzzle_flash"}]
 	var beam := _projectile.movement == "instant"
+	var modelled := _projectile.movement == "thrust" and _projectile.model != ""
+	out.append({"title": "body", "holder": null if beam or modelled else _projectile, "field": "body"})
 	out.append({"title": "trail", "holder": null if beam else _projectile, "field": "trail"})
 	out.append({"title": "beam", "holder": _projectile if beam else null, "field": "beam"})
-	for s in SURFACES:
+	for s: String in ContentRegistry.get_all_ids("surfaces"):
 		out.append({"title": "impact: " + s, "holder": _projectile.impact_result("effect", s), "field": "effect", "surface": s})
 	for t in _projectile.triggers:
 		for r in t.results:
 			if t.condition != "impact" and r.kind == "effect":
-				out.append({"title": Panel_.title_of(t, ""), "holder": r, "field": "effect"})
+				out.append({"title": Panel_.title_of(t), "holder": r, "field": "effect"})
 	return out
 
 
@@ -96,10 +98,12 @@ func build() -> void:
 	_shown.clear()
 	if not ContentRegistry.effect_composites.has(_player.composite):
 		_player.composite = ""
-	_ui.button(self, "ALL COMPOSITES  >", pick_composite.emit)
+	_ui.button(self, "ALL COMPOSITES  >", func() -> void: pick_composite.emit("", _player.composite, "", open_composite))
 	if _player.composite != "":
 		_ui.button(self, "<  BACK TO PROJECTILE", open_composite.bind(""), true)
 		_composite(ContentRegistry.get_composite(_player.composite))
+		return
+	if _projectile == null:
 		return
 	var places := slots()
 	_selected = mini(_selected, places.size() - 1)
@@ -161,6 +165,8 @@ func open_composite(id: String) -> void:
 
 
 func _composite(effect: EffectResource) -> void:
+	if effect.layers.any(func(l: CompositeLayerResource) -> bool: return not l.atom.has_node()):
+		_ui.warning(self, "PLAY does not show a body or a streak: a shot draws them. Pick this composite for a projectile and fire.")
 	var box := _ui.section(self, "Play")
 	var h := HBoxContainer.new()
 	box.add_child(h)
@@ -179,42 +185,16 @@ func _composite(effect: EffectResource) -> void:
 
 
 func _manage(box: VBoxContainer, effect: EffectResource) -> void:
-	var width := _ui.field_w
-	_ui.field_w = SLOT_FIELD_W
-	_ui.value(box, "new id", "", func(_id: String) -> void: pass)
-	_ui.field_w = width
-	var field: LineEdit = box.get_child(-1).get_child(-1)
-	field.name = "NewId"
-	var h := HBoxContainer.new()
-	box.add_child(h)
-	var note := _ui.text(box, "", UITokens.STATUS_WARNING)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.hide()
-	for caption: String in ["NEW", "DUPLICATE"]:
-		_ui.button(h, caption, func() -> void:
-			var id := field.text.strip_edges()
-			note.text = Files.refusal(id)
-			note.visible = note.text != ""
-			if note.text != "":
-				return
-			var made := _files.create(id, effect if caption == "DUPLICATE" else null)
+	var manage := Manage.new()
+	box.add_child(manage)
+	manage.setup(_ui, _files, Files.COMPOSITE, effect.effect_id)
+	manage.changed.connect(func(id: String, made: Resource) -> void:
+		if made != null:
 			_player.composite = id
-			_rebuilt(made)).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ui.button(box, "DELETE", func() -> void: _ask_delete(box, effect), true)
-
-
-## The warning with the users; only its second button deletes.
-func _ask_delete(box: VBoxContainer, effect: EffectResource) -> void:
-	for c in box.get_children():
-		c.queue_free()
-	var users := _files.users(effect.effect_id)
-	_ui.warning(box, "Nothing uses %s." % effect.effect_id if users.is_empty()
-			else "%s is used by %d: %s. They will show nothing, or their default." % [effect.effect_id, users.size(), ", ".join(users)])
-	_ui.button(box, "KEEP", build, true)
-	_ui.button(box, "DELETE " + effect.effect_id, func() -> void:
-		_files.delete(effect.effect_id)
-		open_composite("")
-		_edited(null), true)
+			_rebuilt(made)
+		else:
+			open_composite.call_deferred("")
+			_edited(null))
 
 
 func _slot_row(parent: VBoxContainer, place: Dictionary, i: int) -> void:
@@ -248,24 +228,27 @@ func _slot_row(parent: VBoxContainer, place: Dictionary, i: int) -> void:
 
 func _slot_fields(box: VBoxContainer, place: Dictionary) -> void:
 	if place.has("surface"):
-		var shared := SURFACES.filter(func(s: String) -> bool: return _projectile.impact_result("effect", s) == place.holder)
+		var shared := ContentRegistry.get_all_ids("surfaces").filter(func(s: String) -> bool: return _projectile.impact_result("effect", s) == place.holder)
 		if shared.size() > 1:
 			_ui.warning(box, "One trigger: these values are for %s." % ", ".join(shared))
-	var ids: Array = ContentRegistry.effect_composites.keys()
-	ids.sort()
-	ids.push_front(DEFAULT if place.field == "effect" else NONE)
+	var first := DEFAULT if place.field == "effect" else NONE
 	var slot := _slot_of(place)
-	var width := _ui.field_w
-	_ui.field_w = SLOT_FIELD_W
-	_ui.option(box, "effect", ids, maxi(ids.find(slot.id), 0) if slot != null else 0, func(i: int) -> void:
-		_own_slot(place).id = ids[i] if i > 0 else ""
-		_ui.edited.emit(_projectile)
-		build.call_deferred())
-	_ui.field_w = width
-	var fields := (BeamSlot.new() if place.field == "beam" else EffectSlot.new()).fields()
-	for f: StringName in fields:
-		if f in [&"brightness", &"sustained"] and place.field != "muzzle_flash":
-			continue
+	var id := slot.id if slot != null else ""
+	var pick := _ui.button(_ui.row(box, "effect"), (id if id != "" else first) + "  >", func() -> void:
+		pick_composite.emit(place.title, id, first, func(chosen: String) -> void:
+			_own_slot(place).id = chosen
+			_ui.edited.emit(_projectile)
+			build.call_deferred()))
+	pick.custom_minimum_size.x = SLOT_FIELD_W
+	pick.clip_text = true
+	pick.tooltip_text = id
+	UITokens.apply_font_data(pick, UITokens.SIZE_DATA)
+	var effect := ContentRegistry.get_composite(_effect_of(place))
+	if effect != null and not effect.layers.any(func(l: CompositeLayerResource) -> bool: return _shows(effect, l, place)):
+		var kind := _drawn_kind(place)
+		_ui.warning(box, "%s shows nothing here: it has no %s layer." % [effect.effect_id,
+				"working" if kind == null else "body" if kind == BodyAtomResource else "streak"])
+	for f in _slot_names(place):
 		var base := func() -> Array: return _below_slot(place, f)
 		_row(box, f, base.call()[0], func() -> Array:
 			var s := _slot_of(place)
@@ -278,6 +261,39 @@ func _slot_fields(box: VBoxContainer, place: Dictionary) -> void:
 				_ui.edited.emit(_projectile))
 
 
+## The values of a slot that do something in this place.
+func _slot_names(place: Dictionary) -> Array[StringName]:
+	if place.field == "beam":
+		return BeamSlot.BEAM_FIELDS.keys()
+	var kind := _drawn_kind(place)
+	if kind == null:
+		return [&"color", &"scale", &"brightness", &"sustained"] if place.field == "muzzle_flash" else [&"color", &"scale"]
+	var out := _drawn_names(kind.new(), place)
+	if &"length" in out:
+		out.append(&"scale")
+	return out
+
+
+## Values of a body or a streak that show, in the order of MAIN. The band of an arc has its size from the arc data.
+func _drawn_names(atom: AtomResource, place: Dictionary) -> Array[StringName]:
+	var arc: bool = place.field == "body" and _projectile.movement == "arc"
+	return MAIN.filter(func(f: StringName) -> bool: return atom.values().has(f) and not (arc and f in [&"length", &"width"]))
+
+
+## The kind of atom that the projectile code draws in this place, or null: atom nodes play there.
+func _drawn_kind(place: Dictionary) -> GDScript:
+	if place.field == "body":
+		return BodyAtomResource
+	return StreakAtomResource if place.field == "trail" and _projectile.movement == "coast" else null
+
+
+func _shows(effect: EffectResource, layer: CompositeLayerResource, place: Dictionary) -> bool:
+	var kind := _drawn_kind(place)
+	if kind != null:
+		return layer == EffectsService.drawn_layer(effect, kind)
+	return place.has("composite") or layer.atom.has_node()
+
+
 func _own_slot(place: Dictionary) -> EffectSlot:
 	if _slot_of(place) == null:
 		place.holder.set(place.field, BeamSlot.new() if place.field == "beam" else EffectSlot.new())
@@ -286,15 +302,15 @@ func _own_slot(place: Dictionary) -> EffectSlot:
 
 ## [value, source] when the slot does not override it: the first layer that has the value.
 func _below_slot(place: Dictionary, f: StringName) -> Array:
-	if BeamRenderer.DEFAULTS.has(f):
+	if place.field == "beam" and BeamRenderer.DEFAULTS.has(f):
 		return [BeamRenderer.DEFAULTS[f], "default"]
 	var effect := ContentRegistry.get_composite(_effect_of(place))
 	if f == &"sustained":
 		return [false, "default"]
 	for layer in effect.layers if effect != null else []:
-		if f in layer.atom and not layer.atom is DistortionAtomResource:
+		if _shows(effect, layer, place) and layer.atom.values().has(f) and not layer.atom is DistortionAtomResource:
 			return _below(layer, f)
-	return [Color.WHITE if f == &"color" else 1.0, "default"]
+	return [Color.WHITE if EffectSlot.SLOT_FIELDS[f] == TYPE_COLOR else 1.0, "default"]
 
 
 # ─── Layers and atoms ────────────────────────────────────────────────────────
@@ -306,15 +322,17 @@ static func _below(layer: CompositeLayerResource, f: StringName) -> Array:
 ## The values of the atom that do something in this place.
 func _working(layer: CompositeLayerResource, place: Dictionary) -> Array[StringName]:
 	var out: Array[StringName] = []
-	var idle := not layer.atom is ParticleAtomResource and bool(EffectsService.layer_values(layer, _slot_of(place))[&"sustained"])
+	if not layer.atom.has_node():
+		return _drawn_names(layer.atom, place)
+	var idle := not layer.atom is ParticleAtomResource and _is_sustained(layer, _slot_of(place))
 	for f: StringName in layer.atom.values():
-		if not (idle and f in LIFE_ONLY) and (not _is_streak(place) or f in STREAK) and (place.field != "beam" or f in BEAM):
+		if not (idle and f in LIFE_ONLY) and (place.field != "beam" or f in BEAM):
 			out.append(f)
 	return out
 
 
-func _is_streak(place: Dictionary) -> bool:
-	return place.field == "trail" and _projectile.movement == "coast"
+static func _is_sustained(layer: CompositeLayerResource, slot: EffectSlot) -> bool:
+	return EffectsService.layer_values(layer, slot).get(&"sustained", false)
 
 
 ## One layer: its atom and its timing always show; the other values are in the fold "Tuning".
@@ -322,7 +340,7 @@ func _layer(parent: VBoxContainer, effect: EffectResource, i: int, place: Dictio
 	var layer := effect.layers[i]
 	var atom := layer.atom
 	var slot := _slot_of(place)
-	var drawn: bool = place.field == "beam" or _is_streak(place)   # not by the atom node: no delay, place or attractor
+	var drawn: bool = place.field == "beam" or not atom.has_node()   # not by the atom node: no delay, place or attractor
 	var panel := PanelContainer.new()
 	var style := UITokens.panel_style()
 	style.set_content_margin_all(UITokens.SPACE_SM)
@@ -334,6 +352,9 @@ func _layer(parent: VBoxContainer, effect: EffectResource, i: int, place: Dictio
 	panel.add_child(box)
 	_bar(box, effect, i, place)
 	_layer_tools(box, effect, i)
+	if not _shows(effect, layer, place):
+		_ui.text(box, "not used here", UITokens.STATUS_WARNING)
+		return
 	var plain := func(target: Resource, f: StringName, title: String, holder: VBoxContainer) -> void:
 		_ui.value(holder, title, target.get(f), func(v: Variant) -> void:
 			target.set(f, v)
@@ -341,7 +362,7 @@ func _layer(parent: VBoxContainer, effect: EffectResource, i: int, place: Dictio
 			_show_all())
 	if not drawn:
 		plain.call(layer, &"delay", "delay s", box)
-		if EffectsService.layer_values(layer, slot)[&"sustained"]:
+		if _is_sustained(layer, slot):
 			plain.call(layer, &"stop_at", "stop after s", box)
 		plain.call(layer, &"offset", "offset m", box)
 	plain.call(layer, &"scale", "scale", box)
@@ -417,7 +438,7 @@ func _tuning(box: VBoxContainer, effect: EffectResource, layer: CompositeLayerRe
 	_ui.section(box, "atom values", false, func(body: VBoxContainer) -> void:
 		_ui.warning(body, "These values are the base of %s." % ("%d effects" % users if users > 1 else "this effect"))
 		for f: StringName in names + ATOM_ONLY:
-			if f in atom and not (f == &"face_camera" and atom.get(&"material") != null):
+			if f in atom and (atom.has_node() or f in names) and not (f == &"face_camera" and atom.get(&"material") != null):
 				_row(body, f, atom.get(f), func() -> Array: return [atom.get(f), ""], func(v: Variant) -> void:
 					atom.set(f, v)
 					_edited(atom), "", Callable(), _info(atom, f)))
@@ -428,10 +449,8 @@ func _tuning(box: VBoxContainer, effect: EffectResource, layer: CompositeLayerRe
 ## Seconds from the start of the effect: when the layer starts, and when its last light is gone. INF: until stop.
 func _span(layer: CompositeLayerResource, place: Dictionary) -> Vector2:
 	var v := EffectsService.layer_values(layer, _slot_of(place))
-	if place.field == "beam":
+	if place.field == "beam" or not layer.atom.has_node():
 		return Vector2(0.0, INF)
-	if _is_streak(place):
-		return Vector2(0.0, v[&"lifetime"])
 	var tail: float = v[&"lifetime"] if layer.atom is ParticleAtomResource else 0.0
 	if v[&"sustained"]:
 		return Vector2(layer.delay, layer.delay + layer.stop_at + tail if layer.stop_at > 0.0 else INF)

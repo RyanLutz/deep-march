@@ -72,6 +72,12 @@ id = "trail_missile_exhaust"
 color = Color(1, 0.6, 0.2, 0.6)
 scale = 1.96
 
+[sub_resource type="Resource" id="body"]
+script = ExtResource("es")
+id = "body_missile"
+length = 2.628
+width = 0.657
+
 [resource]
 script = ExtResource("d")
 id = "missile-omf320"
@@ -101,7 +107,7 @@ damage_multipliers = {
 uses_ammo = true
 volume = 1.42
 price = 284
-look_scale = 2.19
 muzzle_flash = SubResource("muzzle_flash")
 trail = SubResource("trail")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1"), SubResource("t2")])
+body = SubResource("body")

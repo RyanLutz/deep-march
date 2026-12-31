@@ -32,6 +32,17 @@ class_name AtomResource
 @export var color_over_life: Gradient = null
 
 
+## False: a shape that the projectile code draws (body, streak). It uses only the fields of its own values().
+func has_node() -> bool:
+	return true
+
+
+## Fields that do nothing do not show and are not saved.
+func _validate_property(p: Dictionary) -> void:
+	if not has_node() and p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.name != "atom_id" and not values().has(StringName(p.name)):
+		p.usage = PROPERTY_USAGE_NONE
+
+
 ## The overridable values of this atom: name -> value (EffectOverride.FIELDS).
 func values() -> Dictionary[StringName, Variant]:
 	var out: Dictionary[StringName, Variant] = {}
@@ -43,5 +54,6 @@ func values() -> Dictionary[StringName, Variant]:
 
 ## Produce a configured runtime node implementing the interface above. Overridden by every concrete atom type.
 func make_node() -> Node3D:
-	push_error("AtomResource.make_node() not overridden for atom_id='%s'" % atom_id)
+	if has_node():
+		push_error("AtomResource.make_node() not overridden for atom_id='%s'" % atom_id)
 	return null

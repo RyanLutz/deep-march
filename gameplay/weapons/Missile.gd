@@ -6,8 +6,7 @@ class_name Missile
 ## A client copy (`replica`) is frozen and follows the snapshots.
 
 const _BALANCE = preload("res://core/resources/default_balance.tres")
-## Stand-in for a projectile with no model, times `look_scale` (metres).
-const _STAND_IN_M := Vector3(0.3, 0.3, 1.2)
+const _BODY_SHADER := preload("res://assets/shaders/projectile_body.gdshader")
 
 var def: ProjectileDefinition
 var projectile_id := ""
@@ -78,21 +77,34 @@ func _ready() -> void:
 	if def.model != "" and ResourceLoader.exists(def.model):
 		_model = (load(def.model) as PackedScene).instantiate() as Node3D
 	else:
-		_model = _stand_in()
-	add_child(_model)
+		_model = _body()
+	if _model != null:
+		add_child(_model)
 	if def.trail != null and def.trail.id != "":
 		_trail = EffectsService.spawn_attached(def.trail.id, self, def.trail)
 
 
-func _stand_in() -> Node3D:
+## The `body` slot as a box, for a projectile with no model (system-effects.md §6). A MultiMesh of one, because the shader of
+## the shot bodies takes its two colours from there.
+func _body() -> Node3D:
+	var look := EffectsService.body_look(def.body)
+	if look.is_empty():
+		return null
 	var box := BoxMesh.new()
-	box.size = _STAND_IN_M * def.look_scale
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = def.look_color
-	box.material = mat
-	var mi := MeshInstance3D.new()
-	mi.mesh = box
+	box.size = Vector3(look[&"width"], look[&"width"], look[&"length"])
+	box.material = ShaderMaterial.new()
+	box.material.shader = _BODY_SHADER
+	var one := MultiMesh.new()
+	one.transform_format = MultiMesh.TRANSFORM_3D
+	one.use_colors = true
+	one.use_custom_data = true
+	one.mesh = box
+	one.instance_count = 1
+	one.set_instance_transform(0, Transform3D.IDENTITY)
+	one.set_instance_color(0, look[&"rim_color"])
+	one.set_instance_custom_data(0, look[&"core_color"])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = one
 	return mi
 
 

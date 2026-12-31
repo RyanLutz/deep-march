@@ -42,8 +42,11 @@ scale = 1.0
 [sub_resource type="Resource" id="trail"]
 script = ExtResource("es")
 id = "trail_ballistic"
-color = Color(1, 0.75, 0.3, 0.6)
-scale = 1.0
+length = 217.5
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("es")
+id = "body_shell"
 
 [resource]
 script = ExtResource("d")
@@ -58,7 +61,7 @@ range = 758.0
 uses_ammo = true
 volume = 0.02
 price = 5
-look_scale = 1.0
 muzzle_flash = SubResource("muzzle_flash")
 trail = SubResource("trail")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])
+body = SubResource("body")

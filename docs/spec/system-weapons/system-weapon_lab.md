@@ -84,10 +84,10 @@ Design: Figma file "UI", page "Weapon Lab" (4 frames).
 
 The lab uses the environment of the game, `data/space_environment.tres` (also in `Main.tscn`). Glow is the same in both.
 
-- **Right panel:** Save and Reset, then three tabs. **Weapons**: weapon, modules, weapon values. **Projectiles**: projectile, its values, its triggers with one row per result value. **Effects**: §10.
+- **Right panel:** Save and Reset, then three tabs. **Weapons**: weapon, modules, weapon values. **Projectiles**: projectile, its effects, its triggers and results (§12), its values. **Effects**: §10.
 - **Left block:** the stats, then **Kill target**, then **Lab settings** (target, supply, automatic run). Kill target and Lab settings are closed at the start. They open and close.
 - **Kill target (user, 2026-12-30):** a damage type, a ship size (`small`, `medium`, `large`) and a button. The target goes away and the death explosion of `../system-vfx/system-effects.md` §6 plays at its place, through the same function as in the game. The scale is the mean `explosion` scale of the ship classes of that size. The target is back after `kill_hide_s` (`data/weapon_lab.tres`). It is a look at the effect only: no damage, no numbers.
-- The weapon button opens a side drawer with search and filters for tier and type.
+- The weapon button opens a side drawer with search and filters for tier, type and hardpoint size.
 - Each section is a box. Its arrow is on the right: up when open, down when closed.
 - A value change builds new targets and a new weapon. It does not build the panel again.
 - A reticle of 4 hairs (`ui/SpreadReticle.gd`) shows the weapon spread at the aim point, with the spread in degrees. Pellet spread is not in it.
@@ -97,12 +97,15 @@ The lab uses the environment of the game, `data/space_environment.tres` (also in
 
 Edits the effects of the loaded projectile (`../system-vfx/system-effects.md` §4 Overrides).
 
-- **Effects of this projectile:** one row per slot: muzzle flash, trail, beam, the effect on impact per surface, and effects of other triggers. A click selects the row.
-- **Override on this projectile:** the effect (from a list) and the slot values.
-- **Timeline (user, 2026-12-30):** one block per layer of the effect. The atom name, its times, a bar on a shared time axis, and the timing (delay, stop, offset, scale) always show. The stop time shows only for a sustained layer; a beam and a shell streak have only the scale. A dim bar to the right edge runs until stop.
+- **Effects of this projectile:** one row per slot: muzzle flash, body, trail, beam, the effect on impact per surface, and effects of other triggers. A click selects the row.
+- **Override on this projectile:** the effect (from the composite drawer) and the slot values.
+- **Timeline (user, 2026-12-30):** one block per layer of the effect. The atom name, its times, a bar on a shared time axis, and the timing (delay, stop, offset, scale) always show. The stop time shows only for a sustained layer; a beam, a body and a streak have only the scale. A dim bar to the right edge runs until stop.
 - **Tuning:** a closed section in each layer: the atom values as this layer plays them, the attractor, and the atom values. Its header counts the values that the layer changes. An edit makes an override on the layer.
 - **Source:** each value names its level: `atom`, `effect` or `projectile`. `default`: no level sets it. A click on `effect ×` or `projectile ×` removes that override. A layer value that the projectile overrides is read-only until then.
 - **Shared data:** a warning names the use of a shared effect (number of projectiles and ships, default of a surface) and of a shared atom (number of effects). A trigger that serves more than one surface also has a warning.
+- **Body and streak (user, 2026-12-30):** the slot shows length, width, colours and scale (a body of an arc: only the colours). When the chosen composite has
+  no layer that shows in that place, a warning says so. A layer that does not show there has the note `not used here`. The view of a composite without a
+  projectile (§11) says that a weapon must fire it: PLAY does not show it.
 - **All working fields** of an atom are here. A field that does nothing in this place is hidden (for example the end size of a sustained light). Curves and gradients have a small editor: click to add a point, drag to move it, right click to remove it, double click to set its colour (gradient). A particle layer can have an attractor (on / off and its values). `material` is a list of the shared effect materials.
 - An edit shows on the next shot.
 
@@ -127,5 +130,52 @@ The user can edit each composite in the lab, also those that no projectile uses 
 - **Save and Reset:** as for other data. The registry of the running lab has a new or deleted composite at once; the files change at Save.
   A deleted folder goes to the system trash. Reset brings back what was not saved.
 - The value levels and the atom member rules stay (`../system-vfx/system-effects.md` §3, §4).
+
+## 12. Effects and triggers of a projectile (user, 2026-12-30)
+
+The projectile owns its effect slots and its triggers. The user edits both in the Projectiles tab.
+
+- **Effects of this projectile:** one box for each slot that this movement uses (muzzle flash, body, trail or beam): the composite and the
+  slot values. They are the same fields as in the Effects tab (§10), also with the source and its reset.
+- **Composite:** the button opens the drawer of §11. Its first row is `none` for a slot, and `default` for an `effect` result
+  (`../system-vfx/system-effects.md` §6).
+- **Triggers:** one box per trigger, with its condition, its surface or value, its results, and **REMOVE TRIGGER**. **ADD TRIGGER** adds
+  an `impact` trigger on `any` surface without results.
+- **Results:** one box per result, with its kind, the values of that kind, and **REMOVE RESULT**. **ADD RESULT** adds an `end` result. An `effect`
+  result has the composite and the slot values. An `attach` result has a `cable` switch.
+- **From the data classes:** the conditions, the kinds and the fields that show come from `ProjectileTrigger` and `ProjectileResult`. The lists
+  of surfaces, damage types and projectiles come from `ContentRegistry`.
+- **Another condition or kind:** values that it does not use go back to their default, so the file does not keep them. A condition that
+  needs a value starts with 1.
+- **Errors:** the text of `ProjectileDefinition.errors()` shows as a warning above the triggers. It does not stop Save.
+- A trigger for one surface replaces the `any` triggers on that surface. A note says this.
+- An edit shows on the next shot. **Save** writes added and removed triggers and results. **Reset** brings the file back.
+- `sound` has no control: the project has no weapon sounds.
+
+`test/WeaponLabEditCheck.tscn` (headless) presses these controls, reads a saved copy again, and checks Reset.
+
+## 13. Library of projectiles and weapons (user, 2026-12-30)
+
+The chain stays: a weapon loads a projectile, a projectile owns its effects. The list `projectile` holds only what the loaded weapon
+takes. The drawers hold everything.
+
+- **ALL PROJECTILES** in the Projectiles tab opens a drawer: search (name, id), and filters for movement, ammunition type and tier.
+- **A picked projectile** is edited, and the lab loads a weapon that takes it: the loaded weapon when it can, else a weapon with this
+  default projectile, else one with the same `ammo_type`. Weapons that are not test data come first.
+- **No weapon takes it** (for example a fragment): it is still edited, with a note. The lab then fires the loaded projectile. The same
+  is true when an edit of `ammo_type` takes it away from the loaded weapon. **LOAD A WEAPON FOR IT** shows when another weapon takes it.
+- **Used by N:** weapons that take it, projectiles that spawn it, and files that hold its id. The delete warning also names the test scripts.
+- **New, Duplicate, Delete** are at the bottom of the weapon drawer and of the projectile drawer, and work on the selected item. An id has `a-z`,
+  `0-9`, `_` and `-`. The rules of Save, Reset, delete warning and trash are those of §11. The trash gets the whole folder, also a model in it;
+  the warning names the weapons that use a file of that folder.
+- **A new weapon** takes from the loaded one only what it needs to fire: type, size, fire mode, default projectile, ammunition type and the path of the model
+  (shared, not copied). The rest is the default of the class.
+- **A new projectile** takes the movement, the ammunition type and the end after a time of the loaded one. It keeps a copy of the `body` slot, so the shot can be seen. It has no damage and no other effects.
+- **Duplicate** copies all values. Triggers, results and slots are own objects.
+- **Not in the game yet:** each new or copied item has `test_data` on and price 0, because the faction loadout tables draw every weapon of a type
+  and size that is not test data. The lab does not change a loadout table. To give the weapon to ships, switch `test_data` off.
+- **What a weapon lacks:** a note in the Weapons tab names errors (`ContentRegistry.weapon_errors()`, no model) and, for test data, the
+  empty values. A weapon with an error cannot fire: the lab shows no weapon until it is repaired.
+- `type`, `size` and `default_projectile` of a weapon are pick lists.
 
 Saved state: none.

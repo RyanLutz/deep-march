@@ -40,6 +40,12 @@ color = Color(0.7, 0.5, 1, 1)
 scale = 2.0
 sustained = false
 
+[sub_resource type="Resource" id="body"]
+script = ExtResource("es")
+id = "body_shell"
+core_color = Color(0.7, 0.5, 1, 1)
+rim_color = Color(0.7, 0.5, 1, 1)
+
 [resource]
 script = ExtResource("d")
 id = "test_ion_bolt"
@@ -48,7 +54,7 @@ description = "TEST DATA. Disrupts the systems of a ship with no shield."
 movement = "coast"
 launch_speed = 500.0
 range = 450.0
-look_color = Color(0.7, 0.5, 1, 1)
 muzzle_flash = SubResource("muzzle_flash")
 test_data = true
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])
+body = SubResource("body")

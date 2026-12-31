@@ -7,6 +7,7 @@ class_name EffectSlot
 
 const SLOT_FIELDS: Dictionary[StringName, int] = {
 	&"color": TYPE_COLOR, &"scale": TYPE_FLOAT, &"brightness": TYPE_FLOAT, &"sustained": TYPE_BOOL,
+	&"length": TYPE_FLOAT, &"width": TYPE_FLOAT, &"core_color": TYPE_COLOR, &"rim_color": TYPE_COLOR,   # body and streak only
 }
 
 ## Composite id. Empty in an `effect` result: the default effect of the surface.

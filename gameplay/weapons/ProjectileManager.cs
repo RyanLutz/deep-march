@@ -17,7 +17,6 @@ public partial class ProjectileManager : Node3D
 {
 	[Export] public int DumbPoolCapacity = 4096;   // P7: 250 ships opening fire at once overflowed 1024
 	[Export] public int DebugMeshCount = 128;  // Max simultaneously rendered projectile spheres
-	[Export] public float ProjectileRenderRadius = 1.5f;
 	/// XZ distance from the location centre past which projectiles despawn
 	/// (radius + lost_margin). 0 = off. Set by LocationInstance.install_services.
 	[Export] public float LostRadius = 0f;
@@ -85,11 +84,13 @@ public partial class ProjectileManager : Node3D
 		public bool HitsProjectiles;
 		public float HitPoints;
 		public float HitRadius;
-		public Color LookColor;
-		public float LookScale;
+		public Color RimColor;        // `body` slot (EffectsService.body_look); BodyWidth 0 = no body
+		public Color CoreColor;
+		public float BodyLength;
+		public float BodyWidth;
 		public float BeamWidth;       // instant: 0 = a line
 		public Color TrailColor;      // `trail` slot (EffectsService.trail_look); TrailWidth 0 = no trail
-		public float TrailSeconds;
+		public float TrailLength;
 		public float TrailWidth;
 	}
 
@@ -143,7 +144,8 @@ public partial class ProjectileManager : Node3D
 
 		_projectileMultiMesh = new MultiMesh();
 		_projectileMultiMesh.TransformFormat = MultiMesh.TransformFormatEnum.Transform3D;
-		_projectileMultiMesh.UseColors = true;   // look_color of the projectile
+		_projectileMultiMesh.UseColors = true;   // rim_color of the body
+		_projectileMultiMesh.UseCustomData = true;   // core_color of the body
 		_projectileMultiMesh.Mesh = _create_projectile_mesh();
 		_projectileMultiMesh.InstanceCount = DebugMeshCount;
 		_multiMeshInstance.Multimesh = _projectileMultiMesh;
@@ -195,16 +197,12 @@ public partial class ProjectileManager : Node3D
 	private Mesh _create_projectile_mesh()
 	{
 		var sphere = new SphereMesh();
-		sphere.Radius = ProjectileRenderRadius;
-		sphere.Height = ProjectileRenderRadius * 2f;
-		sphere.RadialSegments = 8;
-		sphere.Rings = 4;
+		sphere.Radius = 0.5f;   // 1 m across: width and length of the body scale it
+		sphere.Height = 1f;
+		sphere.RadialSegments = 16;
+		sphere.Rings = 8;
 
-		var mat = new StandardMaterial3D();
-		mat.ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded;
-		mat.VertexColorUseAsAlbedo = true;
-		mat.VertexColorIsSrgb = true;
-		sphere.Material = mat;
+		sphere.Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://assets/shaders/projectile_body.gdshader") };
 		return sphere;
 	}
 
@@ -260,9 +258,13 @@ public partial class ProjectileManager : Node3D
 				if (drawn * proj.MuzzleHeight < 0f) drawn = 0f;
 			}
 			var pos = new Vector3(proj.Position.X, 0.5f + drawn, proj.Position.Z);
-			var transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * proj.Def.LookScale), pos);
+			var back = proj.Velocity.LengthSquared() > 0.0001f ? -proj.Velocity.Normalized() : Vector3.Back;
+			var width = proj.Def.BodyWidth;
+			var transform = width <= 0f || proj.Def.BodyLength <= 0f ? Hidden
+				: new Transform3D(new Basis(Vector3.Up.Cross(back) * width, Vector3.Up * width, back * proj.Def.BodyLength), pos);
 			_projectileMultiMesh.SetInstanceTransform(meshIndex, transform);
-			_projectileMultiMesh.SetInstanceColor(meshIndex, proj.Def.LookColor);
+			_projectileMultiMesh.SetInstanceColor(meshIndex, proj.Def.RimColor);
+			_projectileMultiMesh.SetInstanceCustomData(meshIndex, proj.Def.CoreColor);
 			_trailMultiMesh.SetInstanceTransform(meshIndex, TrailTransform(proj, pos));
 			_trailMultiMesh.SetInstanceColor(meshIndex, proj.Def.TrailColor);
 			meshIndex++;
@@ -275,11 +277,11 @@ public partial class ProjectileManager : Node3D
 		}
 	}
 
-	/// The streak: speed x seconds long, never longer than the flight so far (system-effects.md §6).
+	/// The streak: never longer than the flight so far (system-effects.md §6).
 	private static Transform3D TrailTransform(in DumbProjectile proj, Vector3 pos)
 	{
 		float speed = proj.Velocity.Length();
-		float length = Mathf.Min(proj.Travelled, speed * proj.Def.TrailSeconds);
+		float length = Mathf.Min(proj.Travelled, proj.Def.TrailLength);
 		if (proj.Def.TrailWidth <= 0f || length < 0.01f)
 			return Hidden;
 		var back = -proj.Velocity / speed;
@@ -860,17 +862,24 @@ public partial class ProjectileManager : Node3D
 			HitsProjectiles = res.Get("hits_projectiles").AsBool(),
 			HitPoints = res.Get("hit_points").AsSingle(),
 			HitRadius = res.Get("hit_radius").AsSingle(),
-			LookColor = res.Get("look_color").AsColor(),
-			LookScale = res.Get("look_scale").AsSingle(),
 			BeamWidth = res.Get("beam_width").AsSingle(),
 		};
 		if (res.Get("movement").AsString() == "coast")
 		{
-			var look = GetNode("/root/EffectsService").Call("trail_look", res.Get("trail")).AsGodotDictionary();
+			var effects = GetNode("/root/EffectsService");
+			var look = effects.Call("body_look", res.Get("body")).AsGodotDictionary();
+			if (look.Count > 0)
+			{
+				def.RimColor = look["rim_color"].AsColor();
+				def.CoreColor = look["core_color"].AsColor();
+				def.BodyLength = look["length"].AsSingle();
+				def.BodyWidth = look["width"].AsSingle();
+			}
+			look = effects.Call("trail_look", res.Get("trail")).AsGodotDictionary();
 			if (look.Count > 0)
 			{
 				def.TrailColor = look["color"].AsColor();
-				def.TrailSeconds = look["seconds"].AsSingle();
+				def.TrailLength = look["length"].AsSingle();
 				def.TrailWidth = look["width"].AsSingle();
 			}
 		}

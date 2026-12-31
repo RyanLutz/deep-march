@@ -1,26 +1,14 @@
 [gd_resource type="Resource" script_class="EffectResource" format=3]
 
-[ext_resource type="Script" path="res://core/resources/effects/CompositeLayerResource.gd" id="1_vtf7a"]
-[ext_resource type="Resource" path="res://content/effects/atoms/trail/atom.tres" id="2_cp0fs"]
-[ext_resource type="Script" path="res://core/resources/effects/EffectResource.gd" id="3_17tul"]
-[ext_resource type="Script" path="res://core/resources/effects/EffectOverride.gd" id="eo"]
+[ext_resource type="Script" path="res://core/resources/effects/EffectResource.gd" id="e"]
+[ext_resource type="Script" path="res://core/resources/effects/CompositeLayerResource.gd" id="l"]
+[ext_resource type="Resource" path="res://content/effects/atoms/streak/atom.tres" id="a"]
 
-[sub_resource type="Resource" id="values"]
-script = ExtResource("eo")
-color = Color(1, 0.7, 0.3, 0.8)
-lifetime = 0.3
-start_size = 0.4
-end_size = 0.4
-particle_count = 4
-speed_max = 2.0
-spread = 20.0
-
-[sub_resource type="Resource" id="Resource_1xfvp"]
-script = ExtResource("1_vtf7a")
-atom = ExtResource("2_cp0fs")
-override = SubResource("values")
+[sub_resource type="Resource" id="layer"]
+script = ExtResource("l")
+atom = ExtResource("a")
 
 [resource]
-script = ExtResource("3_17tul")
+script = ExtResource("e")
 effect_id = "trail_ballistic"
-layers = Array[ExtResource("1_vtf7a")]([SubResource("Resource_1xfvp")])
+layers = Array[ExtResource("l")]([SubResource("layer")])

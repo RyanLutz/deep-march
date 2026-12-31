@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="StreakAtomResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/StreakAtomResource.gd" id="s"]
+
+[resource]
+script = ExtResource("s")
+length = 210.0
+width = 0.4
+color = Color(1, 0.75, 0.3, 0.6)
+atom_id = "streak"

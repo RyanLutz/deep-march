@@ -17,6 +17,7 @@ const FIELDS: Dictionary[StringName, int] = {
 	&"turbulence": TYPE_FLOAT, &"turbulence_scale": TYPE_FLOAT, &"collides": TYPE_BOOL, &"bounce": TYPE_FLOAT,
 	&"face_forward": TYPE_BOOL, &"material": TYPE_OBJECT,
 	&"strength": TYPE_FLOAT, &"ripples": TYPE_FLOAT, &"ripple_speed": TYPE_FLOAT,
+	&"length": TYPE_FLOAT, &"width": TYPE_FLOAT, &"core_color": TYPE_COLOR, &"rim_color": TYPE_COLOR,
 }
 ## Inspector hints: pick lists and resource kinds.
 const HINTS: Dictionary[StringName, Array] = {

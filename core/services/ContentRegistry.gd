@@ -142,13 +142,21 @@ func _check_weapons() -> void:
 		var w: WeaponDefinition = weapons[id]
 		if w.id != id:
 			push_error("ContentRegistry: weapon '%s': id is '%s'" % [id, w.id])
-		var t := get_weapon_type(w.type)
-		if t == null:
-			push_error("ContentRegistry: weapon '%s': unknown type '%s'" % [id, w.type])
-		elif not w.test_data and w.ammo_type != "" and (t.ammo_class == "" or not w.ammo_type.begins_with(t.ammo_class + "_")):
-			push_error("ContentRegistry: weapon '%s': ammo_type '%s' is not of class '%s'" % [id, w.ammo_type, t.ammo_class])
-		if not projectiles.has(w.default_projectile):
-			push_error("ContentRegistry: weapon '%s': unknown default projectile '%s'" % [id, w.default_projectile])
+		for e in weapon_errors(w):
+			push_error("ContentRegistry: weapon '%s': %s" % [id, e])
+
+
+## Data errors of a weapon (system-weapon_data.md §2).
+func weapon_errors(w: WeaponDefinition) -> Array[String]:
+	var out: Array[String] = []
+	var t := get_weapon_type(w.type)
+	if t == null:
+		out.append("unknown type '%s'" % w.type)
+	elif not w.test_data and w.ammo_type != "" and (t.ammo_class == "" or not w.ammo_type.begins_with(t.ammo_class + "_")):
+		out.append("ammo_type '%s' is not of class '%s'" % [w.ammo_type, t.ammo_class])
+	if not projectiles.has(w.default_projectile):
+		out.append("unknown default projectile '%s'" % w.default_projectile)
+	return out
 
 
 ## Role targets and module lines that name an unknown good are ignored by the economy (system-economy.md §11).
@@ -296,6 +304,7 @@ func get_all_ids(category: String) -> Array:
 		"goods": return goods.keys()
 		"factions": return _factions.keys()
 		"damage_types": return _damage_types.keys()
+		"surfaces": return _surfaces.keys()
 		_:
 			return []
 

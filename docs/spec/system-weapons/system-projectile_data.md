@@ -113,7 +113,11 @@ One shot uses one round.
 
 ## 8. Effects
 
-Look, trail, muzzle flash, fire sound. `muzzle_flash` and `trail` are `EffectSlot`, `beam` is `BeamSlot`: a composite `id` and the values that this projectile overrides (`../system-vfx/system-effects.md` §4 Overrides). A `coast` shot draws its `trail` as a streak. `charge_glow`: diameter in metres of the glow at the muzzle at full charge, in `look_color`. 0: none. The muzzle flash and fire sound are projectile data (confirmed). Impact effects are `effect` results (confirmed).
+Body, trail, muzzle flash, beam, fire sound. `body`, `muzzle_flash` and `trail` are `EffectSlot`, `beam` is `BeamSlot`: a composite `id` and the values that this projectile overrides (`../system-vfx/system-effects.md` §4 Overrides). The muzzle flash and fire sound are projectile data (confirmed). Impact effects are `effect` results (confirmed).
+
+- **`body` (user, 2026-12-30):** the projectile itself: length, width, core colour and rim colour. `coast`: an ellipsoid. `thrust` without a `model`: a box. `arc`: the colours of the band (`../system-vfx/system-effects.md` §6 Projectile body). An empty slot draws no body. There are no `look_*` fields.
+- **`trail`:** `coast`: a streak with a length and a width in metres. `thrust` and `arc`: an attached effect.
+- **`charge_glow`:** diameter in metres of the glow at the muzzle at full charge, in `charge_glow_color`. 0: none. It has its own colour, because it belongs to an `instant` projectile, which has no body.
 
 ## 9. Surfaces and damage
 

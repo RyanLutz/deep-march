@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EffectResource" format=3]
+
+[ext_resource type="Script" path="res://core/resources/effects/EffectResource.gd" id="e"]
+[ext_resource type="Script" path="res://core/resources/effects/CompositeLayerResource.gd" id="l"]
+[ext_resource type="Resource" path="res://content/effects/atoms/body/atom.tres" id="a"]
+
+[sub_resource type="Resource" id="layer"]
+script = ExtResource("l")
+atom = ExtResource("a")
+
+[resource]
+script = ExtResource("e")
+effect_id = "body_shell"
+layers = Array[ExtResource("l")]([SubResource("layer")])

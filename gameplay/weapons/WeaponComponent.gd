@@ -437,7 +437,7 @@ func _build_glow() -> MeshInstance3D:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = projectile.look_color
+	mat.albedo_color = projectile.charge_glow_color
 	ball.material = mat
 	var mi := MeshInstance3D.new()
 	mi.mesh = ball

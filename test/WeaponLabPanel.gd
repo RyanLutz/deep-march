@@ -21,7 +21,8 @@ var field_w := 132.0
 var _fold: Dictionary = {}   # section title -> open, kept when the panel is built again
 
 
-func add_object(parent: VBoxContainer, obj: Object, file: Resource = null) -> void:
+## `skip`: values that have their own controls elsewhere.
+func add_object(parent: VBoxContainer, obj: Object, file: Resource = null, skip: Array[String] = []) -> void:
 	if file == null:
 		file = obj as Resource
 	var box := parent
@@ -31,13 +32,19 @@ func add_object(parent: VBoxContainer, obj: Object, file: Resource = null) -> vo
 			if p.name != "Resource":
 				box = section(parent, p.name, not p.name in CLOSED) if p.name != "" else parent
 			continue
-		if not (usage & PROPERTY_USAGE_EDITOR) or not (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or p.name in SKIP:
+		if not (usage & PROPERTY_USAGE_EDITOR) or not (usage & PROPERTY_USAGE_SCRIPT_VARIABLE) or p.name in SKIP or p.name in skip:
 			continue
 		var key: String = p.name
 		var v: Variant = obj.get(key)
 		var set_it := func(value: Variant) -> void:
 			obj.set(key, value)
 			edited.emit(file)
+		var ids := _ids_for(obj, key)
+		if not ids.is_empty():
+			option(box, key, ids, ids.find(String(v)), func(i: int) -> void:
+				set_it.call(ids[i])
+				shape_changed.emit())
+			continue
 		match int(p.type):
 			TYPE_OBJECT:
 				if v is Resource and v.get_script() != null and not v is EffectOverride:   # effects: the Effects tab
@@ -48,7 +55,7 @@ func add_object(parent: VBoxContainer, obj: Object, file: Resource = null) -> vo
 				var items: Array = v
 				for i in items.size():
 					if items[i] is Resource:
-						add_object(section(box, title_of(items[i], "%s %d" % [key, i])), items[i], file)
+						add_object(section(box, _name_of(items[i], "%s %d" % [key, i])), items[i], file)
 					elif items[i] is Dictionary and items[i].has("amount"):   # a weapon module change
 						var item: Dictionary = items[i]
 						value(box, "%s %s" % [item.get("operation", ""), item.get("value", "")], item["amount"],
@@ -64,7 +71,7 @@ func add_object(parent: VBoxContainer, obj: Object, file: Resource = null) -> vo
 							dict[k] = n
 							edited.emit(file))
 			_:
-				value(box, key, v, set_it if not key in ["kind", "condition"] else func(n: Variant) -> void:
+				value(box, key, v, set_it if not key in ["ammo_type", "model", "test_data"] else func(n: Variant) -> void:   # notes and lists read it
 					set_it.call(n)
 					shape_changed.emit(), p)
 	# A group without a field here (an effect slot): no empty box.
@@ -74,17 +81,28 @@ func add_object(parent: VBoxContainer, obj: Object, file: Resource = null) -> vo
 			c.queue_free()
 
 
-static func title_of(item: Resource, fallback: String) -> String:
-	if item is ProjectileTrigger:
-		var t := item as ProjectileTrigger
-		match t.condition:
-			"impact": return "on impact (%s)" % t.surface
-			"time", "distance": return "after %s" % t.condition
-			"interval": return "at each interval"
-			"proximity": return "near an object"
-		return "when " + t.condition
-	if item is ProjectileResult:
-		return (item as ProjectileResult).kind
+## The choices of a weapon value that is an id.
+static func _ids_for(obj: Object, key: String) -> Array:
+	var out: Array = []
+	if obj is WeaponDefinition:
+		match key:
+			"type": out = ContentRegistry.weapon_types.keys()
+			"size": return (load("res://data/hardpoint_sizes.tres") as HardpointSizeConfig).mount_diameters.keys().map(func(n: Variant) -> String: return String(n))
+			"default_projectile": out = ContentRegistry.projectiles.keys()
+	out.sort()
+	return out
+
+
+static func title_of(t: ProjectileTrigger) -> String:
+	match t.condition:
+		"impact": return "on impact (%s)" % t.surface
+		"time", "distance": return "after %s" % t.condition
+		"interval": return "at each interval"
+		"proximity": return "near an object"
+	return "when " + t.condition
+
+
+static func _name_of(item: Resource, fallback: String) -> String:
 	var own: Variant = item.get("name")
 	return own if own is String and own != "" else fallback
 
