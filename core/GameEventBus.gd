@@ -153,6 +153,10 @@ signal match_score_changed(rows: Array)                                         
 signal match_respawn_started(peer_id: int, delay_sec: float, killer: String)       # [mirror] a player pilot died
 signal request_match_spawn()                                                       # [G→I] ArenaUI → RequestRouter
 signal request_match_rematch()                                                     # [G→I] ArenaUI → RequestRouter
+signal request_match_start(setup: Dictionary)                                      # [G→I] ArenaSetup → RequestRouter
+signal request_match_setup()                                                       # [G→I] ArenaUI → RequestRouter
+signal request_match_preset_save(preset_name: String, setup: Dictionary)           # [G→I]
+signal request_match_preset_delete(preset_name: String)                            # [G→I]
 
 signal instance_bus_ready(bus: Node)                                              # [G server] each LocationEventBus
 signal request_gate_choose(code: String)                                               # [G→I] Step 8; choose a known ancient gate code for the next jump; RequestRouter checks it is known, sets PlayerRecord.gate_choice (system-sites_ancient_gate.md §5)

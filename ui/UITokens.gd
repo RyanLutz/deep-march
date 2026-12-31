@@ -213,7 +213,14 @@ const ARENA_TEXT_PILOTS    := "PILOTS"
 const ARENA_SCORE_COLS     := ["PILOT", "KILLS", "DEATHS", "SCORE"]
 const ARENA_TEXT_REMATCH   := "REMATCH"
 const ARENA_TEXT_NOT_ADMIN := "THE ADMIN STARTS THE REMATCH"
-const ARENA_TEXT_NO_SETUP  := "ARENA SETUP IS NOT BUILT YET"
+const ARENA_TEXT_TO_SETUP  := "ARENA SETUP"
+const ARENA_SETUP_COL_W    := 300.0
+const ARENA_SETUP_WIDE_W   := 320.0                 # Columns of the simple match setup screen
+const ARENA_VALUE_W        := 64.0                  # Stepper value
+const ARENA_NAME_W         := 220.0                 # Preset name field
+const ARENA_TEXT_SETUP     := "MATCH SETUP"
+const ARENA_TEXT_ADVANCED  := "ADVANCED OPTIONS"
+const ARENA_TEXT_DEFAULT_PRESET := "Preset name"
 
 # ─── Station screen (system-docking.md §12.3) ────────────────────────────────
 const STATION_WINDOW_W    := 720.0                                 # Window size, UI px
@@ -640,6 +647,15 @@ func mark_field(box: Control, own: bool) -> void:
 			var sb: StyleBoxFlat = box.get_theme_stylebox(state).duplicate()
 			sb.border_color = ACCENT_DIM if own else BORDER
 			box.add_theme_stylebox_override(state, sb)
+
+
+## Checkbox row: no box of its own, the theme icon carries the state.
+func style_check(box: CheckBox) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		box.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	for color in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
+		box.add_theme_color_override(color, TEXT_SECONDARY)
+	apply_font_data(box, SIZE_DATA)
 
 
 ## Popup menu (Figma ContextMenu), tactical accent.

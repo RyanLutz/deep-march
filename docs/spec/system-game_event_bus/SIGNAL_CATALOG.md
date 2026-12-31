@@ -308,8 +308,12 @@ signal match_score_changed(rows: Array)                                      # [
 signal match_respawn_started(peer_id: int, delay_sec: float, killer: String) # [I+M] a player pilot died; the UI takes its own peer
 signal request_match_spawn()                                                 # [G] ArenaUI → RequestRouter
 signal request_match_rematch()                                               # [G] ArenaUI → RequestRouter
-signal match_request(peer_id: int, what: StringName)                         # [I] RequestRouter → MatchService
-signal match_rematch_requested()                                             # [I] MatchService → ArenaWorld
+signal match_request(peer_id: int, what: StringName, args: Array)            # [I] RequestRouter → MatchService
+signal match_restart_requested(next: ArenaConfig)                            # [I] MatchService → ArenaWorld
+signal request_match_start(setup: Dictionary)                                # [G] ArenaSetup → RequestRouter
+signal request_match_setup()                                                 # [G] ArenaUI → RequestRouter
+signal request_match_preset_save(preset_name: String, setup: Dictionary)     # [G] ArenaSetup → RequestRouter
+signal request_match_preset_delete(preset_name: String)                      # [G] ArenaSetup → RequestRouter
 ```
 
 ### Removed

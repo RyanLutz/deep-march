@@ -25,6 +25,15 @@ extends Resource
 @export var team_factions: Array[FactionData] = []
 ## Template of the one-pilot factions of a mode without teams.
 @export var free_faction: FactionData
+## false: the arena opens on the setup screen.
+@export var autostart: bool = false
+@export var preset_file: String = "user://arena_presets.cfg"
+@export_group("Limits")
+@export var duration_step_s: float = 60.0
+@export var min_duration_s: float = 60.0
+@export var max_duration_s: float = 3600.0
+@export var respawn_step_s: float = 1.0
+@export var max_respawn_s: float = 60.0
 @export_group("Spawns")
 @export var spawn_jitter_m: float = 150.0
 @export var spawn_clearance_m: float = 120.0
@@ -33,6 +42,7 @@ extends Resource
 
 ## Command line after "--" (system-arena.md §14.5).
 func apply_args(a: PackedStringArray) -> void:
+	autostart = autostart or "--autostart" in a
 	for i in a.size() - 1:
 		var v := a[i + 1]
 		match a[i]:
@@ -44,3 +54,36 @@ func apply_args(a: PackedStringArray) -> void:
 			"--players": players_total = clampi(int(v), 2, max_per_team * 2)
 			"--ff": friendly_fire = v != "off"
 			"--skill": bot_skill = StringName(v)
+
+
+## The fields of a match setup and of a preset (system-arena.md §4).
+const SETUP: Array[String] = ["arena", "mode", "duration_s", "respawn_s", "players_per_team", "players_total",
+	"bot_skill", "friendly_fire", "allowed_sizes", "allowed_factions"]
+
+
+func to_setup() -> Dictionary:
+	var out := {}
+	for key in SETUP:
+		var v: Variant = get(key)
+		out[key] = v.duplicate() if v is Array else v
+	return out
+
+
+## Takes the setup fields of a client or a preset file: unknown keys and wrong types are dropped, numbers clamped.
+func apply_setup(s: Dictionary) -> void:
+	for key in SETUP:
+		if not s.has(key):
+			continue
+		var v: Variant = s[key]
+		var old: Variant = get(key)
+		if old is Array and v is Array:
+			(old as Array).assign((v as Array).filter(func(x: Variant) -> bool: return x is String or x is StringName)
+					.map(func(x: Variant) -> StringName: return StringName(x)))
+		elif (old is String or old is StringName) and (v is String or v is StringName):
+			set(key, v)
+		elif typeof(old) == typeof(v) or (old is float and v is int):
+			set(key, v)
+	duration_s = clampf(duration_s, min_duration_s, max_duration_s)
+	respawn_s = clampf(respawn_s, 0.0, max_respawn_s)
+	players_per_team = clampi(players_per_team, 1, max_per_team)
+	players_total = clampi(players_total, 2, max_per_team * 2)

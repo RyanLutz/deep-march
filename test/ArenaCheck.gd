@@ -16,6 +16,7 @@ func _ready() -> void:
 	cfg.players_per_team = 4
 	cfg.players_total = 6
 	cfg.friendly_fire = false
+	cfg.autostart = true
 	_world = ArenaWorld.new()
 	_world.config = cfg
 	add_child(_world)

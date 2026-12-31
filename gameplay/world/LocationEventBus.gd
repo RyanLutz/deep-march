@@ -91,8 +91,8 @@ signal ship_captured(ship: Node, by: Node, faction: String, owner_peer: int)    
 signal match_state_changed(info: Dictionary)                                     # [I+M] MatchService (system-arena.md §8)
 signal match_score_changed(rows: Array)                                          # [I+M]
 signal match_respawn_started(peer_id: int, delay_sec: float, killer: String)     # [I+M]
-signal match_request(peer_id: int, what: StringName)                             # [I] RequestRouter → MatchService
-signal match_rematch_requested()                                                 # [I] MatchService → ArenaWorld
+signal match_request(peer_id: int, what: StringName, args: Array)                             # [I] RequestRouter → MatchService
+signal match_restart_requested(next: ArenaConfig)                                # [I] MatchService → ArenaWorld
 signal command_lost(group_id: int, response: StringName)                           # [I] Commander: the command ship cannot command (system-pilots.md §7)
 signal command_ship_spotted(viewer: Node, ship: Node, pilot_name: String, level: String) # [I+M owner] Commander: the viewer's scanner marks the command ship
 signal pilot_requested(peer_id: int, station_key: String, pilot_id: int, ship_id: int, skill: StringName) # [I] RequestRouter → DockingService; answer economy_result kind &"pilot"

@@ -10,7 +10,7 @@ var arena: ArenaDefinition
 var mode: GameModeDefinition
 var factory: ShipFactory
 
-var state: StringName = &"waiting"   # "active", "score"
+var state: StringName = &"waiting"   # "setup", "active", "score"
 var time_left := 0.0
 var winner := ""                     # "" = draw
 ## Per pilot: {name, team (-1 = none), faction, peer (0 = bot), ship_class, variant, pilot (record),
@@ -35,6 +35,10 @@ func _ready() -> void:
 	_bus.ship_spawned.connect(_on_ship_spawned)
 	_bus.match_request.connect(_on_match_request)
 	_rng.randomize()
+	if not cfg.autostart:
+		state = &"setup"
+		_emit_state.call_deferred()
+		return
 	_build_roster()
 	time_left = cfg.duration_s
 	state = &"active"
@@ -58,8 +62,12 @@ func _build_roster() -> void:
 		var p := {"team": team, "faction": _faction_of(team, i), "peer": 0, "ship_id": 0, "respawn_left": 0.0,
 			"kills": 0, "deaths": 0, "hit_by": -1, "killer": "", "pilot": {}}
 		if human:
-			p.merge({"name": rec.display_name, "peer": rec.peer_id, "ship_class": cfg.human_ship,
-				"variant": cfg.human_variant}, true)
+			var ship_class := cfg.human_ship
+			var variant := cfg.human_variant
+			if not hulls.any(func(d: ShipDefinition) -> bool: return d.ship_class == ship_class):
+				ship_class = hulls[0].ship_class
+				variant = "kit" if hulls[0].variants.is_empty() else String(hulls[0].variants.keys()[0])
+			p.merge({"name": rec.display_name, "peer": rec.peer_id, "ship_class": ship_class, "variant": variant}, true)
 			rec.faction = p["faction"]   # groups mark their hostiles from the players' factions
 		else:
 			var def: ShipDefinition = hulls[_rng.randi_range(0, hulls.size() - 1)]
@@ -226,16 +234,82 @@ func _end() -> void:
 
 # ─── Requests and events ─────────────────────────────────────────────────────
 
-func _on_match_request(peer_id: int, what: StringName) -> void:
+func _on_match_request(peer_id: int, what: StringName, args: Array) -> void:
+	if what == &"request_match_spawn":
+		for i in pilots.size():
+			var p := pilots[i]
+			if p["peer"] == peer_id and state == &"active" and p["ship_id"] == 0 and p["respawn_left"] <= 0.0:
+				_spawn(i)
+		return
+	if peer_id != admin():
+		return
 	match what:
-		&"request_match_spawn":
-			for i in pilots.size():
-				var p := pilots[i]
-				if p["peer"] == peer_id and state == &"active" and p["ship_id"] == 0 and p["respawn_left"] <= 0.0:
-					_spawn(i)
-		&"request_match_rematch":
-			if state == &"score" and peer_id == admin():
-				_bus.match_rematch_requested.emit()
+		&"request_match_rematch" when state == &"score":
+			_restart(cfg.to_setup(), true)
+		&"request_match_setup" when state == &"score":
+			_restart(cfg.to_setup(), false)
+		&"request_match_start" when state == &"setup":
+			_restart(args[0], true)
+		&"request_match_preset_save" when state == &"setup":
+			_edit_preset(String(args[0]), args[1])
+		&"request_match_preset_delete" when state == &"setup":
+			_edit_preset(String(args[0]), null)
+
+
+func _restart(setup: Dictionary, start: bool) -> void:
+	var next := cfg.duplicate() as ArenaConfig
+	next.allowed_sizes = cfg.allowed_sizes.duplicate()
+	next.allowed_factions = cfg.allowed_factions.duplicate()
+	next.apply_setup(setup)
+	next.autostart = start
+	var why := refusal(next) if start else ""
+	if why == "":
+		_bus.match_restart_requested.emit(next)
+	else:
+		_emit_state(why)
+
+
+## Why a match cannot start with this setup; "" = it can.
+static func refusal(config: ArenaConfig) -> String:
+	if not ResourceLoader.exists(ArenaWorld.ARENA % config.arena):
+		return "unknown arena"
+	if not ResourceLoader.exists(ArenaWorld.MODE % config.mode):
+		return "unknown game mode"
+	if ContentRegistry.get_pilot_skill(String(config.bot_skill)) == null:
+		return "unknown bot skill"
+	if bot_hulls(config).is_empty():
+		return "no armed ship of the allowed sizes and factions"
+	return ""
+
+
+# ─── Presets ─────────────────────────────────────────────────────────────────
+
+func presets() -> Dictionary:
+	var file := ConfigFile.new()
+	file.load(cfg.preset_file)   # no file yet: no presets
+	var out := {}
+	for preset in file.get_sections():
+		out[preset] = file.get_value(preset, "setup", {})
+	return out
+
+
+## `setup` null = delete.
+func _edit_preset(preset: String, setup: Variant) -> void:
+	preset = preset.strip_edges()
+	if preset == "":
+		return
+	var file := ConfigFile.new()
+	file.load(cfg.preset_file)
+	if setup is Dictionary:
+		var clean := cfg.duplicate() as ArenaConfig
+		clean.allowed_sizes = cfg.allowed_sizes.duplicate()
+		clean.allowed_factions = cfg.allowed_factions.duplicate()
+		clean.apply_setup(setup)
+		file.set_value(preset, "setup", clean.to_setup())
+	elif file.has_section(preset):
+		file.erase_section(preset)
+	file.save(cfg.preset_file)
+	_emit_state()
 
 
 ## The host, or on a dedicated server the first player that joined.
@@ -250,11 +324,14 @@ func _on_ship_spawned(ship: Node) -> void:
 		_emit_score()
 
 
-func _emit_state() -> void:
-	_bus.match_state_changed.emit({"state": String(state), "time_left": time_left, "duration": cfg.duration_s,
+func _emit_state(error: String = "") -> void:
+	var info := {"state": String(state), "time_left": time_left, "duration": cfg.duration_s,
 		"mode": mode.display_name, "arena": arena.display_name, "teams": mode.teams,
 		"team_names": cfg.team_factions.map(func(f: FactionData) -> String: return f.name),
-		"winner": winner, "admin": admin()})
+		"winner": winner, "admin": admin()}
+	if state == &"setup":
+		info.merge({"setup": cfg.to_setup(), "presets": presets(), "error": error})
+	_bus.match_state_changed.emit(info)
 
 
 func _emit_score() -> void:

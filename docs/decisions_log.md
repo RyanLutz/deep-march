@@ -5083,3 +5083,8 @@ game does not list it. Match setup frames: 8 "Match setup" with an admin Advance
 (user; built in A2). Shared code changed: `DamageResolver` (last attacker for kill credit, friendly-fire list per
 instance) and `EntityRegistry.query_radius` (skips a ship that is not in the tree yet).
 Spec updated: yes (`system-arena.md`, `core_spec.md` §7, `SIGNAL_CATALOG.md`).
+
+## 2026-12-31 Arena phase A2
+Built the match setup, advanced options and preset screens. Claude proposals: presets in
+`user://arena_presets.cfg`; `--autostart` skips setup; the human gets an allowed hull if the preset hull is not
+allowed. Spec updated: yes (`system-arena.md` §8, §14.4)

@@ -27,6 +27,8 @@ func _ready() -> void:
 	if config == null:
 		config = (load(CONFIG) as ArenaConfig).duplicate()
 		config.apply_args(OS.get_cmdline_user_args())
+	config.allowed_sizes = config.allowed_sizes.duplicate()
+	config.allowed_factions = config.allowed_factions.duplicate()
 	# This process only: the arena locations and team factions do not exist in the main game.
 	for dir: String in ResourceLoader.list_directory("res://content/arenas"):
 		var a := load(ARENA % dir.trim_suffix("/")) as ArenaDefinition
@@ -47,7 +49,9 @@ func _start_match() -> void:
 	var def := LocationDirectory.get_definition(arena.location.id)
 	var inst := LocationInstance.create(self, def, _cfg)
 	_instances = {def.id: inst}
-	inst.bus.match_rematch_requested.connect(func() -> void: _start_match.call_deferred(), CONNECT_ONE_SHOT)
+	inst.bus.match_restart_requested.connect(func(next: ArenaConfig) -> void:
+		config = next
+		_start_match.call_deferred(), CONNECT_ONE_SHOT)
 	inst.set_state(LocationInstance.State.ACTIVE)
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
@@ -60,8 +64,12 @@ func _start_match() -> void:
 	match_service.mode = load(MODE % config.mode)
 	match_service.factory = _factory
 	inst.add_child.call_deferred(match_service)   # after the deferred bus and services
-	if old != null:
+	var rec := Session.local_record()
+	if old != null or (rec != null and not config.autostart):   # the setup screen has no ship to show the world
 		_show(inst)
+		if rec != null:
+			Session.place_local.call_deferred(inst.bus)   # after the instance has its children
+	if old != null:
 		old.viewport.queue_free()   # after _show: the root must not point at a freed world
 	print("[Arena] %s, %s" % [arena.display_name, match_service.mode.display_name])
 

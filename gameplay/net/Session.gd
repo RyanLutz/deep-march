@@ -509,6 +509,11 @@ func _on_bus_ready(bus: Node) -> void:
 		_place(rec, b)
 
 
+## The arena scene puts the local player in an instance before they have a ship (setup screen).
+func place_local(bus: LocationEventBus) -> void:
+	_place(local_record(), bus)
+
+
 func _place(rec: PlayerRecord, bus: LocationEventBus) -> void:
 	if rec.bus == bus:
 		return

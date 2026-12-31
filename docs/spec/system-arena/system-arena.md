@@ -112,7 +112,9 @@ signals on `GameEventBus`. Each new signal goes into `SIGNAL_CATALOG.md` when it
 
 | Request | Refused when |
 |---|---|
-| `request_match_start(setup)` | Sender is not the admin, or the arena lacks a required point |
+| `request_match_start(setup)` | Sender is not the admin, not in setup, or the setup cannot start (§14.4) |
+| `request_match_setup()` | Sender is not the admin, or the match has not ended |
+| `request_match_preset_save(name, setup)`, `_delete(name)` | Sender is not the admin, not in setup, or empty name |
 | `request_match_team(team)` | Team is full of players |
 | `request_match_spawn(loadout)` | Countdown not ended, size or faction not allowed, fit invalid |
 
@@ -231,17 +233,25 @@ farthest from any ship. The ship faces the arena centre. This is initial placeme
 | Screen | The score screen (frames 9 and 15): winner or draw, rows per pilot, REMATCH |
 | Dead player at the end | The respawn screen closes. The score screen opens. The pending respawn ends |
 | Rematch | The admin only. The server frees the arena instance and builds a new one: scores, ships, asteroids, shots and tethers start again. The same preset applies. Hulls and spawn points are drawn again. All pilots spawn at once |
-| Arena setup | Phase A2. A1 shows no button, only a line that says so |
+| Arena setup | The admin only. A button on the score screen opens the setup screen with the last setup |
 | Join during the score screen (A4, not built) | The player sees the score screen and takes a bot's place at the rematch |
 | Leave during the score screen (A4, not built) | The row stays on the screen. A bot takes the place at the rematch. If the admin leaves, the next player that joined is admin |
 
 ### 14.4 Match states
 
-`ACTIVE -> SCORE -> (rematch) ACTIVE`. `SETUP` and `LOADOUT` come with A2 and A3.
+`SETUP -> ACTIVE -> SCORE -> (rematch: ACTIVE | arena setup: SETUP)`. `LOADOUT` comes with A3.
+
+- The arena opens in `SETUP`: the instance is built, no ship exists. `--autostart` skips it.
+- Start, rematch and arena setup each build a fresh instance. Only the admin can send them.
+- A start is refused with a reason on screen: unknown arena, mode or bot skill, or no armed ship of the allowed
+  sizes and factions. The server clamps all numbers to the limits of `data/arena_config.tres`.
+- If the preset `human_ship` is not of an allowed hull, the human gets the first allowed hull **(proposal)**.
+- Presets are saved by the server in `user://arena_presets.cfg` (`preset_file`) **(proposal)**.
+- The MODE RULES column comes with the first mode that has options (A5).
 
 ### 14.5 Start
 
 `Godot --path . res://test/Arena.tscn -- [--arena <id>] [--mode <id>] [--duration <s>] [--respawn <s>]
-[--per-team <n>] [--players <n>] [--ff on|off] [--skill <level>]`
+[--per-team <n>] [--players <n>] [--ff on|off] [--skill <level>] [--autostart]`
 
 Arenas built: `open_space`, `asteroid_belt`. `station_ruins` and `hollow_asteroid` are not built.

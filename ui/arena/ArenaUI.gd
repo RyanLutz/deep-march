@@ -20,6 +20,7 @@ var _spawn_button: Button
 var _score: PanelContainer
 var _score_box: VBoxContainer
 var _rematch: Button
+var _setup: ArenaSetup
 
 
 func _ready() -> void:
@@ -38,6 +39,9 @@ func _ready() -> void:
 	_score_box = VBoxContainer.new()
 	_score_box.add_theme_constant_override("separation", UITokens.SPACE_LG)
 	_score.add_child(_score_box)
+	_setup = ArenaSetup.new()
+	_setup.visible = false
+	add_child(_setup)
 
 	GameEventBus.match_state_changed.connect(_on_state)
 	GameEventBus.match_score_changed.connect(_on_score)
@@ -66,6 +70,15 @@ func _on_state(info: Dictionary) -> void:
 	_info = info
 	_time_left = info["time_left"]
 	var over: bool = info["state"] == "score"
+	var setup: bool = info["state"] == "setup"
+	_setup.visible = setup
+	if setup:
+		_hud.visible = false
+		_score.visible = false
+		_respawn.visible = false
+		_rows = []
+		_setup.open(info)
+		return
 	_hud.visible = not over
 	_score.visible = over
 	if over:
@@ -161,13 +174,15 @@ func _build_score() -> void:
 	var admin: bool = int(_info["admin"]) == Session.local_peer
 	_rematch = _button(head, UITokens.ARENA_TEXT_REMATCH, func() -> void: GameEventBus.request_match_rematch.emit())
 	_rematch.disabled = not admin
+	_button(head, UITokens.ARENA_TEXT_TO_SETUP, func() -> void: GameEventBus.request_match_setup.emit()).disabled = not admin
 
 	var winner := String(_info["winner"]).to_upper()
 	_label(_score_box, UITokens.ARENA_TEXT_DRAW if winner == "" else
 			(UITokens.ARENA_TEXT_TEAM_WINS if teams > 0 else UITokens.ARENA_TEXT_WINS) % winner,
 			UITokens.SIZE_DISPLAY, UITokens.TEXT_PRIMARY).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label(_score_box, UITokens.ARENA_TEXT_NO_SETUP if admin else UITokens.ARENA_TEXT_NOT_ADMIN,
-			UITokens.SIZE_DATA_SMALL, UITokens.TEXT_MUTED).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if not admin:
+		_label(_score_box, UITokens.ARENA_TEXT_NOT_ADMIN, UITokens.SIZE_DATA_SMALL,
+				UITokens.TEXT_MUTED).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
