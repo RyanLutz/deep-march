@@ -464,7 +464,7 @@ a berth or carrier bay takes its own size or smaller.
 Sizes are data only (built 2026-12-31). The codes and limits are `ship_size_order` and `ship_size_max_m` in
 `data/station_config.tres`. A ship states its code in `size_class`. Berths (`ship_class_max`), carrier bays and
 hollow asteroids (`class_max`) use the same codes. Crew, disruption and death effect tables have one value for
-each code. `test/ShipSizeCheck.tscn` compares each ship with its hull. There is no `class_type` field.
+each code. There is no `class_type` field.
 
 ---
 

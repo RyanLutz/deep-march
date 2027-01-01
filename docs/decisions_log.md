@@ -5114,3 +5114,7 @@ after the code, not before it. Spec updated: yes (`system-arena.md`, `system-loa
 ## 2027-01-01 — Arena team colours
 - Team factions set `overrides_class_colors`, so team colours replace ship class colours. Blue: aluminium and cobalt blue. Red: steel grey and bright red.
 - Spec updated: yes (system-arena.md).
+
+## 2027-01-01 — Ship size check removed
+- `test/ShipSizeCheck` is removed (user). Size codes are no longer checked against hull length by a test.
+- Spec updated: yes (system-ship.md).
