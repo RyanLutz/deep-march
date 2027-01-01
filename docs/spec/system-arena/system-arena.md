@@ -104,7 +104,7 @@ arena lacks a required point. Objective scripts: `kills` (base class `ArenaObjec
 - All items are free. There is no ownership, price or storage.
 - `Fit.check` validates each change. The server checks the whole loadout, size and faction again on spawn.
 - Saved loadouts are a general function (`system-loadout.md` §13).
-- A hull outside the allowed sizes or factions shows as locked.
+- A hull or a saved loadout outside the allowed sizes or factions does not show (user, 2027-01-01).
 
 ## 8. Server and signals
 

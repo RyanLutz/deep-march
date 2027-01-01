@@ -291,16 +291,16 @@ func _change(def: ShipDefinition, old: Dictionary, next: Dictionary) -> String:
 	return "\n".join(lines)
 
 
-## Frame 7b: every armed hull with search, size and faction; a hull that the arena does not allow is locked.
+## Frame 7b: the armed hulls that the match allows, with search, size and faction.
 func _build_hulls() -> void:
 	var config := ArenaConfig.new()
 	config.allowed_sizes.assign(_info.get("sizes", []))
 	config.allowed_factions.assign(_info.get("factions", []))
-	var allowed := MatchService.bot_hulls(config)
-	var hulls := allowed.duplicate()
-	for d: ShipDefinition in ContentRegistry.ships.values():
-		if not d in hulls and not d.default_loadout.get("weapons", {}).is_empty():
-			hulls.append(d)
+	var hulls := MatchService.bot_hulls(config)
+	if not hulls.any(func(d: ShipDefinition) -> bool: return d.size_class == _size):
+		_size = &""   # a filter of an earlier match
+	if not hulls.any(func(d: ShipDefinition) -> bool: return StringName(d.faction) == _faction):
+		_faction = &""
 	var list := _drawer("SELECT HULL")
 	var tools := _box(list, false)
 	var rows := _box(null, true)
@@ -314,11 +314,7 @@ func _build_hulls() -> void:
 				continue
 			var picked := ArenaLoadout.default_choice(d)
 			var detail := "%s  |  %s" % [d.size_class, d.faction.capitalize()]
-			var row := _card_button(rows, picked, d.display_name.to_upper(),
-					detail if d in allowed else detail + "  |  Locked", _take.bind(picked), d.ship_class == _choice["class_id"])
-			if not d in allowed:
-				row.disabled = true
-				row.modulate.a = UITokens.ARENA_LOCKED_ALPHA
+			_card_button(rows, picked, d.display_name.to_upper(), detail, _take.bind(picked), d.ship_class == _choice["class_id"])
 	_field(tools, _search, "Search hulls...", func(t: String) -> void:
 		_search = t
 		fill.call()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -340,10 +336,16 @@ func _build_saved() -> void:
 	_label(box, "LOAD LOADOUT", UITokens.TEXT_PRIMARY, UITokens.SIZE_TITLE)
 	var saved: Dictionary = _info.get("saved", {})
 	var rows := _box(box, true)
+	var config := ArenaConfig.new()
+	config.allowed_sizes.assign(_info.get("sizes", []))
+	config.allowed_factions.assign(_info.get("factions", []))
+	var allowed := MatchService.bot_hulls(config)
+	var shown := 0
 	for loadout_name: String in saved:
 		var def := ContentRegistry.get_ship(String(saved[loadout_name].get("class_id", "")))
-		if def == null:
+		if def == null or not def in allowed:
 			continue
+		shown += 1
 		var row := _box(_panel(rows), false)
 		_thumb(row, saved[loadout_name])
 		var text := _box(row, true)
@@ -356,7 +358,7 @@ func _build_saved() -> void:
 					_take(saved[loadout_name])),
 				_button(row, "DELETE", func() -> void: GameEventBus.request_match_loadout_delete.emit(loadout_name))]:
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if saved.is_empty():
+	if shown == 0:
 		_label(rows, UITokens.FLEET_TEXT_NONE, UITokens.TEXT_MUTED)
 	_button(box, "CANCEL", _close).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 

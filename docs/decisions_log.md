@@ -5122,3 +5122,7 @@ after the code, not before it. Spec updated: yes (`system-arena.md`, `system-loa
 ## 2027-01-01 — Data studio
 - The developer tools are grouped in a data studio: a menu button over the tool scenes, reached from the main menu in debug builds only (user). Live data reload is later.
 - Spec updated: yes (system-studio.md).
+
+## 2027-01-01 — Arena loadout shows allowed ships only
+- Hulls and saved loadouts outside the match sizes or factions do not show (user).
+- Spec updated: yes (system-arena.md).

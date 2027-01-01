@@ -209,7 +209,6 @@ const ARENA_DRAWER_W       := 440.0                   # Hull and item drawer
 const ARENA_POPUP_W        := 536.0                   # Load loadout window
 const ARENA_ROW_H          := 53.0                    # Drawer row without a picture
 const ARENA_SLOT_PX        := Vector2(72.0, 64.0)     # Module slot tile
-const ARENA_LOCKED_ALPHA   := 0.4                     # Hull that the arena does not allow
 const ARENA_SCRIM          := Color(0.0, 0.0, 0.0, 0.55)
 const ARENA_TEXT_LOADOUT_OF := "ARENA LOADOUT - %s"
 const ARENA_TEXT_SIZES     := "SIZES: %s"
