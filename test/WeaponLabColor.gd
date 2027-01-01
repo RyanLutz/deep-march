@@ -11,6 +11,7 @@ const STEP := 0.01
 const SLIDER_W := 150.0
 const VALUE_W := 76.0
 const BAR_H := 18.0
+const REOPEN_GUARD_MS := 100
 
 var color := Color.WHITE:
 	set(v):
@@ -19,6 +20,7 @@ var color := Color.WHITE:
 		queue_redraw()
 
 var _popup: PopupPanel
+var _hidden_ms := -1000   # when the popover last closed
 var _bar: Control
 var _sliders: Array[HSlider] = []
 
@@ -30,8 +32,12 @@ func _init() -> void:
 func _ready() -> void:
 	UITokens.style_button(self)
 	custom_minimum_size.y = UITokens.SPACE_XL
+	# A click on the swatch closes the open popover first, then arrives here: it must not open it again.
+	action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	pressed.connect(func() -> void:
 		var popup := get_popup()
+		if popup.visible or Time.get_ticks_msec() - _hidden_ms < REOPEN_GUARD_MS:
+			return
 		popup.popup(Rect2i(Vector2i(get_screen_position() + Vector2(size.x - popup.get_contents_minimum_size().x, size.y)), Vector2i.ZERO)))
 
 
@@ -59,6 +65,7 @@ func _build() -> void:
 	style.set_content_margin_all(UITokens.SPACE_MD)
 	_popup.add_theme_stylebox_override("panel", style)
 	add_child(_popup)
+	_popup.popup_hide.connect(func() -> void: _hidden_ms = Time.get_ticks_msec())
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", UITokens.SPACE_SM)
 	_popup.add_child(box)
