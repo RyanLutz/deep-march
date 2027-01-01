@@ -218,6 +218,7 @@ const ARENA_TEXT_MAIN_MENU := "MAIN MENU"
 const MENU_TITLE := "DEEP MARCH"
 const MENU_TEXT_GAME := "MAIN GAME"
 const MENU_TEXT_ARENA := "COMBAT ARENA"
+const MENU_TEXT_STUDIO := "DATA STUDIO"
 const MENU_TEXT_QUIT := "QUIT"
 const MENU_BUTTON_SIZE := Vector2(140, 22)
 const ARENA_TEXT_HULL_STATS := "Energy %s / s      Mass %s t"

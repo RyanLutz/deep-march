@@ -1,9 +1,10 @@
 extends Control
 
-## Start screen (system-arena.md, Main menu): the main game, the combat arena or quit.
+## Start screen (system-arena.md, Main menu): the main game, the combat arena, the data studio (debug builds) or quit.
 
 const MAIN := "res://Main.tscn"
 const ARENA := "res://test/Arena.tscn"
+const Studio := preload("res://ui/Studio.gd")
 
 
 func _ready() -> void:
@@ -31,6 +32,8 @@ func _ready() -> void:
 	box.add_child(title)
 	_button(box, UITokens.MENU_TEXT_GAME, get_tree().change_scene_to_file.bind(MAIN), true)
 	_button(box, UITokens.MENU_TEXT_ARENA, get_tree().change_scene_to_file.bind(ARENA))
+	if OS.is_debug_build():
+		_button(box, UITokens.MENU_TEXT_STUDIO, func() -> void: get_tree().root.add_child(Studio.new()))
 	_button(box, UITokens.MENU_TEXT_QUIT, get_tree().quit)
 
 

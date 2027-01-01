@@ -60,7 +60,8 @@ graphify update .
 - `test/ArenaLoadoutCheck.tscn` — headless check of the arena loadout screen flow (no spawn before the choice, refusals, save / load / delete); windowed with `-- --shots <dir>`
 - `test/ArenaModesCheck.tscn` — headless check of asteroid haul (bots tow and deliver), flagship, carrier war and the four arenas
 - `test/ArenaNetCheck.tscn` — two processes (`-- --host`, `-- --join 127.0.0.1`): join, team change, spawn, rematch, leave
-- `test/MainMenuCheck.tscn` — headless: menu, arena, menu, main game, menu, arena each start
+- `test/MainMenuCheck.tscn` — headless: each data studio tool, then menu, arena, menu, main game, menu, arena each start
+- **Data studio** (`docs/spec/system-studio/system-studio.md`): main menu, DATA STUDIO (debug builds) groups the weapon, effects and asteroid labs, the station builder and the ship viewer
 - `test/ArenaPrematchCheck.tscn` — headless (`--fixed-fps 60`): no ship in the pre-match countdown, all pilots spawn after it
 - `test/ArenaCheck.tscn` — headless (`--fixed-fps 60`) check of the arena loop: bot hulls armed, kills and credit, respawn, friendly fire, timer end, frozen ships, no score after end, rematch; wrap it in PhysicsMotionCheck for the physics-only rule
 - `test/PilotCheck.tscn` — headless (`--fixed-fps 60`): skill levels (ace hits more than rookie, all above zero), same seed same pilots, each command-loss response, hire / transfer refusals; `-- --measure` prints hit rate and time-to-kill per level (about 5 minutes)

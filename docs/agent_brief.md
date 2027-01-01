@@ -173,6 +173,7 @@ Update this table at the end of every session.
 | A1 | Combat arenas: death match and TDM with bots, respawn, timer, score screens, rematch (`system-arena.md` §14; `test/Arena.tscn`) | Implemented — ArenaCheck PASS, also under PhysicsMotionCheck; PhysicsOnlyCheck, UIStyleCheck PASS; windowed pictures checked. Not flown by a person yet |
 | A2 | Arena match setup, advanced options, presets (`system-arena.md` §14.4) | Implemented — ArenaSetupCheck PASS; windowed pictures checked. Not used by a person yet |
 | A3–A5 | Arena loadout screen, join, asteroid haul, flagship, carrier war, station ruins and hollow arenas (`system-arena.md`) | Implemented — ArenaLoadoutCheck, ArenaModesCheck, ArenaNetCheck PASS. Not played by a person yet |
+| Data studio (2027-01-01) | DATA STUDIO in the main menu (debug builds): weapon, effects and asteroid labs, station builder, ship viewer (`system-studio.md`) | Implemented — MainMenuCheck PASS; not used by a person yet |
 
 **Status values:** `Not started` / `In progress` / `Implemented` / `Tested ✓`
 
