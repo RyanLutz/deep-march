@@ -5088,3 +5088,29 @@ Spec updated: yes (`system-arena.md`, `core_spec.md` §7, `SIGNAL_CATALOG.md`).
 Built the match setup, advanced options and preset screens. Claude proposals: presets in
 `user://arena_presets.cfg`; `--autostart` skips setup; the human gets an allowed hull if the preset hull is not
 allowed. Spec updated: yes (`system-arena.md` §8, §14.4)
+
+## 2026-12-31 Arena phases A3 to A5, flagship, carrier war (user: "build anything that is left")
+Claude proposals, for user review: one `capital` objective for flagship and carrier war (values in the mode files);
+haul grants the tractor beam to all ships and a hit releases it; saved loadouts in a server file by pilot name;
+team buttons on the loadout screen instead of a join screen; the K key shows the score table. The spec was updated
+after the code, not before it. Spec updated: yes (`system-arena.md`, `system-loadout.md` §13)
+
+## 2026-12-31 — Arena loadout screen follows the Figma layout
+- `ArenaHangar` rebuilt to Figma frames 7, 7b, 13, 14 (weapons, ship, parts; drawer; load window). It is laid out in the frame's 1440x900 pixels and scaled into the window (`UITokens.ARENA_HANGAR_DESIGN`). The BACK button of the frame is left out: a pilot has no screen to go back to.
+- Spec updated: no (layout reference is unchanged).
+
+## 2026-12-31 — Ship preview: tint highlight and hardpoint markers
+- The part outline broke on hard edges and thin geometry. The preview now tints the highlighted part. Hardpoint markers open the weapon list. Used by the station and arena loadout screens.
+- Spec updated: yes (system-loadout.md §9).
+
+## 2026-12-31 — Arena pre-match countdown
+- 30 s (`ArenaConfig.prematch_s`) to choose a loadout before ships come in.
+- Spec updated: yes (system-arena.md).
+
+## 2027-01-01 — Main menu
+- The game starts at a menu: main game, combat arena, quit. Command-line arguments skip it. Arena setup and score screens return to it.
+- Spec updated: yes (system-arena.md).
+
+## 2027-01-01 — Arena team colours
+- Team factions set `overrides_class_colors`, so team colours replace ship class colours. Blue: aluminium and cobalt blue. Red: steel grey and bright red.
+- Spec updated: yes (system-arena.md).

@@ -20,8 +20,9 @@ const ANSWER := &"request_answer_interaction"
 ## Boarding (system-crew_and_boarding.md §4): request_board [ship_id, sailors, marines: int], request_board_recall [ship_id: int].
 const BOARD: Array[StringName] = [&"request_board", &"request_board_recall"]
 ## Arena match requests (system-arena.md §8): the match of the peer's instance decides.
-const MATCH: Array[StringName] = [&"request_match_spawn", &"request_match_rematch", &"request_match_start",
-	&"request_match_setup", &"request_match_preset_save", &"request_match_preset_delete"]
+const MATCH: Array[StringName] = [&"request_match_spawn", &"request_match_team", &"request_match_rematch", &"request_match_start",
+	&"request_match_setup", &"request_match_preset_save", &"request_match_preset_delete",
+	&"request_match_loadout_save", &"request_match_loadout_delete"]
 ## Economy requests (system-economy.md §9.1): the sender must be docked at the named station.
 const ECONOMY: Array[StringName] = [&"request_market", &"request_trade", &"request_repair", &"request_repair_quote",
 	&"request_outfit_buy", &"request_outfit_sell", &"request_item_move", &"request_fit", &"request_contract",

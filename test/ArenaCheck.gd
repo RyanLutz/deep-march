@@ -17,6 +17,8 @@ func _ready() -> void:
 	cfg.players_total = 6
 	cfg.friendly_fire = false
 	cfg.autostart = true
+	cfg.prematch_s = 0.0
+	cfg.auto_spawn = true
 	_world = ArenaWorld.new()
 	_world.config = cfg
 	add_child(_world)
@@ -80,6 +82,10 @@ func _watch_hits() -> void:
 
 
 func _run() -> void:
+	var team: FactionData = _world.config.team_factions[1]
+	var paint := FactionMaterial.build(team.id, {"primary": "#000000"}, 1.0)
+	_check(paint.get_shader_parameter("color_primary") == Color.html(team.color_scheme["primary"]),
+			"team colours replace the class colours")
 	# ── team death match ──
 	_check(await _wait(_all_in_space, 5.0), "TDM starts with 8 ships")
 	var m := _match()
@@ -102,11 +108,11 @@ func _run() -> void:
 	_check(await _wait(func() -> bool: return m.pilots[0]["ship_id"] == 0, 1.0), "human destroyed")
 	_check(m.pilots[0]["deaths"] == 1 and m.pilots[enemy_i]["kills"] >= kills + 1
 			and m.pilots[0]["killer"] == m.pilots[enemy_i]["name"], "death credited to the enemy")
-	GameEventBus.request_match_spawn.emit()
+	GameEventBus.request_match_spawn.emit({})
 	_check(m.pilots[0]["ship_id"] == 0, "spawn refused during countdown")
 	await _wait(func() -> bool: return false, 4.0)
 	_check(m.pilots[0]["ship_id"] == 0, "human does not spawn by itself")
-	GameEventBus.request_match_spawn.emit()
+	GameEventBus.request_match_spawn.emit({})
 	_check(await _wait(func() -> bool: return _ship(0) != null, 2.0), "human respawns on request")
 	_check(await _wait(func() -> bool: return PlayerState.get_active_ship() == _ship(0), 1.0), "human controls the new ship")
 
@@ -141,7 +147,7 @@ func _run() -> void:
 	await _wait(func() -> bool: return false, 0.5)
 	_check([_sum("kills"), _sum("deaths")] == score, "no score after the end")
 	var dead := m.pilots.filter(func(p: Dictionary) -> bool: return p["ship_id"] == 0).size()
-	GameEventBus.request_match_spawn.emit()
+	GameEventBus.request_match_spawn.emit({})
 	_check(m.pilots.filter(func(p: Dictionary) -> bool: return p["ship_id"] == 0).size() == dead, "no spawn after the end")
 
 	# ── rematch as death match in the belt ──

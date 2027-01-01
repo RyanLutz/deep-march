@@ -9,3 +9,12 @@ extends Resource
 @export var team_a_spawns := PackedVector3Array()
 @export var team_b_spawns := PackedVector3Array()
 @export var free_spawns := PackedVector3Array()
+## Objective points {id, position, radius}.
+@export var points: Array[Dictionary] = []
+
+
+func point(id: StringName) -> Dictionary:
+	for p in points:
+		if StringName(p["id"]) == id:
+			return p
+	return {}

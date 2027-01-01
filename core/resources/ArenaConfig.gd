@@ -6,6 +6,8 @@ extends Resource
 @export var arena: String = "open_space"
 @export var mode: String = "team_death_match"
 @export var duration_s: float = 600.0
+## Countdown before a match, for the loadout choice; 0 = none.
+@export var prematch_s: float = 30.0
 @export var respawn_s: float = 5.0
 @export var players_per_team: int = 8
 ## Pilots in a mode without teams.
@@ -16,8 +18,8 @@ extends Resource
 ## Bot hulls. allowed_factions empty = all.
 @export var allowed_sizes: Array[StringName] = [&"S2"]
 @export var allowed_factions: Array[StringName] = []
-@export var human_ship: String = "axum-fighter-1"
-@export var human_variant: String = "axum_fighter_patrol"
+@export var human_ship: String = "civic_shuttle"
+@export var human_variant: String = ""
 @export_range(0, 1) var human_team: int = 0
 @export var bot_doctrine: StringName = &"arena_bot"
 @export var bot_ai_profile: String = "arena_bot"
@@ -27,7 +29,12 @@ extends Resource
 @export var free_faction: FactionData
 ## false: the arena opens on the setup screen.
 @export var autostart: bool = false
+@export var auto_spawn: bool = false   # true: a player spawns at once with the last loadout (tests, --autostart)
+## Mode option values that differ from the mode default.
+@export var mode_options: Dictionary = {}
+var last_choices: Dictionary = {}      # peer -> loadout choice, kept over a rematch
 @export var preset_file: String = "user://arena_presets.cfg"
+@export var loadout_file: String = "user://arena_loadouts.cfg"   # saved loadouts, by pilot name
 @export_group("Limits")
 @export var duration_step_s: float = 60.0
 @export var min_duration_s: float = 60.0
@@ -43,12 +50,16 @@ extends Resource
 ## Command line after "--" (system-arena.md §14.5).
 func apply_args(a: PackedStringArray) -> void:
 	autostart = autostart or "--autostart" in a
+	auto_spawn = auto_spawn or "--autostart" in a
+	if "--autostart" in a:
+		prematch_s = 0.0
 	for i in a.size() - 1:
 		var v := a[i + 1]
 		match a[i]:
 			"--arena": arena = v
 			"--mode": mode = v
 			"--duration": duration_s = float(v)
+			"--prematch": prematch_s = maxf(float(v), 0.0)
 			"--respawn": respawn_s = float(v)
 			"--per-team": players_per_team = clampi(int(v), 1, max_per_team)
 			"--players": players_total = clampi(int(v), 2, max_per_team * 2)
@@ -58,7 +69,7 @@ func apply_args(a: PackedStringArray) -> void:
 
 ## The fields of a match setup and of a preset (system-arena.md §4).
 const SETUP: Array[String] = ["arena", "mode", "duration_s", "respawn_s", "players_per_team", "players_total",
-	"bot_skill", "friendly_fire", "allowed_sizes", "allowed_factions"]
+	"bot_skill", "friendly_fire", "allowed_sizes", "allowed_factions", "mode_options"]
 
 
 func to_setup() -> Dictionary:

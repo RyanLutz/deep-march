@@ -163,9 +163,8 @@ func _process(delta: float) -> void:
 		_update_coords()
 		_poll_ship_state()
 	elif _player_ship != null:
-		# Ship was freed without a player_ship_changed event (e.g. destroyed)
-		_player_ship = null
-		_hardpoints.clear()
+		# Ship was freed without a player_ship_changed event
+		_on_player_ship_changed(null)
 	_update_warp_panel()
 
 	_perf.end("UI.pilot_hud_update")
@@ -442,6 +441,12 @@ func _on_player_ship_changed(ship: Node) -> void:
 
 	if _player_ship == null:
 		_vessel_name_label.text = "---"
+		_shield_bar.set_ratio(0.0)
+		_hull_bar.set_ratio(0.0)
+		_hull_bar.mark_critical(false)
+		_power_bar.set_ratio(0.0)
+		_speed_label.text = "0 m/s"
+		_coord_label.text = "---"
 		for slot in _weapon_slots:
 			slot.queue_free()
 		_weapon_slots.clear()

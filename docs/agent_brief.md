@@ -172,6 +172,7 @@ Update this table at the end of every session.
 | Crew and boarding (B1-B4) | Crew per ship from size table + part stats (`data/boarding_config.tres`), crew factor (reload, disruption recovery), derelict at 0 crew, hire / dismiss at a habitat (CREW tab), boarding over a grapple (BoardingService), winner choices through the `boarding` interaction, capture in place, AI boarding (`OrderBoard`, `ConditionBoarding`, Rust board phase), BoardingPanel, `board` key (B) | Implemented 2026-12-28 — test/BoardingCheck.tscn PASS; crew not saved yet; numbers are placeholders, not flown by a person |
 | A1 | Combat arenas: death match and TDM with bots, respawn, timer, score screens, rematch (`system-arena.md` §14; `test/Arena.tscn`) | Implemented — ArenaCheck PASS, also under PhysicsMotionCheck; PhysicsOnlyCheck, UIStyleCheck PASS; windowed pictures checked. Not flown by a person yet |
 | A2 | Arena match setup, advanced options, presets (`system-arena.md` §14.4) | Implemented — ArenaSetupCheck PASS; windowed pictures checked. Not used by a person yet |
+| A3–A5 | Arena loadout screen, join, asteroid haul, flagship, carrier war, station ruins and hollow arenas (`system-arena.md`) | Implemented — ArenaLoadoutCheck, ArenaModesCheck, ArenaNetCheck PASS. Not played by a person yet |
 
 **Status values:** `Not started` / `In progress` / `Implemented` / `Tested ✓`
 

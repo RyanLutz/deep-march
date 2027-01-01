@@ -134,9 +134,9 @@ func _destroy() -> void:
 						+ linear_velocity * 0.3
 		debris.velocity.y = 0.0
 		debris.lifetime = _debris_lifetime
-		debris.global_position = global_position
-		# Add as sibling (under the location instance)
+		# Add as sibling (under the location instance); a global position needs the node in the tree
 		get_parent().add_child(debris)
+		debris.global_position = global_position
 
 	if _event_bus:
 		# Dedicated VFX request — EffectsService spawns the tier-matched explosion

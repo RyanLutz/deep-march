@@ -367,6 +367,8 @@ Everything in the sites build uses placeholder shapes. Each needs art, built in 
 [ ] [Ryan] Review `spec/system-arena/system-arena.md` and the Figma screens (page Loadout)
 [x] [Claude] Build phase A1: death match and team death match with bots (`system-arena.md` §13, §14)
 [x] [Claude] Build phase A2: setup, advanced options and presets
+[x] [Claude] Build A3 to A5: loadout screen, join, asteroid haul, flagship, carrier war, last two arenas
+[ ] [Claude] Bots: avoid the hollow asteroid shell; board a flagship
 [ ] [Ryan] Play `test/Arena.tscn` and confirm the proposals in `system-arena.md` §14
 [ ] [Claude] A2: match setup screen (frame 8) and admin advanced options (frame 8b)
 [ ] [Claude] A3: loadout screen and saved loadouts; A4: join by a second player, score table on K

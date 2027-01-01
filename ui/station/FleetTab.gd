@@ -54,6 +54,7 @@ func _ready() -> void:
 	_preview = ShipPreview.new()
 	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_preview.part_clicked.connect(func(position: String) -> void: _open_pick("part:" + position))
+	_preview.hardpoint_clicked.connect(func(hp_id: String) -> void: _open_pick("weapon:" + hp_id))
 	columns.add_child(_preview)
 	var right := _scroll(columns)
 	right.size_flags_horizontal = Control.SIZE_FILL
@@ -146,6 +147,7 @@ func _rebuild() -> void:
 	var loadout: Dictionary = ship["loadout"]
 	_head.text = def.display_name.to_upper() + "  ·  " + \
 			Fit.energy_text(_factory.stats_of(ship["class_id"], ship["variant_id"], loadout))
+	_preview.selected_hardpoint = _pick.get_slice(":", 1).get_slice("/", 0) if _pick.begins_with("w") else ""
 	_preview.show_ship(ship["class_id"], ship["variant_id"], ship["faction"], loadout)
 	_build_weapons(def, loadout)
 	_clear(_side)

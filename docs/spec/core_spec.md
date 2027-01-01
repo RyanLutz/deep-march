@@ -217,7 +217,8 @@ This is the one canonical table. Use exactly these strings. New systems must add
 | AI state machine updates | `AIController.state_updates` |
 | Active AI ships (count) | `AIController.active_count` |
 | Group path planning + avoidance checks (F4) | `AIPilot.path_plan` |
-| One commander think (per group, about 1 per second) | `AI.commander` |
+| One commander think (per group, about 1 per second) | `Match.update` | One tick of an arena match (`system-arena.md` §8) |
+| `AI.commander` |
 | Raid director planning pass | `AI.director` |
 | Jamming pass (every 0.25 s per instance, system-jamming.md §7) | `Sensors.jamming` |
 | Ship thruster allocation | `Physics.thruster_allocation` |

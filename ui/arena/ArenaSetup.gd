@@ -42,6 +42,7 @@ func _build() -> void:
 	else:
 		_button(head, "ADVANCED", func() -> void: _show_advanced(true))
 		_button(head, "START MATCH", func() -> void: GameEventBus.request_match_start.emit(_setup), true)
+		_button(head, UITokens.ARENA_TEXT_MAIN_MENU, Session.to_menu).disabled = false
 
 	var bar := _box(page, false, UITokens.SPACE_MD)
 	_label(bar, "PRESET", UITokens.SIZE_LABEL, UITokens.TEXT_MUTED)
@@ -100,6 +101,11 @@ func _build() -> void:
 			return ContentRegistry.pilot_skills[a].rank < ContentRegistry.pilot_skills[b].rank)
 		_choice(players, "BOT SKILL", "bot_skill", skills.map(func(id: String) -> Array: return [id, id.to_upper()]))
 	_label(players, "Bots fill all empty player slots.", UITokens.SIZE_DATA_SMALL, UITokens.TEXT_MUTED)
+
+	if _advanced and not mode.options.is_empty():
+		var rules := _column(columns, "MODE RULES", width)
+		for option: Dictionary in mode.options:
+			_option(rules, option)
 
 	if _advanced:
 		var ships := _column(columns, "SHIPS ALLOWED", width)
@@ -182,6 +188,23 @@ func _stepper(parent: Node, title: String, key: String, step: float, text: Calla
 	value.custom_minimum_size.x = UITokens.ARENA_VALUE_W
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_button(row, "+", change.bind(step))
+
+
+## One value of the MODE RULES column.
+func _option(parent: Node, option: Dictionary) -> void:
+	_label(parent, option["label"], UITokens.SIZE_LABEL)
+	var row := _box(parent, false, UITokens.SPACE_SM)
+	var values: Dictionary = _setup.get("mode_options", {})
+	var now := float(values.get(option["key"], option["default"]))
+	var change := func(by: float) -> void:
+		var next := values.duplicate()
+		next[option["key"]] = clampf(now + by, option["min"], option["max"])
+		_put("mode_options", next)
+	_button(row, "-", change.bind(-float(option["step"])))
+	var value := _label(row, str(now).trim_suffix(".0"), UITokens.SIZE_DATA)
+	value.custom_minimum_size.x = UITokens.ARENA_VALUE_W
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_button(row, "+", change.bind(float(option["step"])))
 
 
 func _toggle(parent: Node, title: String, text: String, on: bool, action: Callable) -> void:

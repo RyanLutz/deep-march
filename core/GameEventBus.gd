@@ -149,9 +149,13 @@ signal peer_left(peer_id: int)                                                  
 # ─── Server-only (P5) ──────────────────────────────────────────────────────────
 # ─── Arena match (system-arena.md §8) ───
 signal match_state_changed(info: Dictionary)                                       # [mirror] MatchService: state, time_left, mode, winner, admin
+signal match_loadouts_changed(info: Dictionary)                                   # [I+M] see LocationEventBus
 signal match_score_changed(rows: Array)                                            # [mirror] rows: name, team, peer, kills, deaths, score
 signal match_respawn_started(peer_id: int, delay_sec: float, killer: String)       # [mirror] a player pilot died
-signal request_match_spawn()                                                       # [G→I] ArenaUI → RequestRouter
+signal request_match_team(team: int)                                               # [G→I] ArenaHangar
+signal request_match_spawn(choice: Dictionary)                                     # [G→I] ArenaHangar; {} = last choice
+signal request_match_loadout_save(loadout_name: String, choice: Dictionary)        # [G→I]
+signal request_match_loadout_delete(loadout_name: String)                          # [G→I]
 signal request_match_rematch()                                                     # [G→I] ArenaUI → RequestRouter
 signal request_match_start(setup: Dictionary)                                      # [G→I] ArenaSetup → RequestRouter
 signal request_match_setup()                                                       # [G→I] ArenaUI → RequestRouter

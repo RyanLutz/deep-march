@@ -7,16 +7,14 @@ extends Control
 var _info: Dictionary = {}
 var _rows: Array = []
 var _time_left := 0.0
-var _wait := 0.0                # seconds until SPAWN is on; < 0 = alive
-var _ship_name := ""
+var _alive := false
+var _death_left := 0.0      # seconds until the loadout screen after a death
+var _death_title := ""
+var _death_wait := 0.0      # respawn time that is left when the screen opens
 
 var _hud: PanelContainer
 var _hud_text: Label
-var _respawn: CenterContainer
-var _killer: Label
-var _countdown: Label
-var _loadout: Label
-var _spawn_button: Button
+var _hangar: ArenaHangar
 var _score: PanelContainer
 var _score_box: VBoxContainer
 var _rematch: Button
@@ -27,7 +25,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_hud()
-	_build_respawn()
+	_hangar = ArenaHangar.new()
+	_hangar.visible = false
+	add_child(_hangar)
 	_score = PanelContainer.new()
 	_score.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var sb := UITokens.panel_style()
@@ -45,44 +45,73 @@ func _ready() -> void:
 
 	GameEventBus.match_state_changed.connect(_on_state)
 	GameEventBus.match_score_changed.connect(_on_score)
+	GameEventBus.match_loadouts_changed.connect(func(info: Dictionary) -> void:
+		if info["peer"] == Session.local_peer:
+			_hangar.set_info(info)
+			if not _alive and _death_left <= 0.0 and not _hangar.visible and _info.get("state", "") in ["prematch", "active"]:
+				_open_hangar())
 	GameEventBus.match_respawn_started.connect(_on_respawn_started)
 	GameEventBus.player_ship_changed.connect(func(ship: Node) -> void:
 		if ship != null:
-			_wait = -1.0
-			_ship_name = (ship as Ship).display_name
-			_respawn.visible = false)
+			_alive = true
+			_death_left = 0.0
+			_hangar.visible = false)
 
 
 func _process(delta: float) -> void:
 	if _info.is_empty():
 		return
-	if _info["state"] == "active":
+	if _info["state"] in ["prematch", "active"]:
 		_time_left = maxf(_time_left - delta, 0.0)
+	if _info["state"] == "active":
 		_update_hud()
-	if _respawn.visible:
-		_wait = maxf(_wait - delta, 0.0)
-		_countdown.text = UITokens.ARENA_TEXT_RESPAWN_IN % ceili(_wait)
-		_countdown.visible = _wait > 0.0
-		_spawn_button.disabled = _wait > 0.0
+	if _death_left > 0.0:
+		_death_left -= delta
+		if _death_left <= 0.0:
+			_hangar.open(_death_title, _death_wait)
+
+
+## Held K shows the score table during a match.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key.keycode != KEY_K or key.echo or _info.get("state", "") != "active":
+		return
+	_score.visible = key.pressed
+	if key.pressed:
+		_build_score()
+
+
+func _open_hangar() -> void:
+	if _info["state"] == "prematch":
+		_hangar.open("", _time_left, UITokens.ARENA_TEXT_STARTS_IN)
+	else:
+		_hangar.open("", 0.0)
 
 
 func _on_state(info: Dictionary) -> void:
+	var was: String = _info.get("state", "")
 	_info = info
 	_time_left = info["time_left"]
+	if info["state"] != "active":
+		_death_left = 0.0
 	var over: bool = info["state"] == "score"
 	var setup: bool = info["state"] == "setup"
 	_setup.visible = setup
 	if setup:
 		_hud.visible = false
 		_score.visible = false
-		_respawn.visible = false
+		_hangar.visible = false
+		_alive = false
 		_rows = []
 		_setup.open(info)
 		return
-	_hud.visible = not over
+	if was == "prematch" and info["state"] == "active" and _hangar.visible:   # spawn with the ship on the screen
+		GameEventBus.request_match_spawn.emit(_hangar.choice())
+	_hud.visible = info["state"] == "active"
 	_score.visible = over
 	if over:
-		_respawn.visible = false
+		_hangar.visible = false
+		_alive = false
 		_build_score()
 
 
@@ -98,10 +127,10 @@ func _on_respawn_started(peer_id: int, delay_sec: float, killer: String) -> void
 	if peer_id != Session.local_peer:
 		return
 	PlayerState.request_mode("pilot")
-	_wait = delay_sec
-	_killer.text = UITokens.ARENA_TEXT_DESTROYED if killer == "" else UITokens.ARENA_TEXT_DESTROYED_BY % killer.to_upper()
-	_loadout.text = UITokens.ARENA_TEXT_LOADOUT % _ship_name.to_upper()
-	_respawn.visible = true
+	_alive = false
+	_death_title = UITokens.ARENA_TEXT_DESTROYED if killer == "" else UITokens.ARENA_TEXT_DESTROYED_BY % killer.to_upper()
+	_death_left = UITokens.ARENA_DEATH_DELAY_SEC
+	_death_wait = maxf(delay_sec - _death_left, 0.0)
 
 
 # ─── Build ───────────────────────────────────────────────────────────────────
@@ -138,27 +167,6 @@ func _update_hud() -> void:
 		_hud_text.text = UITokens.ARENA_TEXT_HUD_FREE % [mine, _clock(_time_left), best]
 
 
-func _build_respawn() -> void:
-	_respawn = CenterContainer.new()
-	_respawn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_respawn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_respawn.visible = false
-	add_child(_respawn)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size.x = UITokens.ARENA_PANEL_W
-	var sb := UITokens.panel_style(true)
-	sb.set_content_margin_all(UITokens.SPACE_XL)
-	panel.add_theme_stylebox_override("panel", sb)
-	_respawn.add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", UITokens.SPACE_LG)
-	panel.add_child(box)
-	_killer = _label(box, "", UITokens.SIZE_TITLE, UITokens.TEXT_PRIMARY)
-	_countdown = _label(box, "", UITokens.SIZE_DATA, UITokens.TEXT_SECONDARY)
-	_loadout = _label(box, "", UITokens.SIZE_DATA_SMALL, UITokens.TEXT_MUTED)
-	_spawn_button = _button(box, UITokens.ARENA_TEXT_SPAWN, func() -> void: GameEventBus.request_match_spawn.emit())
-
-
 ## Frames 9 (two teams) and 15 (no teams).
 func _build_score() -> void:
 	for c in _score_box.get_children():
@@ -172,15 +180,18 @@ func _build_score() -> void:
 	_label(head, UITokens.ARENA_TEXT_PLACE % [String(_info["arena"]).to_upper(), _clock(_info["duration"])],
 			UITokens.SIZE_DATA, UITokens.TEXT_MUTED)
 	var admin: bool = int(_info["admin"]) == Session.local_peer
-	_rematch = _button(head, UITokens.ARENA_TEXT_REMATCH, func() -> void: GameEventBus.request_match_rematch.emit())
-	_rematch.disabled = not admin
-	_button(head, UITokens.ARENA_TEXT_TO_SETUP, func() -> void: GameEventBus.request_match_setup.emit()).disabled = not admin
+	if _info["state"] == "score":
+		_rematch = _button(head, UITokens.ARENA_TEXT_REMATCH, func() -> void: GameEventBus.request_match_rematch.emit())
+		_rematch.disabled = not admin
+		_button(head, UITokens.ARENA_TEXT_TO_SETUP, func() -> void: GameEventBus.request_match_setup.emit()).disabled = not admin
+		_button(head, UITokens.ARENA_TEXT_MAIN_MENU, Session.to_menu)
 
 	var winner := String(_info["winner"]).to_upper()
-	_label(_score_box, UITokens.ARENA_TEXT_DRAW if winner == "" else
+	if _info["state"] == "score":
+		_label(_score_box, UITokens.ARENA_TEXT_DRAW if winner == "" else
 			(UITokens.ARENA_TEXT_TEAM_WINS if teams > 0 else UITokens.ARENA_TEXT_WINS) % winner,
 			UITokens.SIZE_DISPLAY, UITokens.TEXT_PRIMARY).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if not admin:
+	if not admin and _info["state"] == "score":
 		_label(_score_box, UITokens.ARENA_TEXT_NOT_ADMIN, UITokens.SIZE_DATA_SMALL,
 				UITokens.TEXT_MUTED).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GameModeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GameModeDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Asteroid Haul"
+teams = 2
+objective = &"haul"
+options = Array[Dictionary]([{"key": "asteroids", "label": "ASTEROIDS", "default": 12, "min": 2, "max": 40, "step": 2}, {"key": "small", "label": "POINTS SMALL", "default": 1, "min": 1, "max": 20, "step": 1}, {"key": "medium", "label": "POINTS MEDIUM", "default": 3, "min": 1, "max": 20, "step": 1}, {"key": "large", "label": "POINTS LARGE", "default": 6, "min": 1, "max": 20, "step": 1}, {"key": "field_radius", "label": "FIELD RADIUS M", "default": 500, "min": 100, "max": 1500, "step": 100}, {"key": "hit_breaks_beam", "label": "HIT BREAKS BEAM (0/1)", "default": 1, "min": 0, "max": 1, "step": 1}])
+required_points = Array[StringName]([&"goal_blue", &"goal_red"])

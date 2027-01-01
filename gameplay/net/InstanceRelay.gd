@@ -19,7 +19,7 @@ const MIRRORED: Array[StringName] = [
 	&"tether_attached", &"tether_ended", &"tether_tension", &"tether_hook", &"system_state_changed", &"hollow_gate_changed",
 	&"ship_jam_level_changed", &"jammer_switched", &"interaction_offered", &"interaction_resolved",
 	&"command_ship_spotted", &"target_selected", &"crew_changed", &"boarding_started", &"boarding_round", &"boarding_ended", &"ship_captured",
-	&"match_state_changed", &"match_score_changed", &"match_respawn_started",
+	&"match_state_changed", &"match_loadouts_changed", &"match_score_changed", &"match_respawn_started",
 ]
 ## Sent only to the owner of the ship in the first argument.
 const OWNER_ONLY: Array[StringName] = [&"loadout_changed", &"location_boundary_warning",

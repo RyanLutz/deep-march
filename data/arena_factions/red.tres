@@ -6,7 +6,7 @@
 
 [sub_resource type="Resource" id="surface_primary"]
 script = ExtResource("2")
-roughness = 0.3
+roughness = 0.35
 metallic = 0.85
 clearcoat = 0.0
 clearcoat_roughness = 0.3
@@ -26,11 +26,12 @@ rim_tint = 0.5
 script = ExtResource("1")
 id = "arena_red"
 name = "Red"
-color_scheme = {"primary": "#d04a3a", "secondary": "#6e201c"}
+color_scheme = {"primary": "#6f7680", "secondary": "#e0201c"}
 primary_surface = SubResource("surface_primary")
 secondary_surface = SubResource("surface_secondary")
-glow_color = Color(1, 0.82, 0.48, 1)
-glow_strength = 2.5
-engine_color = Color(0.48, 0.72, 1, 1)
+glow_color = Color(1, 0.86, 0.42, 1)
+glow_strength = 1.2
+engine_color = Color(1, 0.22, 0.14, 1)
+overrides_class_colors = true
 default_stance = "neutral"
 stances = {"arena_blue": "hostile"}

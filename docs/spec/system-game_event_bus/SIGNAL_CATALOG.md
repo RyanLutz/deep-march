@@ -306,11 +306,15 @@ Integer entity IDs (`owner_id`, `ship_id`, `target_id`, `asteroid_id`, `station_
 signal match_state_changed(info: Dictionary)                                 # [I+M] MatchService: state, time_left, duration, mode, arena, teams, team_names, winner, admin
 signal match_score_changed(rows: Array)                                      # [I+M] rows: name, team, peer, kills, deaths, score
 signal match_respawn_started(peer_id: int, delay_sec: float, killer: String) # [I+M] a player pilot died; the UI takes its own peer
-signal request_match_spawn()                                                 # [G] ArenaUI → RequestRouter
+signal request_match_spawn(choice: Dictionary)                                                 # [G] ArenaUI → RequestRouter
 signal request_match_rematch()                                               # [G] ArenaUI → RequestRouter
 signal match_request(peer_id: int, what: StringName, args: Array)            # [I] RequestRouter → MatchService
 signal match_restart_requested(next: ArenaConfig)                            # [I] MatchService → ArenaWorld
 signal request_match_start(setup: Dictionary)                                # [G] ArenaSetup → RequestRouter
+signal request_match_team(team: int)                                        # [G] ArenaHangar → RequestRouter
+signal match_loadouts_changed(info: Dictionary)                              # [I+M] MatchService → ArenaHangar
+signal request_match_loadout_save(loadout_name: String, choice: Dictionary)  # [G] ArenaHangar → RequestRouter
+signal request_match_loadout_delete(loadout_name: String)                    # [G] ArenaHangar → RequestRouter
 signal request_match_setup()                                                 # [G] ArenaUI → RequestRouter
 signal request_match_preset_save(preset_name: String, setup: Dictionary)     # [G] ArenaSetup → RequestRouter
 signal request_match_preset_delete(preset_name: String)                      # [G] ArenaSetup → RequestRouter

@@ -89,6 +89,7 @@ signal boarding_ended(ship: Node, target: Node, result: StringName)             
 signal request_boarding_outcome(ship_id: int, action: StringName)                 # [I] OutcomeBoarding (InteractionService) → BoardingService
 signal ship_captured(ship: Node, by: Node, faction: String, owner_peer: int)      # [I+M] BoardingService → Commander, Ship replicas
 signal match_state_changed(info: Dictionary)                                     # [I+M] MatchService (system-arena.md §8)
+signal match_loadouts_changed(info: Dictionary)   # [I+M] MatchService: {peer, saved: {name: choice}, choice, dropped, reason}
 signal match_score_changed(rows: Array)                                          # [I+M]
 signal match_respawn_started(peer_id: int, delay_sec: float, killer: String)     # [I+M]
 signal match_request(peer_id: int, what: StringName, args: Array)                             # [I] RequestRouter → MatchService

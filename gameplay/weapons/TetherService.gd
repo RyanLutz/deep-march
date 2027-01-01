@@ -68,6 +68,11 @@ static func _mount(t: Tether) -> String:
 	return TRACTOR if t.cable == null else (t.hp.hardpoint_id if is_instance_valid(t.hp) else "")
 
 
+## True when a beam or cable of `ship` holds `body`.
+func holds(ship: Ship, body: PhysicsBody3D) -> bool:
+	return _tethers.values().any(func(t: Tether) -> bool: return t.owner == ship and t.body == body)
+
+
 # ─── Attach ──────────────────────────────────────────────────────────────────
 
 func _on_request_tether(owner_id: int, hp_id: String, projectile_id: String, origin: Vector3, velocity: Vector3) -> void:

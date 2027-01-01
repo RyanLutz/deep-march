@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GameModeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/GameModeDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Carrier War"
+teams = 2
+objective = &"capital"
+options = Array[Dictionary]([{"key": "destroy_points", "label": "POINTS TO DESTROY", "default": 20, "min": 0, "max": 100, "step": 1}, {"key": "capture_points", "label": "POINTS TO CAPTURE", "default": 20, "min": 0, "max": 100, "step": 1}, {"key": "capital_respawn_sec", "label": "CAPITAL RETURNS S", "default": 30, "min": 5, "max": 120, "step": 5}, {"key": "loss_ends_respawn", "label": "LOSS ENDS RESPAWN (0/1)", "default": 1, "min": 0, "max": 1, "step": 1}, {"key": "spawn_at_capital", "label": "SPAWN AT CAPITAL (0/1)", "default": 1, "min": 0, "max": 1, "step": 1}, {"key": "spawn_radius", "label": "SPAWN RADIUS M", "default": 300, "min": 150, "max": 800, "step": 50}, {"key": "repair_hp_per_sec", "label": "REPAIR HP PER S", "default": 15, "min": 0, "max": 100, "step": 5}, {"key": "repair_radius", "label": "REPAIR RADIUS M", "default": 400, "min": 100, "max": 1000, "step": 50}, {"key": "capital_distance", "label": "CAPITAL DISTANCE", "default": 1.3, "min": 1.0, "max": 2.0, "step": 0.1}])
+capital_ship = "civic_sovereign"

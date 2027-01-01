@@ -58,6 +58,11 @@ graphify update .
 - `test/BehaviorLiveTest.tscn` — windowed: `-- --start test_hub [--shots <dir>]`; a Corsair group demands cargo (message), then a Maelstrom group jams the player (pilot and Tactical pictures)
 - `test/Arena.tscn` — playable arena match with bots (`system-arena.md` §14): death match and team death match, arenas `open_space` / `asteroid_belt`; `-- --arena <id> --mode <id> --duration <s> --respawn <s> --per-team <n> --players <n> --ff on|off --skill <level>`
 - `test/ArenaSetupCheck.tscn` — headless check of the arena setup screen flow (refusals, presets, start, back to setup); windowed with `-- --shots <dir>` for pictures
+- `test/ArenaLoadoutCheck.tscn` — headless check of the arena loadout screen flow (no spawn before the choice, refusals, save / load / delete); windowed with `-- --shots <dir>`
+- `test/ArenaModesCheck.tscn` — headless check of asteroid haul (bots tow and deliver), flagship, carrier war and the four arenas
+- `test/ArenaNetCheck.tscn` — two processes (`-- --host`, `-- --join 127.0.0.1`): join, team change, spawn, rematch, leave
+- `test/MainMenuCheck.tscn` — headless: menu, arena, menu, main game, menu, arena each start
+- `test/ArenaPrematchCheck.tscn` — headless (`--fixed-fps 60`): no ship in the pre-match countdown, all pilots spawn after it
 - `test/ArenaCheck.tscn` — headless (`--fixed-fps 60`) check of the arena loop: bot hulls armed, kills and credit, respawn, friendly fire, timer end, frozen ships, no score after end, rematch; wrap it in PhysicsMotionCheck for the physics-only rule
 - `test/PilotCheck.tscn` — headless (`--fixed-fps 60`): skill levels (ace hits more than rookie, all above zero), same seed same pilots, each command-loss response, hire / transfer refusals; `-- --measure` prints hit rate and time-to-kill per level (about 5 minutes)
 - `test/BoardingCheck.tscn` — headless check of crew and boarding (crew limits from size and part stats, derelict and crew factor, record, hire / dismiss at a habitat with refusals, board refusals, fight win / repelled / recall / cut, take cargo / crew / capture / leave, player ship lost when captured, Rust AI boarding)

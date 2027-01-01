@@ -9,6 +9,8 @@ class_name FactionData
 @export var color_scheme: Dictionary = {}
 @export var primary_surface: ShipSurface
 @export var secondary_surface: ShipSurface
+## True: these colours also replace the colour scheme of a ship class (arena teams).
+@export var overrides_class_colors: bool = false
 ## R+G vertex code.
 @export var glow_color: Color = Color(1.0, 1.0, 1.0)
 @export_range(0.0, 16.0) var glow_strength: float = 2.0

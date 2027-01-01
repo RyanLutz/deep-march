@@ -155,6 +155,10 @@ Three columns: weapons on the left, preview in the centre, parts on the right.
 
 The list for a module, part or weapon swap shows owned items (storage and hold) first, then items for sale that can be bought and fitted in one step, with the stat changes.
 
+Preview highlight and hardpoints (user, 2026-12-31), for every use of the preview:
+- The highlighted part gets a translucent accent tint. It replaces the outline on parts, which broke on hard edges and thin geometry.
+- Each hardpoint of the fitted parts shows a dim marker in the warning colour with a short line in the direction that it points. Hover or selection makes it bright. A click opens the weapon list of that hardpoint.
+
 Built 2026-12-24 (L3):
 - The `outfitting` service tab of a module window is the FLEET tab.
 - The docked info carries `ships` (`ship_id`, `class_id`, `variant_id`, `faction`, `controlled`, resolved `loadout`) and `storage`. The server sends it again after each outfitting request.
@@ -208,10 +212,10 @@ Ship loadouts, station storage and hold inventories: register row in `system-sav
 - Items in a destroyed ship are lost, the same as cargo (proposed by Claude, `system-economy.md` A5).
 - What happens to stored items when a station is destroyed.
 
-## 13. Saved loadouts (user, 2026-12-31; not built)
+## 13. Saved loadouts (user, 2026-12-31; built for the arena)
 
 A player saves the loadout on the screen with a name, loads it and deletes it. A saved loadout is
-`{name, class_id, loadout}`, with `loadout` as in §5. The server owns the list (`PlayerRecord`). Loading applies
+`{name, class_id, loadout}`, with `loadout` as in §5. The server owns the list, by pilot name (`user://arena_loadouts.cfg`). Loading applies
 each item through `Fit.check`; an item that does not fit any more is left empty and reported. The load list shows
 a picture of each ship (`ShipPreview.gd`). First use: the arena (`system-arena/system-arena.md`), where items are
 free. A station use can come later and then loads only owned items **(proposal)**.

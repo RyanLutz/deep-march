@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="LocationDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/resources/LocationDefinition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"test_hub/arena_station_ruins"
+system_id = &"test_hub"
+kind = &"deep_space"
+display_name = "Station Ruins"
+system_position = Vector3(-90000, 0, -90000)
+radius = 8000.0
+sites = Array[Dictionary]([{
+"heading_deg": 0.0,
+"owner": &"",
+"params": {},
+"position": Vector3(0, 0, 0),
+"site_id": &"graveyard"
+}, {
+"heading_deg": 0.0,
+"owner": &"",
+"params": {},
+"position": Vector3(0, 0, 600),
+"site_id": &"debris_field"
+}, {
+"heading_deg": 0.0,
+"owner": &"",
+"params": {},
+"position": Vector3(0, 0, -600),
+"site_id": &"debris_field"
+}, {
+"heading_deg": 0.0,
+"owner": &"",
+"params": {},
+"position": Vector3(500, 0, 200),
+"site_id": &"derelict_ship"
+}, {
+"heading_deg": 0.0,
+"owner": &"",
+"params": {},
+"position": Vector3(-500, 0, -200),
+"site_id": &"derelict_ship"
+}])

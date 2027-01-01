@@ -1,6 +1,6 @@
 # Arena and matches
 
-*Tier 2 - System Spec. Status: written 2026-12-31, phase A1 built (§14), not reviewed. Items marked **(proposal)** are
+*Tier 2 - System Spec. Status: written 2026-12-31, phases A1 to A5, flagship and carrier war built (§13), not reviewed. Items marked **(proposal)** are
 Claude's and the user can change them. Idea: `docs/ideas/combat-arenas.md`.*
 
 ## 1. Purpose
@@ -67,9 +67,10 @@ level, friendly fire, allowed sizes, allowed factions, mode option values. A sav
 
 Defaults **(proposal)**, in `data/arena_config.tres`: 600 s, 5 s respawn, 8 per team, at most 16 per team.
 
-A1 builds: `data/arena_config.tres` is the one preset (command line overrides, §14.5); a mode has `display_name`,
-`teams` and `objective` (`kills` only). `options`, `required_points`, `points` and `score_columns` are added with
-the first mode that needs them (A2, A5). Objective scripts are added with the second objective kind.
+`data/arena_config.tres` is the default setup (command line overrides, §14.5). `options` are
+`{key, label, default, min, max, step}`; the values that differ are in `mode_options`. A setup is refused when the
+arena lacks a required point. Objective scripts: `kills` (base class `ArenaObjective`), `haul`, `capital`.
+`score_columns` is not built: every mode has one SCORE column.
 
 ## 5. Match flow **(proposal)**
 
@@ -88,6 +89,7 @@ the first mode that needs them (A2, A5). Objective scripts are added with the se
 ## 6. Teams, bots, spawns
 
 - A team is a faction. `arena_blue` and `arena_red` are data factions that are hostile to each other.
+- Team colours replace the colours of the ship class (`FactionData.overrides_class_colors`), also in the loadout preview (user, 2026-12-31).
 - A mode with `teams = 0` creates one in-memory faction per pilot, hostile to all **(proposal)**. No change to
   hostility code.
 - Friend or foe on screen comes from the faction relation to the viewer's ship. The `enemies` and
@@ -124,10 +126,12 @@ signals on `GameEventBus`. Each new signal goes into `SIGNAL_CATALOG.md` when it
 | `match_score_changed` | Rows: pilot, team, bot, kills, deaths, mode columns, score |
 | `match_respawn_started` | Peer of the dead pilot, delay in seconds, name of the killer |
 
-A1 requests: `request_match_spawn` (no loadout argument until A3) and `request_match_rematch`.
-`request_match_start` and `request_match_team` come with A2 and A4.
+`request_match_team(team)` works during the match for a player with no ship. `request_match_spawn(choice)` takes
+`{class_id, variant, loadout}` (`{}` = the last choice). `request_match_loadout_save(name, choice)` and
+`_delete(name)` manage saved loadouts. `match_loadouts_changed` carries `{peer, saved, choice, team, dropped,
+reason}`. `request_match_rematch`, `request_match_setup` and the preset requests are for the admin.
 
-`MatchService` wraps its tick in `PerformanceMonitor` metric `Match.update` (add to `core_spec.md` §7 when built).
+`MatchService` wraps its tick in `PerformanceMonitor` metric `Match.update`.
 
 ## 9. Modes
 
@@ -146,8 +150,24 @@ Points `goal_blue`, `goal_red`. An asteroid inside a goal scores for that goal's
 appears in the field. An asteroid that breaks by weapon fire scores nothing and is replaced **(proposal)**.
 The score goes to the team of the goal, and the pilot column "Hauled" goes to the last tether holder of that team.
 
-**Later modes, not specified yet:** flagship (boarding captures the team's large ship), carrier war (repair and
-refit at the carrier; its loss ends respawns), domination, capture the flag, sabotage.
+**Flagship and carrier war (proposal)** use one objective, `capital`. Each team has one capital ship, flown by a
+bot, behind its spawn points. Every second bot of a team attacks the enemy capital. Options:
+
+| Option | Flagship (`draugr_jarl`) | Carrier war (`civic_sovereign`) |
+|---|---|---|
+| Points to destroy / capture | 10 / 30 | 20 / 20 |
+| Loss ends the respawns of the team | No: the capital returns after 30 s | Yes |
+| Spawn at the capital | No | Yes |
+| Repair near the capital | No | 15 HP/s in 400 m |
+
+A match also ends when a team has no ship in space and cannot respawn. Carrier docking and refit at the carrier
+are not used: a player changes loadout at respawn.
+
+**Asteroid haul as built (proposal).** Every ship gets the tractor beam (stats of the `tractor_beam` module).
+Every second bot of a team hauls; the others fight. An enemy hit on a ship releases its beam
+(`hit_breaks_beam`): the beam has no cable that a laser can cut.
+
+**Not built:** domination, capture the flag, sabotage.
 
 ## 10. UI
 
@@ -170,8 +190,10 @@ The tool runs from its own scene (`test/Arena.tscn`) **(proposal)**; the main ga
 
 ## 11. Open
 
-- Layout of the four arenas (size, spawn points, objective points).
-- Bot behavior for flagship and carrier war.
+- Layout of the four arenas is a first draft. Bots have no avoidance for the hollow asteroid shell, so its spawns
+  are on one side of the rock. Haul is not set up for that arena.
+- Bots do not board a flagship. Only a player can capture it.
+- The tractor beam turns the ship that holds it, so `PhysicsMotionCheck` reports spin over its bound in haul.
 - Does the arena ship in the released game?
 
 ## 12. Saved state
@@ -187,6 +209,17 @@ Saved loadouts and arena presets: register rows in `system-saving.md` §3.
 | A3 | Loadout screen with free items, saved loadouts | Headless: refusals, save and load; pictures |
 | A4 | Join, respawn, HUD, score screens | `HostedSessionTest` style 2-player run |
 | A5 | Asteroid haul with bot hauling behavior | Headless: tow, deliver, cut, steal |
+
+### Main menu (user, 2027-01-01)
+- The game starts at `ui/MainMenu.tscn`: MAIN GAME, COMBAT ARENA, QUIT (Figma frame 17).
+- Command-line arguments after `--` skip the menu and start the main scene.
+- Arena match setup and score screens have MAIN MENU. It ends the session.
+
+### Pre-match countdown (user, 2026-12-31)
+- A match starts in the state `prematch` for `ArenaConfig.prematch_s` (30 s). No ship is in space.
+- Each player has the loadout screen with the countdown. SPAWN is off. A player can change the team.
+- At the end of the countdown the state is `active`: the objective begins, bots spawn, and each open loadout screen sends its choice.
+- `--autostart` sets the countdown to 0. `--prematch <s>` sets it.
 
 ## 14. The match loop (A1)
 
@@ -207,8 +240,8 @@ boundary; a ship destroyed by its own weapon.
 | Beams and tethers | They end with the ship | Same |
 | Capture by boarding | The captor gets the kill. The captured ship is removed | Same. The player ship dies through the boarding death path |
 | Camera and HUD | - | The camera stays at the death position. The game goes to Pilot mode. The HUD ship name and weapon slots clear (the bars keep their last values). The respawn screen opens |
-| Respawn | After `respawn_s` (5 s), by itself | SPAWN is off for `respawn_s`, then the player presses it. No automatic spawn |
-| Loadout | The same hull and default loadout for the whole match (drawn at match start) | The preset `human_ship` with its default loadout. The loadout editor (A3) replaces this |
+| Respawn | After `respawn_s` (5 s), by itself | The loadout screen opens 5 s after the death (`UITokens.ARENA_DEATH_DELAY_SEC`, user 2026-12-31). SPAWN is off until `respawn_s` after the death, then the player presses it |
+| Loadout | The same hull and default loadout for the whole match (drawn at match start) | The loadout screen; the last choice stays over a rematch |
 | Commander group | One group per bot life. The group frees itself. The new ship gets a new group. The pilot name and skill stay | - |
 | Targets held on the dead ship | Other groups drop the contact at their next think. An attack order on it ends | Same |
 | Death in the last seconds | A death before the timer is 0 counts in full. A pending respawn ends with the match | Same |
@@ -234,12 +267,14 @@ farthest from any ship. The ship faces the arena centre. This is initial placeme
 | Dead player at the end | The respawn screen closes. The score screen opens. The pending respawn ends |
 | Rematch | The admin only. The server frees the arena instance and builds a new one: scores, ships, asteroids, shots and tethers start again. The same preset applies. Hulls and spawn points are drawn again. All pilots spawn at once |
 | Arena setup | The admin only. A button on the score screen opens the setup screen with the last setup |
-| Join during the score screen (A4, not built) | The player sees the score screen and takes a bot's place at the rematch |
-| Leave during the score screen (A4, not built) | The row stays on the screen. A bot takes the place at the rematch. If the admin leaves, the next player that joined is admin |
+| Join during the score screen | The player sees the score screen and takes a bot's place at the rematch |
+| Leave during the score screen | The row stays on the screen. A bot takes the place at the rematch. If the admin leaves, the next player that joined is admin |
 
 ### 14.4 Match states
 
-`SETUP -> ACTIVE -> SCORE -> (rematch: ACTIVE | arena setup: SETUP)`. `LOADOUT` comes with A3.
+`SETUP -> ACTIVE -> SCORE -> (rematch: ACTIVE | arena setup: SETUP)`. There is no separate `LOADOUT` state: the
+timer runs, and each player is on the loadout screen until SPAWN. With `--autostart` players spawn at once.
+A join and a leave are as in §5; a player takes a bot of the team with the fewest players.
 
 - The arena opens in `SETUP`: the instance is built, no ship exists. `--autostart` skips it.
 - Start, rematch and arena setup each build a fresh instance. Only the admin can send them.
@@ -254,4 +289,4 @@ farthest from any ship. The ship faces the arena centre. This is initial placeme
 `Godot --path . res://test/Arena.tscn -- [--arena <id>] [--mode <id>] [--duration <s>] [--respawn <s>]
 [--per-team <n>] [--players <n>] [--ff on|off] [--skill <level>] [--autostart]`
 
-Arenas built: `open_space`, `asteroid_belt`. `station_ruins` and `hollow_asteroid` are not built.
+Arenas: `open_space`, `asteroid_belt`, `station_ruins`, `hollow_asteroid`.

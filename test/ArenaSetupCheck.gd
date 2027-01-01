@@ -11,6 +11,7 @@ var _info: Dictionary = {}
 func _ready() -> void:
 	Session.discovery.set_process(false)
 	var cfg := (load(ArenaWorld.CONFIG) as ArenaConfig).duplicate() as ArenaConfig
+	cfg.prematch_s = 0.0
 	cfg.preset_file = "user://arena_presets_check.cfg"
 	DirAccess.remove_absolute(cfg.preset_file)
 	GameEventBus.match_state_changed.connect(func(i: Dictionary) -> void: _info = i)
@@ -73,6 +74,7 @@ func _run(ui: ArenaUI) -> void:
 	var m := _world.match_service
 	_check(m.pilots.size() == 4 and m.mode.teams == 0 and not m.cfg.friendly_fire and m.time_left > 50.0,
 			"the setup is used")
+	GameEventBus.request_match_spawn.emit({})
 	_check(await _wait(func() -> bool: return PlayerState.get_active_ship() != null, 3.0), "human has a ship")
 	GameEventBus.request_match_setup.emit()
 	_check(_state() == "active", "no setup during a match")

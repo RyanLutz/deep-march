@@ -22,8 +22,6 @@ func _ready() -> void:
 	_factory = ShipFactory.new()
 	_factory.name = "ShipFactory"
 	add_child(_factory)
-	if Session.is_client():
-		return
 	if config == null:
 		config = (load(CONFIG) as ArenaConfig).duplicate()
 		config.apply_args(OS.get_cmdline_user_args())
@@ -35,6 +33,18 @@ func _ready() -> void:
 		ContentRegistry.locations[String(a.location.id)] = a.location
 	for f: FactionData in config.team_factions + [config.free_faction]:
 		ContentRegistry.register_faction(f)
+	if Session.is_client():   # the server sends client_enter and the spawns; a client needs the content only
+		for i in config.max_per_team * 2:
+			var free := config.free_faction.duplicate() as FactionData
+			free.id = "%s_%d" % [config.free_faction.id, i]
+			ContentRegistry.register_faction(free)
+		return
+	GameEventBus.peer_joined.connect(func(peer: int) -> void:
+		if match_service != null and match_service.is_inside_tree():
+			match_service.join(peer))
+	GameEventBus.peer_left.connect(func(peer: int) -> void:
+		if match_service != null and match_service.is_inside_tree():
+			match_service.leave(peer))
 	_start_match.call_deferred()
 
 
@@ -65,10 +75,11 @@ func _start_match() -> void:
 	match_service.factory = _factory
 	inst.add_child.call_deferred(match_service)   # after the deferred bus and services
 	var rec := Session.local_record()
-	if old != null or (rec != null and not config.autostart):   # the setup screen has no ship to show the world
+	if old != null or (rec != null and not config.auto_spawn):   # no ship yet to show the world
 		_show(inst)
-		if rec != null:
-			Session.place_local.call_deferred(inst.bus)   # after the instance has its children
+	for peer: int in Session.records:   # after the instance has its children
+		if Session.is_peer_connected(peer) and (old != null or peer != Session.local_peer or not config.auto_spawn):
+			Session.place.call_deferred(peer, inst.bus)
 	if old != null:
 		old.viewport.queue_free()   # after _show: the root must not point at a freed world
 	print("[Arena] %s, %s" % [arena.display_name, match_service.mode.display_name])

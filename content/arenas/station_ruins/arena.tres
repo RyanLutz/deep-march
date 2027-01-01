@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ArenaDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/resources/ArenaDefinition.gd" id="1"]
+[ext_resource type="Resource" path="res://content/arenas/station_ruins/location.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Station Ruins"
+location = ExtResource("2")
+team_a_spawns = PackedVector3Array(-1500, 0, -500, -1500, 0, 0, -1500, 0, 500)
+team_b_spawns = PackedVector3Array(1500, 0, -500, 1500, 0, 0, 1500, 0, 500)
+free_spawns = PackedVector3Array(1500, 0, 0, 1061, 0, 1061, 0, 0, 1500, -1061, 0, 1061, -1500, 0, 0, -1061, 0, -1061, 0, 0, -1500, 1061, 0, -1061)
+points = Array[Dictionary]([{"id": &"goal_blue", "position": Vector3(-1200, 0, 0), "radius": 250.0}, {"id": &"goal_red", "position": Vector3(1200, 0, 0), "radius": 250.0}])

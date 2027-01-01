@@ -161,7 +161,8 @@ func on_peer_moved(rec: PlayerRecord) -> void:
 		if not Session.is_local(rec.peer_id):
 			for kind: StringName in [&"ship", &"asteroid", &"missile"]:
 				for e in rec.bus.registry.query(kind):
-					_send_spawn(rec, e, kind)
+					if e.is_inside_tree():   # one not yet in: its ship_spawned sends it
+						_send_spawn(rec, e, kind)
 	for f in rec.bus.registry.query(&"asteroid_field"):   # repopulation count and destroyed rocks (asteroid fields)
 		_send_event(rec, &"field_changed", (f as AsteroidField).state())
 	for st in rec.bus.registry.query(&"station"):   # hollow asteroid gates that are not shut

@@ -203,6 +203,17 @@ func leave(reason: String = "") -> void:
 	if mode == Mode.OFFLINE:
 		return
 	print("[Session] Session ended: %s" % reason)
+	_reset(reason)
+	get_tree().reload_current_scene.call_deferred()
+
+
+## Back to the main menu: drop the session or the local game, so the next scene starts fresh.
+func to_menu() -> void:
+	_reset("")
+	get_tree().change_scene_to_file.call_deferred("res://ui/MainMenu.tscn")
+
+
+func _reset(reason: String) -> void:
 	mode = Mode.OFFLINE
 	multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -212,7 +223,6 @@ func leave(reason: String = "") -> void:
 	_add_record(local_peer)
 	client_snapshots.reset()
 	GameEventBus.session_ended.emit(reason)
-	get_tree().reload_current_scene.call_deferred()
 
 
 func _on_peer_connected(peer_id: int) -> void:
@@ -512,6 +522,12 @@ func _on_bus_ready(bus: Node) -> void:
 ## The arena scene puts the local player in an instance before they have a ship (setup screen).
 func place_local(bus: LocationEventBus) -> void:
 	_place(local_record(), bus)
+
+
+## The same for any player of an arena (join and rematch).
+func place(peer_id: int, bus: LocationEventBus) -> void:
+	if records.has(peer_id):
+		_place(records[peer_id], bus)
 
 
 func _place(rec: PlayerRecord, bus: LocationEventBus) -> void:
