@@ -3,6 +3,7 @@ extends RefCounted
 ## The content files of the weapon lab and the effects lab: new, copied, deleted and edited items, who uses them, and files that
 ## something else changed (system-weapon_lab.md §13, system-effects_lab.md §6). The registry changes at once, the files at save().
 
+const TEST_WEAPON := "lab_test"   # the lab's own weapon, with no file (system-weapon_lab.md §9)
 const COMPOSITE := "composite"
 const WEAPON := "weapon"
 const PROJECTILE := "projectile"
@@ -149,14 +150,19 @@ func unsaved() -> bool:
 	return not dirty.is_empty() or KINDS.keys().any(func(kind: String) -> bool: return not _new[kind].is_empty() or not _deleted[kind].is_empty())
 
 
-## Writes all edits, or only the item `only`. A file in `conflicts` stays as it is, and its edit stays here.
-func save(only: Resource = null) -> void:
+## True when Save has something to do for this item.
+func waits(r: Resource) -> bool:
+	return dirty.has(r) or KINDS.keys().any(func(kind: String) -> bool: return r in _new[kind].values())
+
+
+## Writes all edits, or only the item `only` (and the deletes of the kind `deletes`). A file in `conflicts` stays as it is, and its edit stays here.
+func save(only: Resource = null, deletes := "") -> void:
 	look(true)
 	var done: Array = []   # paths
 	for kind: String in KINDS:
 		for id: String in _deleted[kind].keys():
 			var path := path_of(id, kind)
-			if only != null or conflicts.has(path):
+			if (only != null and deletes != kind) or conflicts.has(path):
 				continue
 			if not _new[kind].has(id):   # made again: the file is written over
 				var dir := ProjectSettings.globalize_path(path.get_base_dir())
@@ -212,6 +218,21 @@ func reset() -> Array:
 func _restore(kind: String, id: String) -> void:
 	_deleted[kind][id].take_over_path(path_of(id, kind))
 	registry(kind)[id] = _deleted[kind][id]
+
+
+## One item back to its file, and the deletes of its kind back. An item with no file goes away.
+func reset_one(r: Resource, kind: String) -> void:
+	for id: String in _deleted[kind]:
+		_new[kind].erase(id)   # made again
+		_restore(kind, id)
+	_deleted[kind].clear()
+	for id: String in _new[kind].keys():
+		if _new[kind][id] == r:
+			_new[kind].erase(id)
+			registry(kind).erase(id)
+			dirty.erase(r)
+	revert(r)
+	ContentRegistry._mounts.clear()
 
 
 ## One item back to its file.
@@ -444,7 +465,7 @@ func _item_users(id: String, kind: String) -> PackedStringArray:
 static func takers(projectile: String) -> PackedStringArray:
 	var found: Array = []
 	for w: WeaponDefinition in ContentRegistry.weapons.values():
-		if w.accepts(projectile):
+		if w.id != TEST_WEAPON and w.accepts(projectile):
 			found.append([w.test_data, w.default_projectile != projectile, w.id])
 	found.sort()
 	return PackedStringArray(found.map(func(f: Array) -> String: return f[2]))

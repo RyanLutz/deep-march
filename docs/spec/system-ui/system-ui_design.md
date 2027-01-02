@@ -106,9 +106,9 @@ Values live only in `ui/UITokens.gd` and the Figma variables. This table gives t
 | `text/muted` | `TEXT_MUTED` | Section headers, field labels, hints, disabled text |
 | `border/default` | `BORDER` | Panel borders, dividers, thin world-overlay lines |
 | `fill/subtle` | `FILL_SUBTLE` | Bar tracks, inactive cells, text fields |
-| `surface/default` | `SURFACE` | Panel and button background |
-| `surface/raised` | `SURFACE_RAISED` | Menus, tips, hover, active slots |
-| `surface/opaque` | `SURFACE_OPAQUE` | Full-screen windows (map window, system-galaxy_map.md §4.1): nothing of the game or HUD shows through |
+| `surface/default/background` | `SURFACE` | Panel and button background |
+| `surface/raised/background` | `SURFACE_RAISED` | Menus, tips, hover, active slots |
+| `surface/opaque/background` | `SURFACE_OPAQUE` | Full-screen windows (map window, system-galaxy_map.md §4.1): nothing of the game or HUD shows through |
 | `accent/default`, `dim`, `faint` (mode Pilot) | `ACCENT`, `ACCENT_DIM`, `ACCENT_FAINT` | Own / selected / active: text and marks, borders, fills |
 | the same (mode Tactical) | `TAC_ACCENT`, `TAC_ACCENT_DIM`, `TAC_ACCENT_FAINT` | The same, for Tactical mode and fleet orders |
 | `status/success` | `STATUS_SUCCESS` | Healthy state (hull) |
@@ -118,6 +118,10 @@ Values live only in `ui/UITokens.gd` and the Figma variables. This table gives t
 
 There is one amber (`STATUS_WARNING`) and one red (`STATUS_DANGER`). Radar, warp, map, galaxy,
 dock and builder drawings use these tokens; they have no colors of their own.
+
+Figma variable layers (user 2027-01-01): `Primitives` holds the raw colors and numbers and is hidden
+from the pickers. The names above and the component sets `action/<variant>/<part>/<state>` and
+`surface/<level>/<part>` point to it. `UITokens.gd` does not have these layers.
 
 ### Typography
 
@@ -152,6 +156,12 @@ Label Strong) and `apply_font_data()` (Data, Data Small).
 
 Text fields (`style_field`) and popup menus (`style_menu`) are shared styles too. Module
 components (Figma pages per module) are described in the sections of this spec.
+
+**Expandable, deletable entry** (user 2027-01-01): a data entry that opens and can be removed (a
+trigger, a result, and entries like them) has its delete in the header: a tertiary icon button with
+`delete`, before the open arrow. It has no REMOVE button in its body. Icons are Material Symbols
+Sharp (`assets/icons/material/`). Content that expands uses `expand_more` when closed and
+`expand_less` when open, each as a tertiary icon button. Figma: `Fold Section` with `Show action`. Built in the weapon lab (2027-01-01).
 
 ### Rules for new UI
 

@@ -7,7 +7,6 @@ signal changed(id: String, made: Resource)
 
 const Panel_ := preload("res://test/WeaponLabPanel.gd")
 const Files := preload("res://test/WeaponLabFiles.gd")
-const FIELD_W := 160.0
 
 var _ui: Panel_
 var _files: Files
@@ -27,11 +26,7 @@ func setup(ui: Panel_, files: Files, kind: String, id: String) -> void:
 func _build() -> void:
 	for c in get_children():
 		c.free()
-	_ui.text(self, "selected: " + _id, UITokens.TEXT_MUTED).clip_text = true
-	var width := _ui.field_w
-	_ui.field_w = FIELD_W
 	_ui.value(self, "new id", "", func(_text: String) -> void: pass)
-	_ui.field_w = width
 	var field: LineEdit = get_child(-1).get_child(-1)
 	field.name = "NewId"
 	var h := HBoxContainer.new()
@@ -47,7 +42,7 @@ func _build() -> void:
 			if note.text == "":
 				changed.emit(id, _files.make(_kind, id, Files.registry(_kind)[_id], caption == "DUPLICATE")), true) \
 				.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ui.button(self, "DELETE", _ask, true)
+	UITokens.style_danger(_ui.button(self, "DELETE", _ask, true))
 
 
 ## The warning with the users; only its second button deletes.
@@ -59,6 +54,8 @@ func _ask() -> void:
 			else "%s is used by %d: %s. They do not change, and lose it." % [_id, users.size(), ", ".join(users)])
 	_ui.text(self, "Save moves the folder to the trash.", UITokens.TEXT_MUTED)
 	_ui.button(self, "KEEP", _build, true)
-	_ui.button(self, "DELETE " + _id, func() -> void:
+	var sure := _ui.button(self, "DELETE " + _id, func() -> void:
 		_files.delete(_id, _kind)
-		changed.emit(_id, null), true).clip_text = true
+		changed.emit(_id, null), true)
+	sure.clip_text = true
+	UITokens.style_danger(sure)

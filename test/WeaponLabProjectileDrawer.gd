@@ -5,6 +5,8 @@ extends "res://test/WeaponLabDrawer.gd"
 const FILTERS: Array[String] = ["movement", "ammo_type", "tier"]
 
 var _filters: Dictionary = {}   # property -> its button
+## id -> true when the loaded weapon takes it.
+var allowed: Callable
 
 
 func _hint() -> String:
@@ -27,8 +29,8 @@ func _rows(needle: String) -> Array:
 	var out: Array = []
 	for id: String in ContentRegistry.projectiles:
 		var p := ContentRegistry.get_projectile(id)
-		if FILTERS.all(func(f: String) -> bool: return _filters[f].get_selected_metadata() in [ALL, str(p.get(f))]) \
+		if allowed.call(id) and FILTERS.all(func(f: String) -> bool: return _filters[f].get_selected_metadata() in [ALL, str(p.get(f))]) \
 				and (needle == "" or (id + " " + p.display_name).to_lower().contains(needle)):
-			out.append([id, "%s  %s  T%d" % [id, p.movement, p.tier]])
+			out.append([id, id, "T%d" % p.tier, String(p.movement)])
 	out.sort()
 	return out

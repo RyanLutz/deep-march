@@ -15,9 +15,6 @@ const MAIN: Array[StringName] = [&"core_color", &"rim_color", &"color", &"length
 		&"speed_max", &"strength"]
 const NONE := "none"
 const DEFAULT := "default"
-const TAG_W := 72.0
-const ROW_FIELD_W := 104.0   # a value with its source on the right
-const SLOT_FIELD_W := 160.0
 
 var _ui: Panel_
 var _projectile: ProjectileDefinition
@@ -83,17 +80,24 @@ func _slot_fields(box: VBoxContainer, place: Dictionary) -> void:
 	var first := DEFAULT if place.field == "effect" else NONE
 	var slot := _slot_of(place)
 	var id := slot.id if slot != null else ""
-	var pick := _ui.button(_ui.row(box, "effect"), (id if id != "" else first) + "  >", func() -> void:
+	var line := _ui.row(box, "effect")
+	var pick := _ui.button(line, (id if id != "" else first) + "  >", func() -> void:
 		pick_composite.emit(place.title, id, first, func(chosen: String) -> void:
 			_own_slot(place).id = chosen
 			_ui.edited.emit(_projectile)
 			build.call_deferred()))
-	pick.custom_minimum_size.x = SLOT_FIELD_W
+	pick.custom_minimum_size.x = _ui.field_w
 	pick.clip_text = true
 	pick.tooltip_text = id
 	UITokens.apply_font_data(pick, UITokens.SIZE_DATA)
+	var suffix := HBoxContainer.new()
+	suffix.custom_minimum_size.x = Panel_.SUFFIX_W
+	line.add_child(suffix)
+	# Off: no options. A beam is still drawn with no composite, so it keeps them.
+	if _effect_of(place) == "" and place.field != "beam":
+		return
 	if ContentRegistry.effect_composites.has(_effect_of(place)):
-		_ui.button(box, "OPEN IN EFFECTS LAB", func() -> void: open_effect.emit(_effect_of(place)))
+		_ui.icon_button(suffix, UITokens.ICON_OPEN, "OPEN IN EFFECTS LAB", func() -> void: open_effect.emit(_effect_of(place)))
 	var effect := ContentRegistry.get_composite(_effect_of(place))
 	if effect != null and not effect.layers.any(func(l: CompositeLayerResource) -> bool: return _shows(effect, l, place)):
 		var kind := _drawn_kind(place)
@@ -194,20 +198,19 @@ func _row(box: VBoxContainer, title: String, v: Variant, now: Callable, apply: C
 	var vector := v is Vector3 and own != ""   # three fields: on a line below the title
 	if vector:
 		line = _ui.row(box, "")
-	var width := _ui.field_w
-	if own != "":
-		_ui.field_w = ROW_FIELD_W
 	var set_value := _ui.value_in(line, v, func(n: Variant) -> void:
 		apply.call(n)
 		after.call(), info)
-	_ui.field_w = width
 	var field: Control = line.get_child(-1)
 	var tag: Button = null
 	if own != "":
 		tag = _ui.button(line, "", func() -> void:
 			reset.call()
 			after.call())
-		tag.custom_minimum_size.x = TAG_W if not vector else 0.0
+		tag.custom_minimum_size.x = Panel_.SUFFIX_W
+		tag.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tag.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		tag.add_theme_constant_override("icon_max_width", UITokens.ICON_PX)
 		UITokens.apply_font_data(tag, UITokens.SIZE_DATA_SMALL)
 		for state: String in ["normal", "disabled"]:
 			tag.add_theme_stylebox_override(state, StyleBoxEmpty.new())
@@ -217,7 +220,8 @@ func _row(box: VBoxContainer, title: String, v: Variant, now: Callable, apply: C
 		if tag == null:
 			return
 		var mine: bool = at[1] == own
-		tag.text = "%s ×" % at[1] if mine else String(at[1])
+		tag.text = String(at[1])
+		tag.icon = UITokens.ICON_RESET if mine else null
 		tag.disabled = not mine
 		tag.tooltip_text = "remove this override" if mine else ""
 		var locked: bool = at[1] == "projectile" and not mine

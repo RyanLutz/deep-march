@@ -34,6 +34,40 @@ static func make(picture: Control, title: String, detail: String, right: Array[C
 	return card
 
 
+## A clickable list row without a box: title with a tag beside it, a detail line below.
+static func list_item(title: String, tag: String, detail: String, selected: bool) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	UITokens.style_list_item(b, selected)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, UITokens.SPACE_SM)
+	b.add_child(pad)
+	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var text := VBoxContainer.new()
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.add_theme_constant_override("separation", 0)
+	pad.add_child(text)
+	var head := HBoxContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", UITokens.SPACE_SM)
+	text.add_child(head)
+	var name_label := Label.new()
+	name_label.text = title
+	name_label.add_theme_color_override("font_color", UITokens.ACCENT if selected else UITokens.TEXT_PRIMARY)
+	UITokens.apply_font_label_weight(name_label, UITokens.SIZE_LABEL, UITokens.WEIGHT_STRONG)
+	head.add_child(name_label)
+	if tag != "":
+		head.add_child(data_label(tag, UITokens.TEXT_MUTED))
+	if detail != "":
+		text.add_child(data_label(detail, UITokens.TEXT_SECONDARY))
+	# A button does not take its size from its children.
+	pad.minimum_size_changed.connect(func() -> void: b.custom_minimum_size.y = pad.get_combined_minimum_size().y)
+	b.custom_minimum_size.y = pad.get_combined_minimum_size().y
+	return b
+
+
 ## A small muted header over a value, right-aligned.
 static func stat(header: String, value: String, colour: Color) -> VBoxContainer:
 	var box := VBoxContainer.new()

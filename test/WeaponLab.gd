@@ -18,7 +18,8 @@ const Effects := preload("res://test/WeaponLabEffects.gd")
 const Projectile := preload("res://test/WeaponLabProjectile.gd")
 const SPACE_ENVIRONMENT := "res://data/space_environment.tres"   # of Main.tscn: the same glow as the game
 const CONFIG_PATH := "res://data/weapon_lab.tres"
-const PANEL_W := 340.0
+const BEAM_MODES: Array[String] = ["pulse", "held"]
+const PANEL_W := 380.0
 const DRAWER_W := 320.0
 const LEFT_W := 236.0
 const LEFT_FIELD_W := 92.0
@@ -38,7 +39,6 @@ const COLUMNS: Array[String] = ["weapon", "projectile", "modules", "supply", "ta
 var _cfg: WeaponLabConfig
 var _weapon := "autocannon-small"
 var _projectile := ""           # loaded in the weapon
-var _editing := ""              # projectile in the tabs when the loaded weapon does not take it, else ""
 var _modules: Dictionary = {}   # "<hardpoint>/<slot>" -> module id
 var _rig: Rig
 var _camera: Camera3D
@@ -50,6 +50,7 @@ var _panel: Panel_
 var _shape: Projectile          # slots and triggers, in the Projectiles tab
 var _boxes: Dictionary = {}     # tab -> its contents
 var _heads: Dictionary = {}     # tab -> its button
+var _picks: VBoxContainer        # left panel: what the lab fires
 var _frame: PanelContainer
 var _drawer: Drawer
 var _composites: CompositeDrawer
@@ -72,6 +73,7 @@ func _ready() -> void:
 		_auto_run(out, _arg(args, "--only", ""))
 		return
 	_files.watch()
+	_add_test_weapon()
 	_build_scene()
 	await _rebuild()
 	var clock := Timer.new()
@@ -84,6 +86,29 @@ func _ready() -> void:
 	var shots := _arg(args, "--shots", "")
 	if shots != "":
 		_save_shots(shots)
+
+
+## The lab's own weapon (system-weapon_lab.md §9): in the registry while the lab runs, with no file.
+func _add_test_weapon() -> void:
+	var ids: Array = ContentRegistry.weapons.keys()
+	ids.sort()
+	var from := ContentRegistry.get_weapon(ids.filter(func(id: String) -> bool:
+			return Files.weapon_errors(ContentRegistry.get_weapon(id)).is_empty())[0])
+	var w := WeaponDefinition.new()
+	for f: String in Files.WEAPON_BASE:
+		w.set(f, from.get(f))
+	w.id = Files.TEST_WEAPON
+	w.display_name = "Test weapon"
+	w.fire_mode = "automatic"
+	w.fire_rate = 1.0
+	w.ammo_type = "*"
+	w.test_data = true
+	ContentRegistry.weapons[w.id] = w
+
+
+func _exit_tree() -> void:
+	ContentRegistry.weapons.erase(Files.TEST_WEAPON)   # the game does not know it
+	ContentRegistry._mounts.clear()
 
 
 static func _arg(args: PackedStringArray, key: String, fallback: String) -> String:
@@ -210,18 +235,14 @@ func _build_scene() -> void:
 	column.add_theme_constant_override("separation", UITokens.SPACE_SM)
 	_frame.add_child(column)
 	_panel = Panel_.new()
-	var row := HBoxContainer.new()
-	column.add_child(row)
-	_panel.button(row, "SAVE", _save)
-	_panel.button(row, "RESET", _reset)
-	_panel.button(row, "EFFECTS LAB  >", _open_effects_lab.bind(""))
-	_conflicts = VBoxContainer.new()
-	column.add_child(_conflicts)
 	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 0)
 	column.add_child(tabs)
 	for tab in TABS:
 		_heads[tab] = _panel.button(tabs, tab.to_upper(), _show_tab.bind(tab))
 		_heads[tab].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_conflicts = VBoxContainer.new()
+	column.add_child(_conflicts)
 	column.add_child(_scrolled(_panel))
 	_panel.edited.connect(_apply_edits)
 	_panel.shape_changed.connect(func() -> void: _refresh_panel.call_deferred())
@@ -230,9 +251,12 @@ func _build_scene() -> void:
 	_projectiles = ProjectileDrawer.new()
 	_projectiles.picked.connect(_load_projectile)
 	_composites = CompositeDrawer.new()
+	_projectiles.allowed = func(id: String) -> bool: return _fitted().accepts(id)
 	for drawer: Drawer in _drawers():
-		drawer.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-		drawer.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		var right := drawer == _composites
+		drawer.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE if right else Control.PRESET_LEFT_WIDE)
+		if right:
+			drawer.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		layer.add_child(drawer)
 
 
@@ -241,25 +265,24 @@ func _drawers() -> Array:
 
 
 func _load_weapon(id: String, projectile := "") -> void:
+	if id == Files.TEST_WEAPON:   # it keeps the projectile that fires
+		var w := ContentRegistry.get_weapon(id)
+		projectile = projectile if projectile != "" else _projectile
+		w.default_projectile = projectile
 	_weapon = id
 	_modules = {}
 	_projectile = projectile
-	_editing = ""
 	_rebuild.call_deferred()
 
 
-## Edit this projectile, in a weapon that takes it when there is one (system-weapon_lab.md §13).
+## Fire this projectile, from a weapon that takes it (system-weapon_lab.md §13).
 func _load_projectile(id: String) -> void:
-	var takers := Files.takers(id)
-	_editing = ""
 	if _fitted().accepts(id):
 		_projectile = id
 		_rebuild.call_deferred()
-	elif not takers.is_empty():
-		_load_weapon(takers[0], id)
-	else:
-		_editing = id
-		_refresh_panel.call_deferred()
+		return
+	var takers := Files.takers(id)
+	_load_weapon(takers[0] if not takers.is_empty() else Files.TEST_WEAPON, id)
 
 
 ## The loaded weapon with its modules.
@@ -275,22 +298,30 @@ func _resolve() -> void:
 		_weapon = ids[0]
 		_modules = {}
 		_projectile = ""
+	if _weapon == Files.TEST_WEAPON:
+		var w := ContentRegistry.get_weapon(_weapon)
+		if not ContentRegistry.projectiles.has(w.default_projectile):
+			var shots: Array = ContentRegistry.projectiles.keys()
+			shots.sort()
+			w.default_projectile = shots[0]
 	_projectile = _fitted().projectile_for(_projectile)
-	if _editing == _projectile or not ContentRegistry.projectiles.has(_editing):
-		_editing = ""
 
 
-## New, Duplicate and Delete below the list of a drawer.
-func _manage(drawer: Drawer, kind: String, id: String) -> void:
-	for c in drawer.footer.get_children():
-		c.free()
-	if not Files.registry(kind).has(id):
-		return
+## The head of a tab: the name, Save and Reset of this item, then New, Duplicate and Delete.
+func _item_head(box: VBoxContainer, kind: String, item: Resource) -> void:
+	var title := _panel.text(box, item.display_name if item.display_name != "" else item.id, UITokens.TEXT_PRIMARY)
+	UITokens.apply_font_label_weight(title, UITokens.SIZE_LABEL, UITokens.WEIGHT_STRONG)
+	title.clip_text = true
+	_panel.text(box, item.id, UITokens.TEXT_MUTED).clip_text = true
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	UITokens.style_primary(_panel.button(row, "SAVE", _save.bind(kind)))
+	_panel.button(row, "RESET", _reset.bind(kind), true)
 	var manage := Manage.new()
-	drawer.footer.add_child(manage)
-	manage.setup(_panel, _files, kind, id)
+	manage.name = "Manage"
+	box.add_child(manage)
+	manage.setup(_panel, _files, kind, item.id)
 	manage.changed.connect(func(changed_id: String, made: Resource) -> void:
-		drawer.hide()
 		if made == null:
 			_rebuild.call_deferred()
 		elif kind == Files.WEAPON:
@@ -329,6 +360,10 @@ func _build_left(layer: CanvasLayer) -> void:
 	_settings.field_w = LEFT_FIELD_W
 	_settings.edited.connect(_apply_edits)
 	_settings.shape_changed.connect(func() -> void: _build_settings.call_deferred())
+	_picks = VBoxContainer.new()
+	_picks.add_theme_constant_override("separation", UITokens.SPACE_XS)
+	_picks.set_meta(&"path", "picks")
+	_settings.add_child(_picks)
 	var title := _settings.text(_settings, "STATS", UITokens.TEXT_PRIMARY)
 	UITokens.apply_font_label_weight(title, UITokens.SIZE_LABEL, UITokens.WEIGHT_STRONG)
 	var rows := VBoxContainer.new()
@@ -342,6 +377,7 @@ func _build_left(layer: CanvasLayer) -> void:
 	_build_kill(_settings.section(_settings, "Kill target", false))
 	_boxes["settings"] = _settings.section(_settings, "Lab settings", false)
 	_boxes["settings"].visibility_changed.connect(_fit_left)
+	_settings.button(_settings, "EFFECTS LAB  >", _open_effects_lab.bind(""))
 	_settings.text(_settings, "LMB / Space fire   T auto aim\nR reset numbers    P panel", UITokens.TEXT_MUTED)
 	_left.add_child(_scrolled(_settings))
 	_build_settings()
@@ -360,6 +396,13 @@ func _build_settings() -> void:
 	var box: VBoxContainer = _boxes["settings"]
 	for c in box.get_children():
 		c.free()
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	_settings.button(row, "SAVE", func() -> void: _files.save(_cfg))
+	_settings.button(row, "RESET", func() -> void:
+		_files.revert(_cfg)
+		_build_settings()
+		_apply_edits(), true)
 	_settings.add_object(box, _cfg)
 
 
@@ -414,7 +457,7 @@ func _show_tab(tab: String) -> void:
 	_tab = tab
 	for t in TABS:
 		_boxes[t].visible = t == tab
-		UITokens.style_button(_heads[t], t == tab)
+		UITokens.style_tab(_heads[t], t == tab)
 
 
 var _building := false
@@ -471,47 +514,30 @@ func _build_panel() -> void:
 		_boxes[tab].set_meta(&"path", tab)
 		_panel.add_child(_boxes[tab])
 	var w := ContentRegistry.get_weapon(_weapon)
+	var projectile := ContentRegistry.get_projectile(_projectile)
+	_build_picks(w, projectile)
 	var box: VBoxContainer = _boxes["weapons"]
-	_panel.button(box, "%s  >" % w.display_name.to_upper(), func() -> void:
-		if _drawer.visible:
-			_drawer.hide()
-		else:
-			_open_drawer())
 	var errors := Files.weapon_errors(w)
-	if not errors.is_empty():
-		_panel.warning(box, "This weapon cannot fire: %s." % ", ".join(errors))
-	if w.test_data:
-		var lacks := Files.weapon_lacks(w)
-		_panel.warning(box, "Test data: no ship gets it from a loadout table until test_data is off."
-				+ (" It lacks: %s." % ", ".join(lacks) if not lacks.is_empty() else ""))
-	var mods: VBoxContainer = _panel.section(box, "Modules") if not w.module_slots.is_empty() else null
-	for slot: Dictionary in w.module_slots:
-		var place := "%s/%s" % [Rig.HARDPOINT, slot["id"]]
-		var items: Array = ["-"]
-		items.append_array(_modules_for(slot["type"]))
-		_panel.option(mods, slot["id"], items, maxi(items.find(_modules.get(place, "-")), 0), func(i: int) -> void:
-			if i == 0:
-				_modules.erase(place)
-			else:
-				_modules[place] = items[i]
-			_rebuild.call_deferred())
-	_panel.add_object(_panel.section(box, "Weapon values"), w)
-	for id: String in _modules.values():
-		_panel.add_object(_panel.section(box, id, false), ContentRegistry.get_module(id))
+	if w.id == Files.TEST_WEAPON:
+		_panel.warning(box, "Test weapon: lab only, it has no file. It takes each projectile.")
+	else:
+		_item_head(box, Files.WEAPON, w)
+		if not errors.is_empty():
+			_panel.warning(box, "This weapon cannot fire: %s." % ", ".join(errors))
+		if w.test_data:
+			var lacks := Files.weapon_lacks(w)
+			_panel.warning(box, "Test data: no ship gets it from a loadout table until test_data is off."
+					+ (" It lacks: %s." % ", ".join(lacks) if not lacks.is_empty() else ""))
+		_panel.add_object(_panel.section(box, "Weapon values"), w)
+		for id: String in _modules.values():
+			_panel.add_object(_panel.section(box, id, false), ContentRegistry.get_module(id))
 	box = _boxes["projectiles"]
-	_panel.button(box, "ALL PROJECTILES  >", func() -> void:
-		if _projectiles.visible:
-			_projectiles.hide()
-		else:
-			_open_projectiles())
-	var choices := _fitted().projectile_choices()
-	_panel.option(box, "projectile", choices, choices.find(_projectile), func(i: int) -> void:
-		_projectile = choices[i]
-		_editing = ""
-		_rebuild.call_deferred()).custom_minimum_size.x = Effects.SLOT_FIELD_W
-	var projectile := ContentRegistry.get_projectile(_shown_projectile())
-	_projectile_notes(box)
 	_shape = Projectile.new()
+	if projectile != null:
+		_item_head(box, Files.PROJECTILE, projectile)
+		var users := PackedStringArray(Array(_files.users(_projectile, Files.PROJECTILE)).filter(func(u: String) -> bool: return not u.begins_with("test/")))
+		if not users.is_empty():
+			_panel.warning(box, "Used by %d: %s" % [users.size(), Effects._names(users)])
 	box.add_child(_shape)
 	if projectile != null:
 		_panel.add_object(_panel.section(box, "Projectile values"), projectile, null, ["triggers"])
@@ -525,43 +551,52 @@ func _build_panel() -> void:
 	_show_tab(_tab)
 
 
-## Id of the projectile that the tabs edit.
-func _shown_projectile() -> String:
-	return _editing if _editing != "" else _projectile
+## Left panel: the weapon, the projectile and the modules that the lab fires.
+func _build_picks(w: WeaponDefinition, projectile: ProjectileDefinition) -> void:
+	for c in _picks.get_children():
+		c.free()
+	_pick_button("weapon", w.display_name, _drawer, _weapon)
+	_pick_button("projectile", _projectile if projectile != null else "-", _projectiles, _projectile)
+	if w.id == Files.TEST_WEAPON and projectile != null and projectile.movement == "instant":
+		_settings.option(_picks, "beam", BEAM_MODES, 1 if w.fire_mode == "continuous" else 0, func(i: int) -> void:
+			w.fire_mode = "continuous" if i == 1 else "automatic"
+			_rebuild.call_deferred())
+	var slots: Array[Dictionary] = w.module_slots if w.id != Files.TEST_WEAPON else ([] as Array[Dictionary])
+	var mods: VBoxContainer = _settings.section(_picks, "Modules") if not slots.is_empty() else null
+	for slot: Dictionary in slots:
+		var place := "%s/%s" % [Rig.HARDPOINT, slot["id"]]
+		var items: Array = ["-"]
+		items.append_array(_modules_for(slot["type"]))
+		_settings.option(mods, slot["id"], items, maxi(items.find(_modules.get(place, "-")), 0), func(i: int) -> void:
+			if i == 0:
+				_modules.erase(place)
+			else:
+				_modules[place] = items[i]
+			_rebuild.call_deferred())
+	_fit_left.call_deferred()
 
 
-## Who uses the projectile, and why the lab fires another one.
-func _projectile_notes(box: VBoxContainer) -> void:
-	var id := _shown_projectile()
-	if _editing != "":
-		var takers := Files.takers(id)
-		_panel.button(box, "<  BACK TO " + _projectile, func() -> void:
-			_editing = ""
-			_refresh_panel(), true).clip_text = true
-		_panel.warning(box, "%s takes this projectile: %s. The lab fires %s." % ["No weapon" if takers.is_empty() else "Another weapon", id, _projectile])
-		if not takers.is_empty():
-			_panel.button(box, "LOAD A WEAPON FOR IT", _load_projectile.bind(id), true)
-	var users := PackedStringArray(Array(_files.users(id, Files.PROJECTILE)).filter(func(u: String) -> bool: return not u.begins_with("test/")))
-	if not users.is_empty():
-		_panel.warning(box, "Used by %d: %s" % [users.size(), Effects._names(users)])
+func _pick_button(title: String, shown: String, drawer: Drawer, current: String) -> void:
+	_settings.text(_picks, title.to_upper(), UITokens.TEXT_MUTED)
+	var b := _settings.button(_picks, shown + "  >", func() -> void:
+		if drawer.visible:
+			drawer.hide()
+		else:
+			_open_beside(drawer, current))
+	b.name = title
+	b.clip_text = true
 
 
-func _open_projectiles() -> void:
-	_manage(_projectiles, Files.PROJECTILE, _shown_projectile())
-	_open_beside(_projectiles, _shown_projectile())
-
-
-## Left of the panel: its contents can make the panel wider than PANEL_W.
-func _open_drawer() -> void:
-	_manage(_drawer, Files.WEAPON, _weapon)
-	_open_beside(_drawer, _weapon)
-
-
+## The composite drawer is left of the right panel (its contents can make it wider than PANEL_W), the others right of the left panel.
 func _open_beside(drawer: Drawer, current: String) -> void:
 	for other: Drawer in _drawers():
 		other.hide()
-	drawer.offset_right = -_frame.size.x
-	drawer.offset_left = drawer.offset_right - DRAWER_W
+	if drawer == _composites:
+		drawer.offset_right = -_frame.size.x
+		drawer.offset_left = drawer.offset_right - DRAWER_W
+	else:
+		drawer.offset_left = _left.offset_right + UITokens.SPACE_MD
+		drawer.offset_right = drawer.offset_left + DRAWER_W
 	drawer.open(current)
 
 
@@ -593,8 +628,7 @@ func _apply_edits(file: Resource = null) -> void:
 	var loaded := _projectile
 	_resolve()
 	if loaded != _projectile and file != null and file == ContentRegistry.get_projectile(loaded):
-		_editing = loaded   # its ammo_type changed: keep it in the tabs
-		_refresh_panel.call_deferred()
+		_load_weapon(Files.TEST_WEAPON, loaded)   # its ammo_type changed: keep it in the tabs
 	if _pending:
 		return
 	_pending = true
@@ -611,16 +645,32 @@ func _scroll() -> ScrollContainer:
 	return _panel.get_parent()
 
 
-func _save() -> void:
+## `kind` "": everything; else the selected item of this kind and the deletes of this kind.
+func _save(kind := "") -> void:
 	if _files.look(true):
 		_files_changed()
-	_files.save()
+	if kind == "":
+		_files.save()
+		return
+	for r: Resource in _selected(kind):
+		_files.save(r, kind)
 
 
-func _reset() -> void:
-	_files.reset()
+func _reset(kind := "") -> void:
+	if kind == "":
+		_files.reset()
+	else:
+		for r: Resource in _selected(kind):
+			_files.reset_one(r, kind)
 	_build_settings()
 	_files_changed()
+
+
+## The resources that Save and Reset of a tab work on.
+func _selected(kind: String) -> Array:
+	if kind == Files.PROJECTILE:
+		return [ContentRegistry.get_projectile(_projectile)]
+	return [ContentRegistry.get_weapon(_weapon)] + _modules.values().map(ContentRegistry.get_module)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -732,10 +782,10 @@ func _save_shots(dir: String) -> void:
 	for tab in TABS:
 		_show_tab(tab)
 		await _picture(dir, "tab_" + tab)
-	_boxes["settings"].get_parent().get_child(0).pressed.emit()   # opens the lab settings
+	(_boxes["settings"].get_parent().get_child(0).get_child(0) as Button).pressed.emit()   # opens the lab settings
 	await _picture(dir, "settings")
 	await _effect_edit(dir)
-	_open_drawer()
+	_open_beside(_drawer, _weapon)
 	await _picture(dir, "drawer")
 	_drawer.hide()
 	await _library(dir)
@@ -744,30 +794,30 @@ func _save_shots(dir: String) -> void:
 	get_tree().quit()
 
 
-## The projectile drawer, a projectile that no weapon takes, a new weapon and the delete question; Reset brings all back.
+## The projectile drawer, the test weapon, a new weapon and the delete question; Reset brings all back.
 func _library(dir: String) -> void:
 	_show_tab("projectiles")
-	_open_projectiles()
-	await _picture(dir, "all_projectiles")
+	_open_beside(_projectiles, _projectile)
+	await _picture(dir, "projectiles_drawer")
 	_projectiles.hide()
 	var lost: Array = ContentRegistry.projectiles.keys().filter(func(id: String) -> bool: return Files.takers(id).is_empty())
 	_load_projectile(lost[0])
-	await _picture(dir, "projectile_no_weapon")
-	_editing = ""
+	await _picture(dir, "test_weapon")
+	_load_weapon("autocannon-small")
+	await get_tree().create_timer(0.5).timeout
 	_show_tab("weapons")
-	_open_drawer()
-	(_drawer.find_child("NewId", true, false) as LineEdit).text = "zz-lab-gun"
-	(_drawer.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "NEW")[0] as Button).pressed.emit()
+	var manage := _boxes["weapons"].find_child("Manage", true, false) as Control
+	(manage.find_child("NewId", true, false) as LineEdit).text = "zz-lab-gun"
+	(manage.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "NEW")[0] as Button).pressed.emit()
 	await get_tree().create_timer(0.5).timeout
 	await _picture(dir, "new_weapon")
 	_reset()
 	await get_tree().create_timer(0.5).timeout
 	_load_weapon("autocannon-small")
 	await get_tree().create_timer(0.5).timeout
-	_open_drawer()
-	(_drawer.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "DELETE")[0] as Button).pressed.emit()
+	manage = _boxes["weapons"].find_child("Manage", true, false) as Control
+	(manage.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "DELETE")[0] as Button).pressed.emit()
 	await _picture(dir, "weapon_delete")
-	_drawer.hide()
 	print("[WeaponLab] library: no weapon takes %s; zz-lab-gun %s" % [lost, ContentRegistry.get_weapon("zz-lab-gun")])
 
 

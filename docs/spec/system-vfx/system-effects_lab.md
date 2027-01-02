@@ -16,6 +16,13 @@ the controls and the color popover.
 
 Start: `Godot --path . res://test/EffectsLab.tscn`. `-- --open <id>` opens one composite. `-- --shots <dir>` saves a picture of each screen.
 
+## Shared patterns with the weapon lab (user 2027-01-01)
+
+- **Buttons** (`../system-ui/system-ui_design.md`): primary (filled) for the main action of a view (+ NEW COMPOSITE, EDIT, SAVE, CREATE, ADD),
+  danger for DELETE, tertiary for `< LIBRARY`, icon buttons for copy layer, remove layer, back to default and close.
+- **Lists** (composites, atoms) are flat rows with a line below. The type filters are a tab row.
+- **Form rows:** label, one field area of equal width (a value with its ± shares it), one last column for the icon button of the row.
+
 ## 2. Library
 
 - **List:** one row per composite: id, description, atoms, number of users. A click selects it.
@@ -31,16 +38,16 @@ Start: `Godot --path . res://test/EffectsLab.tscn`. `-- --open <id>` opens one c
 ## 3. Editor
 
 - **Top bar:** < LIBRARY, the name, a warning when two or more users share the composite, RESET, SAVE AS COPY, SAVE.
-- **SAVE** writes every file with an edit. **RESET** loads them again from disk.
+- **SAVE** and **RESET** work on the open composite and the atoms of its layers (user 2027-01-01). In the library they work on all that is not saved.
 - **SAVE AS COPY** asks for a name, writes the edits of this composite to the new one, and puts the first one back to its file.
 - **Timeline = layers.** One row per layer, in order: number, atom, delay, bar. There is no other layer list. Drag the bar: delay. Drag the row: order.
   A click selects the layer. A dim bar to the right edge runs until stop.
 - **+ ADD ATOM:** a list of all atoms on the left, the members of the selected atom with their defaults on the right, ADD. The new layer is last.
-- **Layer panel** (right): COPY LAYER, REMOVE, then the values in the groups timing, look and motion. Only values that do something show.
+- **Layer panel** (right): a header with the layer name and icon buttons for copy and remove, then the values in the groups timing, look and motion. Only values that do something show.
 - **Value style (user, 2026-12-31):** all titles and values are in normal bright text, because grey reads as disabled. A value that is set on this layer has
-  an accent border, and an `x` that puts it back. A default has a plain border and no `x`.
+  an accent border, and a reset icon at the end of its row that puts it back. A default has a plain border and no icon.
 - **Random per play (user, 2026-12-31):** a `±` field is on the row of its value: delay, scale, life, offset, count, speed (on speed max; it moves both).
-  It shows only where the atom has the value. `chance` is the first row of timing. `spin` is in motion. The `x` of a row puts back the value and its ±.
+  It shows only where the atom has the value. `chance` is the first row of timing. `spin` is in motion. The reset icon of a row puts back the value and its ±.
   A line names the layers that roll together (`system-effects.md` §4 Random per play).
 - **Timeline:** a faded block shows the range of the delay. The percent at the right end shows a chance below 100.
 - **Atom** (closed, below the values): change the atom of the layer, and the base values of the atom. A warning gives the number of composites that share it.

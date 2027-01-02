@@ -4,6 +4,8 @@ extends PanelContainer
 
 signal picked(id: String)
 
+const Files := preload("res://test/WeaponLabFiles.gd")
+
 const ALL := "all"
 
 var _search: LineEdit
@@ -11,8 +13,6 @@ var _tier: OptionButton
 var _type: OptionButton
 var _size: OptionButton
 var _list: VBoxContainer
-## Below the list: the lab puts New, Duplicate and Delete here.
-var footer: VBoxContainer
 var _current := ""
 
 
@@ -37,9 +37,8 @@ func _ready() -> void:
 	box.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 0)
 	scroll.add_child(_list)
-	footer = VBoxContainer.new()
-	box.add_child(footer)
 	hide()
 
 
@@ -94,19 +93,17 @@ func _fill() -> void:
 	for c in _list.get_children():
 		c.free()
 	for row: Array in _rows(_search.text.strip_edges().to_lower()):
-		var b := Button.new()
-		b.text = row[1]
+		# [id, title, tag, detail]; the last two are optional.
+		var b := RowCard.list_item(row[1], row[2] if row.size() > 2 else "", row[3] if row.size() > 3 else "", row[0] == _current)
 		b.tooltip_text = row[0]
-		b.clip_text = true
-		b.focus_mode = Control.FOCUS_NONE
-		UITokens.style_button(b, row[0] == _current)
+		b.clip_contents = true
 		b.pressed.connect(func() -> void:
 			hide()
 			picked.emit(row[0]))
 		_list.add_child(b)
 
 
-## [id, text] of each row that the filters and `needle` let through.
+## [id, title, tag, detail] of each row that the filters and `needle` let through.
 func _rows(needle: String) -> Array:
 	var sizes := _sizes()
 	var found: Array = []
@@ -117,11 +114,13 @@ func _rows(needle: String) -> Array:
 			continue
 		if needle != "" and not ("%s %s %s" % [id, w.display_name, w.size]).to_lower().contains(needle):
 			continue
-		found.append([sizes.find(String(w.size)), String(w.type), id])
+		found.append([-1 if id == Files.TEST_WEAPON else sizes.find(String(w.size)), String(w.type), id])
 	found.sort()
 	return found.map(func(f: Array) -> Array:
 		var w := ContentRegistry.get_weapon(f[2])
-		return [f[2], "%s  %s  T%d" % [w.size, w.display_name, w.tier]])
+		if w.id == Files.TEST_WEAPON:
+			return [w.id, w.display_name, "", "lab only, takes each projectile"]
+		return [f[2], w.display_name, "T%d" % w.tier, String(w.size)])
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

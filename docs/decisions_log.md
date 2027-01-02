@@ -5126,3 +5126,10 @@ after the code, not before it. Spec updated: yes (`system-arena.md`, `system-loa
 ## 2027-01-01 — Arena loadout shows allowed ships only
 - Hulls and saved loadouts outside the match sizes or factions do not show (user).
 - Spec updated: yes (system-arena.md).
+
+## 2027-01-01: Weapon lab layout and button styles (user)
+
+- Left panel selects what fires; right panel tabs (Weapons, Projectiles) edit it. Save and Reset work per item. Spec updated: yes
+  (system-weapon_lab.md §9, §11 to §13).
+- Test weapon in the lab: takes each projectile, beams as pulse or held. Spec updated: yes (§9).
+- Buttons get primary, tertiary, danger and icon styles; Material Symbols Sharp icons. Spec updated: yes (system-ui_design.md).

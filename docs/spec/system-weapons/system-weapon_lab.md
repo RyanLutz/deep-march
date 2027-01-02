@@ -80,27 +80,38 @@ Each target has `target_hp` 500. A weapon whose range is less than the distance 
 
 ## 9. Panel layout (user, 2026-12-29; new layout from Figma, user, 2026-12-30)
 
-Design: Figma file "UI", page "Weapon Lab" (4 frames).
+Design: Figma file "UI", page "Weapon Lab" (frames "6 New" to "9 New", user 2027-01-01).
 
 The lab uses the environment of the game, `data/space_environment.tres` (also in `Main.tscn`). Glow is the same in both.
 
-- **Right panel:** Save and Reset, then two tabs. **Weapons**: weapon, modules, weapon values. **Projectiles**: projectile, its effects (§10), its triggers and results (§12), its values. **EFFECTS LAB** opens the other lab (§11).
-- **Left block:** the stats, then **Kill target**, then **Lab settings** (target, supply, automatic run). Kill target and Lab settings are closed at the start. They open and close.
+- **Left panel: what the lab fires.** The weapon button and the projectile button, the modules of the weapon, the stats, **Kill target**,
+  **Lab settings** (with its own Save and Reset) and **EFFECTS LAB** (§11). Kill target and Lab settings are closed at the start.
+- **Right panel: the editors.** Two tabs, **Weapons** and **Projectiles** (a flat row, an accent line below the open one). Each tab edits
+  the selected item of the left panel: its name, **Save** and **Reset**, **New**, **Duplicate** and **Delete** (§13), its values. The
+  Projectiles tab also has the effects (§10) and the triggers (§12). A change of tab does not change what fires.
+- **Save and Reset work on one item:** the selected weapon with its fitted modules, or the selected projectile, and the deletes of that
+  kind. An edit of another item stays until that item is selected and saved.
+- The weapon button and the projectile button open a side drawer beside the left panel. The weapon drawer has search and filters for
+  tier, type and hardpoint size. The projectile drawer lists only what the loaded weapon takes, with search and filters for movement,
+  ammunition type and tier.
+- **Test weapon** (first row of the weapon drawer): lab only, no file, not in game lists. It takes each projectile and fires once per
+  second, with no spread, heat, energy, magazine or modules. For a beam, **beam** chooses `pulse` (damage per shot) or `held` (damage per second).
 - **Kill target (user, 2026-12-30):** a damage type, a ship size (`small`, `medium`, `large`) and a button. The target goes away and the death explosion of `../system-vfx/system-effects.md` §6 plays at its place, through the same function as in the game. The scale is the mean `explosion` scale of the ship classes of that size. The target is back after `kill_hide_s` (`data/weapon_lab.tres`). It is a look at the effect only: no damage, no numbers.
-- The weapon button opens a side drawer with search and filters for tier, type and hardpoint size.
-- Each section is a box. Its arrow is on the right: up when open, down when closed.
+- Each section is a box. Its header has an icon button: `expand_more` when closed, `expand_less` when open. A section that can be removed
+  has a `delete` icon button before it (`../system-ui/system-ui_design.md`, "Expandable, deletable entry").
+- **Form rows (user 2027-01-01):** label (takes the rest), field (one width in the whole panel), and in effect slots a last column of one
+  width for the source or the icon button. Number fields have no arrows (type, wheel or drag), so each field box has the same edges.
 - A value change builds new targets and a new weapon. It does not build the panel again.
 - A reticle of 4 hairs (`ui/SpreadReticle.gd`) shows the weapon spread at the aim point, with the spread in degrees. Pellet spread is not in it.
-- **Save** writes every file with an edit since the last Save or Reset, also files that the panel does not show now. **Reset** loads the same files again from disk.
 
 ## 10. Effect slots of a projectile (user, 2026-12-30; Effects tab removed, user, 2026-12-31)
 
 The Projectiles tab edits the slots of the loaded projectile (`../system-vfx/system-effects.md` §4 Overrides). The composites
 themselves are edited in the effects lab (`../system-vfx/system-effects_lab.md`).
 
-- **Slot:** the composite (from the composite drawer: search, and a filter for the first word of the id) and the slot values.
-- **Open in effects lab:** opens the composite of this slot in the effects lab.
-- **Source:** each value names its level: `atom`, `effect` or `projectile`. `default`: no level sets it. A click on `projectile ×` removes that override.
+- **Slot:** the composite (from the composite drawer: search, and a filter for the first word of the id) and the slot values. A slot that is off (no composite and no default) shows only the composite button. A beam is the exception: it draws without a composite (user 2027-01-01).
+- **Open in effects lab:** the `open_in_new` icon button beside the composite button.
+- **Source:** each value names its level: `atom`, `effect` or `projectile`. `default`: no level sets it. An own value shows the word `projectile` with the reset icon; a click removes that override.
 - **Body and streak (user, 2026-12-30):** the slot shows length, width, colors and scale (a body of an arc: only the colors). When the chosen composite has
   no layer that shows in that place, a warning says so.
 - A field that does nothing in this place is hidden. A color opens the popover of the effects lab (`system-effects_lab.md` §5).
@@ -110,7 +121,7 @@ themselves are edited in the effects lab (`../system-vfx/system-effects_lab.md`)
 
 ## 11. Effects lab and changed files (user, 2026-12-31)
 
-- **EFFECTS LAB** next to Save and Reset starts the effects lab. Both labs can be open at the same time.
+- **EFFECTS LAB** at the bottom of the left panel starts the effects lab. Both labs can be open at the same time.
 - A composite, weapon or projectile that changes on disk is loaded again. When this lab has an edit of the same file, Save does not write it: the user
   chooses. Rules: `../system-vfx/system-effects_lab.md` §6.
 - **Users of a composite:** projectile slots, projectile defaults, surfaces, ships, ship deaths, and files in `gameplay/`, `data/` and `content/sites/`
@@ -124,9 +135,9 @@ The projectile owns its effect slots and its triggers. The user edits both in th
   slot values (§10), with the source and its reset.
 - **Composite:** the button opens the composite drawer (§10). Its first row is `none` for a slot, and `default` for an `effect` result
   (`../system-vfx/system-effects.md` §6).
-- **Triggers:** one box per trigger, with its condition, its surface or value, its results, and **REMOVE TRIGGER**. **ADD TRIGGER** adds
+- **Triggers:** one box per trigger, with its condition, its surface or value, its results, and a delete icon in its header. **ADD TRIGGER** adds
   an `impact` trigger on `any` surface without results.
-- **Results:** one box per result, with its kind, the values of that kind, and **REMOVE RESULT**. **ADD RESULT** adds an `end` result. An `effect`
+- **Results:** one box per result, with its kind, the values of that kind, and a delete icon in its header. **ADD RESULT** adds an `end` result. An `effect`
   result has the composite and the slot values. An `attach` result has a `cable` switch.
 - **From the data classes:** the conditions, the kinds and the fields that show come from `ProjectileTrigger` and `ProjectileResult`. The lists
   of surfaces, damage types and projectiles come from `ContentRegistry`.
@@ -141,16 +152,14 @@ The projectile owns its effect slots and its triggers. The user edits both in th
 
 ## 13. Library of projectiles and weapons (user, 2026-12-30)
 
-The chain stays: a weapon loads a projectile, a projectile owns its effects. The list `projectile` holds only what the loaded weapon
-takes. The drawers hold everything.
+The chain stays: a weapon loads a projectile, a projectile owns its effects. The projectile drawer holds only what the loaded weapon
+takes; the test weapon (§9) takes everything.
 
-- **ALL PROJECTILES** in the Projectiles tab opens a drawer: search (name, id), and filters for movement, ammunition type and tier.
-- **A picked projectile** is edited, and the lab loads a weapon that takes it: the loaded weapon when it can, else a weapon with this
-  default projectile, else one with the same `ammo_type`. Weapons that are not test data come first.
-- **No weapon takes it** (for example a fragment): it is still edited, with a note. The lab then fires the loaded projectile. The same
-  is true when an edit of `ammo_type` takes it away from the loaded weapon. **LOAD A WEAPON FOR IT** shows when another weapon takes it.
+- **A projectile that the loaded weapon does not take** (a new copy, or an edit of `ammo_type`): the lab loads a weapon that takes it
+  (a weapon with this default projectile first, else one with the same `ammo_type`, weapons that are not test data first). When no
+  weapon takes it (for example a fragment), the lab loads the test weapon.
 - **Used by N:** weapons that take it, projectiles that spawn it, and files that hold its id. The delete warning also names the test scripts.
-- **New, Duplicate, Delete** are at the bottom of the weapon drawer and of the projectile drawer, and work on the selected item. An id has `a-z`,
+- **New, Duplicate, Delete** are in the Weapons and Projectiles tabs, and work on the selected item. An id has `a-z`,
   `0-9`, `_` and `-`. A delete warning names all users and asks again; it does not change them. The files change at Save, and a deleted folder goes to the system trash. Reset brings back what was not saved. The trash gets the whole folder, also a model in it;
   the warning names the weapons that use a file of that folder.
 - **A new weapon** takes from the loaded one only what it needs to fire: type, size, fire mode, default projectile, ammunition type and the path of the model

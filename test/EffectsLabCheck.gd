@@ -285,7 +285,7 @@ func _random_ui() -> void:
 	chance.value = 60
 	_expect(layer.chance == 60 and _lab._timeline.rows[9].chance == 60 and _border(chance) == UITokens.ACCENT_DIM, "chance: accent border when set")
 	_expect(_text_color(chance) == UITokens.TEXT_PRIMARY, "bright text")
-	(chance.get_parent().get_child(1) as Button).pressed.emit()
+	(chance.get_parent().get_parent().get_child(-1).get_child(0) as Button).pressed.emit()
 	_expect(layer.chance == 100 and _border(chance) == UITokens.BORDER and chance.value == 100 and _text_color(chance) == UITokens.TEXT_PRIMARY, "x: the default, plain border, bright text")
 	(_box("life s")[1] as SpinBox).value = 0.05
 	_expect(is_equal_approx(layer.lifetime_random, 0.05), "± of the life")
@@ -312,7 +312,7 @@ func _random_ui() -> void:
 func _box(title: String) -> Array:
 	for l: Label in _lab._editor.find_children("*", "Label", true, false):
 		if l.text == title and l.get_parent() is HBoxContainer:
-			return l.get_parent().get_children().filter(func(c: Node) -> bool: return c is SpinBox or c is CheckBox)
+			return l.get_parent().find_children("*", "Control", true, false).filter(func(c: Node) -> bool: return c is SpinBox or c is CheckBox)
 	return []
 
 
@@ -365,7 +365,7 @@ func _settle() -> void:
 ## The first button with this text; `last`: the last one (in a dialog over the screen).
 func _press(caption: String, last := false) -> void:
 	var found: Array = _lab.find_children("*", "Button", true, false).filter(func(b: Button) -> bool:
-		return b.text == caption and not b.is_queued_for_deletion() and not (_lab._dialog != null and caption == "ADD" and not _lab._dialog.is_ancestor_of(b)))
+		return (b.text == caption or b.tooltip_text == caption) and not b.is_queued_for_deletion() and not (_lab._dialog != null and caption == "ADD" and not _lab._dialog.is_ancestor_of(b)))
 	_expect(not found.is_empty(), "button " + caption)
 	if not found.is_empty():
 		(found[-1 if last else 0] as Button).pressed.emit()

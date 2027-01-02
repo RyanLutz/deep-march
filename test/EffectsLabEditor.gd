@@ -21,9 +21,10 @@ const LIFE_ONLY: Array[StringName] = [&"lifetime", &"end_size", &"size_over_life
 ## What a beam reads (BeamRenderer).
 const BEAM: Array[StringName] = [&"color", &"start_size", &"strength", &"ripples", &"ripple_speed"]
 const NO_PLACE := {"field": "", "holder": null}   # a composite on its own: no slot
-const RESET_W := 14.0
-const VECTOR_W := 252.0      # three fields: room for -11.25 in each
-const PAIR_FIELD_W := 74.0   # a value with its ± on the same row
+const SUFFIX_W := 24.0       # the last column of a row: its reset icon
+const PAIR_FIELD_W := 80.0   # a value with its ± on the same row
+const SIGN_W := 12.0         # the ± between them
+const AREA_W := 180.0        # the field column: two pair fields and the ±
 
 var _effect: EffectResource
 var _at := 0
@@ -44,16 +45,16 @@ func build() -> void:
 		_ui.text(self, "No layer yet. ADD ATOM makes one.", UITokens.TEXT_MUTED)
 		return
 	var layer := _effect.layers[_at]
-	_ui.text(self, "LAYER %d · %s" % [_at + 1, layer.atom.atom_id], UITokens.TEXT_PRIMARY, UITokens.SIZE_DATA)
 	var h := HBoxContainer.new()
 	add_child(h)
-	_ui.button(h, "COPY LAYER", func() -> void:
+	_ui.text(h, "LAYER %d · %s" % [_at + 1, layer.atom.atom_id], UITokens.TEXT_PRIMARY, UITokens.SIZE_DATA).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ui.icon_button(h, UITokens.ICON_COPY, "COPY LAYER", func() -> void:
 		_effect.layers.insert(_at + 1, Files.copy_layer(layer))
-		_reshape(_at + 1))
-	danger(_ui.button(h, "REMOVE", func() -> void:
+		_reshape(_at + 1), true)
+	_ui.icon_button(h, UITokens.ICON_DELETE, "REMOVE", func() -> void:
 		_effect.layers.remove_at(_at)
-		_reshape(_at)))
-	_ui.text(self, "green border = set on this layer\nx = back to the default", UITokens.TEXT_MUTED)
+		_reshape(_at), true)
+	_ui.text(self, "green border = set on this layer\nreset icon = back to the default", UITokens.TEXT_MUTED)
 	var names := working(_effect, layer)
 	var timing := _ui.section(self, "Timing")
 	var drawn := is_drawn(_effect, layer)
@@ -89,12 +90,6 @@ func build() -> void:
 	_ui.section(self, "Atom", false, _atom.bind(layer, names))
 
 
-## A button that deletes.
-static func danger(b: Button) -> void:
-	for state: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		b.add_theme_color_override(state, UITokens.STATUS_DANGER)
-
-
 func _reshape(i: int) -> void:
 	_edited(_effect)
 	reshaped.emit(clampi(i, 0, maxi(_effect.layers.size() - 1, 0)))
@@ -122,36 +117,42 @@ func _over(layer: CompositeLayerResource, f: StringName) -> Dictionary:
 		"clear": func() -> void: layer.override.clear(f)}
 
 
-## One row: title, `x`, the value, and a second value with ± before it. `random`: the only value is a ±.
+## One row: title, the value, a second value with ± before it, and the reset icon. `random`: the only value is a ±.
 func _line(box: VBoxContainer, title: String, values: Array, random := false, after := _show_all) -> void:
 	var line := _ui.row(box, title)
 	(line.get_child(0) as Label).add_theme_color_override("font_color", UITokens.TEXT_PRIMARY)
-	var back := _ui.button(line, "x", func() -> void:
+	var area := _area(line)
+	var end := _suffix(line)
+	var back := _ui.icon_button(end, UITokens.ICON_RESET, "back to the default", func() -> void:
 		for v: Dictionary in values:
 			if v.mine.call():
 				v.clear.call()
 		_edited(_effect)
 		after.call())
-	back.custom_minimum_size.x = RESET_W
-	back.tooltip_text = "back to the default"
-	back.add_theme_color_override("font_color", UITokens.ACCENT)
-	for state: String in ["normal", "disabled", "hover", "pressed"]:
-		back.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	_live(func() -> void:
 		var any := values.any(func(v: Dictionary) -> bool: return v.mine.call())
 		back.disabled = not any
 		back.modulate.a = 1.0 if any else 0.0)
 	var width := _ui.field_w
-	if values.size() > 1 or random:
-		_ui.field_w = PAIR_FIELD_W
+	var pair := values.size() > 1 or random
+	_ui.field_w = PAIR_FIELD_W if pair else AREA_W
+	if random:   # the ± stands in the second place
+		var gap := Control.new()
+		gap.custom_minimum_size.x = PAIR_FIELD_W
+		area.add_child(gap)
 	for i in values.size():
 		var v: Dictionary = values[i]
 		if i > 0 or random:
-			_ui.text(line, "±", UITokens.ACCENT, UITokens.SIZE_DATA).tooltip_text = "changes by up to this on every play"
-		var fields := line
-		if v.now.call() is Vector3:   # three fields: on a line below the title
-			fields = _ui.row(box, "")
-			_ui.field_w = VECTOR_W
+			var sign := _ui.text(area, "±", UITokens.ACCENT, UITokens.SIZE_DATA)
+			sign.custom_minimum_size.x = SIGN_W
+			sign.tooltip_text = "changes by up to this on every play"
+			sign.mouse_filter = Control.MOUSE_FILTER_PASS
+		var fields := area
+		if v.now.call() is Vector3:   # three fields: the field column of the next line
+			var below := _ui.row(box, "")
+			fields = _area(below)
+			_suffix(below)
+			_ui.field_w = AREA_W
 		var from := fields.get_child_count()
 		var set_value := _ui.value_in(fields, v.now.call(), func(n: Variant) -> void:
 			v.apply.call(n)
@@ -167,6 +168,23 @@ func _line(box: VBoxContainer, title: String, values: Array, random := false, af
 				for c: Control in controls:
 					_mark(c, mine))
 	_ui.field_w = width
+
+
+## The field column of a row: its controls end at the same place in each row.
+static func _area(line: HBoxContainer) -> HBoxContainer:
+	var area := HBoxContainer.new()
+	area.add_theme_constant_override("separation", UITokens.SPACE_XS)
+	area.custom_minimum_size.x = AREA_W
+	area.alignment = BoxContainer.ALIGNMENT_END
+	line.add_child(area)
+	return area
+
+
+static func _suffix(line: HBoxContainer) -> HBoxContainer:
+	var end := HBoxContainer.new()
+	end.custom_minimum_size.x = SUFFIX_W
+	line.add_child(end)
+	return end
 
 
 static func _mark(field: Control, mine: bool) -> void:
@@ -246,6 +264,7 @@ func _atom(box: VBoxContainer, layer: CompositeLayerResource, names: Array) -> v
 	_ui.option(box, "atom", atoms, atoms.find(atom.atom_id), func(n: int) -> void:
 		Files.set_atom(layer, ContentRegistry.get_atom(atoms[n]))
 		_reshape(_at))
+	_suffix(box.get_child(-1))
 	var users := ContentRegistry.effect_composites.values().filter(func(e: EffectResource) -> bool:
 		return e.layers.any(func(l: CompositeLayerResource) -> bool: return l.atom == atom)).size()
 	_ui.warning(box, "These are the defaults of %s: a change is for %s." % [atom.atom_id, "all %d composites with it" % users if users > 1 else "this composite only"])
@@ -254,6 +273,7 @@ func _atom(box: VBoxContainer, layer: CompositeLayerResource, names: Array) -> v
 			_row(box, f, atom.get(f), func() -> Array: return [atom.get(f), ""], func(v: Variant) -> void:
 				atom.set(f, v)
 				_edited(atom), "", Callable(), _info(atom, f))
+			_suffix(box.get_child(-1))
 
 
 static func atom_ids() -> Array:

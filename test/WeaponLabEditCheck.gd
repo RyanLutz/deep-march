@@ -97,7 +97,7 @@ func _ready() -> void:
 	DirAccess.remove_absolute(COPY)
 	await _library()
 	_expect(not _lab._files.unsaved() and _lab._files._stamps.size() > 100, "nothing is unsaved, and the lab watches the files")
-	_expect(_lab._shape.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.text == "OPEN IN EFFECTS LAB"), "open in effects lab")
+	_expect(_lab._shape.find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.tooltip_text == "OPEN IN EFFECTS LAB"), "open in effects lab")
 	print("[WeaponLabEditCheck] %s" % ("PASS" if _failed == 0 else "FAIL (%d)" % _failed))
 	get_tree().quit(mini(_failed, 1))
 
@@ -131,18 +131,22 @@ func _library() -> void:
 	for id: String in shots:   # each one can be picked
 		_lab._load_projectile(id)
 		var w := ContentRegistry.get_weapon(_lab._weapon)
-		_expect(_lab._editing == id if Files.takers(id).is_empty() else w.accepts(id) and _lab._projectile == id, "pick " + id)
+		_expect(w.accepts(id) and _lab._projectile == id, "pick " + id)
 	await _settle()
 	var orphans: Array = shots.filter(func(id: String) -> bool: return Files.takers(id).is_empty())
 	_expect(not orphans.is_empty(), "a projectile that no weapon takes")
 	_lab._load_projectile(orphans[0])
 	await _settle()
-	_expect(_lab._shape._projectile.id == orphans[0] and _lab._rig != null and _lab._projectile != orphans[0], "no weapon: edited, the lab still fires")
+	_expect(_lab._shape._projectile.id == orphans[0] and _lab._rig != null and _lab._weapon == Files.TEST_WEAPON, "no weapon: the test weapon fires it")
+	_lab._rig.trigger = true
+	for i in 90:
+		await get_tree().physics_frame
+	_expect(_lab._rig.shots > 0, "the test weapon fires")
 
 	# A new weapon fires at once and no loadout draws it.
 	_lab._load_weapon("autocannon-small")
 	await _settle()
-	await _manage("_drawer", "_open_drawer", "zz-gun", "NEW")
+	await _manage("weapons", "zz-gun", "NEW")
 	var gun := ContentRegistry.get_weapon("zz-gun")
 	_expect(_lab._weapon == "zz-gun" and Files.weapon_errors(gun).is_empty() and gun.test_data and gun.price == 0, "new weapon")
 	_lab._rig.trigger = true
@@ -174,22 +178,23 @@ func _library() -> void:
 	# A changed ammo_type takes the loaded projectile away; the tabs keep it.
 	_lab._load_weapon("autocannon-small")
 	await _settle()
-	await _manage("_projectiles", "_open_projectiles", "zz-shot", "DUPLICATE")
+	await _manage("projectiles", "zz-shot", "DUPLICATE")
 	var shot := ContentRegistry.get_projectile("zz-shot")
 	_expect(_lab._projectile == "zz-shot" and _lab._weapon == "autocannon-small", "the copy is loaded")
 	shot.ammo_type = "zz"
 	_lab._apply_edits(shot)
 	await _settle()
-	_expect(_lab._editing == "zz-shot" and _lab._projectile == "autocannon_shell-small", "ammo_type changed: still in the tabs")
+	_expect(_lab._weapon == Files.TEST_WEAPON and _lab._projectile == "zz-shot", "ammo_type changed: still in the tabs")
 
 	# Delete: users by name; the loaded projectile and the loaded weapon can go.
 	_expect("autocannon-small" in _lab._files.users("autocannon_shell-small", Files.PROJECTILE), "users of a projectile")
 	var users: PackedStringArray = _lab._files.users("autocannon-small", Files.WEAPON)
 	_expect("ships/corvette_patrol" in users and Array(users).any(func(u: String) -> bool: return u.begins_with("random loadouts")), "users of a weapon: %s" % [users])
-	_lab._editing = ""
-	await _manage("_projectiles", "_open_projectiles", "", "DELETE")
+	_lab._load_weapon("autocannon-small")
+	await _settle()
+	await _manage("projectiles", "", "DELETE")
 	_expect(not ContentRegistry.projectiles.has("autocannon_shell-small") and _lab._rig == null, "default projectile deleted: no rig")
-	await _manage("_drawer", "_open_drawer", "", "DELETE")
+	await _manage("weapons", "", "DELETE")
 	_expect(not ContentRegistry.weapons.has("autocannon-small") and ContentRegistry.weapons.has(_lab._weapon), "loaded weapon deleted: another one")
 	_lab._reset()
 	await _settle()
@@ -207,10 +212,10 @@ func _settle() -> void:
 	await get_tree().create_timer(0.7).timeout
 
 
-## New, Duplicate or Delete (with its second question) at the bottom of a drawer.
-func _manage(drawer: String, open: String, id: String, caption: String) -> void:
-	_lab.call(open)
-	var box: Control = _lab.get(drawer).footer
+## New, Duplicate or Delete (with its second question) in a tab.
+func _manage(tab: String, id: String, caption: String) -> void:
+	_lab._show_tab(tab)
+	var box: Control = _lab._boxes[tab].find_child("Manage", true, false)
 	for step: String in [caption, "DELETE "] if caption == "DELETE" else [caption]:
 		for i in 3:
 			await get_tree().process_frame
@@ -253,7 +258,7 @@ func _options(obj: Resource, key: String) -> PackedStringArray:
 
 
 func _buttons(caption: String) -> Array:
-	return _lab._shape.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == caption)
+	return _lab._shape.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == caption or b.tooltip_text == caption)
 
 
 func _press(caption: String, at := 0) -> void:

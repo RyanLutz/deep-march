@@ -15,8 +15,7 @@ const EDIT_S := 0.25                 # edits in this time make one update of the
 const OTHER := "other"
 const DETAILS_W := 300.0
 const PREVIEW_H := 170.0
-const INSPECTOR_W := 304.0
-const INSPECTOR_FIELD_W := 100.0
+const INSPECTOR_W := 352.0
 const SEARCH_W := 220.0
 const TIMELINE_MAX_H := 172.0
 const NAMED_USERS := 3
@@ -75,7 +74,7 @@ func _ready() -> void:
 	margin.add_child(_root)
 	_ui = Panel_.new()
 	_ui.hide()
-	_ui.field_w = INSPECTOR_FIELD_W
+	_ui.field_w = Editor.AREA_W
 	_ui.edited.connect(_apply)
 	layer.add_child(_ui)
 	var clock := Timer.new()
@@ -131,16 +130,37 @@ func _apply(file: Resource) -> void:
 	_stage.refresh()
 
 
+## In the editor: the open composite and the atoms of its layers. In the library: all.
 func _save() -> void:
 	if _files.look(true):
 		_reloaded()
-	_files.save()
+	if _open == "":
+		_files.save()
+	else:
+		for r: Resource in _edited_items():
+			_files.save(r)
 	_show_unsaved()
 
 
 func _reset() -> void:
-	_files.reset()
+	if _open == "":
+		_files.reset()
+	else:
+		var items := _edited_items()
+		_files.reset_one(items.pop_front(), Files.COMPOSITE)
+		for r: Resource in items:
+			_files.revert(r)
 	_reloaded()
+
+
+## The open composite first, then the atoms of its layers.
+func _edited_items() -> Array:
+	var effect := ContentRegistry.get_composite(_open)
+	var out: Array = [effect]
+	for l in effect.layers:
+		if not l.atom in out:
+			out.append(l.atom)
+	return out
 
 
 func _users_of(id: String) -> PackedStringArray:
@@ -185,9 +205,10 @@ func _bar() -> HBoxContainer:
 
 func _show_unsaved() -> void:
 	if is_instance_valid(_unsaved):
-		_unsaved.modulate.a = 1.0 if _files.unsaved() else 0.0 if _open == "" else UITokens.BUILDER_DIM_ALPHA
+		var waiting := _files.unsaved() if _open == "" else _edited_items().any(_files.waits)
+		_unsaved.modulate.a = 1.0 if waiting else 0.0 if _open == "" else UITokens.BUILDER_DIM_ALPHA
 		for b: Button in _unsaved.get_children():
-			b.disabled = not _files.unsaved()
+			b.disabled = not waiting
 
 
 static func _space(parent: Control) -> void:
@@ -197,7 +218,7 @@ static func _space(parent: Control) -> void:
 
 
 func _accent(b: Button) -> Button:
-	UITokens.style_button(b, true)
+	UITokens.style_primary(b)
 	return b
 
 
@@ -291,6 +312,7 @@ func _library() -> void:
 	_accent(_ui.button(_unsaved, "SAVE", _save, true))
 	_accent(_ui.button(bar, "+ NEW COMPOSITE", _ask_new))
 	var filters := HBoxContainer.new()
+	filters.add_theme_constant_override("separation", 0)
 	_root.add_child(filters)
 	var counts := {}
 	for id: String in _ids():
@@ -302,7 +324,7 @@ func _library() -> void:
 		_type = ""
 	for t: String in [""] + types:
 		var b := _ui.button(filters, "%s %d" % [t.to_upper() if t != "" else "ALL", counts[t] if t != "" else _ids().size()], func() -> void: pass)
-		UITokens.style_button(b, t == _type)
+		UITokens.style_tab(b, t == _type)
 		b.pressed.connect(func() -> void:
 			_type = t
 			_show(""), CONNECT_DEFERRED)
@@ -313,7 +335,7 @@ func _library() -> void:
 	var list := _box(body)
 	(list.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", UITokens.SPACE_2XS)
+	_rows.add_theme_constant_override("separation", 0)
 	_scrolled(list, _rows)
 	_details = _box(body)
 	(_details.get_parent() as Control).custom_minimum_size.x = DETAILS_W
@@ -365,9 +387,7 @@ func _list_row(id: String) -> void:
 
 
 func _mark(b: Button, on: bool) -> void:
-	UITokens.style_button(b, on)
-	if not on:
-		b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	UITokens.style_list_item(b, on)
 	(b.find_child("Name", true, false) as Label).add_theme_color_override("font_color", UITokens.ACCENT if on else UITokens.TEXT_PRIMARY)
 
 
@@ -412,7 +432,7 @@ func _select(id: String) -> void:
 	_details.add_child(h)
 	_accent(_ui.button(h, "EDIT", _show.bind(id), true))
 	_ui.button(h, "DUPLICATE", _ask_copy.bind(effect))
-	Editor.danger(_ui.button(h, "DELETE", _ask_delete.bind(id)))
+	UITokens.style_danger(_ui.button(h, "DELETE", _ask_delete.bind(id)))
 	for b: Button in h.get_children():
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -433,7 +453,7 @@ func _description_field(parent: Control, text: String, changed: Callable) -> Lin
 func _edit_screen(effect: EffectResource, layer: int) -> void:
 	var id := effect.effect_id
 	var bar := _bar()
-	_ui.button(bar, "<  LIBRARY", _show.bind(""), true)
+	UITokens.style_tertiary(_ui.button(bar, "<  LIBRARY", _show.bind(""), true))
 	_ui.text(bar, id, UITokens.TEXT_PRIMARY, UITokens.SIZE_TITLE)
 	var users := _users_of(id)
 	if users.size() > 1:
@@ -645,7 +665,7 @@ func _ask_delete(id: String) -> void:
 			else "Used by %d: %s. They do not change, and lose this effect." % [users.size(), ", ".join(users)])
 	_ui.text(box, "SAVE moves its folder to the trash. RESET brings it back until then.", UITokens.TEXT_MUTED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var h := _dialog_buttons(box)
-	Editor.danger(_ui.button(h, "DELETE", func() -> void:
+	UITokens.style_danger(_ui.button(h, "DELETE", func() -> void:
 		_stage.stop()
 		_files.delete(id)
 		EffectsService.rebuild()
@@ -657,20 +677,20 @@ func _ask_atom(effect: EffectResource, chosen := "glow") -> void:
 	var top := HBoxContainer.new()
 	box.add_child(top)
 	_ui.text(top, "ADD ATOM", UITokens.TEXT_PRIMARY, UITokens.SIZE_DATA).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ui.button(top, "CLOSE", _close_dialog, true)
+	_ui.icon_button(top, UITokens.ICON_CLOSE, "CLOSE", _close_dialog, true)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", UITokens.SPACE_LG)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(body)
 	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", UITokens.SPACE_2XS)
+	list.add_theme_constant_override("separation", 0)
 	_scrolled(body, list).custom_minimum_size.x = ATOM_LIST_W
 	for id: String in Editor.atom_ids():
 		var b := _ui.button(list, id, _ask_atom.bind(effect, id), true)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		UITokens.style_button(b, id == chosen)
-		if id != chosen:
-			b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		UITokens.style_list_item(b, id == chosen)
+		if id == chosen:
+			b.add_theme_color_override("font_color", UITokens.ACCENT)
 		var short := _ui.text(b, ContentRegistry.get_atom(id).description, UITokens.TEXT_MUTED)
 		short.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		short.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

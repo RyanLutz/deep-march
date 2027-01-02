@@ -36,27 +36,23 @@ func build() -> void:
 
 func _trigger(parent: VBoxContainer, i: int) -> void:
 	var t := _projectile.triggers[i]
-	var box := _ui.section(parent, "%d  %s" % [i + 1, Panel_.title_of(t)])
+	var box := _ui.section(parent, "%d  %s" % [i + 1, Panel_.title_of(t)], true, Callable(), func() -> void:
+		_projectile.triggers.remove_at(i)
+		_reshaped(), "REMOVE TRIGGER")
 	_fields(box, t, "condition")
 	for n in t.results.size():
 		var r := t.results[n]
-		var body := _ui.section(box, "%d  %s" % [n + 1, r.kind])
+		var body := _ui.section(box, "%d  %s" % [n + 1, r.kind], true, Callable(), func() -> void:
+			t.results.remove_at(n)
+			_reshaped(), "REMOVE RESULT")
 		_fields(body, r, "kind")
 		if r.kind == "effect":
 			_slot_fields(body, {"title": "trigger %d, result %d" % [i + 1, n + 1], "holder": r, "field": "effect"})
 		elif r.kind == "attach":
 			_cable(body, r)
-		_ui.button(body, "REMOVE RESULT", func() -> void:
-			t.results.remove_at(n)
-			_reshaped())
-	var h := HBoxContainer.new()
-	box.add_child(h)
-	_ui.button(h, "ADD RESULT", func() -> void:
+	_ui.button(box, "ADD RESULT", func() -> void:
 		t.results.append(ProjectileResult.new())
-		_reshaped()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ui.button(h, "REMOVE TRIGGER", func() -> void:
-		_projectile.triggers.remove_at(i)
-		_reshaped()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_reshaped())
 
 
 ## The plain values of a trigger or a result that count for its `shape` (condition or kind).

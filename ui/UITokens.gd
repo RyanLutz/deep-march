@@ -27,6 +27,8 @@ const SURFACE_OPAQUE := Color(0.024, 0.047, 0.086, 1.00)   # Full-screen windows
 const ACCENT           := Color(0.133, 0.800, 0.659, 1.00)  # Pilot
 const ACCENT_DIM       := Color(0.133, 0.800, 0.659, 0.42)
 const ACCENT_FAINT     := Color(0.133, 0.800, 0.659, 0.12)
+const ACCENT_HOVER     := Color(0.361, 0.878, 0.769, 1.00)  # Filled button under the mouse
+const ACCENT_PRESSED   := Color(0.102, 0.612, 0.506, 1.00)  # Filled button held down
 const TAC_ACCENT       := Color(0.165, 0.722, 0.800, 1.00)  # Tactical
 const TAC_ACCENT_DIM   := Color(0.165, 0.722, 0.800, 0.42)
 const TAC_ACCENT_FAINT := Color(0.165, 0.722, 0.800, 0.12)
@@ -645,6 +647,93 @@ func style_button(b: Button, active: bool = false, tactical: bool = false) -> vo
 	b.add_theme_color_override("font_hover_color", accent if active else TEXT_PRIMARY)
 	b.add_theme_color_override("font_disabled_color", accent if active else TEXT_MUTED)
 	apply_font_label_weight(b, SIZE_LABEL, WEIGHT_STRONG)
+
+
+## Button sizes -> [padding x, padding y]. MEDIUM is the size of `_button_box`.
+const BUTTON_SMALL := Vector2i(SPACE_SM, SPACE_2XS)
+const ICON_PX := 16   # an icon in a button
+const ICON_DELETE := preload("res://assets/icons/material/delete.svg")
+const ICON_EXPAND_MORE := preload("res://assets/icons/material/expand_more.svg")
+const ICON_EXPAND_LESS := preload("res://assets/icons/material/expand_less.svg")
+const ICON_OPEN := preload("res://assets/icons/material/open_in_new.svg")
+const ICON_RESET := preload("res://assets/icons/material/restart_alt.svg")
+const ICON_COPY := preload("res://assets/icons/material/content_copy.svg")
+const ICON_CLOSE := preload("res://assets/icons/material/close.svg")
+
+
+## The main action of a view: filled accent with dark text.
+func style_primary(b: Button) -> void:
+	style_button(b)
+	var fills := {"normal": ACCENT, "hover": ACCENT_HOVER, "pressed": ACCENT_PRESSED, "disabled": ACCENT_DIM}
+	for state: String in fills:
+		b.add_theme_stylebox_override(state, _button_box(fills[state], fills[state]))
+	for color: String in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(color, SURFACE_OPAQUE)
+
+
+## A destructive action: danger border and text.
+func style_danger(b: Button) -> void:
+	style_button(b)
+	var fills := {"normal": SURFACE, "hover": SURFACE_RAISED, "pressed": STATUS_DANGER_FAINT, "disabled": SURFACE}
+	for state: String in fills:
+		b.add_theme_stylebox_override(state, _button_box(fills[state], STATUS_DANGER))
+	for color: String in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(color, STATUS_DANGER)
+
+
+## A quiet action: words or an icon with no box.
+func style_tertiary(b: Button, pad := Vector2i(SPACE_MD, SPACE_SM)) -> void:
+	style_button(b)
+	var fills := {"normal": Color.TRANSPARENT, "hover": SURFACE_RAISED, "pressed": ACCENT_FAINT, "disabled": Color.TRANSPARENT}
+	for state: String in fills:
+		var sb := _button_box(fills[state], Color.TRANSPARENT)
+		sb.content_margin_left = pad.x
+		sb.content_margin_right = pad.x
+		sb.content_margin_top = pad.y
+		sb.content_margin_bottom = pad.y
+		b.add_theme_stylebox_override(state, sb)
+
+
+## A small tertiary button with only an icon.
+func style_icon_button(b: Button, icon: Texture2D) -> void:
+	style_tertiary(b, BUTTON_SMALL)
+	b.icon = icon
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_constant_override("icon_max_width", ICON_PX)
+	b.add_theme_color_override("icon_normal_color", TEXT_SECONDARY)
+	b.add_theme_color_override("icon_hover_color", TEXT_PRIMARY)
+	b.add_theme_color_override("icon_pressed_color", ACCENT)
+	b.add_theme_color_override("icon_disabled_color", TEXT_MUTED)
+
+
+## One tab of a tab row: words with a line below, an accent line for the open one.
+func style_tab(b: Button, open: bool) -> void:
+	style_button(b, open)
+	for state: String in ["normal", "pressed", "hover"]:
+		var sb := _button_box(SURFACE_RAISED if state == "hover" else Color.TRANSPARENT, ACCENT if open else BORDER)
+		sb.set_border_width_all(0)
+		sb.border_width_bottom = 2 * BORDER_PX if open else BORDER_PX
+		b.add_theme_stylebox_override(state, sb)
+
+
+## A number field with no arrows, so that its box is as wide as the other fields.
+func style_number(sb: SpinBox) -> void:
+	style_field(sb.get_line_edit())
+	for icon: String in ["updown", "up", "up_hover", "up_pressed", "up_disabled", "down", "down_hover", "down_pressed", "down_disabled"]:
+		sb.add_theme_icon_override(icon, ImageTexture.new())
+	for constant: String in ["buttons_width", "field_and_buttons_separation", "set_min_width_from_icons"]:
+		sb.add_theme_constant_override(constant, 0)
+
+
+## A flat list row: no box, one line below it. The caller adds the words.
+func style_list_item(b: Button, selected: bool) -> void:
+	for state: String in ["normal", "pressed", "hover"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = ACCENT_FAINT if selected else (SURFACE_RAISED if state == "hover" else Color.TRANSPARENT)
+		sb.border_color = BORDER
+		sb.border_width_bottom = BORDER_PX
+		b.add_theme_stylebox_override(state, sb)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
 
 ## Thin scrollbar with no track arrows.

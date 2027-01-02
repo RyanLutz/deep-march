@@ -15,10 +15,12 @@ const SKIP: Array[String] = ["id", "name", "resource_local_to_scene", "resource_
 ## Export groups that start closed.
 const CLOSED: Array[String] = ["Identity", "Ship Fit", "Supply", "Cost", "Output", "Modules", "Kill target", "Automatic run", "Arc", "Guidance",
 		"Defense", "Ammunition and Cost", "Effects"]
-const ARROW_W := 16.0
+
+## The last column of a row in an effect slot: the source of a value, or an icon button.
+const SUFFIX_W := 96.0
 
 ## Width of the inputs.
-var field_w := 132.0
+var field_w := 136.0
 var _fold: Dictionary = {}   # section title -> open, kept when the panel is built again
 
 
@@ -108,9 +110,10 @@ static func _name_of(item: Resource, fallback: String) -> String:
 	return own if own is String and own != "" else fallback
 
 
-## A boxed, foldable block. The arrow on the right shows what a click does: down opens, up closes.
+## A boxed, foldable block. The icon on the right shows what a click does: expand_more opens, expand_less closes.
 ## `fill` builds the contents at the first opening.
-func section(parent: VBoxContainer, title: String, open := true, fill := Callable()) -> VBoxContainer:
+## `remove`: the entry can be deleted; its delete button is in the header, named `remove_name`.
+func section(parent: VBoxContainer, title: String, open := true, fill := Callable(), remove := Callable(), remove_name := "") -> VBoxContainer:
 	var path := "%s/%s" % [parent.get_meta(&"path", ""), title]
 	open = _fold.get(path, open)
 	var panel := PanelContainer.new()
@@ -129,11 +132,13 @@ func section(parent: VBoxContainer, title: String, open := true, fill := Callabl
 	for state: String in ["normal", "pressed", "hover"]:
 		head.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	head.add_theme_color_override("font_color", UITokens.TEXT_MUTED)
-	var arrow := text(head, "", UITokens.TEXT_MUTED)
-	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	arrow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", UITokens.SPACE_2XS)
+	line.add_child(head)
+	if remove.is_valid():
+		icon_button(line, UITokens.ICON_DELETE, remove_name, remove, true)
+	var arrow := icon_button(line, UITokens.ICON_EXPAND_MORE, "", func() -> void: head.pressed.emit())
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", UITokens.SPACE_XS)
 	body.set_meta(&"path", path)
@@ -146,11 +151,11 @@ func section(parent: VBoxContainer, title: String, open := true, fill := Callabl
 			body.remove_meta(&"fill")
 			build.call(body)
 		body.visible = on
-		arrow.text = "▲" if on else "▼"
+		arrow.icon = UITokens.ICON_EXPAND_LESS if on else UITokens.ICON_EXPAND_MORE
 	head.pressed.connect(func() -> void:
 		_fold[path] = not body.visible
 		show_it.call(not body.visible))
-	box.add_child(head)
+	box.add_child(line)
 	box.add_child(body)
 	panel.add_child(box)
 	panel.set_meta(&"body", body)
@@ -165,6 +170,18 @@ func button(parent: Control, caption: String, pressed: Callable, late := false) 
 	b.text = caption
 	b.focus_mode = Control.FOCUS_NONE
 	UITokens.style_button(b)
+	b.pressed.connect(pressed, CONNECT_DEFERRED if late else 0)
+	parent.add_child(b)
+	return b
+
+
+## A small tertiary button with only an icon; `tip` names it.
+func icon_button(parent: Control, icon: Texture2D, tip: String, pressed: Callable, late := false) -> Button:
+	var b := Button.new()
+	b.tooltip_text = tip
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UITokens.style_icon_button(b, icon)
 	b.pressed.connect(pressed, CONNECT_DEFERRED if late else 0)
 	parent.add_child(b)
 	return b
@@ -273,7 +290,7 @@ func value_in(line: HBoxContainer, v: Variant, apply: Callable, info := {}) -> C
 					var out: Vector3 = now[0]
 					out[axis] = n
 					now[0] = out
-					apply.call(out), field_w / 3.0 - UITokens.SPACE_2XS))
+					apply.call(out), (field_w - 2.0 * UITokens.SPACE_XS) / 3.0))
 			return func(n: Vector3) -> void:
 				now[0] = n
 				for axis in 3:
@@ -326,7 +343,7 @@ func _number(line: HBoxContainer, v: float, is_int: bool, limits: PackedStringAr
 	sb.allow_greater = true   # a value from a file shows as it is
 	sb.allow_lesser = true
 	sb.value = v
-	UITokens.style_field(sb.get_line_edit())
+	UITokens.style_number(sb)
 	sb.value_changed.connect(apply)
 	_field(line, sb, width)
 	return func(n: float) -> void: sb.set_value_no_signal(n)

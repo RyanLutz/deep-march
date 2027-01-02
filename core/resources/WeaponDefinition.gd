@@ -94,7 +94,8 @@ func accepts(projectile_id: String) -> bool:
 	if projectile_id == default_projectile:
 		return projectile_id != ""
 	var p := ContentRegistry.get_projectile(projectile_id)
-	return p != null and ammo_type != "" and p.ammo_type == ammo_type
+	# "*": every projectile (the test weapon of the weapon lab).
+	return p != null and ammo_type != "" and (ammo_type == "*" or p.ammo_type == ammo_type)
 
 
 ## Ids of every projectile this weapon takes, the default first.
