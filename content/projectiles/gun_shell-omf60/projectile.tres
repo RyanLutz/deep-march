@@ -1,9 +1,26 @@
 [gd_resource type="Resource" script_class="ProjectileDefinition" format=3]
 
 [ext_resource type="Script" path="res://core/resources/ProjectileDefinition.gd" id="d"]
-[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
-[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
 [ext_resource type="Script" path="res://core/resources/effects/EffectSlot.gd" id="es"]
+[ext_resource type="Script" path="res://core/resources/ProjectileResult.gd" id="r"]
+[ext_resource type="Script" path="res://core/resources/ProjectileTrigger.gd" id="t"]
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("es")
+id = "body_shell"
+length = 3.0
+width = 0.5
+rim_color = Color(1, 0.85, 0.3, 0.2)
+
+[sub_resource type="Resource" id="muzzle_flash"]
+script = ExtResource("es")
+id = "muzzle_autocannon"
+color = Color(1, 0.75, 0.3, 1)
+scale = 0.707
+
+[sub_resource type="Resource" id="trail"]
+script = ExtResource("es")
+width = 0.2828
 
 [sub_resource type="Resource" id="t0_r0"]
 script = ExtResource("r")
@@ -17,7 +34,6 @@ kind = "effect"
 
 [sub_resource type="Resource" id="t0_r2"]
 script = ExtResource("r")
-kind = "end"
 
 [sub_resource type="Resource" id="t0"]
 script = ExtResource("t")
@@ -25,7 +41,6 @@ results = Array[ExtResource("r")]([SubResource("t0_r0"), SubResource("t0_r1"), S
 
 [sub_resource type="Resource" id="t1_r0"]
 script = ExtResource("r")
-kind = "end"
 
 [sub_resource type="Resource" id="t1"]
 script = ExtResource("t")
@@ -33,37 +48,18 @@ condition = "time"
 value = 0.97
 results = Array[ExtResource("r")]([SubResource("t1_r0")])
 
-[sub_resource type="Resource" id="muzzle_flash"]
-script = ExtResource("es")
-id = "muzzle_autocannon"
-color = Color(1, 0.75, 0.3, 1)
-scale = 0.707
-
-[sub_resource type="Resource" id="trail"]
-script = ExtResource("es")
-id = "trail_ballistic"
-width = 0.2828
-
-[sub_resource type="Resource" id="body"]
-script = ExtResource("es")
-id = "body_shell"
-length = 2.121
-width = 2.121
-
 [resource]
 script = ExtResource("d")
 id = "gun_shell-omf60"
 display_name = "7mm Gun Round"
 description = "Fast automatic gun with small shells."
-tier = 1
 ammo_type = "shell_7mm"
-movement = "coast"
+price = 1
+volume = 0.001
 launch_speed = 700.0
 range = 566.0
-uses_ammo = true
-volume = 0.001
-price = 1
-muzzle_flash = SubResource("muzzle_flash")
-trail = SubResource("trail")
 triggers = Array[ExtResource("t")]([SubResource("t0"), SubResource("t1")])
+uses_ammo = true
 body = SubResource("body")
+trail = SubResource("trail")
+muzzle_flash = SubResource("muzzle_flash")

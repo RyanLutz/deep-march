@@ -10,6 +10,7 @@ description = "Rapid-fire kinetic weapon. Low damage per shot, high rate of fire
 type = &"gun"
 model = "res://content/weapons/autocannon-small/autocannon-small.glb"
 mass = 5.0
+price = 800
 fire_rate = 6.0
 spread = 0.09999999997671694
 spread_max = 5.0
